@@ -1,11 +1,11 @@
 import { z } from "zod"
 import { STOCKS_API_TIMEOUT_MS } from "./stocks-api.constants.js"
 
-// Where the Stocks API is, and the key it shares with the apps that call it for themselves (the web app's server, and this relayer)
+// Where the Stocks API is, and the key it shares with the apps that call it for themselves (the web app's server, and this market maker)
 export type StocksApi = { url: string; key: string }
 
-// The part of a stock the relayer needs. The API finds every stock and its deepest pool on Base (apps/api, features/market/universe), so the
-// relayer does not ask Coinbase or DexScreener itself.
+// The part of a stock the market maker needs. The API finds every stock and its deepest pool on Base (apps/api, features/market/universe), so the
+// market maker does not ask Coinbase or DexScreener itself.
 const stocksSchema = z.array(
   z.object({
     symbol: z.string(),

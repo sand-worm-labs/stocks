@@ -47,7 +47,7 @@ export class StrategiesService {
     return this.assemble(rows);
   }
 
-  /// The symbols that strategies still alive hold or have traded, once each. The test network's relayer keeps the pools of these live first.
+  /// The symbols that strategies still alive hold or have traded, once each. The test network's market maker keeps the pools of these live first.
   async heldSymbols(): Promise<string[]> {
     const rows = await this.dataSource.manager
       .createQueryBuilder(LedgerEntry, 'ledger')

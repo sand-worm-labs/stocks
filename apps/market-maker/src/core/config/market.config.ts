@@ -8,7 +8,7 @@ import { flag, requireStocksApi, stocksApiEnvSchema, stocksApiOf } from "./env.j
 // It reads no mainnet.
 const configSchema = stocksApiEnvSchema.extend({
   TESTNET_RPC_URL: z.string().url(),
-  RELAYER_PRIVATE_KEY: bytes32Schema.optional(),
+  MARKET_MAKER_PRIVATE_KEY: bytes32Schema.optional(),
   DRY_RUN: flag("true"),
   // What `apps/contracts` deployed; the account whose key this is owns all four, so it can make stocks and pools and mint the funds
   FAUCET_ADDRESS: addressSchema,
@@ -64,11 +64,11 @@ export type MarketConfig = {
 export function readMarketConfig(env: NodeJS.ProcessEnv): MarketConfig {
   const parsed = configSchema.parse(env)
   const isLive = !parsed.DRY_RUN
-  if (isLive && !parsed.RELAYER_PRIVATE_KEY) throw new Error("RELAYER_PRIVATE_KEY is needed when DRY_RUN is false")
+  if (isLive && !parsed.MARKET_MAKER_PRIVATE_KEY) throw new Error("MARKET_MAKER_PRIVATE_KEY is needed when DRY_RUN is false")
 
   return {
     testnetRpcUrl: parsed.TESTNET_RPC_URL,
-    privateKey: parsed.RELAYER_PRIVATE_KEY,
+    privateKey: parsed.MARKET_MAKER_PRIVATE_KEY,
     isDryRun: parsed.DRY_RUN,
     faucet: parsed.FAUCET_ADDRESS,
     usdc: parsed.TEST_USDC_ADDRESS,

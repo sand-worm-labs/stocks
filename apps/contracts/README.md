@@ -83,43 +83,43 @@ Base has no tokenized stocks on its test networks, so `src/testnet/` makes stand
 
 ```bash
 # the faucet, with nothing in it (RANDOM_STOCKS=5 makes five random ones as it deploys)
-forge script script/DeployStockFaucet.s.sol --rpc-url base_sepolia --private-key $PRIVATE_KEY --broadcast
+forge script script/market/DeployStockFaucet.s.sol --rpc-url base_sepolia --private-key $PRIVATE_KEY --broadcast
 
 # a stock of your own, or a random one when the name and symbol are left out
-FAUCET=0x... STOCK_NAME="Test Acme Foods" STOCK_SYMBOL=tACMEc forge script script/CreateStock.s.sol --rpc-url base_sepolia --private-key $PRIVATE_KEY --broadcast
-FAUCET=0x... forge script script/CreateStock.s.sol --rpc-url base_sepolia --private-key $PRIVATE_KEY --broadcast
+FAUCET=0x... STOCK_NAME="Test Acme Foods" STOCK_SYMBOL=tACMEc forge script script/market/CreateStock.s.sol --rpc-url base_sepolia --private-key $PRIVATE_KEY --broadcast
+FAUCET=0x... forge script script/market/CreateStock.s.sol --rpc-url base_sepolia --private-key $PRIVATE_KEY --broadcast
 ```
 
 **An address like the real token's.** Stocks are made with CREATE2, so a salt can pick the address. `tools/mine-vanity.sh` finds a salt that makes a test stock start and end like its mainnet twin (the real NVDAc is `0xb200…108c`), and `createStockAt` (or `SALT=` on `CreateStock.s.sol`) uses it:
 
 ```
 tools/mine-vanity.sh $FAUCET "Test NVIDIA" tNVDAc 0xb20000000000000000000078ee7ce2fe4908108c    # 4 digits at the start, 4 at the end
-FAUCET=$FAUCET STOCK_NAME="Test NVIDIA" STOCK_SYMBOL=tNVDAc SALT=0x... forge script script/CreateStock.s.sol --rpc-url base_sepolia --private-key $PRIVATE_KEY --broadcast
+FAUCET=$FAUCET STOCK_NAME="Test NVIDIA" STOCK_SYMBOL=tNVDAc SALT=0x... forge script script/market/CreateStock.s.sol --rpc-url base_sepolia --private-key $PRIVATE_KEY --broadcast
 ```
 
 Every extra digit takes 16 times longer. On an 8-core Mac 7 digits took about 6 seconds, so 4 + 4 takes about a minute and a half; 6 + 4 would take days. The salt belongs to the faucet, the name and the symbol: change any of them and it must be mined again.
 
 At most 200 stocks are made, so a list of them stays readable. The randomness is the chain's own, fine for a test token and for nothing else. The next section gives these tokens pools.
 
-## Mirroring Base pools (test networks only)
+## Our own market (test networks only)
 
-The strategies trade in Aerodrome Slipstream pools, which only exist on Base mainnet. To try them end to end on Base Sepolia, each mainnet stock pool gets a copy there:
+The strategies trade in Aerodrome Slipstream pools, which only exist on Base mainnet. To try them end to end on Base Sepolia, every stock gets a pool of its own there:
 
-- `MirrorPool` answers like a Slipstream pool (`slot0`, `observe`, `token0`, `token1`, `factory`, `tickSpacing`), so the vault and the rule modules read it unchanged. Its price and depth are the mainnet pool's, as the relayer (`apps/relayer`) last wrote them to the `MirrorBook`. Its reserves are real test tokens, which the vault reads as depth.
-- `MirrorPoolFactory` makes the copies, one per mainnet pool, and keeps them in the mainnet pool's token order so a mirrored price means the same.
-- `MirrorRouter` swaps like Slipstream's `exactInputSingle`. A trade is priced as in the mainnet pool, inside its current price range: the mirrored depth decides how far it moves the price, the fee is kept, and the output is paid from the copy's reserves, so a trade larger than the reserves fails.
-- `TestUSDC` is the quote token (6 decimals). The faucet's `ownerMint` seeds a copy with stock.
+- `StockPool` is a constant-product pool of one test stock against USDC. It holds real test tokens and its price is what it holds of each, so every trade moves it. It answers like a Slipstream pool (`slot0`, `liquidity`, `observe`, `token0`, `token1`, `factory`, `tickSpacing`), so the vault and the rule modules read it unchanged, and its oracle keeps a running total of its tick, so the vault's check against a sudden move works: a pool that has just moved far is refused until the move has held for the window.
+- `StockPoolFactory` makes the pools, one for a pair of tokens and a tick spacing, with the tokens in address order as Uniswap keeps them.
+- `StockRouter` swaps like Slipstream's `exactInputSingle`. The fee comes off the input and stays in the pool; what is paid out is what the reserves give for the rest.
+- `TestUSDC` is the quote token (6 decimals). The faucet's `ownerMint` and the test USDC's `mint` fund a pool: tokens sent to the pool are its reserves, and `sync` writes its first price into the oracle.
 
-**What is not the same as mainnet.** A swap here does not move the pool's price: the price is the mainnet pool's, so test trades never drift from the market they imitate. Price ranges beyond the current one are not modelled. `observe` returns the mirrored price as its own average, because a copy has no history, so the vault's check against a sudden move cannot fire on a test network. Everything is trusted to the relayer's key.
+**What is not the same as mainnet.** A pool is full-range: the depth is the square root of what it holds of each token, with no price ranges. Everything is owned by one key, which makes the stocks and the pools and mints the funds.
 
 ```bash
-# the mirror, the faucet and the market (the same account for all three)
-forge create src/testnet/MirrorBook.sol:MirrorBook --rpc-url base_sepolia --private-key $PRIVATE_KEY --broadcast
-forge script script/DeployStockFaucet.s.sol --rpc-url base_sepolia --private-key $PRIVATE_KEY --broadcast
-MIRROR_BOOK=0x... forge script script/DeployMirrorMarket.s.sol --rpc-url base_sepolia --private-key $PRIVATE_KEY --broadcast
+# the faucet, a test USDC and the market (the same account for all of them)
+forge script script/market/DeployStockFaucet.s.sol --rpc-url base_sepolia --private-key $PRIVATE_KEY --broadcast
+forge create src/testnet/market/TestUSDC.sol:TestUSDC --rpc-url base_sepolia --private-key $PRIVATE_KEY --broadcast
+forge script script/market/DeployStockMarket.s.sol --rpc-url base_sepolia --private-key $PRIVATE_KEY --broadcast
 ```
 
-Then, in `apps/relayer`, `pnpm provision` makes a test stock and a copy of each pool, seeds it, and writes `testnet-market.json`; `pnpm start` with `DISCOVER_POOLS=true` keeps the copies' prices current.
+Then, in `apps/market-maker`, `pnpm market-create` makes a test stock and a pool for every stock that has a price and funds it, and `pnpm market-keep` trades each pool back to its stock's real price whenever it drifts.
 
 ## Deploying
 

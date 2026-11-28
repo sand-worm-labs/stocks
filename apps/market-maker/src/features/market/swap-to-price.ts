@@ -1,4 +1,4 @@
-import { pricePoint, toSqrtPriceX96, type PriceSides } from "./price-state.js"
+import { pricePoint, toSqrtPriceX96, type PriceSides } from "./pool-math.js"
 
 export type Swap = {
   // Which token goes in: token0 pushes the price down, token1 pushes it up

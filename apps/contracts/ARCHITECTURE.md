@@ -86,7 +86,7 @@ What the sources do not say, and we had to decide ourselves: how an agent's key 
 **Why:** the Enzyme adapter model. Another DEX or another chain is one more adapter, and the vault's rules do not change.
 
 ### 11. Simulated stocks first
-**Chosen:** everything is built and tested against mock tokens, pools and a router (`test/mocks/`), then against the testnet stand-ins (`src/testnet/TestStock`, `StockFaucet`), then a fork of Base.
+**Chosen:** everything is built and tested against mock tokens, pools and a router (`test/mocks/`), then against the testnet stand-ins (`src/testnet/market/TestStock`, `StockFaucet`), then a fork of Base.
 **Why:** real tokenized stocks have a few pools and real money. The mocks let a test put a stock at $100, then $50, move a pool's price in the middle of a trade, or make a pool shallow, which no real market would do on cue. Nothing has run against the real Base contracts yet, and nothing here should be trusted with real funds until it has been, and audited.
 
 ## Plugin kinds at a glance

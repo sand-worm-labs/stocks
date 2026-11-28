@@ -95,6 +95,7 @@ export function DynamicProviders({ children }: { children: ReactNode }) {
       isSignedIn: live?.isSignedIn ?? false,
       connecting: live?.connecting ?? false,
       approve: live?.approve ?? { switchChain: noWallet, sign: noWallet },
+      send: live?.send ?? noWallet,
       address: live?.address,
       network: live?.network,
       preload,

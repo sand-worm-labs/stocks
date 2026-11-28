@@ -1,47 +1,82 @@
 import { describe, expect, it } from "vitest"
-import { readStockPrices } from "../../../src/features/market/prices.js"
-import { addressOf } from "../../support/addresses.js"
+import { createPriceFeed, testNameOf, testSymbolOf } from "../../../src/features/market/prices.js"
 
-// An API that answers /market/stocks and /market/quotes
-function fakeApi(stocks: unknown[], quotes: Record<string, { price: number }>) {
+// A world that answers Coinbase's list and Yahoo's charts, and says what it was asked
+function fakeWorld(tokens: { symbol: string; name: string }[], shares: Record<string, number>) {
   const asked: string[] = []
   const send = (async (url: string) => {
     asked.push(url)
-    const body = url.includes("/market/quotes") ? quotes : stocks
-    return { ok: true, json: async () => body }
+    if (url.includes("tokenized-stocks")) return { ok: true, json: async () => ({ tokens }) }
+
+    const ticker = decodeURIComponent(url.split("/chart/")[1]?.split("?")[0] ?? "")
+    const price = shares[ticker]
+    if (price === undefined) return { ok: false, json: async () => ({}) }
+    return { ok: true, json: async () => ({ chart: { result: [{ meta: { regularMarketPrice: price } }] } }) }
   }) as unknown as typeof fetch
   return { send, asked }
 }
 
-describe("readStockPrices", () => {
-  it("uses the price the web app shows, and a share's price where it shows none", async () => {
-    const stocks = [
-      { symbol: "NVDAc", name: "NVIDIA Corporation", address: addressOf(1), price: 150, liquidity: 900_000 },
-      { symbol: "RKTc", name: "Rocket Companies", address: addressOf(2) },
-    ]
-    const { send, asked } = fakeApi(stocks, { RKT: { price: 18.5 } })
+describe("createPriceFeed", () => {
+  it("prices each tokenized stock at what its share last sold for", async () => {
+    const { send } = fakeWorld(
+      [
+        { symbol: "NVDAc", name: "NVIDIA Corporation" },
+        { symbol: "RKTc", name: "Rocket Companies, Inc." },
+      ],
+      { NVDA: 150.5, RKT: 18.25 }
+    )
 
-    const prices = await readStockPrices({ url: "http://api", key: "k" }, send)
+    const prices = await createPriceFeed(send)()
 
-    expect(prices.map(({ symbol, priceUsd }) => [symbol, priceUsd])).toEqual([["NVDAc", 150], ["RKTc", 18.5]])
-    // Only the stock with no price is looked up, by its share's ticker
-    expect(asked.some((url) => url.includes("tickers=RKT"))).toBe(true)
-    expect(asked.some((url) => url.includes("NVDA"))).toBe(false)
+    expect(prices).toEqual([
+      { symbol: "NVDAc", name: "NVIDIA Corporation", priceUsd: 150.5 },
+      { symbol: "RKTc", name: "Rocket Companies, Inc.", priceUsd: 18.25 },
+    ])
   })
 
-  it("leaves out a stock with no price from either place, or no token", async () => {
-    const stocks = [
-      { symbol: "AAAc", address: addressOf(1) },
-      { symbol: "BBBc", price: 5 },
-    ]
-    const { send } = fakeApi(stocks, {})
-    expect(await readStockPrices({ url: "http://api", key: "k" }, send)).toEqual([])
+  it("leaves out a stock Yahoo has no price for", async () => {
+    const { send } = fakeWorld([{ symbol: "AAAc", name: "Not Listed Yet" }, { symbol: "NVDAc", name: "NVIDIA" }], { NVDA: 150 })
+    const prices = await createPriceFeed(send)()
+    expect(prices.map(({ symbol }) => symbol)).toEqual(["NVDAc"])
   })
 
-  it("names a pool as the real token is named, with no dot", async () => {
-    const stocks = [{ symbol: "BRK.Bc", address: addressOf(3), price: 480 }]
-    const { send } = fakeApi(stocks, {})
-    const [only] = await readStockPrices({ url: "http://api", key: "k" }, send)
+  it("names a class share with no dot, and asks Yahoo for it with a dash", async () => {
+    const { send, asked } = fakeWorld([{ symbol: "BRK.Bc", name: "Berkshire Hathaway Inc. Class B" }], { "BRK-B": 480 })
+    const [only] = await createPriceFeed(send)()
     expect(only?.symbol).toBe("BRKBc")
+    expect(asked.some((url) => url.includes("BRK-B"))).toBe(true)
+  })
+
+  it("asks again only after a while", async () => {
+    const { send, asked } = fakeWorld([{ symbol: "NVDAc", name: "NVIDIA" }], { NVDA: 150 })
+    let now = 0
+    const read = createPriceFeed(send, () => now)
+
+    await read()
+    await read()
+    const afterTwo = asked.length
+    expect(afterTwo).toBe(2)
+
+    // Past five minutes the prices are asked for again, and the list, which is kept for ten, is not
+    now = 301_000
+    await read()
+    expect(asked.length).toBe(3)
+  })
+})
+
+describe("stock names", () => {
+  it("calls a stock what the real token is, with only the letters and digits the faucet takes", () => {
+    expect(testSymbolOf("NVDAc")).toBe("NVDAc")
+    expect(testSymbolOf("BRK.Bc")).toBe("BRKBc")
+    expect(testSymbolOf("Uc")).toBe("Uc")
+  })
+
+  it("names it what the real company is called, cut to what the faucet takes", () => {
+    expect(testNameOf("NVIDIA Corporation", "NVDAc")).toBe("NVIDIA Corporation")
+    expect(testNameOf(undefined, "NVDAc")).toBe("NVDAc")
+    expect(testNameOf("  ", "NVDAc")).toBe("NVDAc")
+    const long = testNameOf("Taiwan Semiconductor Manufacturing Company Limited", "TSMc")
+    expect(Buffer.byteLength(long)).toBeLessThanOrEqual(48)
+    expect(long.startsWith("Taiwan Semiconductor")).toBe(true)
   })
 })

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# What test-everything.sh and market-chain.sh share: a local chain with Base Sepolia's id, the market's contracts deployed on it, and the addresses in
+# What test-everything.sh and market-start.sh share: a local chain with Base Sepolia's id, the market's contracts deployed on it, and the addresses in
 # USDC, FAUCET, FACTORY, ROUTER and RPC_LOCAL. Not run by itself: both scripts `source` it, and set RPC (the real chain whose Multicall3 is copied) first.
 
 # Anvil's own first test account, which holds nothing anywhere but on the local chain

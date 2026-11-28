@@ -10,13 +10,13 @@
 #   scripts/market-service.sh start
 #   scripts/market-service.sh uninstall    stop it for good and remove the service; the kept chain stays in MARKET_HOME unless you delete that folder
 #
-#   MARKET_HOME (default ~/.sandworm-market)   where it is kept     CHAIN_PORT (default 8546)     STOCKS (default 1000: every stock there is)
+#   MARKET_HOME (default $APP/deployments/local)   where it is kept     CHAIN_PORT (default 8546)     STOCKS (default 1000: every stock there is)
 set -u
 
 APP="$(cd "$(dirname "$0")/.." && pwd)"
 LABEL="com.sandworm.market-chain"
 PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
-MARKET_HOME="${MARKET_HOME:-$HOME/.sandworm-market}"
+MARKET_HOME="${MARKET_HOME:-$APP/deployments/local}"
 PORT="${CHAIN_PORT:-8546}"
 STOCKS="${STOCKS:-1000}"
 DOMAIN="gui/$(id -u)"
@@ -39,7 +39,7 @@ write_plist() {
 <plist version="1.0">
 <dict>
   <key>Label</key><string>$LABEL</string>
-  <key>ProgramArguments</key><array><string>/bin/bash</string><string>$APP/scripts/market-chain.sh</string></array>
+  <key>ProgramArguments</key><array><string>/bin/bash</string><string>$APP/scripts/market-start.sh</string><string>--local</string></array>
   <key>WorkingDirectory</key><string>$APP</string>
   <key>EnvironmentVariables</key>
   <dict>

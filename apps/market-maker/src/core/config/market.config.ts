@@ -25,7 +25,8 @@ const configSchema = z.object({
   MARKET_FILE: z.string().default("market.json"),
   PRICE_OVERRIDES_FILE: z.string().default("price-overrides.json"),
   MAX_STOCKS: z.coerce.number().int().positive().optional(),
-  DEPTH_USD: z.coerce.number().positive().default(100_000),
+  DEPTH_MIN_USD: z.coerce.number().positive().default(10_000),
+  DEPTH_MAX_USD: z.coerce.number().positive().default(1_000_000),
   CREATE_BATCH_SIZE: z.coerce.number().int().positive().max(200).default(25),
   TICK_SPACING: z.coerce.number().int().positive().default(10),
   FEE_BPS: z.coerce.number().int().min(0).max(1000).default(5),
@@ -55,7 +56,8 @@ export type MarketConfig = {
   marketFile: string
   overridesFile: string
   mostStocks: number | undefined
-  depthUsd: number
+  depthMinUsd: number
+  depthMaxUsd: number
   batchSize: number
   tickSpacing: number
   feeBps: number
@@ -99,7 +101,8 @@ export function readMarketConfig(env: NodeJS.ProcessEnv, { isSimulating = false 
     marketFile: parsed.MARKET_FILE,
     overridesFile: parsed.PRICE_OVERRIDES_FILE,
     mostStocks: parsed.MAX_STOCKS,
-    depthUsd: parsed.DEPTH_USD,
+    depthMinUsd: Math.min(parsed.DEPTH_MIN_USD, parsed.DEPTH_MAX_USD),
+    depthMaxUsd: Math.max(parsed.DEPTH_MIN_USD, parsed.DEPTH_MAX_USD),
     batchSize: parsed.CREATE_BATCH_SIZE,
     tickSpacing: parsed.TICK_SPACING,
     feeBps: parsed.FEE_BPS,

@@ -7,7 +7,7 @@ import { faucetAbi, stockPoolAbi, stockPoolFactoryAbi, tokenAbi } from "../../in
 import { connectTestnet, type Testnet } from "../../infrastructure/base-sepolia/testnet-clients.js"
 import { readMarkets, writeMarkets, type Market } from "./market-files.js"
 import { type PriceFeed, type StockPrice, testNameOf } from "./prices.js"
-import { seedAmounts } from "./pool-math.js"
+import { seedAmounts, STOCK_UNITS, USDC_UNITS } from "./pool-math.js"
 
 type Chain = Testnet & { config: MarketConfig }
 
@@ -15,7 +15,7 @@ export async function createMarket(config: MarketConfig, readPrices: PriceFeed):
   const prices = await readPrices()
   log(`${prices.length} stocks with a price`)
   if (config.isDryRun) {
-    for (const { symbol, priceUsd } of prices) log(`${symbol.padEnd(8)} $${priceUsd}  depth $${config.depthUsd.toLocaleString()}`)
+    for (const { symbol, priceUsd } of prices) log(`${symbol.padEnd(8)} $${priceUsd}  depth $${config.depthMinUsd.toLocaleString()} to $${config.depthMaxUsd.toLocaleString()}`)
     return
   }
 
@@ -103,7 +103,7 @@ async function fundPools(chain: Chain, priced: StockPrice[], markets: Market[]):
   const mints = needing.flatMap(({ market, usdcHeld, stockHeld }): Call[] => {
     const price = prices.get(market.symbol)
     if (!price) return []
-    const seed = seedAmounts(chain.config.depthUsd, price.priceUsd)
+    const seed = seedAmounts(startingDepthUsd(chain.config, price.priceUsd, usdcHeld, stockHeld), price.priceUsd)
     const calls: Call[] = []
     if (seed.usdc > usdcHeld) calls.push({ address: chain.config.usdc, abi: tokenAbi, functionName: "mint", args: [market.pool, seed.usdc - usdcHeld] })
     if (seed.stock > stockHeld) calls.push({ address: chain.config.faucet, abi: faucetAbi, functionName: "ownerMint", args: [market.stock, market.pool, seed.stock - stockHeld] })
@@ -114,6 +114,12 @@ async function fundPools(chain: Chain, priced: StockPrice[], markets: Market[]):
   const syncs = needing.map(({ market: { pool } }): Call => ({ address: pool, abi: stockPoolAbi, functionName: "sync" }))
   await sendInBatches(chain, chain.config.batchSize, syncs, "oracles")
   return needing.length
+}
+
+function startingDepthUsd(config: MarketConfig, priceUsd: number, usdcHeld: bigint, stockHeld: bigint): number {
+  if (usdcHeld > 0n) return (Number(usdcHeld) / USDC_UNITS) * 2
+  if (stockHeld > 0n) return (Number(stockHeld) / STOCK_UNITS) * priceUsd * 2
+  return config.depthMinUsd + Math.random() * (config.depthMaxUsd - config.depthMinUsd)
 }
 
 async function readHoldings(chain: Chain, markets: Market[]): Promise<[bigint, bigint][]> {

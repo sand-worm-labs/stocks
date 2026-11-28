@@ -2,3 +2,6 @@ node_modules
 .env
 *.log
 market*.json
+deployments/*/wallet.json
+deployments/*/chain-state.json
+deployments/local/

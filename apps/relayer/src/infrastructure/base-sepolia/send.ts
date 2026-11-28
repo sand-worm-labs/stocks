@@ -3,8 +3,6 @@ import type { Testnet } from "./testnet-clients.js"
 
 export type Call = { address: Address; abi: Abi; functionName: string; args?: readonly unknown[] }
 
-export type Outcome = { call: Call; result: { hash: Hex } | { error: unknown } }
-
 // Sends one transaction and waits for the receipt, so a call that reverted is an error here and not a gap found later.
 export async function send(chain: Testnet, call: Call): Promise<Hex> {
   const hash = await submit(chain, call)
@@ -12,26 +10,34 @@ export async function send(chain: Testnet, call: Call): Promise<Hex> {
   return hash
 }
 
-// Sends the calls one after another, each with the next nonce, and then waits for all their receipts together: a few blocks for the lot, not one each.
-// A call that cannot be sent (it would revert) is left out and does not take a nonce, so it cannot leave a gap that holds back the ones after it.
-// The calls must not depend on each other, because the later ones are tried before the earlier ones are in a block.
-export async function sendMany(chain: Testnet, calls: Call[]): Promise<Outcome[]> {
+export type Failure = { call: Call; error: unknown }
+
+export type Sent = { count: number; failures: Failure[] }
+
+// Sends the calls one after another, each with the next nonce and none waiting for the one before, so they land in the same few blocks, and waits for the last
+// to be mined, which is after all the others. A call that cannot be sent (it would revert) is left out and does not take a nonce, so it cannot leave a gap that
+// holds back the ones after it. The calls must not depend on each other, because they are all sent before the first is in a block; and a call that is sent
+// and then reverts is not seen here, so a caller reads the chain afterwards to see what happened.
+export async function sendMany(chain: Testnet, calls: Call[]): Promise<Sent> {
   const account = chain.wallet.account
   if (!account) throw new Error("the wallet client has no account")
-  if (calls.length === 0) return []
+  if (calls.length === 0) return { count: 0, failures: [] }
 
   let nonce = await chain.testnet.getTransactionCount({ address: account.address, blockTag: "pending" })
-  const outcomes: Promise<Outcome>[] = []
+  const failures: Failure[] = []
+  let last: Hex | undefined
+  let count = 0
   for (const call of calls) {
     try {
-      const hash = await submit(chain, call, nonce)
+      last = await submit(chain, call, nonce)
       nonce++
-      outcomes.push(confirm(chain, call, hash).then(() => ({ call, result: { hash } }), (error: unknown) => ({ call, result: { error } })))
+      count++
     } catch (error) {
-      outcomes.push(Promise.resolve({ call, result: { error } }))
+      failures.push({ call, error })
     }
   }
-  return Promise.all(outcomes)
+  if (last) await chain.testnet.waitForTransactionReceipt({ hash: last })
+  return { count, failures }
 }
 
 async function submit(chain: Testnet, call: Call, nonce?: number): Promise<Hex> {

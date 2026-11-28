@@ -9,6 +9,7 @@ export type StocksApi = { url: string; key: string }
 const stocksSchema = z.array(
   z.object({
     symbol: z.string(),
+    name: z.string().optional(),
     address: z.string().optional(),
     price: z.number().optional(),
     liquidity: z.number().optional(),
@@ -16,7 +17,9 @@ const stocksSchema = z.array(
   }),
 )
 
-const symbolsSchema = z.array(z.string())
+
+// A share's price on Yahoo, by its ticker: the real price of what a token stands for, where the token has no pool to price it
+const quotesSchema = z.record(z.object({ price: z.number() }))
 
 export type ApiStock = z.infer<typeof stocksSchema>[number]
 
@@ -25,9 +28,18 @@ export async function readStocks(api: StocksApi, send: typeof fetch = fetch): Pr
   return stocksSchema.parse(await get(api, "/market/stocks", send))
 }
 
-// The symbols that strategies hold or have held, so the relayer can keep their pools live first
-export async function readHeldSymbols(api: StocksApi, send: typeof fetch = fetch): Promise<string[]> {
-  return symbolsSchema.parse(await get(api, "/internal/strategies/held-symbols", send))
+// The API takes this many tickers at a time
+const TICKERS_PER_CALL = 60
+
+// What each share costs, by ticker. A ticker Yahoo does not know is left out.
+export async function readShareQuotes(api: StocksApi, tickers: string[], send: typeof fetch = fetch): Promise<Record<string, number>> {
+  const prices: Record<string, number> = {}
+  for (let start = 0; start < tickers.length; start += TICKERS_PER_CALL) {
+    const batch = tickers.slice(start, start + TICKERS_PER_CALL)
+    const quotes = quotesSchema.parse(await get(api, `/market/quotes?tickers=${encodeURIComponent(batch.join(","))}`, send))
+    for (const [ticker, { price }] of Object.entries(quotes)) prices[ticker] = price
+  }
+  return prices
 }
 
 async function get(api: StocksApi, path: string, send: typeof fetch): Promise<unknown> {

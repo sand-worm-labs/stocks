@@ -24,7 +24,8 @@ export type MeasuredPool = {
   pairedWithAddress: Address
   // Where to look each of them up
   links: { contract: string; createdBy: string; pairedWith: string; hooks: string | null }
-  createdBlock: number
+  // Not known for a pool found in an exchange's list rather than made in the blocks read
+  createdBlock: number | null
   liquidity: string
   priceUsd: number | null
   depthUsd: number | null
@@ -95,7 +96,7 @@ function describe(candidate: Candidate, quote: TokenInfo, liquidity: bigint, dep
       pairedWith: explorerLink(candidate.quote),
       hooks: creation.hooks === undefined || creation.hooks === NATIVE_ETH ? null : explorerLink(creation.hooks),
     },
-    createdBlock: Number(creation.block),
+    createdBlock: creation.block === undefined ? null : Number(creation.block),
     liquidity: liquidity.toString(),
     priceUsd: quoteUsd === undefined ? null : significant(depth.priceInQuote * quoteUsd),
     depthUsd: quoteUsd === undefined ? null : Math.round(depth.depthInQuote * quoteUsd * 100) / 100,
@@ -123,6 +124,6 @@ function significant(value: number): number {
 }
 
 // By dollars when the quote is priced; a pool in a token that is not (its depth is in that token) goes after the ones that are
-function deepestFirst(a: MeasuredPool, b: MeasuredPool): number {
+export function deepestFirst(a: MeasuredPool, b: MeasuredPool): number {
   return (b.depthUsd ?? -1) - (a.depthUsd ?? -1)
 }

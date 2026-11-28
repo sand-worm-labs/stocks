@@ -10,9 +10,6 @@ export const MULTICALL3: Address = "0xcA11bde05977b3631167028862bE2a173976CA11"
 // Uniswap v4's pool manager, where every v4 pool lives and says its swaps
 export const UNISWAP_V4_POOL_MANAGER: Address = "0x498581ff718922c3f8e6a244956af099b2652b2b"
 
-// How many addresses (or pool ids) one eth_getLogs filter may name. A public RPC takes about this many and answers a longer list with an error.
-export const LOG_FILTER_SIZE = 10
-
 // The tokens a stock trades against, and what the scan prices them in
 export const USDC: Address = "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"
 export const WETH: Address = "0x4200000000000000000000000000000000000006"
@@ -28,9 +25,6 @@ export const AERODROME_CL_FACTORIES: Address[] = [
   "0x9cb220581b91b0c83223012fe69688b92ad07a76",
   "0xf8f2eb4940cfe7d13603dddd87f123820fc061ef",
 ]
-
-// The widest range of blocks the public RPC answers eth_getLogs for
-export const LOG_RANGE = 50_000n
 
 // Where a person looks a contract up to check it
 export const BLOCK_EXPLORER = "https://basescan.org"

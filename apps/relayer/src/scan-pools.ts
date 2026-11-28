@@ -1,5 +1,6 @@
 import { readScanConfig } from "./core/config/scan.config.js"
 import { scanStocks } from "./features/scan/scan-stocks.js"
+import { watchStocks } from "./features/scan/watch-stocks.js"
 import { connectMainnet } from "./infrastructure/base-mainnet/mainnet-client.js"
 
 const SCAN_TIMEOUT_MS = 90_000
@@ -9,7 +10,8 @@ const SCAN_TIMEOUT_MS = 90_000
 async function main(): Promise<void> {
   const config = readScanConfig(process.env)
   const client = connectMainnet(config.mainnetRpcUrl, SCAN_TIMEOUT_MS)
-  await scanStocks(config, client)
+  if (config.isWatching) await watchStocks(config, client)
+  else await scanStocks(config, client)
 }
 
 main().catch((error) => {

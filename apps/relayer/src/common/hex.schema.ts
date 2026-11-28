@@ -14,7 +14,3 @@ export const bytes32Schema = hexOfBytes(32, "32 bytes of 0x hex").transform((val
 export function isAddress(value: string): boolean {
   return addressSchema.safeParse(value).success
 }
-
-export function isBytes32(value: string): boolean {
-  return bytes32Schema.safeParse(value).success
-}

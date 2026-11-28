@@ -4,13 +4,12 @@
   "private": true,
   "type": "module",
   "packageManager": "pnpm@10.33.0",
-  "description": "Copies the price state of Base mainnet pools onto Base Sepolia, because Reactive's Lasna testnet cannot read a mainnet. Testnet only.",
+  "description": "Our own stock market on Base Sepolia: a pool for every stock, kept at the stock's real price by real trades. Also finds the pools the stocks trade in on Base. Testnet only.",
   "scripts": {
-    "start": "tsx src/main.ts",
-    "provision": "tsx src/provision.ts",
-    "deployments": "tsx src/deployments.ts",
     "scan-pools": "tsx src/scan-pools.ts",
-    "dev": "tsx watch src/main.ts",
+    "market-create": "tsx src/market.ts create",
+    "market-keep": "tsx src/market.ts keep",
+    "market-check": "tsx src/market.ts check",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },

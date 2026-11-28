@@ -1,6 +1,6 @@
 import type { Address, Hex, PublicClient } from "viem"
 import type { Pool } from "../../common/pool.type.js"
-import type { PoolState } from "../../features/mirror/state.type.js"
+import type { PoolState } from "./pool-state.type.js"
 import { MULTICALL3, UNISWAP_V4_STATE_VIEW } from "./base-mainnet.constants.js"
 import { slipstreamPoolAbi, uniswapV3PoolAbi, uniswapV4StateViewAbi } from "./mainnet.abis.js"
 

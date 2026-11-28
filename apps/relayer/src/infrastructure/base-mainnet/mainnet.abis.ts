@@ -1,4 +1,4 @@
-import { parseAbi, parseAbiItem } from "viem"
+import { parseAbi } from "viem"
 
 export const uniswapV3PoolAbi = parseAbi([
   "function slot0() view returns (uint160 sqrtPriceX96, int24 tick, uint16 observationIndex, uint16 observationCardinality, uint16 observationCardinalityNext, uint8 feeProtocol, bool unlocked)",
@@ -23,15 +23,11 @@ export const mainnetShapeAbi = parseAbi([
   "function fee() view returns (uint24)",
 ])
 
-// The same event on Uniswap v3 and on Aerodrome Slipstream. The amounts are the pool's: positive is what the pool was paid, negative what it paid out.
-export const poolSwapEvent = parseAbiItem(
-  "event Swap(address indexed sender, address indexed recipient, int256 amount0, int256 amount1, uint160 sqrtPriceX96, uint128 liquidity, int24 tick)",
-)
-
-// Uniswap v4's pool manager says every pool's swaps. Its amounts are the swapper's: negative is what the swapper paid in, positive what it got.
-export const poolManagerSwapEvent = parseAbiItem(
-  "event Swap(bytes32 indexed id, address indexed sender, int128 amount0, int128 amount1, uint160 sqrtPriceX96, uint128 liquidity, int24 tick, uint24 fee)",
-)
+// Aerodrome's Slipstream factories keep a list of every pool they have made, so the pools can be read as they stand, with no history
+export const slipstreamFactoryAbi = parseAbi([
+  "function allPoolsLength() view returns (uint256)",
+  "function allPools(uint256 index) view returns (address)",
+])
 
 export const erc20Abi = parseAbi(["function symbol() view returns (string)", "function decimals() view returns (uint8)"])
 

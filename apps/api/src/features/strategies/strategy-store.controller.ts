@@ -17,7 +17,7 @@ export class StrategyStoreController {
     return this.strategies.list(ownerId);
   }
 
-  // The tokens that strategies hold, for the relayer that keeps their pools live on the test network (with the service key)
+  // The tokens that strategies hold, for the market maker that keeps their pools live on the test network (with the service key)
   @Get('held-symbols')
   heldSymbols() {
     return this.strategies.heldSymbols();

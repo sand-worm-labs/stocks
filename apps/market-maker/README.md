@@ -1,4 +1,4 @@
-# Relayer
+# Market maker
 
 Our own stock market on Base Sepolia, and a tool that finds the pools the stocks trade in on Base. Testnet only: use a throwaway key that holds no real funds.
 

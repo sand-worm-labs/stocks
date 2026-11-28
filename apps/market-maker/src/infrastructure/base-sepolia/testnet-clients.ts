@@ -9,9 +9,9 @@ export function connectTestnetReader(rpcUrl: string): PublicClient {
   return createPublicClient({ transport: http(rpcUrl) })
 }
 
-// The relayer's wallet, which writes to the test network, and a client that reads it
+// The market maker's wallet, which writes to the test network, and a client that reads it
 export function connectTestnet(rpcUrl: string, privateKey: Hex | undefined): Testnet {
-  if (!privateKey) throw new Error("RELAYER_PRIVATE_KEY is not set")
+  if (!privateKey) throw new Error("MARKET_MAKER_PRIVATE_KEY is not set")
   const account = privateKeyToAccount(privateKey)
 
   return {

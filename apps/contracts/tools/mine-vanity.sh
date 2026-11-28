@@ -4,7 +4,7 @@
 #
 #   tools/mine-vanity.sh <faucet> "<name>" <symbol> <mainnet token address> [prefix digits = 4] [suffix digits = 4]
 #
-# Prints the salt and the address it gives. Then: FAUCET=... STOCK_NAME=... STOCK_SYMBOL=... SALT=<salt> forge script script/CreateStock.s.sol ...
+# Prints the salt and the address it gives. Then: FAUCET=... STOCK_NAME=... STOCK_SYMBOL=... SALT=<salt> forge script script/market/CreateStock.s.sol ...
 set -euo pipefail
 
 if [ "$#" -lt 4 ]; then

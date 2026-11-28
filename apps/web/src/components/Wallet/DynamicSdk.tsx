@@ -18,7 +18,7 @@ import { ONBOARDING_PATH } from "@/constants/onboarding"
 import { DEFAULT_AFTER_SIGN_IN, SIGN_IN_PATH } from "@/lib/auth/config"
 import { env } from "env.mjs"
 
-import type { ApproveWith, Published } from "./WalletContext"
+import type { ApproveWith, Published, SendTransaction } from "./WalletContext"
 
 // The one file that imports Dynamic's SDK, which is large. It is fetched when a wallet is wanted (see DynamicProviders),
 // so a page doesn't carry it to be shown.
@@ -69,6 +69,15 @@ function Bridge({ publish, resume, signingIn }: { publish: Publish; resume: () =
     },
   })
 
+  const send = useRef<SendTransaction>(async ({ chainId, to, data }) => {
+    const current = ethereumWallet(wallet.current)
+    if (Number(await current.getNetwork()) !== chainId) await current.switchNetwork(chainId)
+    const client = await current.getWalletClient()
+    const account = current.address as `0x${string}`
+    // The wallet is on the chain asked for by now, so viem has nothing to check the chain against
+    return client.sendTransaction({ account, to, data, chain: null })
+  })
+
   const isSignedIn = Boolean(user)
   const address = primaryWallet?.address
   const connecting = signingIn || showAuthFlow
@@ -76,6 +85,7 @@ function Bridge({ publish, resume, signingIn }: { publish: Publish; resume: () =
   useEffect(() => {
     publish({
       approve: approve.current,
+      send: send.current,
       isSignedIn,
       connecting,
       address,

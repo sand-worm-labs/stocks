@@ -15,8 +15,16 @@ export type ApproveWith = {
   sign: (message: string) => Promise<{ address: `0x${string}`; signature: `0x${string}` }>
 }
 
+// Sends one transaction from the connected wallet, on the chain asked for, and answers with its hash. The person confirms it in their wallet, or turns it down.
+export type SendTransaction = (transaction: {
+  chainId: number
+  to: `0x${string}`
+  data: `0x${string}`
+}) => Promise<`0x${string}`>
+
 export type Published = {
   approve: ApproveWith
+  send: SendTransaction
   isSignedIn: boolean
   connecting: boolean
   address?: string
@@ -40,6 +48,7 @@ export type Wallet = Pick<
   | "openProfile"
   | "signOut"
   | "approve"
+  | "send"
 > & {
   status: WalletStatus
   preload: (when: PreloadWhen) => () => void
@@ -53,6 +62,7 @@ const WalletContext = createContext<Wallet>({
   isSignedIn: false,
   connecting: false,
   approve: { switchChain: NO_WALLET, sign: NO_WALLET },
+  send: NO_WALLET,
   preload: () => NOTHING,
   openSignIn: NOTHING,
   linkWallet: NOTHING,

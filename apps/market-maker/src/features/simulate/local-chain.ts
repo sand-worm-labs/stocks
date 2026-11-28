@@ -5,7 +5,6 @@ import { sleep } from "../../common/sleep.js"
 
 type LocalChain = {
   url: string
-  // Gives an address ETH to send transactions with, and copies a contract onto an address, as a fork would have it
   fund: (address: Address) => Promise<void>
   copyContract: (address: Address, bytecode: Hex) => Promise<void>
   stop: () => void
@@ -14,8 +13,6 @@ type LocalChain = {
 const FUNDED = 1_000_000n * 10n ** 18n
 const START_WAIT_MS = 15_000
 
-// A chain of its own on this machine (Foundry's anvil), with Base Sepolia's chain id and the gas price asked for, which a simulation sends its transactions to
-// and then throws away. Nothing on it costs anything, and nothing on it touches a real chain.
 export async function startLocalChain(gasPrice: bigint): Promise<LocalChain> {
   const port = 20_000 + Math.floor(Math.random() * 20_000)
   const url = `http://127.0.0.1:${port}`

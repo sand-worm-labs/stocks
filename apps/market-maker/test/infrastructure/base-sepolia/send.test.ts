@@ -3,12 +3,10 @@ import { describe, expect, it } from "vitest"
 import { sendMany, type Call } from "../../../src/infrastructure/base-sepolia/send.js"
 import type { Testnet } from "../../../src/infrastructure/base-sepolia/testnet-clients.js"
 
-// A made-up address for a test: the number, padded to 20 bytes
 export function addressOf(n: number): Address {
   return `0x${n.toString(16).padStart(40, "0")}`
 }
 
-// A wallet that takes every call except those named "bad", and a chain that is at nonce 7 and says which receipts were waited for
 function fakeChain() {
   const sentNonces: (number | undefined)[] = []
   const waitedFor: Hex[] = []

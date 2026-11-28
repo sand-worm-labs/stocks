@@ -8,7 +8,6 @@ import { STOCK_PLACES, USDC_PLACES, depthOf } from "./pool-math.js"
 import { type Market, readOverrides, withOverride } from "./market-files.js"
 import { priceBySymbol, type PriceFeed } from "./prices.js"
 
-// Says, for each pool, what the stock is worth and what the pool quotes, and how many are further apart than the tolerance. A pool that quotes nothing yet counts.
 export async function checkPrices(config: MarketConfig, markets: Market[], readPrices: PriceFeed, say: (line: string) => void = log): Promise<number> {
   const prices = priceBySymbol(await readPrices())
   const overrides = await readOverrides(config.overridesFile)
@@ -37,7 +36,6 @@ export async function checkPrices(config: MarketConfig, markets: Market[], readP
   return apart
 }
 
-// What a pool's price says one share is worth, in dollars
 async function quotedPrice(reader: PublicClient, market: Market): Promise<number | undefined> {
   try {
     const address: Address = market.pool
@@ -53,7 +51,6 @@ async function quotedPrice(reader: PublicClient, market: Market): Promise<number
     }
     return depthOf({ sqrtPriceX96: slot0[0], liquidity }, sides)?.priceInQuote
   } catch {
-    // A pool with nothing in it refuses to quote
     return undefined
   }
 }

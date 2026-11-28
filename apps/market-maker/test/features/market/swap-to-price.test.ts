@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { legsToward, swapToPrice } from "../../../src/features/market/swap-to-price.js"
 
-// What the router does with a trade: the fee comes off the input, the reserves give out for what is left, and the whole input stays in the pool
 function trade(reserve0: bigint, reserve1: bigint, feeBps: number, isToken0In: boolean, amountIn: bigint) {
   const [reserveIn, reserveOut] = isToken0In ? [reserve0, reserve1] : [reserve1, reserve0]
   const afterFee = (amountIn * BigInt(10_000 - feeBps)) / 10_000n
@@ -54,7 +53,6 @@ describe("swapToPrice", () => {
 })
 
 describe("legsToward", () => {
-  // The same "random" numbers every time
   const sequence = (...values: number[]) => {
     let index = 0
     return () => values[index++ % values.length] ?? 0

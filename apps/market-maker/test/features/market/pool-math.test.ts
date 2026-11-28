@@ -5,10 +5,8 @@ const Q96 = 2n ** 96n
 
 describe("depthOf", () => {
   it("reads a stock that is token0 as quote per stock, and counts both sides of the quote", () => {
-    // sqrt price 2 in raw units: 4 raw quote per raw stock; the same decimals on both sides
     const depth = depthOf({ sqrtPriceX96: 2n * Q96, liquidity: 1_000_000n }, { isStockToken0: true, stockDecimals: 6, quoteDecimals: 6 })
     expect(depth?.priceInQuote).toBeCloseTo(4)
-    // token1 held in range is L * sqrt(price) = 2,000,000 raw = 2 quote, counted twice
     expect(depth?.depthInQuote).toBeCloseTo(4)
   })
 
@@ -30,7 +28,6 @@ describe("depthOf", () => {
 
 describe("seedAmounts", () => {
   it("puts half the depth on each side, at the stock's price", () => {
-    // $1M deep: $500,000 of USDC (6 decimals) and 500000 / 150 = 3333.33 stocks (8 decimals)
     expect(seedAmounts(1_000_000, 150)).toEqual({ usdc: 500_000_000_000n, stock: 333_333_333_333n })
   })
 })

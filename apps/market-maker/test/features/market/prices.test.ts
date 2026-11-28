@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { createPriceFeed, testNameOf, testSymbolOf } from "../../../src/features/market/prices.js"
 
-// A world that answers Coinbase's list and Yahoo's charts, and says what it was asked
 function fakeWorld(tokens: { symbol: string; name: string }[], shares: Record<string, number>) {
   const asked: string[] = []
   const send = (async (url: string) => {
@@ -57,7 +56,6 @@ describe("createPriceFeed", () => {
     const afterTwo = asked.length
     expect(afterTwo).toBe(2)
 
-    // Past five minutes the prices are asked for again, and the list, which is kept for ten, is not
     now = 301_000
     await read()
     expect(asked.length).toBe(3)

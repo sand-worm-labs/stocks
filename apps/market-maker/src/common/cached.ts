@@ -1,5 +1,3 @@
-// Remembers what `fetchIt` answered for `milliseconds`, for each set of arguments, so a loop that asks every few seconds asks the outside world every so often.
-// A call that fails is not remembered, and gives the error to whoever asked.
 export function cachedFor<Args extends unknown[], Result>(
   milliseconds: number,
   fetchIt: (...args: Args) => Promise<Result>,

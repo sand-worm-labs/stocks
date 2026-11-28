@@ -7,46 +7,26 @@
 #   4. the market kept running: a small market on a local chain, run by run-forever.sh, with prices moved on purpose until the keeper has traded the pools back, a
 #      report written, the process killed and started again by the script, and then stopped for good
 #
-#   ./test-everything.sh              (or: pnpm market-test-everything)
+#   scripts/test-everything.sh        (or: pnpm market-test-everything)
 #   TESTNET_RPC_URL=...               the chain whose gas price and Multicall3 the simulation copies (Base Sepolia by default)
 #
 # It exits 1 if any part failed, and shows a notification either way. What each part printed is kept in the folder it names at the end.
 set -u
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."
 
 RPC="${TESTNET_RPC_URL:-https://sepolia.base.org}"
-# Anvil's own first test account, which holds nothing anywhere but on the local chain
-KEY=0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80
-MULTICALL3=0xcA11bde05977b3631167028862bE2a173976CA11
+source scripts/local-chain.sh
 STOCKS=40
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/market-test.XXXXXX")"
 results=()
 anvil_pid=""
 wrapper_pid=""
 
-descendants() {
-  local child
-  for child in $(pgrep -P "$1" 2>/dev/null); do
-    echo "$child"
-    descendants "$child"
-  done
-}
-
 cleanup() {
   [ -n "$wrapper_pid" ] && kill -TERM "$wrapper_pid" 2>/dev/null && kill -9 $(descendants "$wrapper_pid") 2>/dev/null
   [ -n "$anvil_pid" ] && kill "$anvil_pid" 2>/dev/null
 }
 trap cleanup EXIT
-
-# Waits for a command to succeed, for up to $1 seconds
-wait_until() {
-  local limit="$1"; shift
-  local start=$SECONDS
-  until "$@" >/dev/null 2>&1; do
-    [ $((SECONDS - start)) -gt "$limit" ] && return 1
-    sleep 2
-  done
-}
 
 step() {
   local name="$1"; shift
@@ -75,24 +55,6 @@ simulation() {
 }
 
 # ------------------------------------------------------------------------------------------------------------------------ 4
-local_chain_with_contracts() {
-  local port=$((20000 + RANDOM % 20000))
-  RPC_LOCAL="http://127.0.0.1:$port"
-  anvil --port "$port" --chain-id 84532 --silent &
-  anvil_pid=$!
-  wait_until 20 cast chain-id --rpc-url "$RPC_LOCAL" || { echo "FAIL: the local chain did not start"; return 1; }
-  cast rpc anvil_setCode "$MULTICALL3" "$(cast code "$MULTICALL3" --rpc-url "$RPC")" --rpc-url "$RPC_LOCAL" >/dev/null || return 1
-
-  local forge_out
-  USDC="$(cd ../contracts && forge create src/testnet/market/TestUSDC.sol:TestUSDC --rpc-url "$RPC_LOCAL" --private-key "$KEY" --broadcast 2>&1 | grep "Deployed to" | awk '{print $3}')"
-  FAUCET="$(cd ../contracts && forge script script/market/DeployStockFaucet.s.sol --rpc-url "$RPC_LOCAL" --private-key "$KEY" --broadcast 2>&1 | grep "StockFaucet:" | awk '{print $2}')"
-  forge_out="$(cd ../contracts && forge script script/market/DeployStockMarket.s.sol --rpc-url "$RPC_LOCAL" --private-key "$KEY" --broadcast 2>&1)"
-  FACTORY="$(echo "$forge_out" | grep "StockPoolFactory:" | awk '{print $2}')"
-  ROUTER="$(echo "$forge_out" | grep "StockRouter:" | awk '{print $2}')"
-  [ -n "$USDC" ] && [ -n "$FAUCET" ] && [ -n "$FACTORY" ] && [ -n "$ROUTER" ] || { echo "FAIL: the contracts were not deployed"; return 1; }
-  echo "deployed: usdc $USDC, faucet $FAUCET, factory $FACTORY, router $ROUTER"
-}
-
 report_value() { jq -r "$1" "$WORK/report.json"; }
 
 keeps_running() {
@@ -101,9 +63,9 @@ keeps_running() {
   export TESTNET_RPC_URL="$RPC_LOCAL" MARKET_MAKER_PRIVATE_KEY="$KEY" DRY_RUN=false
   export FAUCET_ADDRESS="$FAUCET" TEST_USDC_ADDRESS="$USDC" STOCK_POOL_FACTORY_ADDRESS="$FACTORY" STOCK_ROUTER_ADDRESS="$ROUTER"
   export MARKET_FILE="$WORK/market.json" PRICE_OVERRIDES_FILE="$WORK/overrides.json" REPORT_FILE="$WORK/report.json"
-  export MAX_STOCKS="$STOCKS" REPORT_SECONDS=15 KEEP_POLL_SECONDS=5 CREATE_AGAIN_SECONDS=99999 RESTART_PAUSE_SECONDS=2
+  export MAX_STOCKS="$STOCKS" REPORT_SECONDS=15 KEEP_POLL_SECONDS=5 CREATE_AGAIN_SECONDS=99999 RESTART_PAUSE_SECONDS=2 ACTIVITY_SECONDS=20 ACTIVITY_POOLS=5
 
-  ./run-forever.sh > "$WORK/run.log" 2>&1 &
+  scripts/run-forever.sh > "$WORK/run.log" 2>&1 &
   wrapper_pid=$!
 
   echo "making the pools, and the first report"
@@ -112,11 +74,18 @@ keeps_running() {
   [ "$(report_value .apart)" = "0" ] || { echo "FAIL: $(report_value .apart) pools off their price at the start"; return 1; }
   echo "ok: $STOCKS pools, all at their price"
 
+  echo "waiting for the market to move a little on its own"
+  # The keeper has found nothing drifted: these trades are the activity, and they must leave every pool within the tolerance
+  moved_on_its_own() { [ "$(report_value .trades)" -gt 0 ] && [ "$(report_value .drifted)" = "0" ] && [ "$(report_value .apart)" = "0" ]; }
+  wait_until 120 moved_on_its_own || { echo "FAIL: no trades on its own, or they pushed pools off their price (trades $(report_value .trades), drifted $(report_value .drifted), off $(report_value .apart))"; return 1; }
+  echo "ok: $(report_value .trades) trades on its own, $(report_value .apart) pools off their price"
+
   echo "moving 8 pools' prices by 18% on purpose"
   node -e 'const m = Object.keys(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"))).slice(0, 8); require("fs").writeFileSync(process.argv[2], JSON.stringify(Object.fromEntries(m.map((s) => [s, 1.18]))))' "$WORK/market.json" "$WORK/overrides.json"
-  trades_made() { [ "$(report_value .trades)" -gt 0 ] && [ "$(report_value .apart)" = "0" ]; }
-  wait_until 300 trades_made || { echo "FAIL: the keeper did not trade them back (trades $(report_value .trades), off $(report_value .apart))"; return 1; }
-  echo "ok: $(report_value .trades) trades, $(report_value .apart) pools off their price"
+  # `drifted` counts only what the keeper found beyond its threshold, so the activity's small moves cannot make this pass on their own
+  traded_back() { [ "$(report_value .drifted)" -gt 0 ] && [ "$(report_value .apart)" = "0" ]; }
+  wait_until 300 traded_back || { echo "FAIL: the keeper did not trade them back (drifted $(report_value .drifted), off $(report_value .apart))"; return 1; }
+  echo "ok: $(report_value .drifted) drifted pools found and traded back, $(report_value .trades) trades, $(report_value .apart) pools off their price"
 
   echo "killing the market maker, to see it start again"
   local before; before="$(report_value .at)"

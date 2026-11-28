@@ -18,14 +18,10 @@ import { startLocalChain } from "./local-chain.js"
 
 type Phase = { name: string; transactions: number; gas: bigint }
 
-// How much of the market is moved away from its price for the keeper to bring back, and how far: every third pool, by up to a fifth either way
 const EVERY_NTH_POOL = 3
 const LARGEST_MOVE = 0.2
 const BLOCKS_AT_ONCE = 50
 
-// Runs all of it on a chain of its own, which is thrown away after: the contracts are deployed, every stock is given a pool and the pool is funded, the prices
-// are checked, some pools are moved off their price and the keeper trades them back, and the prices are checked again. Every transaction is really made, so
-// what it says each costs, at the gas price Base Sepolia has now, is what the real run would cost, and a pool that comes out wrong comes out wrong here first.
 export async function simulateMarket(config: MarketConfig, readPrices: PriceFeed): Promise<void> {
   const real = connectTestnetReader(config.testnetRpcUrl)
   const gasPrice = await real.getGasPrice()
@@ -61,7 +57,6 @@ export async function simulateMarket(config: MarketConfig, readPrices: PriceFeed
   }
 }
 
-// Puts a line in the overrides for every third pool, so its price is aimed somewhere else; answers how many
 async function moveSomePools(config: MarketConfig, symbols: string[]): Promise<number> {
   const moved = symbols.filter((_, index) => index % EVERY_NTH_POOL === 0)
   const overrides = Object.fromEntries(moved.map((symbol) => [symbol, 1 + (Math.random() * 2 - 1) * LARGEST_MOVE]))
@@ -69,7 +64,6 @@ async function moveSomePools(config: MarketConfig, symbols: string[]): Promise<n
   return moved.length
 }
 
-// The transactions and the gas of the blocks a piece of work made, which a chain that makes a block for each transaction counts exactly
 async function measure<Result>(reader: PublicClient, phases: Phase[], name: string, work: () => Promise<Result>): Promise<Result> {
   const before = await reader.getBlockNumber()
   const result = await work()
@@ -96,7 +90,6 @@ async function spentBetween(reader: PublicClient, from: bigint, to: bigint): Pro
 
 const formatGwei = (wei: bigint) => (Number(wei) / 1e9).toFixed(4)
 
-// What a phase would cost at the gas price: its gas times the price, in ETH
 function costOf(gas: bigint, gasPrice: bigint): string {
   return formatEther(gas * gasPrice)
 }

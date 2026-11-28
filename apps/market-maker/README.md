@@ -12,6 +12,7 @@ need no key.
 | --- | --- |
 | `pnpm market-create` | Gives every stock that has a price a test stock and a pool (`StockPool`, `apps/contracts/src/testnet`), and pours funds into it: test USDC and test stock, minted by the owner, to `DEPTH_USD` (default $100,000), in the proportion the price says. It only makes what is missing, and a pool that already holds funds is left alone. |
 | `pnpm market-keep` | Every `KEEP_POLL_SECONDS`, trades each pool back to its stock's price when it has drifted by `KEEP_MIN_TICK_MOVE` ticks: a series of real swaps through `StockRouter`: a random number of them, from `KEEP_MIN_TRADES` to `KEEP_MAX_TRADES`, each moving the price a random share of the way, looking at the pool again before each, the last aimed at the price itself, and one more if the pool is still more than `KEEP_SETTLE_TICKS` off. |
+| `pnpm market-run` | Makes the pools, keeps them at their price, and says how it is doing every `REPORT_SECONDS`. So the market looks alive, every `ACTIVITY_SECONDS` (default 120) it also sends a real swap through `StockRouter` in `ACTIVITY_POOLS` random pools (default 20; 0 turns it off), moving each price up to `ACTIVITY_MAX_TICKS` ticks (default 6, 0.06%) either side of the real one. The moves are kept under `KEEP_MIN_TICK_MOVE`, so the keeper leaves them. At the current gas price that costs about 0.013 ETH a day. `pnpm market-forever` starts it again whenever it stops. |
 | `pnpm market-check` | Says, for each pool, the price the stock should have and the price the pool quotes, and exits with an error when any is further apart than `CHECK_TOLERANCE_PERCENT`. |
 | `pnpm market-simulate` | Does all of it on a chain of its own on this machine (Foundry's `anvil`), which is thrown away after: deploys the contracts from `CONTRACTS_OUT`, makes and funds every pool, checks the prices, moves every third pool away from its price on purpose, lets the keeper trade them back, and checks again. Every transaction is really made there, so the report of how many there were and the gas they took, priced at the gas price the chain in `TESTNET_RPC_URL` has now, is what the same run costs for real. It needs no key and no deployed contracts, and sends nothing to a real chain. |
 
@@ -51,6 +52,8 @@ src/features/
   market/                      the prices, making the pools and funding them, keeping them at their price, checking them
   simulate/                    a chain of its own, the contracts deployed on it, and the whole market run there with a report of its cost
 test/                          laid out as src/ is
+scripts/                       the shell scripts: test-everything.sh (all the tests, with live output), market-chain.sh (the market on a local chain that stays up, to watch
+                               and leave running), run-forever.sh (starts the market maker again whenever it stops), local-chain.sh (what the first two share)
 ```
 
 ## Run

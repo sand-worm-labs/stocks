@@ -2,10 +2,10 @@
 # Keeps the market maker running: starts it, and starts it again, after a pause, whenever it stops for any reason (a crash, the machine waking from sleep,
 # a lost connection that made it give up). Stop it for good with Ctrl-C, or by ending this script.
 #
-#   ./run-forever.sh                  (or: pnpm market-forever)
-#   nohup ./run-forever.sh >> market.log 2>&1 &     to leave it running when the terminal closes
+#   scripts/run-forever.sh            (or: pnpm market-forever)
+#   nohup scripts/run-forever.sh >> market.log 2>&1 &     to leave it running when the terminal closes
 set -u
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."
 
 PAUSE_SECONDS="${RESTART_PAUSE_SECONDS:-10}"
 stopping=0

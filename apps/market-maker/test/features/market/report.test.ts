@@ -20,7 +20,6 @@ function snapshot(changes: Partial<Snapshot> = {}): Snapshot {
 
 describe("tradesLeft", () => {
   it("says how many more trades the ETH left pays for, at what the trades so far have cost", () => {
-    // 1 ETH went on 250 trades, so 9 ETH pays for 2,250 more
     expect(tradesLeft(snapshot())).toBe(2250)
   })
 

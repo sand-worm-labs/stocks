@@ -5,14 +5,12 @@ import type { Testnet } from "../../infrastructure/base-sepolia/testnet-clients.
 
 type DeployedContracts = { faucet: Address; usdc: Address; poolFactory: Address; router: Address }
 
-// What the faucet gives for a claim, as `script/market/DeployStockFaucet.s.sol` sets it: 1,000 of a stock, in its 8 decimals
 const AMOUNT_PER_CLAIM = 1_000n * 10n ** 8n
 
 const stockFactoryAbi = [{ type: "function", name: "setRouter", stateMutability: "nonpayable", inputs: [{ name: "router_", type: "address" }], outputs: [] }] as const
 
 type Artifact = { abi: Abi; bytecode: { object: Hex } }
 
-// The four contracts the market needs, from the compiled files `forge build` leaves in `out`, deployed as the scripts in `apps/contracts/script/market` do
 export async function deployContracts(chain: Testnet, out: string): Promise<DeployedContracts> {
   const usdc = await deploy(chain, out, "TestUSDC", [])
   const faucet = await deploy(chain, out, "StockFaucet", [AMOUNT_PER_CLAIM])

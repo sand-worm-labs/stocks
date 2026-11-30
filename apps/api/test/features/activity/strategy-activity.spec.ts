@@ -43,7 +43,7 @@ describe("activity from a strategy's money", () => {
     status: "live",
     startedAt: AT,
     updatedAt: AT,
-    funding: { mode: "paper", amount: 200.6 },
+    funding: { mode: "testnet", amount: 200.6 },
     holdings: [{ symbol: "NVDAc", units: 2, entryPrice: 100, cost: 200, value: 200 }],
     cash: 0,
     events: [{ kind: "live", at: AT }],

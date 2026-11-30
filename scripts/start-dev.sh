@@ -10,15 +10,18 @@ WEB_PORT=3001
 API_PORT=4000
 CLEAN_VOLUMES=false
 ONLY_APPS=false
+CLEAN_CACHE=false
 
 usage() {
   cat <<USAGE
-Usage: $0 [--only] [--clean-volumes]
+Usage: $0 [--only] [--clean-volumes] [--clean-cache]
 
 Starts the database and API (Docker), then the web app, MCP server and realtime server.
 
   --only           skip Docker: the database and API are already running
   --clean-volumes  throw the local database away first (alias --nuke); the API makes the tables again when it starts
+  --clean-cache    delete the web app's build cache (apps/web/.next) first. Use it when Next's Turbopack panics with
+                   "inner_of_uppers_lost_follower ... don't exist as upper or follower edges": its saved task graph is corrupt
 USAGE
 }
 
@@ -26,6 +29,7 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     --only) ONLY_APPS=true; shift ;;
     --clean-volumes|--nuke) CLEAN_VOLUMES=true; shift ;;
+    --clean-cache) CLEAN_CACHE=true; shift ;;
     -h|--help) usage; exit 0 ;;
     *) echo "Unknown flag: $1"; usage; exit 1 ;;
   esac
@@ -55,6 +59,13 @@ done
 # A port that is taken means an old dev server is still running; starting a second one only fails halfway.
 if lsof -iTCP:"$WEB_PORT" -sTCP:LISTEN -n -P > /dev/null 2>&1; then
   fail "Port $WEB_PORT is taken. Stop the old web dev server (lsof -iTCP:$WEB_PORT -sTCP:LISTEN) and run this again"
+fi
+
+# Turbopack keeps its task graph on disk. After a crash or a killed server it can be left half-written, and the next run then panics with
+# "inner_of_uppers_lost_follower ... don't exist as upper or follower edges". Deleting the folder is the whole fix; the next start rebuilds it.
+if [ "$CLEAN_CACHE" = true ]; then
+  echo "▶ Deleting the web build cache..."
+  rm -rf apps/web/.next
 fi
 
 # ─── DEPENDENCIES ────────────────────────────────────────────────────────────

@@ -15,5 +15,3 @@ export const HORIZON_OPTIONS: Option[] = [
 export const MAX_DRAWDOWN_CHOICES = [-0.1, -0.2, -0.3]
 export const MAX_PER_STOCK_CHOICES = [0.1, 0.2, 0.25, 0.3]
 export const MIN_LIQUIDITY_CHOICES = [50_000, 100_000, 250_000]
-
-export const FAUCET_URL = "https://faucet.circle.com/"

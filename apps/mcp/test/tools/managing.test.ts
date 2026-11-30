@@ -39,3 +39,17 @@ describe("the tools for closing and deleting a strategy", () => {
     expect((answer.content as { text: string }[])[0]?.text).toMatch(/Close it first/)
   })
 })
+
+describe("the tools that say where a session should begin", () => {
+  it("asks what needs doing across every strategy", async () => {
+    const api = fakeApi()
+    await (await connect(api)).callTool({ name: "get_attention", arguments: {} })
+    expect(api.get).toHaveBeenCalledWith("/strategies/attention")
+  })
+
+  it("asks for one strategy in a few lines, with its id made safe for the path", async () => {
+    const api = fakeApi()
+    await (await connect(api)).callTool({ name: "get_status", arguments: { strategyId: "big tech/1" } })
+    expect(api.get).toHaveBeenCalledWith("/strategies/big%20tech%2F1/status")
+  })
+})

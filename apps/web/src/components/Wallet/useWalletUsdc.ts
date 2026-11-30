@@ -4,6 +4,7 @@ import { useEffect, useState } from "react"
 
 import { appChainById } from "@/constants/chains"
 import { readUsdcBalance } from "@/lib/wallet/usdc"
+import { onUsdcChanged } from "@/lib/wallet/usdc-changed"
 
 import { useWallet } from "./WalletContext"
 
@@ -16,6 +17,10 @@ export function useWalletUsdc() {
   const [done, setDone] = useState<{ for: string; reading: Exclude<Reading, "loading"> }>()
   const key = address && chain ? `${chain.id}:${address}` : undefined
 
+  // Counting up is how the balance is asked for again, after it changes
+  const [version, setVersion] = useState(0)
+  useEffect(() => onUsdcChanged(() => setVersion((current) => current + 1)), [])
+
   useEffect(() => {
     if (!address || !chain || !key) return
     let current = true
@@ -25,7 +30,7 @@ export function useWalletUsdc() {
     return () => {
       current = false
     }
-  }, [address, chain, key])
+  }, [address, chain, key, version])
   const reading: Reading = done && done.for === key ? done.reading : "loading"
 
   const onUnsupportedNetwork = Boolean(address) && network !== undefined && !chain

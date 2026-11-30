@@ -15,9 +15,9 @@ export const fakeApi = (): { [K in keyof Api]: ReturnType<typeof vi.fn> } => ({
 })
 
 // An agent connected to the server, as it would be, over a pipe in memory
-export async function connect(api: Api) {
+export async function connect(api: Api, who?: string) {
   const [clientSide, serverSide] = InMemoryTransport.createLinkedPair()
-  await createServer(api).connect(serverSide)
+  await createServer(api, who).connect(serverSide)
   const client = new Client({ name: "test", version: "0" })
   await client.connect(clientSide)
   return client

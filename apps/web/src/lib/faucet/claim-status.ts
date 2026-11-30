@@ -1,25 +1,10 @@
-// What the faucet says about one stock for the account looking at it
-export type FaucetStock = {
-  address: `0x${string}`
-  symbol: string
-  name: string
-  // What the account holds, in the token's smallest unit
-  balance: bigint
-  // When the account last claimed it, in seconds; 0 when it never has
-  lastClaim: bigint
+// The faucet gives each account a claim once a cooldown: an account that never claimed (a last claim of 0) is ready at once
+export function readyAt(lastClaim: bigint, cooldownSeconds: bigint): bigint {
+  return lastClaim === 0n ? 0n : lastClaim + cooldownSeconds
 }
 
-// The faucet gives each account each stock once a cooldown: a stock never claimed is ready at once
-export function readyAt(stock: FaucetStock, cooldownSeconds: bigint): bigint {
-  return stock.lastClaim === 0n ? 0n : stock.lastClaim + cooldownSeconds
-}
-
-export function isReady(stock: FaucetStock, nowSeconds: bigint, cooldownSeconds: bigint): boolean {
-  return nowSeconds >= readyAt(stock, cooldownSeconds)
-}
-
-export function readyStocks(stocks: FaucetStock[], nowSeconds: bigint, cooldownSeconds: bigint): FaucetStock[] {
-  return stocks.filter((stock) => isReady(stock, nowSeconds, cooldownSeconds))
+export function isReady(lastClaim: bigint, nowSeconds: bigint, cooldownSeconds: bigint): boolean {
+  return nowSeconds >= readyAt(lastClaim, cooldownSeconds)
 }
 
 // "3h 20m", or "5m" when it is under an hour

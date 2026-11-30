@@ -21,6 +21,9 @@ export type RunPart =
 
 export type RunStatus = "running" | "done" | "failed"
 
+// One step an agent from outside took through the Stocks MCP: what to say of it, and whether it only looked, changed the strategy, or moved money
+export type ToolStep = { tool: string; kind: "read" | "write" | "destructive"; text: string; isError: boolean }
+
 // What the agent can ask the person to confirm. Its status is the API's, and changes as the step is carried out.
 export type ProposalStatus = "pending" | "working" | "done" | "cancelled" | "failed"
 
@@ -39,6 +42,8 @@ export type AgentBlock =
   // A step that moves money, which the agent has worked out and asks the person to confirm. `id` is the message it is in.
   // Sandworm's agent at work in the notebook: its thinking, the cells it writes and runs, and what it says, as it goes
   | { type: "sandworm-run"; status: RunStatus; notebookUrl?: string; runner?: "sandworm" | "agent"; parts: RunPart[] }
+  // What an agent from outside (Claude, through the Stocks MCP) did on the strategy in one turn, a step at a time as it went
+  | { type: "tool-run"; client?: string; steps: ToolStep[] }
   | { type: "proposal"; id: string; title: string; rows: StrategyRow[]; status: ProposalStatus; confirmLabel: string }
 
 // `at` is when it was said, once the API has kept it

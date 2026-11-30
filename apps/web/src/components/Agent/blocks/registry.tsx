@@ -11,6 +11,7 @@ import { RulesBlock } from "./RulesBlock"
 import { SandwormRunBlock } from "./SandwormRunBlock"
 import { StepsBlock } from "./StepsBlock"
 import { TextBlock } from "./TextBlock"
+import { ToolRunBlock } from "./ToolRunBlock"
 
 type Renderers = { [K in AgentBlock["type"]]: (props: { block: Extract<AgentBlock, { type: K }> }) => ReactNode }
 
@@ -24,6 +25,7 @@ const RENDERERS: Renderers = {
   actions: ActionsBlock,
   proposal: ProposalBlock,
   "sandworm-run": SandwormRunBlock,
+  "tool-run": ToolRunBlock,
 }
 
 export function BlockView({ block }: { block: AgentBlock }) {

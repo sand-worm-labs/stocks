@@ -21,9 +21,9 @@ async function savedRegion() {
 
 async function savedMode(): Promise<keyof typeof TRADING_MODE_LABEL> {
   try {
-    return (await cookies()).get(TRADING_MODE_COOKIE)?.value === "live" ? "live" : "paper"
+    return (await cookies()).get(TRADING_MODE_COOKIE)?.value === "live" ? "live" : "testnet"
   } catch {
-    return "paper"
+    return "testnet"
   }
 }
 

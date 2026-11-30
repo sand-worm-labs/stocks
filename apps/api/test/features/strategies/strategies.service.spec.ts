@@ -38,7 +38,7 @@ const live = (id: string, extra: Partial<StrategyRecord> = {}) =>
     cash: 0,
     report: { verdict: 'ok' },
     orders: [{ symbol: 'NVDAc', side: 'buy' }],
-    funding: { mode: 'paper', amount: PAID },
+    funding: { mode: 'testnet', amount: PAID },
     research: { startedAt: '2026-11-24T10:01:00.000Z', readyAt: '2026-11-24T10:01:45.000Z' },
     events: [
       { kind: 'created', at: '2026-11-24T10:00:00.000Z' },

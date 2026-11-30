@@ -159,7 +159,7 @@ page rather than guessing: load it, and read `getBoundingClientRect()` of the bl
 // content through, and reports what the swap did. Screenshots go to ./skel/.
 import { createRequire } from "node:module"
 
-const require = createRequire("/Users/si/Documents/sandworm/stocks/package.json")
+const require = createRequire("/Users/si/Documents/sandworm/sandworm-stocks/package.json")
 const { chromium } = require("@playwright/test")
 
 // The Chromium that is installed: Playwright may want a newer build than the one on disk. Find it with

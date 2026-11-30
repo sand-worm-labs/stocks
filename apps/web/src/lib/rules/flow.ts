@@ -1,7 +1,8 @@
 import { BLOCK_WIDTH, INDENT } from "@/lib/strategy/flow/graph"
 
 import { isExit, type RuleReading } from "./readings"
-import { explainRule, specOf } from "./spec"
+import { fieldOf } from "./edit"
+import { explainRule, specOf, type RuleSpec } from "./spec"
 
 type CheckKind = "checks" | "rule" | "orders"
 export type CheckState = "holds" | "watch" | "broken"
@@ -20,6 +21,11 @@ export type CheckData = {
   noun?: "rule" | "exit"
   exit?: boolean
   word?: string
+  // What a rule is, and the number it is set by, so the diagram can be where it is set. `onField` and `onRemove` are there only when it can be.
+  ruleType?: RuleSpec["type"]
+  field?: { value: number; unit: "USDC" | "%" | "$" }
+  onField?: (value: number) => void
+  onRemove?: () => void
 }
 
 type CheckNode = { id: string; type: "check" | "checks"; position: { x: number; y: number }; data: CheckData }
@@ -32,6 +38,12 @@ const WATCH = 0.85
 export const CHECKS_ID = "checks"
 const EXITS_ID = "exits"
 export const CHECK_WIDTH = BLOCK_WIDTH
+
+// What of a rule the diagram needs to let it be set
+function editorOf(rule: Parameters<typeof specOf>[0]) {
+  const spec = specOf(rule)
+  return spec ? { ruleType: spec.type, field: fieldOf(spec) } : {}
+}
 
 const stateOf = (closeness?: number): CheckState =>
   closeness === undefined ? "holds" : closeness > 1 ? "broken" : closeness >= WATCH ? "watch" : "holds"
@@ -73,6 +85,7 @@ export function toChecks(all: RuleReading[], from: string, top: number) {
           lead: spec ? explainRule(spec).lead : ("Always" as const),
           state: rule.state === "broken" ? ("broken" as const) : stateOf(closeness),
           closeness,
+          ...editorOf(rule),
         },
       }
     }),
@@ -135,6 +148,7 @@ export function toExits(all: RuleReading[], from: string, top: number) {
           word: triggered ? "Sells" : "Watching",
           exit: true,
           closeness,
+          ...editorOf(rule),
         },
       }
     }),

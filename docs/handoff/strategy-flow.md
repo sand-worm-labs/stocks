@@ -11,7 +11,7 @@ person typed, and every piece that will be replaced sits behind one small seam.
    (`POST .../confirm`) locks them and starts the research.
 3. **Research**: the progress plays, then `POST .../ready` marks the results ready. A reload mid-way picks it up again.
 4. **Results**: the report from that research. Also on the strategy's Results tab (`/strategies/<id>/report`) afterwards.
-5. **Review and trade** (`POST .../trade`): _Paper trading_ saves it as live with nothing involved. _My wallet_ is **non-custodial**: no money is
+5. **Review and trade** (`POST .../trade`): _Testnet trading_ saves it as live with nothing involved. _My wallet_ is **non-custodial**: no money is
    sent to us or to any wallet of ours. The person signs an approval that names the strategy, the most it may use of their own USDC, and
    when it ends; the server checks the signature and reads the wallet's balance on Base Sepolia (read-only), then the strategy goes live.
    The USDC never leaves their wallet. This test version records the approval; the on-chain trades from the wallet come next.
@@ -53,7 +53,7 @@ template's, and the report says so in a banner, in the verdict ("Example results
 ## To switch on
 
 - Strategies live in `.data/strategies.json` locally and in a temp folder on Vercel, which is lost, until they move to the API.
-- Test USDC: https://faucet.circle.com (Base Sepolia).
+- Test USDC: the app's faucet ("Test USDC" in the top bar, our own tUSDC on Base Sepolia).
 
 ## Known gaps
 

@@ -16,15 +16,15 @@ const listeners = new Set<() => void>()
 const subscribe = (listener: () => void) => (listeners.add(listener), () => void listeners.delete(listener))
 const readMode = (): Mode => {
   const saved = document.cookie.split("; ").find((part) => part.startsWith(`${TRADING_MODE_COOKIE}=`))
-  return saved?.endsWith("=live") ? "live" : "paper"
+  return saved?.endsWith("=live") ? "live" : "testnet"
 }
 
 export function TradingModeSelect() {
   const router = useRouter()
-  const mode = useSyncExternalStore(subscribe, readMode, (): Mode => "paper")
+  const mode = useSyncExternalStore(subscribe, readMode, (): Mode => "testnet")
 
   const change = (value: string) => {
-    const next: Mode = value === "live" ? "live" : "paper"
+    const next: Mode = value === "live" ? "live" : "testnet"
     document.cookie = `${TRADING_MODE_COOKIE}=${next}; path=/; max-age=${A_YEAR}; samesite=lax`
     listeners.forEach((listener) => listener())
     router.refresh()

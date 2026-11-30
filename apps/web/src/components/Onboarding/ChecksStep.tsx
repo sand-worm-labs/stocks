@@ -40,7 +40,7 @@ export function ChecksStep({ region, chain, onContinue }: ChecksStepProps) {
       <div className="flex flex-col items-center gap-3">
         <ContinueButton onClick={onContinue} />
         <p className="text-ink-400 text-center text-sm">
-          Paper trading uses live prices with no money. You can switch to your wallet at the buy step.
+          Testnet trading uses live prices with no money. You can switch to your wallet at the buy step.
         </p>
       </div>
     </div>

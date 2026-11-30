@@ -82,3 +82,24 @@ describe("the strategy tools", () => {
     expect(api.post).toHaveBeenCalledWith("/strategies/a/research", { result: expect.objectContaining({ name: "Four growth stocks aiming for 20%" }) })
   })
 })
+
+describe("the tools that revise a strategy and compare it", () => {
+  it("makes a revision with the stocks to take out and put in, and nothing else it was not given", async () => {
+    const api = fakeApi()
+    await (await connect(api)).callTool({ name: "revise_strategy", arguments: { strategyId: "a", remove: ["TSLAc"], add: ["AMDc"] } })
+    expect(api.post).toHaveBeenCalledWith("/strategies/a/revise", { remove: ["TSLAc"], add: ["AMDc"] })
+  })
+
+  it("makes a plain re-run when nothing is changed", async () => {
+    const api = fakeApi()
+    await (await connect(api)).callTool({ name: "revise_strategy", arguments: { strategyId: "a" } })
+    expect(api.post).toHaveBeenCalledWith("/strategies/a/revise", {})
+  })
+
+  it("compares a revision with the strategy it was made from", async () => {
+    const api = fakeApi()
+    await (await connect(api)).callTool({ name: "compare_revision", arguments: { strategyId: "v2" } })
+    expect(api.get).toHaveBeenCalledWith("/strategies/v2/compare")
+  })
+})
+

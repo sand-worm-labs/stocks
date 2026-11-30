@@ -65,7 +65,7 @@ async function handleMcp(request: IncomingMessage, response: ServerResponse, con
 
   const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true })
   response.on("close", () => void transport.close())
-  await createServer(api).connect(transport)
+  await createServer(api, token).connect(transport)
   await transport.handleRequest(request, response, body)
 }
 

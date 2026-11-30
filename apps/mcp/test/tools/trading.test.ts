@@ -33,3 +33,31 @@ describe("the trading tools", () => {
     expect(api.post).not.toHaveBeenCalled()
   })
 })
+
+describe("the tools that put a strategy right", () => {
+  it("previews a rebalance without sending anything but the strategy", async () => {
+    const api = fakeApi()
+    await (await connect(api)).callTool({ name: "preview_rebalance", arguments: { strategyId: "a/b" } })
+    expect(api.post).toHaveBeenCalledWith("/strategies/a%2Fb/rebalance/preview")
+  })
+
+  it("applies a rebalance only with the approval the preview gave, which it sends as it was", async () => {
+    const api = fakeApi()
+    const client = await connect(api)
+    await client.callTool({ name: "rebalance", arguments: { strategyId: "a", approval: "token.from.preview" } })
+    expect(api.post).toHaveBeenCalledWith("/strategies/a/rebalance", { approval: "token.from.preview" })
+
+    const without = await client.callTool({ name: "rebalance", arguments: { strategyId: "a" } })
+    expect(without.isError).toBe(true)
+  })
+
+  it("previews and applies a switch to a revision the same way", async () => {
+    const api = fakeApi()
+    const client = await connect(api)
+    await client.callTool({ name: "preview_switch", arguments: { strategyId: "v2" } })
+    expect(api.post).toHaveBeenCalledWith("/strategies/v2/switch/preview")
+    await client.callTool({ name: "switch_to_revision", arguments: { strategyId: "v2", approval: "t" } })
+    expect(api.post).toHaveBeenCalledWith("/strategies/v2/switch", { approval: "t" })
+  })
+})
+

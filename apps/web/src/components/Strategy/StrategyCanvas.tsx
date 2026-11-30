@@ -6,6 +6,7 @@ import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { GAP, MARGIN, MAX_HEIGHT } from "@/constants/components/strategy/strategy-canvas"
 import { CHECKS_ID, toChecks, toExits, toOrders } from "@/lib/rules/flow"
 import type { RuleReading } from "@/lib/rules/readings"
+import type { RuleSpec } from "@/lib/rules/spec"
 import {
   addChild,
   canRemove,
@@ -29,16 +30,21 @@ import { FlowCanvas } from "./FlowCanvas"
 
 const NODE_TYPES = { block: BlockNode, check: CheckNode, checks: ChecksNode }
 
+// Where the rules are set: the number of one, or taking one away. Given, the rules in the diagram are the ones to change.
+export type RuleEditing = { change: (type: RuleSpec["type"], value: number) => void; remove: (type: RuleSpec["type"]) => void }
+
 export function StrategyCanvas({
   strategy,
   onChange,
   symbols = [],
   readings = [],
+  onRule,
 }: {
   strategy: Strategy
   onChange?: (strategy: Strategy) => void
   readings?: RuleReading[]
   symbols?: string[]
+  onRule?: RuleEditing
 }) {
   const [folded, setFolded] = useState<ReadonlySet<string>>(new Set())
   const editable = !!onChange
@@ -147,7 +153,13 @@ export function StrategyCanvas({
       })),
     [graph, strategy, editable, seed, symbols, shift, share, fold]
   )
-  const nodes: Node[] = [...blocks, ...checks.nodes, ...exits.nodes, orders.node]
+  const settable = (node: (typeof checks.nodes)[number]) => {
+    const type = node.data.ruleType
+    if (!onRule || node.data.kind !== "rule" || !type) return node
+    const { change, remove } = onRule
+    return { ...node, data: { ...node.data, onField: node.data.field ? (value: number) => change(type, value) : undefined, onRemove: () => remove(type) } }
+  }
+  const nodes: Node[] = [...blocks, ...checks.nodes.map(settable), ...exits.nodes.map(settable), orders.node]
   const strategyEdges = graph.edges.map((edge) =>
     checks.nodes.length && edge.source === "start"
       ? { ...edge, id: `${CHECKS_ID}>${edge.target}`, source: CHECKS_ID }

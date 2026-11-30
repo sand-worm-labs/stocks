@@ -12,7 +12,7 @@ const live = {
   status: "live",
   startedAt: AT,
   updatedAt: AT,
-  funding: { mode: "paper", amount: 401.2 },
+  funding: { mode: "testnet", amount: 401.2 },
   cash: 0,
   holdings: [
     { symbol: "NVDAc", units: 2, entryPrice: 100, cost: 200, value: 200 },

@@ -26,8 +26,10 @@ export const env = createEnv({
     NEXT_PUBLIC_LEARN_MORE_URL: z.string().url().optional(),
     // From the Dynamic dashboard (Developer, SDK & API Keys). Without it, wallets and sign-in are switched off.
     NEXT_PUBLIC_DYNAMIC_ENVIRONMENT_ID: z.string().uuid().optional(),
-    // The StockFaucet on Base Sepolia (apps/contracts), which the Faucet page hands test stocks out of. Without it the page says it is not set up.
-    NEXT_PUBLIC_STOCK_FAUCET_ADDRESS: z
+    // "true" sends a signed-in embedded wallet's transactions through Dynamic's gas sponsorship, so a claim costs the person nothing. Needs sponsorship switched on in the Dynamic dashboard (Sponsor Gas). Any other wallet still pays its own gas.
+    NEXT_PUBLIC_GASLESS: z.enum(["true", "false"]).optional(),
+    // The CashFaucet on Base Sepolia (apps/contracts), which the faucet window hands test USDC out of. Without it the window says it is not set up.
+    NEXT_PUBLIC_CASH_FAUCET_ADDRESS: z
       .string()
       .regex(/^0x[0-9a-fA-F]{40}$/, "must be a 0x address")
       .optional(),
@@ -42,6 +44,7 @@ export const env = createEnv({
     NEXT_PUBLIC_LANDING_URL: process.env.NEXT_PUBLIC_LANDING_URL,
     NEXT_PUBLIC_LEARN_MORE_URL: process.env.NEXT_PUBLIC_LEARN_MORE_URL,
     NEXT_PUBLIC_DYNAMIC_ENVIRONMENT_ID: process.env.NEXT_PUBLIC_DYNAMIC_ENVIRONMENT_ID,
-    NEXT_PUBLIC_STOCK_FAUCET_ADDRESS: process.env.NEXT_PUBLIC_STOCK_FAUCET_ADDRESS,
+    NEXT_PUBLIC_GASLESS: process.env.NEXT_PUBLIC_GASLESS,
+    NEXT_PUBLIC_CASH_FAUCET_ADDRESS: process.env.NEXT_PUBLIC_CASH_FAUCET_ADDRESS,
   },
 })

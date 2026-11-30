@@ -1,30 +1,18 @@
 import { describe, expect, it } from "vitest"
 
-import { isReady, readyAt, readyStocks, waitText, type FaucetStock } from "@/lib/faucet/claim-status"
+import { isReady, readyAt, waitText } from "@/lib/faucet/claim-status"
 
 const DAY = 86_400n
-const stock = (lastClaim: bigint): FaucetStock => ({
-  address: "0x01",
-  symbol: "BEc",
-  name: "Bloom Energy Corporation",
-  balance: 0n,
-  lastClaim,
-})
 
 describe("claim status", () => {
-  it("is ready at once for a stock never claimed", () => {
-    expect(readyAt(stock(0n), DAY)).toBe(0n)
-    expect(isReady(stock(0n), 1_000n, DAY)).toBe(true)
+  it("is ready at once for an account that never claimed", () => {
+    expect(readyAt(0n, DAY)).toBe(0n)
+    expect(isReady(0n, 1_000n, DAY)).toBe(true)
   })
 
   it("is ready a cooldown after the last claim, and not before", () => {
-    expect(isReady(stock(1_000n), 1_000n + DAY - 1n, DAY)).toBe(false)
-    expect(isReady(stock(1_000n), 1_000n + DAY, DAY)).toBe(true)
-  })
-
-  it("picks the stocks that are ready", () => {
-    const stocks = [stock(0n), stock(1_000n)]
-    expect(readyStocks(stocks, 2_000n, DAY)).toEqual([stocks[0]])
+    expect(isReady(1_000n, 1_000n + DAY - 1n, DAY)).toBe(false)
+    expect(isReady(1_000n, 1_000n + DAY, DAY)).toBe(true)
   })
 
   it("says the wait in hours and minutes, rounding up", () => {

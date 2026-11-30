@@ -1,0 +1,11 @@
+{
+  "network": "base-sepolia",
+  "chainId": 84532,
+  "rpc": "https://sepolia.base.org",
+  "deployer": "0xA26976aC01cE61041c784a61d20423eF01f0d9B2",
+  "usdc": "0x9a341B47D575B151ea694873cB923F5b0c758501",
+  "faucet": "0xFe0123123B3abf1bC7Bd3eeDF603b54489B993d1",
+  "poolFactory": "0x0869D5937778886b84D39a6B17e182B45b7C1C70",
+  "router": "0x7234e84D9E874f2061b79F60C8168A559B97425f",
+  "deployedAt": "2026-11-30T10:23:20Z"
+}

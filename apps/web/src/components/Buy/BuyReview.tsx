@@ -6,6 +6,7 @@ import { PiCircleNotch } from "react-icons/pi"
 import { toast } from "sonner"
 
 import { buttonVariants } from "@/components/Button/Button"
+import { GetTestUsdcButton } from "@/components/Faucet/GetTestUsdcButton"
 import { AmountField } from "@/components/Money/AmountField"
 import { VerdictPill } from "@/components/Report/VerdictPill"
 import { StockAvatar } from "@/components/StockAvatar/StockAvatar"
@@ -16,7 +17,7 @@ import { UsdcBalance } from "@/components/Wallet/UsdcBalance"
 import { useWalletUsdc } from "@/components/Wallet/useWalletUsdc"
 import { useWallet } from "@/components/Wallet/WalletContext"
 import { routeHref } from "@/config/routes"
-import { CELL, FAUCET_URL, STEP_TEXT } from "@/constants/components/buy/buy-review"
+import { CELL, STEP_TEXT } from "@/constants/components/buy/buy-review"
 import {
   DEFAULT_SLIPPAGE,
   MIN_BUY_AMOUNT,
@@ -49,7 +50,15 @@ export type BuyReviewProps = {
 
 type BuyReviewViewProps = BuyReviewProps & { onBought: () => void }
 
-export function BuyReview({ orders: planned, report, portfolioId, network, demo, research, onBought }: BuyReviewViewProps) {
+export function BuyReview({
+  orders: planned,
+  report,
+  portfolioId,
+  network,
+  demo,
+  research,
+  onBought,
+}: BuyReviewViewProps) {
   const router = useRouter()
   const wallet = useWallet()
   const { connected, chain, reading: walletReading, isWaiting } = useWalletUsdc()
@@ -82,7 +91,7 @@ export function BuyReview({ orders: planned, report, portfolioId, network, demo,
     { label: "Bid-ask spread, already in the price", value: "about 0.2%" },
     {
       label: "Network fee",
-      value: withWallet ? "about a cent, paid in ETH" : "none while paper trading",
+      value: withWallet ? "about a cent, paid in ETH" : "none while testnet trading",
     },
   ]
 
@@ -110,8 +119,8 @@ export function BuyReview({ orders: planned, report, portfolioId, network, demo,
     try {
       if (!withWallet) {
         setStep("checking")
-        await tradeStrategy(portfolioId, { mode: "paper", amount: spend })
-        return done("Paper trading")
+        await tradeStrategy(portfolioId, { mode: "testnet", amount: spend })
+        return done("Testnet trading")
       }
 
       if (!onTradeChain) {
@@ -150,7 +159,7 @@ export function BuyReview({ orders: planned, report, portfolioId, network, demo,
         <DialogTitle>Review</DialogTitle>
         <span className="text-ink-200 font-tertiary flex items-center gap-1.5 text-xs">
           <span aria-hidden="true" className="bg-link size-2 rounded-full" />
-          {network.mode === "paper" ? "Paper" : "Live"} · {network.chain}
+          {network.mode === "testnet" ? "Testnet" : "Live"} · {network.chain}
         </span>
       </div>
 
@@ -172,14 +181,7 @@ export function BuyReview({ orders: planned, report, portfolioId, network, demo,
           <span className={cn(short && "text-error")}>
             Your wallet: <UsdcBalance />
           </span>
-          <a
-            href={FAUCET_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-accent dark:text-primary hover:underline"
-          >
-            Get test USDC
-          </a>
+          <GetTestUsdcButton />
         </p>
       )}
 
@@ -265,7 +267,7 @@ export function BuyReview({ orders: planned, report, portfolioId, network, demo,
             to show.
             {withWallet
               ? ` This is ${network.chain}, with test USDC that has no real value. This records your approval; trades from your wallet on the chain come next.`
-              : " Paper trading uses no money."}
+              : " Testnet trading uses no money."}
           </p>
         ) : (
           <p className="text-[13px] leading-5">

@@ -15,7 +15,8 @@ const fallback: IdeaCoverage = {
   tests,
   cashLeft: 0,
   headline: "Nothing on Base matches oil and Exxon",
-  detail: "Those stocks can't be bought here yet, so this would test the 2 most liquid stocks instead: NVDAc and AAPLc.",
+  detail:
+    "Those stocks can't be bought here yet, so this would test the 2 most liquid stocks instead: NVDAc and AAPLc.",
 }
 
 describe("what the idea asked for that isn't on Base", () => {
@@ -31,15 +32,44 @@ describe("what the idea asked for that isn't on Base", () => {
     expect(screen.getByText(/confirm the rules to go ahead/)).toBeInTheDocument()
   })
 
+  it("shows each stock that is listed but has no pool, and each one that would be tested, with its logo", () => {
+    const listed: IdeaCoverage = {
+      basis: "named",
+      couldntMatch: [],
+      listedOnly: ["DJTc", "SNAPc"],
+      tests: [{ symbol: "METAc", name: "Meta" }],
+      cashLeft: 0,
+      headline: "Some of what you named can't be bought yet",
+      detail: "DJTc and SNAPc are listed on Base, but have no pool to trade in yet. This tests METAc.",
+    }
+    render(<CoverageNotice coverage={listed} brief="x" />)
+
+    const unavailable = screen.getByRole("list", { name: "Listed on Base, no pool to trade in yet" })
+    expect(unavailable).toHaveTextContent("DJTc")
+    expect(unavailable).toHaveTextContent("SNAPc")
+    expect(screen.getByRole("list", { name: "Stocks that would be tested" })).toHaveTextContent("METAc")
+    expect(document.querySelectorAll("li img")).toHaveLength(3)
+    expect(screen.getByRole("link", { name: "DJTc" })).toHaveAttribute("href", "/markets/DJTc")
+  })
+
   it("says nothing when everything was found, or while it is still being looked up", () => {
-    const { container, rerender } = render(<CoverageNotice coverage={{ basis: "named", couldntMatch: [], tests, cashLeft: 0 }} brief="x" />)
+    const { container, rerender } = render(
+      <CoverageNotice coverage={{ basis: "named", couldntMatch: [], tests, cashLeft: 0 }} brief="x" />
+    )
     expect(container).toBeEmptyDOMElement()
     rerender(<CoverageNotice coverage={undefined} brief="x" />)
     expect(container).toBeEmptyDOMElement()
   })
 
   it("only says part of the money stays in cash when that is all there is to say, with no choice to make", () => {
-    const cash: IdeaCoverage = { basis: "named", couldntMatch: [], tests, cashLeft: 0.6, headline: "Part of the money stays in cash", detail: "At 20% a stock, 2 stocks leave 60% of the money in cash." }
+    const cash: IdeaCoverage = {
+      basis: "named",
+      couldntMatch: [],
+      tests,
+      cashLeft: 0.6,
+      headline: "Part of the money stays in cash",
+      detail: "At 20% a stock, 2 stocks leave 60% of the money in cash.",
+    }
     render(<CoverageNotice coverage={cash} brief="x" />)
 
     expect(screen.getByText(/leave 60% of the money in cash/)).toBeInTheDocument()
@@ -48,7 +78,9 @@ describe("what the idea asked for that isn't on Base", () => {
 
   it("keeps the results from being read as a test of what isn't on Base", () => {
     render(<CoverageStrip coverage={fallback} />)
-    expect(screen.getByRole("note")).toHaveTextContent("Tested on NVDAc, AAPLc. Not tested: oil, Exxon, which aren't on Base yet.")
+    expect(screen.getByRole("note")).toHaveTextContent(
+      "Tested on NVDAc, AAPLc. Not tested: oil, Exxon, which aren't on Base yet."
+    )
   })
 
   it("has no strip when nothing was left out", () => {

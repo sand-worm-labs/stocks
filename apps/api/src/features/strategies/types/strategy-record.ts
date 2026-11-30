@@ -7,10 +7,10 @@ import type { Order, Report } from "@/features/research/types/report.types"
 import type { StrategyRow } from "./rules.types"
 import type { Strategy } from "./strategy.types"
 
-// How a strategy was started. Paper trading moves nothing. With a wallet, the person approved it to trade up to `amount` USDC from their own
+// How a strategy was started. Testnet trading moves nothing. With a wallet, the person approved it to trade up to `amount` USDC from their own
 // wallet, `from`, on `chainId`: the money stays in that wallet, and is never sent to us.
 export type Funding = {
-  mode: "paper" | "live"
+  mode: "testnet" | "live"
   amount: number
   chainId?: number
   from?: string
@@ -19,6 +19,22 @@ export type Funding = {
 }
 
 type Approval = { message: string; signature: string; balance: number; expiresAt: string }
+
+// One change to the stocks a strategy is about, made when it was revised
+export type UniverseChange = { kind: "remove" | "add"; symbol: string }
+
+// What a revision of a strategy says about itself: which strategy it was made from and what was changed. The one it was made from is never
+// rewritten, so its results stay as they were and the two can be compared.
+export type BasedOn = {
+  id: string
+  name: string
+  // 2 for the first revision of a strategy, 3 for a revision of that, and so on
+  number: number
+  changes: UniverseChange[]
+  // True when the strategy it was made from already had results. A change made after seeing them can't be shown to help by testing it on the
+  // same past: the stocks that lost were the ones dropped.
+  afterResults: boolean
+}
 
 export type StrategyEvent = { kind: "created" | "researching" | "ready" | "live" | "closed"; at: string }
 
@@ -64,6 +80,8 @@ export type StrategyRecord = {
   summary: StrategyRow[]
   assumption: string
   budget: number
+  // Set when this strategy is a revision of another
+  basedOn?: BasedOn
   report?: Report
   orders?: Order[]
   holdings: Holding[]

@@ -7,11 +7,14 @@ import { ReportActions } from "@/components/Report/ReportActions"
 import { ReportDocument } from "@/components/Report/ReportDocument"
 import { ReportHeader } from "@/components/Report/ReportHeader"
 import { VerdictPill } from "@/components/Report/VerdictPill"
+import { RuleEditor } from "@/components/Rules/RuleEditor"
 import { RulesList } from "@/components/Rules/RulesList"
+import { RevisionNotice } from "@/components/Strategy/RevisionNotice"
 import { Card } from "@/components/ui/card"
 import { RESEARCH_DONE } from "@/constants/components/workspace/draft-workspace"
 import { getLiveResearchScript, getReportScript, getResearchScript, getResultScript, getRulesScript } from "@/lib/agent/source"
 import { getOrders, getReport } from "@/lib/report/source"
+import { hasBudget } from "@/lib/rules/edit"
 import { getRules } from "@/lib/rules/source"
 import { getSession } from "@/lib/session/source"
 import { getOwnStrategy } from "@/lib/strategies/source"
@@ -44,6 +47,7 @@ export async function DraftWorkspace({ portfolio }: { portfolio: Portfolio }) {
     <ModelWorkspace
       id={portfolio.id}
       real={real}
+      hasResult={Boolean(result)}
       research={own?.research}
       stage={portfolio.stage}
       agents={{
@@ -52,12 +56,20 @@ export async function DraftWorkspace({ portfolio }: { portfolio: Portfolio }) {
         ready: <AgentWorkspace script={reportScript} strategyId={strategyId} />,
       }}
       breadcrumb={<PortfolioBreadcrumb name={portfolio.name} />}
+      notice={own?.basedOn && <RevisionNotice basedOn={own.basedOn} />}
       name={portfolio.name}
       brief={portfolio.brief}
+      hasBudget={!own || portfolio.stage !== "rules" || hasBudget(own.rules)}
       rules={
-        <Card>
-          <RulesList rules={rules} />
-        </Card>
+        own && portfolio.stage === "rules" ? (
+          <Card className="p-4">
+            <RuleEditor id={portfolio.id} portfolio={portfolio} strategy={own.strategy} initial={own.rules} />
+          </Card>
+        ) : (
+          <Card>
+            <RulesList rules={rules} />
+          </Card>
+        )
       }
       plan={report.plan}
       verdict={result?.verdict ? <span className="text-sm font-medium">{result.verdict.label}</span> : <VerdictPill verdict={report.verdict} />}

@@ -11,8 +11,8 @@ export const DEFAULT_SLIPPAGE = 0.005
 export const SELL_PRICE_IMPACT = 0.0005
 export const MIN_SELL_AMOUNT = 1
 export const MIN_BUY_AMOUNT = 1
-// The most that can be put in at once while the trading is paper, where the USDC is free
-export const PAPER_DEPOSIT_MAX = 100_000
+// The most that can be put in at once while the trading is on testnet, where the USDC is free
+export const TESTNET_DEPOSIT_MAX = 100_000
 export const QUICK_FRACTIONS = [0.25, 0.5, 0.75] as const
 export const DEFAULT_ADD_FUNDS = 100
 export const ADD_FUNDS_CHOICES = [

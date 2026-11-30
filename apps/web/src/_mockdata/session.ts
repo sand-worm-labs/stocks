@@ -2,7 +2,7 @@ import type { Session } from "@/types/session"
 
 export const sessionMockData: Session = {
   user: { firstName: "Emmanuel" },
-  network: { mode: "paper", chain: "Base Sepolia" },
+  network: { mode: "testnet", chain: "Base Sepolia" },
   region: "NG",
   onboarded: false,
   welcomePending: false,

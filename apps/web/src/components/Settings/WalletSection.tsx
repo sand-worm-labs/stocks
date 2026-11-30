@@ -1,9 +1,9 @@
 import { buttonVariants } from "@/components/Button/Button"
+import { GetTestUsdcButton } from "@/components/Faucet/GetTestUsdcButton"
 import { Switch } from "@/components/ui/switch"
 import { ConnectWalletButton } from "@/components/Wallet/ConnectWalletButton"
 import { UsdcBalance } from "@/components/Wallet/UsdcBalance"
 import { WalletAddress } from "@/components/Wallet/WalletAddress"
-import { FAUCET_URL } from "@/constants/settings"
 import type { Session } from "@/types/session"
 
 import { SettingRow } from "./SettingRow"
@@ -13,7 +13,7 @@ type WalletSectionProps = { session: Session }
 
 export function WalletSection({ session: { network } }: WalletSectionProps) {
   return (
-    <SettingsSection title="Wallet and trading" description="Paper trading uses live prices with no money.">
+    <SettingsSection title="Wallet and trading" description="Testnet trading uses live prices with no money.">
       <SettingRow
         title="Wallet"
         description={
@@ -28,18 +28,11 @@ export function WalletSection({ session: { network } }: WalletSectionProps) {
           Link wallet
         </ConnectWalletButton>
       </SettingRow>
-      <SettingRow title="Paper trading" description="Turn off to buy with your wallet's USDC">
-        <Switch aria-label="Paper trading" defaultChecked={network.mode === "paper"} />
+      <SettingRow title="Testnet trading" description="Turn off to buy with your wallet's USDC">
+        <Switch aria-label="Testnet trading" defaultChecked={network.mode === "testnet"} />
       </SettingRow>
       <SettingRow title="USDC in your wallet" description={<UsdcBalance />}>
-        <a
-          href={FAUCET_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-primary text-sm font-medium hover:underline"
-        >
-          Get test USDC ↗
-        </a>
+        <GetTestUsdcButton />
       </SettingRow>
     </SettingsSection>
   )

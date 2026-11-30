@@ -99,3 +99,31 @@ export async function readFor(audience: string, token: string | undefined) {
     return undefined
   }
 }
+
+// What a person, or an agent for them, was shown before agreeing to move money: which strategy, which action, the revision the strategy was at and
+// a digest of what was asked. Applying it needs the token back, and is refused if any of it is different or the strategy has moved on, so what is
+// done is what was shown, and a token used once can't be used again.
+export type PreviewClaims = { ownerId: string; strategyId: string; action: string; revision: number; digest: string }
+
+const PREVIEW_MINUTES = 10
+
+export const signPreview = ({ ownerId, strategyId, action, revision, digest }: PreviewClaims) =>
+  new SignJWT({ sid: strategyId, act: action, rev: revision, dig: digest })
+    .setProtectedHeader({ alg: "HS256" })
+    .setSubject(ownerId)
+    .setIssuer(ISSUER)
+    .setAudience("preview")
+    .setIssuedAt()
+    .setExpirationTime(`${PREVIEW_MINUTES}m`)
+    .sign(secret())
+
+export async function readPreview(token: string): Promise<PreviewClaims | undefined> {
+  try {
+    const { payload } = await jwtVerify(token, secret(), { issuer: ISSUER, audience: "preview", algorithms: ["HS256"] })
+    const { sub, sid, act, rev, dig } = payload
+    if (!sub || typeof sid !== "string" || typeof act !== "string" || typeof rev !== "number" || typeof dig !== "string") return undefined
+    return { ownerId: sub, strategyId: sid, action: act, revision: rev, digest: dig }
+  } catch {
+    return undefined
+  }
+}

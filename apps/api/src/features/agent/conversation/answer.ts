@@ -36,10 +36,10 @@ function deleteReply({ record }: Context): Reply {
   }
   return reply(say("You can delete it from the Manage menu at the top of this page. It goes to the trash, with its chat, and stays there for 30 days in case you want it back."));
 }
-const tradesFromWallet = ({ record }: Context) => record.funding?.mode !== 'paper';
+const tradesFromWallet = ({ record }: Context) => record.funding?.mode !== 'testnet';
 
 /// What the agent says to one thing the person asked, from the strategy as it stands. What can be said at any stage is said; a step that moves
-/// money is only proposed for a strategy that is trading on paper, and is only carried out after the person confirms it.
+/// money is only proposed for a strategy that is trading on testnet, and is only carried out after the person confirms it.
 export function answer(intent: Intent, context: Context): Reply {
   switch (intent.kind) {
     case 'rules':

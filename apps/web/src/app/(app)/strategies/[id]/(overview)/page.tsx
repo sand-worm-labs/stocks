@@ -6,6 +6,7 @@ import { ExitsCard } from "@/components/PortfolioDetail/ExitsCard"
 import { HoldingsTable } from "@/components/PortfolioDetail/HoldingsTable"
 import { PortfolioHeroLive } from "@/components/PortfolioDetail/PortfolioHeroLive"
 import { PortfolioShell } from "@/components/PortfolioDetail/PortfolioShell"
+import { RebalanceCard } from "@/components/PortfolioDetail/RebalanceCard"
 import { RecentActivity } from "@/components/PortfolioDetail/RecentActivity"
 import { ValueCard } from "@/components/PortfolioDetail/ValueCard"
 import { ClosedNotice } from "@/components/Strategy/ClosedNotice"
@@ -21,6 +22,7 @@ import { getPortfolio } from "@/lib/portfolios/source"
 import { maxWeightOf } from "@/lib/rules/readings"
 import { getRules } from "@/lib/rules/source"
 import { getSession } from "@/lib/session/source"
+import { getOwnStrategy } from "@/lib/strategies/source"
 import { getStrategy } from "@/lib/strategy/source"
 
 export const metadata: Metadata = { title: "Strategy" }
@@ -62,12 +64,13 @@ export default async function PortfolioPage({ params }: { params: Promise<{ id: 
     )
   }
 
-  const [session, activity, benchmarks, addresses, strategy] = await Promise.all([
+  const [session, activity, benchmarks, addresses, strategy, own] = await Promise.all([
     getSession(),
     getActivity(id),
     getBenchmarks(),
     getHeldAddresses([portfolio]),
     getStrategy(portfolio),
+    getOwnStrategy(id),
   ])
 
   const chart = await getChartData([portfolio], benchmarks).catch(() => undefined)
@@ -82,6 +85,7 @@ export default async function PortfolioPage({ params }: { params: Promise<{ id: 
         addresses={addresses}
         mode={session.network.mode}
       />
+      {own?.funding?.mode === "testnet" && <RebalanceCard id={id} />}
       <div className="grid gap-4 md:grid-cols-2">
         <ExitsCard portfolio={portfolio} rules={rules} strategy={strategy} />
         <RecentActivity portfolioId={id} activity={activity} now={session.now} />

@@ -1,9 +1,9 @@
 import { z } from "zod"
 
-import { PAPER_DEPOSIT_MAX } from "./trade.constants"
+import { TESTNET_DEPOSIT_MAX } from "./trade.constants"
 import type { StrategyService } from "@/features/strategies/lifecycle/strategy-lifecycle"
 
-export const fundsSchema = z.object({ direction: z.enum(["add", "remove"]), amount: z.number().positive().max(PAPER_DEPOSIT_MAX) })
+export const fundsSchema = z.object({ direction: z.enum(["add", "remove"]), amount: z.number().positive().max(TESTNET_DEPOSIT_MAX) })
 
 // No symbols means everything the strategy holds
 export const sellSchema = z.object({ symbols: z.array(z.string().max(20)).max(50).optional(), share: z.number().gt(0).max(1) })

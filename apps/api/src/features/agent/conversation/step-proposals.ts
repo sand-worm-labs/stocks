@@ -1,6 +1,6 @@
 import { formatPercent } from '@/common/utils/format';
 import type { Fact, Reply } from '@/features/agent/types/agent-message.types';
-import { PAPER_DEPOSIT_MAX } from '@/features/strategies/trading/trade.constants';
+import { TESTNET_DEPOSIT_MAX } from '@/features/strategies/trading/trade.constants';
 import { splitDeposit } from '@/features/strategies/trading/deposit';
 import { depositLines, LedgerError, saleLines } from '@/features/strategies/trading/ledger';
 import { toPortfolio } from '@/features/strategies/lifecycle/to-portfolio';
@@ -28,7 +28,7 @@ export function addFundsReply(context: Context, amount: number | undefined): Rep
   if (!amount) {
     return reply(say('How much would you like to add?'), offer('Add 50 USDC', 'Add 100 USDC', 'Add 250 USDC'));
   }
-  if (amount > PAPER_DEPOSIT_MAX) return reply(say(`The most I can add at once is ${usdc(PAPER_DEPOSIT_MAX)} while it trades on paper.`));
+  if (amount > TESTNET_DEPOSIT_MAX) return reply(say(`The most I can add at once is ${usdc(TESTNET_DEPOSIT_MAX)} while it trades on testnet.`));
 
   const { record, stocks, now } = context;
   const standing = standingOf(record, stocks);

@@ -161,12 +161,12 @@ export function createStrategyService({
     })
   }
 
-  // A live strategy that trades on paper, whose money this app can move. One that trades from a wallet has trades signed on the chain,
+  // A live strategy that trades on testnet, whose money this app can move. One that trades from a wallet has trades signed on the chain,
   // which come later, so nothing is recorded for it here.
-  async function paperStrategy(ownerId: string, id: string) {
+  async function testnetStrategy(ownerId: string, id: string) {
     const record = await owned(ownerId, id)
     if (record.status !== "live") throw new StrategyError("It isn't trading yet", 409)
-    if (record.funding?.mode !== "paper")
+    if (record.funding?.mode !== "testnet")
       throw new StrategyError("This strategy trades from your wallet, and trades from it aren't available yet", 409)
     return record
   }
@@ -208,7 +208,7 @@ export function createStrategyService({
 
     // Money put in, and bought into stocks that have room under the rules' cap. What can't be placed stays as cash.
     async addFunds(ownerId: string, id: string, amount: number) {
-      const record = await paperStrategy(ownerId, id)
+      const record = await testnetStrategy(ownerId, id)
       const quotes = await prices()
       const current = ledgerOf(record)
       const { holdings } = positionsOf(current)
@@ -224,14 +224,14 @@ export function createStrategyService({
     },
 
     async removeFunds(ownerId: string, id: string, amount: number) {
-      const record = await paperStrategy(ownerId, id)
+      const record = await testnetStrategy(ownerId, id)
       const { saved, lines } = await moveMoney(record, () => [withdrawLine(record, amount, now().toISOString())])
       return { record: saved, lines }
     },
 
     // A share of one stock, or of all of them when none is named, sold at today's price
     async sell(ownerId: string, id: string, { symbols, share }: { symbols?: string[]; share: number }) {
-      const record = await paperStrategy(ownerId, id)
+      const record = await testnetStrategy(ownerId, id)
       const held = positionsOf(ledgerOf(record)).holdings.map(({ symbol }) => symbol)
       const chosen = symbols?.length ? symbols : held
       const { saved, lines } = await moveMoney(record, (priceOf) => saleLines(record, chosen, share, priceOf, now().toISOString()))

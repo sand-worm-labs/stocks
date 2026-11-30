@@ -106,7 +106,7 @@ const url = process.env.TEST_DATABASE_URL;
   });
 
   describe('a strategy from idea to trading', () => {
-    it('is made, confirmed, researched, traded on paper, and changed', async () => {
+    it('is made, confirmed, researched, traded on testnet, and changed', async () => {
       const id = await create();
 
       const listed = await call('GET', '/strategies', { session: mine });
@@ -132,7 +132,7 @@ const url = process.env.TEST_DATABASE_URL;
       const ready = await call('POST', `/strategies/${id}/ready`, { session: mine });
       expect(ready.json().stage).toBe('ready');
 
-      const traded = await call('POST', `/strategies/${id}/trade`, { session: mine, body: { mode: 'paper', amount: 100 } });
+      const traded = await call('POST', `/strategies/${id}/trade`, { session: mine, body: { mode: 'testnet', amount: 100 } });
       expect(traded.json()).toEqual({ id });
 
       const added = await call('POST', `/strategies/${id}/funds`, { session: mine, body: { direction: 'add', amount: 50 } });
@@ -219,7 +219,7 @@ const url = process.env.TEST_DATABASE_URL;
       const id = await create();
       await call('POST', `/strategies/${id}/confirm`, { session: mine });
       await call('POST', `/strategies/${id}/ready`, { session: mine });
-      await call('POST', `/strategies/${id}/trade`, { session: mine, body: { mode: 'paper', amount: 200 } });
+      await call('POST', `/strategies/${id}/trade`, { session: mine, body: { mode: 'testnet', amount: 200 } });
       return id;
     };
     const nameOf = async (id: string) => (await call('GET', `/strategies/${id}`, { session: mine })).json<{ name: string }>().name;
@@ -310,6 +310,76 @@ const url = process.env.TEST_DATABASE_URL;
     });
   });
 
+  describe('keeping a strategy right: attention, revisions, rebalancing and switching', () => {
+    const trading = async () => {
+      const id = await create();
+      await call('POST', `/strategies/${id}/confirm`, { session: mine });
+      await call('POST', `/strategies/${id}/ready`, { session: mine });
+      await call('POST', `/strategies/${id}/trade`, { session: mine, body: { mode: 'testnet', amount: 200 } });
+      return id;
+    };
+    const post = (path: string, body: object = {}, session = mine) => call('POST', path, { session, body });
+
+    it('says which strategies need something, and gives one strategy in a few lines', async () => {
+      const id = await trading();
+      const attention = (await call('GET', '/strategies/attention', { session: mine })).json();
+      expect(attention.total).toBeGreaterThan(0);
+      expect(attention.needing.find((one: { id: string }) => one.id === id)?.attention.some(({ tool }: { tool?: string }) => tool === 'preview_rebalance')).toBe(true);
+
+      const status = (await call('GET', `/strategies/${id}/status`, { session: mine })).json();
+      expect(status).toMatchObject({ id, status: 'live', mode: 'testnet' });
+      expect(Object.keys(status.standing.positions[0]).sort()).toEqual(['change', 'symbol', 'weight']);
+      expect((await call('GET', `/strategies/${id}/status`, { session: theirs })).statusCode).toBe(404);
+    });
+
+    it('previews a rebalance, applies it once with the approval, and not again with the same one', async () => {
+      const id = await trading();
+      const preview = (await post(`/strategies/${id}/rebalance/preview`)).json();
+      expect(preview.plan.isNeeded).toBe(true);
+
+      expect((await post(`/strategies/${id}/rebalance`)).statusCode).toBe(400);
+      expect((await post(`/strategies/${id}/rebalance`, { approval: preview.approval }, theirs)).statusCode).toBe(404);
+
+      const done = await post(`/strategies/${id}/rebalance`, { approval: preview.approval });
+      expect(done.statusCode).toBe(200);
+      expect(done.json().traded).toBeGreaterThan(0);
+
+      const again = await post(`/strategies/${id}/rebalance`, { approval: preview.approval });
+      expect(again.statusCode).toBe(400);
+      expect((await post(`/strategies/${id}/rebalance/preview`)).json().plan.isNeeded).toBe(false);
+    });
+
+    it('makes a revision that keeps what it was made from, says it was changed with hindsight, and is switched to', async () => {
+      const id = await trading();
+      const [stock] = (await call('GET', `/strategies/${id}`, { session: mine })).json().holdings.map(({ symbol }: { symbol: string }) => symbol);
+
+      expect((await post(`/strategies/${id}/revise`, { remove: ['NOPEc'] })).statusCode).toBe(422);
+      const made = await post(`/strategies/${id}/revise`, { remove: [stock] });
+      expect(made.statusCode).toBe(201);
+      const revision = made.json();
+      expect(revision).toMatchObject({ stage: 'rules', basedOn: { id, number: 2, afterResults: true } });
+      expect((await call('GET', `/strategies/${revision.id}/brief`, { session: mine })).json().basedOn.afterResults).toBe(true);
+      expect((await call('GET', `/strategies/${id}`, { session: mine })).json().status).toBe('live');
+
+      await post(`/strategies/${revision.id}/confirm`);
+      await post(`/strategies/${revision.id}/ready`);
+      expect((await call('GET', `/strategies/${revision.id}/compare`, { session: mine })).statusCode).toBe(200);
+
+      const preview = (await post(`/strategies/${revision.id}/switch/preview`)).json();
+      expect(preview.sells.length).toBeGreaterThan(0);
+      const done = await post(`/strategies/${revision.id}/switch`, { approval: preview.approval });
+      expect(done.json()).toMatchObject({ status: 'live', closed: id });
+      expect((await call('GET', `/strategies/${id}`, { session: mine })).json().status).toBe('closed');
+    });
+
+    it("does not revise, rebalance or switch another person's strategy", async () => {
+      const id = await trading();
+      expect((await post(`/strategies/${id}/revise`, {}, theirs)).statusCode).toBe(404);
+      expect((await post(`/strategies/${id}/rebalance/preview`, {}, theirs)).statusCode).toBe(404);
+      expect((await post(`/strategies/${id}/switch/preview`, {}, theirs)).statusCode).toBe(404);
+    });
+  });
+
   describe('the conversation with the agent about a strategy', () => {
     type Block = { type: string; status?: string; text?: string };
     type Message = { id: string; from: 'user' | 'agent'; blocks: Block[] };
@@ -319,7 +389,7 @@ const url = process.env.TEST_DATABASE_URL;
       const id = await create();
       await call('POST', `/strategies/${id}/confirm`, { session: mine });
       await call('POST', `/strategies/${id}/ready`, { session: mine });
-      await call('POST', `/strategies/${id}/trade`, { session: mine, body: { mode: 'paper', amount: 200 } });
+      await call('POST', `/strategies/${id}/trade`, { session: mine, body: { mode: 'testnet', amount: 200 } });
       return id;
     };
     const open = async (id: string, session = mine) => (await call('GET', `/strategies/${id}/agent`, { session })).json<Thread>();
@@ -334,7 +404,7 @@ const url = process.env.TEST_DATABASE_URL;
       const first = await open(id);
       expect(first.messages.map(({ from }) => from)).toEqual(['user', 'agent']);
       expect(first.messages[0]!.blocks[0]).toMatchObject({ type: 'text', text: IDEA });
-      expect(first.messages[1]!.blocks[0]!.text).toMatch(/^Started on paper: bought/);
+      expect(first.messages[1]!.blocks[0]!.text).toMatch(/^Started on testnet: bought/);
 
       const answered = await say(id, 'How is it doing?');
       expect(answered.statusCode).toBe(200);

@@ -425,19 +425,23 @@ contract Index is IndexDeposits {
         if (count == 0) revert ZeroAmount();
 
         uint256 length = stocks.length;
-        uint256 end = cursor + count;
+        uint256 start = cursor;
+        uint256 end = start + count;
         if (end > length) end = length;
 
-        if (phase == Phase.Valuing) _value(end);
-        else if (phase == Phase.Selling) _sellDown(end);
-        else _buyUp(end);
-
+        // The cursor moves before anything outside is called, so whatever is called back from there finds the round already past these stocks and
+        // can neither walk them again nor leave the cursor behind what was done
         cursor = end;
-        if (cursor == length) _nextPhase();
+
+        if (phase == Phase.Valuing) _value(start, end);
+        else if (phase == Phase.Selling) _sellDown(start, end);
+        else _buyUp(start, end);
+
+        if (end == length) _nextPhase();
     }
 
     /// @notice Closes a round that has been open too long. Anyone may: a stock whose price cannot be read must not lock the index.
-    function abortRound() external {
+    function abortRound() external nonReentrant {
         if (phase == Phase.Idle) revert NoRound();
         // forge-lint: disable-next-line(block-timestamp)
         if (block.timestamp < roundStartedAt + ROUND_TIMEOUT) revert RoundNotStale(roundStartedAt + ROUND_TIMEOUT);
@@ -470,8 +474,8 @@ contract Index is IndexDeposits {
 
     // ------------------------------------------------------------------------------------------------------------------------ valuing
 
-    function _value(uint256 end) private {
-        for (uint256 i = cursor; i < end; i++) {
+    function _value(uint256 start, uint256 end) private {
+        for (uint256 i = start; i < end; i++) {
             address token = stocks[i];
             Stock memory stock = registry.find(token);
             uint256 held = IERC20Minimal(token).balanceOf(address(this));
@@ -528,8 +532,8 @@ contract Index is IndexDeposits {
 
     // ------------------------------------------------------------------------------------------------------------------------ trading
 
-    function _sellDown(uint256 end) private {
-        for (uint256 i = cursor; i < end; i++) {
+    function _sellDown(uint256 start, uint256 end) private {
+        for (uint256 i = start; i < end; i++) {
             address token = stocks[i];
             uint256 held = IERC20Minimal(token).balanceOf(address(this));
             if (held == 0) continue;
@@ -544,8 +548,8 @@ contract Index is IndexDeposits {
         }
     }
 
-    function _buyUp(uint256 end) private {
-        for (uint256 i = cursor; i < end; i++) {
+    function _buyUp(uint256 start, uint256 end) private {
+        for (uint256 i = start; i < end; i++) {
             address token = stocks[i];
             if (isDropped[token]) continue;
             Stock memory stock = registry.find(token);

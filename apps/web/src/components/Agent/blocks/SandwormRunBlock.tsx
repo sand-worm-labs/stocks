@@ -25,7 +25,7 @@ const STATUS_TEXT: Record<RunStatus, string> = {
 
 const ACTION_WORD = { making: "Writing", made: "Created", ran: "Ran" } as const
 
-const PILL = "text-ink-400 dark:text-ink-300 border-border dark:border-border-tertiary bg-block-surface flex-none rounded-md border px-1.5 py-0.5 text-[10px] font-medium"
+export const PILL = "text-ink-400 dark:text-ink-300 border-border dark:border-border-tertiary bg-block-surface flex-none rounded-md border px-1.5 py-0.5 text-[10px] font-medium"
 
 function Dots() {
   return (

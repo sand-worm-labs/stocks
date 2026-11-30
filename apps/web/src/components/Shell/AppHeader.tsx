@@ -1,6 +1,7 @@
 import { PiGearSix } from "react-icons/pi"
 
 import { AppLink } from "@/components/AppLink/AppLink"
+import { FaucetDialog } from "@/components/Faucet/FaucetDialog"
 import { NotificationsMenu } from "@/components/Notifications/NotificationsMenu"
 import { SandwormLogo } from "@/components/SandwormLogo/SandwormLogo"
 import { Tooltip } from "@/components/Tooltip/Tooltip"
@@ -25,6 +26,7 @@ export function AppHeader({ session: { userId } }: { session: Session }) {
       <SectionTabs />
 
       <div className="ml-auto flex items-center gap-2">
+        <FaucetDialog />
         <ThemeToggle />
         <NotificationsMenu />
         <Tooltip title="Settings">

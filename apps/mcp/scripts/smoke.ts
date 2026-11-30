@@ -88,7 +88,7 @@ say(isSaid ? "✓" : "✗", `it says so: ${oil.json?.coverage?.headline ?? "(not
 if (!isSaid) failures++
 
 console.log("\n— research")
-await refuses("trade before research", "start_trading", { strategyId: id, mode: "paper", amount: 100 })
+await refuses("trade before research", "start_trading", { strategyId: id, mode: "testnet", amount: 100 })
 await works("lock the rules", "confirm_rules", { strategyId: id })
 await refuses("edit rules after they are locked", "edit_rules", { strategyId: id, rules: settings })
 await refuses("lock them twice", "confirm_rules", { strategyId: id })
@@ -125,10 +125,10 @@ if (stage !== "ready") failures++
 await works("the report", "get_report", { strategyId: id })
 await works("share the report", "share_report", { strategyId: id })
 
-console.log("\n— trading on paper")
+console.log("\n— trading on testnet")
 await refuses("live trading without a wallet signature", "start_trading", { strategyId: id, mode: "live", amount: 100 })
-await works("start on paper", "start_trading", { strategyId: id, mode: "paper", amount: 200 })
-await refuses("start twice", "start_trading", { strategyId: id, mode: "paper", amount: 200 })
+await works("start on testnet", "start_trading", { strategyId: id, mode: "testnet", amount: 200 })
+await refuses("start twice", "start_trading", { strategyId: id, mode: "testnet", amount: 200 })
 const live = await works("what it holds", "get_report", { strategyId: id })
 say("•", `holds ${live.json?.holdings?.length ?? 0} stocks, cash ${live.json?.cash}`)
 const standing = await works("where each rule stands", "get_rules", { strategyId: id })

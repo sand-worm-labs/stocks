@@ -100,7 +100,7 @@ describe("the steps, in order", () => {
   it("does not research what has not had its rules confirmed", async () => {
     const draft = await service.create("u1", BRIEF)
     await expect(service.finishResearch("u1", draft.id)).rejects.toMatchObject({ status: 409 })
-    await expect(service.goLive("u1", draft.id, 100, { mode: "paper" })).rejects.toMatchObject({ status: 409 })
+    await expect(service.goLive("u1", draft.id, 100, { mode: "testnet" })).rejects.toMatchObject({ status: 409 })
   })
 })
 
@@ -158,7 +158,7 @@ describe("research that runs for a while", () => {
 
   it("notes when it goes live", async () => {
     const record = await ready()
-    const live = await service.goLive("u1", record.id, 400, { mode: "paper" })
+    const live = await service.goLive("u1", record.id, 400, { mode: "testnet" })
     expect(live.events.map(({ kind }) => kind)).toEqual(["created", "researching", "ready", "live"])
   })
 })
@@ -185,27 +185,27 @@ describe("trading", () => {
 
   it("goes live with the stocks it bought, and keeps how it was paid for", async () => {
     const record = await ready()
-    const live = await service.goLive("u1", record.id, 400, { mode: "paper" })
+    const live = await service.goLive("u1", record.id, 400, { mode: "testnet" })
     expect(live).toMatchObject({ status: "live", cash: 0, startedAt: "2026-11-24T10:00:00.000Z" })
     expect(live.holdings.map(({ symbol }) => symbol)).toEqual(["NVDAc", "AMZNc", "GOOGLc", "TSLAc"])
-    expect(live.funding).toMatchObject({ mode: "paper" })
+    expect(live.funding).toMatchObject({ mode: "testnet" })
     expect(live.funding?.amount).toBeCloseTo(400 * 1.003)
     expect(toPortfolio(live)).toMatchObject({ status: "live", stage: undefined })
   })
 
   it("buys less of each when less is spent, but never more than the plan", async () => {
     const record = await ready()
-    const live = await service.goLive("u1", record.id, 200, { mode: "paper" })
+    const live = await service.goLive("u1", record.id, 200, { mode: "testnet" })
     expect(live.holdings.every(({ cost }) => cost === 50)).toBe(true)
     const second = await ready()
-    await expect(service.goLive("u1", second.id, 401, { mode: "paper" })).rejects.toMatchObject({ status: 400 })
-    await expect(service.goLive("u1", second.id, 0.5, { mode: "paper" })).rejects.toMatchObject({ status: 400 })
+    await expect(service.goLive("u1", second.id, 401, { mode: "testnet" })).rejects.toMatchObject({ status: 400 })
+    await expect(service.goLive("u1", second.id, 0.5, { mode: "testnet" })).rejects.toMatchObject({ status: 400 })
   })
 
   it("goes live only once", async () => {
     const record = await ready()
-    await service.goLive("u1", record.id, 400, { mode: "paper" })
-    await expect(service.goLive("u1", record.id, 400, { mode: "paper" })).rejects.toMatchObject({ status: 409 })
+    await service.goLive("u1", record.id, 400, { mode: "testnet" })
+    await expect(service.goLive("u1", record.id, 400, { mode: "testnet" })).rejects.toMatchObject({ status: 409 })
   })
 
   it("keeps which wallet approved a strategy, and nothing it could be paid from", async () => {
@@ -224,7 +224,7 @@ describe("whose strategy it is", () => {
       () => service.rename("u2", id, "Mine now"),
       () => service.confirmRules("u2", id),
       () => service.finishResearch("u2", id),
-      () => service.goLive("u2", id, 100, { mode: "paper" }),
+      () => service.goLive("u2", id, 100, { mode: "testnet" }),
     ]) {
       await expect(act()).rejects.toBeInstanceOf(StrategyError)
       await expect(act()).rejects.toMatchObject({ status: 404 })
@@ -384,7 +384,7 @@ describe("moving a live strategy's money", () => {
     const draft = await money.create("u1", BRIEF)
     await money.confirmRules("u1", draft.id)
     await money.finishResearch("u1", draft.id)
-    const live = await money.goLive("u1", draft.id, 400, { mode: "paper" })
+    const live = await money.goLive("u1", draft.id, 400, { mode: "testnet" })
     return { money, id: draft.id, live }
   }
 

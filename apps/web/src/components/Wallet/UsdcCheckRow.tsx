@@ -1,23 +1,12 @@
 "use client"
 
 import { CheckRow } from "@/components/Check/CheckRow"
-import { FAUCET_URL } from "@/constants/settings"
+import { GetTestUsdcButton } from "@/components/Faucet/GetTestUsdcButton"
 import { formatAmount } from "@/lib/format"
 
 import { useWalletUsdc } from "./useWalletUsdc"
 
 type Row = { status: "pass" | "warn"; title: string; description: string; faucet?: boolean }
-
-const FAUCET = (
-  <a
-    href={FAUCET_URL}
-    target="_blank"
-    rel="noopener noreferrer"
-    className="text-accent dark:text-primary text-sm font-medium hover:underline"
-  >
-    Get test USDC ↗
-  </a>
-)
 
 export function UsdcCheckRow() {
   const { connected, chain, onUnsupportedNetwork, reading, isWaiting } = useWalletUsdc()
@@ -48,13 +37,18 @@ export function UsdcCheckRow() {
       status: "warn",
       title: "USDC to spend: 0",
       description: chain.testnet
-        ? "Get free test USDC to try a real buy, or start with paper trading."
-        : "Add USDC to your wallet to buy for real, or start with paper trading.",
+        ? "Claim free test USDC to try a real buy (the network fee takes a little test ETH), or start with testnet trading."
+        : "Add USDC to your wallet to buy for real, or start with testnet trading.",
       faucet: chain.testnet,
     }
   }
 
   return (
-    <CheckRow status={row.status} title={row.title} description={row.description} action={row.faucet ? FAUCET : null} />
+    <CheckRow
+      status={row.status}
+      title={row.title}
+      description={row.description}
+      action={row.faucet ? <GetTestUsdcButton /> : null}
+    />
   )
 }

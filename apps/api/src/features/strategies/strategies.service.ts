@@ -165,6 +165,7 @@ export class StrategiesService {
         summary: version.summary,
         assumption: version.assumption,
         budget: version.budget,
+        basedOn: row.basedOn ?? undefined,
         report: run?.report ?? undefined,
         orders: run?.orders ?? undefined,
         holdings,
@@ -172,7 +173,7 @@ export class StrategiesService {
         ledger: entries.map(({ at, ...line }) => ({ ...line, at: iso(at) })),
         funding: row.mode
           ? {
-              mode: row.mode === 'wallet' ? 'live' : 'paper',
+              mode: row.mode === 'wallet' ? 'live' : 'testnet',
               amount: depositedIn(entries),
               ...(approval && {
                 chainId: approval.chainId,
@@ -228,9 +229,11 @@ async function saveStrategy(tx: EntityManager, record: StrategyRecord, revision:
       brief: record.brief,
       status: record.status,
       stage: record.stage,
-      mode: record.funding && (record.funding.mode === 'live' ? 'wallet' : 'paper'),
+      mode: record.funding && (record.funding.mode === 'live' ? 'wallet' : 'testnet'),
       currentVersion: VERSION,
       revision,
+      // Set once, with the strategy. A save from a copy of the record that has no such field leaves what is kept as it is.
+      ...(record.basedOn && { basedOn: record.basedOn }),
       createdAt: new Date(record.createdAt),
       updatedAt: new Date(record.updatedAt),
       startedAt: record.startedAt ? new Date(record.startedAt) : null,

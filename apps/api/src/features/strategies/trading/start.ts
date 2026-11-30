@@ -9,7 +9,7 @@ import { readUsdcBalance } from "@/infrastructure/chain/usdc"
 const amount = z.number().positive().finite()
 
 export const tradeSchema = z.discriminatedUnion("mode", [
-  z.object({ mode: z.literal("paper"), amount }),
+  z.object({ mode: z.literal("testnet"), amount }),
   z.object({
     mode: z.literal("live"),
     amount,
@@ -30,7 +30,7 @@ const chainReader = () => {
   }
 }
 
-// Starts a strategy trading. With paper trading nothing is involved. With a wallet, the owner has signed an approval for up to this much
+// Starts a strategy trading. With testnet trading nothing is involved. With a wallet, the owner has signed an approval for up to this much
 // of their own USDC, and that is checked against the wallet and the chain first. No money is sent to us or kept: it stays in the wallet.
 export async function startTrading(
   service: ReturnType<typeof createStrategyService>,
@@ -42,7 +42,7 @@ export async function startTrading(
   const isReady = record.status === "draft" && record.stage === "ready"
   if (!isReady) throw new StrategyError("It isn't ready to trade", 409)
 
-  if (trade.mode === "paper") return service.goLive(ownerId, id, trade.amount, { mode: "paper" })
+  if (trade.mode === "testnet") return service.goLive(ownerId, id, trade.amount, { mode: "testnet" })
 
   const address = trade.address as `0x${string}`
   const signature = trade.signature as `0x${string}`

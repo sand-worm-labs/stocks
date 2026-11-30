@@ -76,7 +76,7 @@ create table strategies (
   brief            text not null,                -- their words
   status           text not null,                -- live | draft | unbuildable (the existing PortfolioStatus)
   stage            text,                         -- draft only: how far it has got
-  mode             text check (mode in ('paper', 'wallet')),  -- set when it goes live
+  mode             text check (mode in ('testnet', 'wallet')),  -- set when it goes live
   current_version  integer not null default 1,
   created_at       timestamptz not null default now(),
   updated_at       timestamptz not null default now(),
@@ -143,7 +143,7 @@ create table ledger (
   usdc         numeric(24,6) not null,           -- effect on the strategy's cash: spend is negative
   fee          numeric(24,6) not null default 0,
   impact       numeric(12,8),                    -- price impact, as a fraction
-  tx_hash      text,                             -- null for paper trading
+  tx_hash      text,                             -- null for testnet trading
   chain_id     integer,
   at           timestamptz not null default now(),
   check ((kind in ('buy', 'sell')) = (symbol is not null and units is not null))

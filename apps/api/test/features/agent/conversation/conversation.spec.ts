@@ -7,6 +7,7 @@ import { answer } from '@/features/agent/conversation/answer';
 import type { Context } from '@/features/agent/conversation/context';
 import { milestonesOf } from '@/features/agent/conversation/milestones';
 import { standingOf } from '@/features/agent/conversation/strategy-facts';
+import { INTENT_OF_TOOL } from '@/features/agent/conversation/tool-intents';
 import { suggestionsOf } from '@/features/agent/conversation/suggestions';
 import { understand } from '@/features/agent/conversation/understand';
 import type { AgentBlock } from '@/features/agent/types/agent-message.types';
@@ -35,7 +36,7 @@ async function draft() {
   return service.create('u1', BRIEF);
 }
 
-async function live(mode: 'paper' | 'live' = 'paper') {
+async function live(mode: 'testnet' | 'live' = 'testnet') {
   const created = await draft();
   await service.confirmRules('u1', created.id);
   const ready = await service.finishResearch('u1', created.id);
@@ -94,7 +95,7 @@ describe('what the person asks for', () => {
   });
 });
 
-describe('a strategy that is trading on paper', () => {
+describe('a strategy that is trading on testnet', () => {
   it('says how it is doing, from what it holds', async () => {
     const record = await live();
     const { blocks } = ask(record, 'How is it doing?');
@@ -218,6 +219,30 @@ describe('a strategy that trades from a wallet', () => {
   });
 });
 
+// An agent from outside works through the MCP's tools; the chat shows what the app's own agent would say to the same thing
+describe('what an agent from outside says through its tools', () => {
+  it('is answered as the chat answers the same question, so the two read alike', async () => {
+    const record = await draft();
+    const asked = ask(record, 'what are my rules?');
+    for (const tool of ['get_rules', 'edit_rules', 'confirm_rules']) expect(answer(INTENT_OF_TOOL[tool]!, contextOf(record))).toEqual(asked);
+  });
+
+  it('shows the rules as the rules card, with each rule and whether it holds', async () => {
+    const card = blockOf(answer(INTENT_OF_TOOL.edit_rules!, contextOf(await draft())).blocks, 'rules');
+    expect(card?.title).toBe('Your rules');
+    expect(card?.rules.length).toBeGreaterThan(0);
+  });
+
+  it('says how a strategy that is trading is doing, as the chat does', async () => {
+    const record = await live();
+    expect(answer(INTENT_OF_TOOL.get_status!, contextOf(record))).toEqual(ask(record, 'How is it doing?'));
+  });
+
+  it('has an answer only for the tools the app\'s own agent also answers', () => {
+    expect(Object.keys(INTENT_OF_TOOL).sort()).toEqual(['confirm_rules', 'edit_rules', 'get_report', 'get_rules', 'get_status']);
+  });
+});
+
 describe('closing and deleting', () => {
   const closed = async () => {
     const record = await live();
@@ -328,7 +353,7 @@ describe("a strategy's story in the conversation", () => {
 
     const started = rest.at(-1)!;
     expect(started.key).toBe('live');
-    expect(textOf(started.blocks)).toMatch(/^Started on paper: bought \d+ stocks? for [\d.,]+ USDC on \d+ \w+\./);
+    expect(textOf(started.blocks)).toMatch(/^Started on testnet: bought \d+ stocks? for [\d.,]+ USDC on \d+ \w+\./);
   });
 
   it('keeps the milestones in the order they happened, whatever times the events were kept with', async () => {

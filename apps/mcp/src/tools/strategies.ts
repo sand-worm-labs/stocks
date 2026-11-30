@@ -1,9 +1,10 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
 import { z } from "zod"
 
+import { currentStrategy, endSession, rememberStrategy } from "../mirror"
 import { researchResultSchema } from "../research-result"
 import { addTool, path } from "../tool"
-import type { Api } from "../api"
+import { ApiError, type Api } from "../api"
 
 const strategyId = z.string()
 
@@ -22,6 +23,22 @@ const ruleSetting = z.object({
 export function addStrategyTools(server: McpServer, api: Api) {
   addTool(server, "list_strategies", "Every strategy this person has made, newest first, with where each one is: its status (draft, live, closed) and stage. What they have deleted is not here: see list_trash.", {}, () =>
     api.get("/strategies")
+  )
+
+  addTool(
+    server,
+    "get_attention",
+    "Start here when a session begins: which of this person's open strategies need something (rules to confirm, research waiting for an agent or failed, ready to start, a stock over its cap), each with a line saying what and, where there is one, the tool that does it. `total` is how many open strategies they have; one that isn't listed needs nothing.",
+    {},
+    () => api.get("/strategies/attention")
+  )
+
+  addTool(
+    server,
+    "get_status",
+    "One strategy in a few lines: its status and stage, what to do next (`attention`), and for one that is trading what it is worth, its cash and each stock's share and change (fractions: 0.35 is 35%). Much smaller than get_report: use this to answer 'how is it doing?' and read get_report only when you need the research or the full history.",
+    { strategyId },
+    (input) => api.get(`/strategies/${path(input.strategyId)}/status`)
   )
 
   addTool(
@@ -66,10 +83,36 @@ export function addStrategyTools(server: McpServer, api: Api) {
     [
       "Replace the rules of a strategy that is still being looked over (before confirm_rules). Pass the whole list: start from get_rules, whose `setting` of each rule is what to send back, changed as needed.",
       "A rule is {type, ...}: budget {amount}, max-weight {limit: 0 to 1}, min-liquidity {amount}, approval, stop-loss {limit}, take-profit {limit}, portfolio-stop {limit, pause?}, condition {mode: never|only, condition}.",
-      "A strategy has one each of budget, max-weight, min-liquidity, approval and portfolio-stop. Once rules are confirmed the research is done on them and they can't be changed.",
+      "A strategy has one each of budget, max-weight, min-liquidity, approval and portfolio-stop. Once rules are confirmed the research is done on them and they can't be changed: to change a strategy that has results, use revise_strategy.",
     ].join(" "),
     { strategyId, rules: z.array(ruleSetting).max(20) },
     ({ strategyId: id, rules }) => api.put(`/strategies/${path(id)}/rules`, { rules })
+  )
+
+  addTool(
+    server,
+    "revise_strategy",
+    [
+      "Make a new strategy from one that has results, with some of its stocks taken out or put in, or its rules changed; with nothing changed it is the same strategy tested again on today's prices. The one it was made from is not touched, so its results stay as they were.",
+      "Use this, never a sale, to drop a stock that lost: the new strategy is a draft that the person reads and confirms like any other (confirm_rules), then it is researched. Names are the stocks' symbols (see get_market); a stock that can't be bought, or whose pool is thinner than the strategy's own rule, is refused with the reason.",
+      "The new strategy says it was changed after seeing results. Tell the person that: a better number afterwards is partly hindsight.",
+      "To trade it, compare_revision, then preview_switch. For a strategy that isn't trading, start_trading as usual.",
+    ].join(" "),
+    {
+      strategyId,
+      remove: z.array(z.string().max(32)).max(20).optional(),
+      add: z.array(z.string().max(32)).max(20).optional(),
+      rules: z.array(ruleSetting).max(20).optional(),
+    },
+    ({ strategyId: id, ...change }) => api.post(`/strategies/${path(id)}/revise`, change)
+  )
+
+  addTool(
+    server,
+    "compare_revision",
+    "A revision beside the strategy it was made from: each number the research found, before and after, the stocks that came and went, and a caution when the change was made after seeing results. `ready: false` says why it can't be compared yet.",
+    { strategyId },
+    (input) => api.get(`/strategies/${path(input.strategyId)}/compare`)
   )
 
   addTool(
@@ -152,6 +195,19 @@ export function addStrategyTools(server: McpServer, api: Api) {
         .max(20),
     },
     ({ strategyId: id, ...told }) => api.post(`/strategies/${path(id)}/research/log`, told)
+  )
+
+  addTool(
+    server,
+    "save_reply",
+    "Put the conversation into the strategy's chat in the app: what the person asked you (their words, as they wrote them) and your closing reply to it. Call it once, last, for every message they send, when you have finished the work, so they can read it there as well as here. Leave out strategyId when you have been working on one strategy: it goes to that one. It changes nothing about the strategy.",
+    { strategyId: strategyId.optional(), request: z.string().min(1).max(4000).optional(), message: z.string().min(1).max(20000) },
+    async ({ strategyId: named, ...said }) => {
+      const id = named ?? currentStrategy(server)
+      if (!id) throw new ApiError("Say which strategy this is the reply for: there is none that the person has been talking about")
+      rememberStrategy(server, id)
+      return api.post(`/strategies/${path(id)}/agent/reply`, { ...said, session: endSession(server, id) })
+    }
   )
 
   addTool(

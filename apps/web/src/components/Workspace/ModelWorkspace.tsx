@@ -8,6 +8,7 @@ import { toast } from "sonner"
 import { buttonVariants } from "@/components/Button/Button"
 import { FlowLayout } from "@/components/Flow/FlowLayout"
 import { StepProgress } from "@/components/Flow/StepProgress"
+import { ReportSkeleton } from "@/components/Skeleton/ReportSkeleton"
 import { StrategyManage } from "@/components/Strategy/StrategyManage"
 import { Badge } from "@/components/ui/badge"
 
@@ -31,12 +32,19 @@ type ModelWorkspaceProps = {
   id: string
   research?: { startedAt: string; readyAt?: string; mode?: "timed" | "waiting"; runner?: "sandworm" | "agent"; error?: string; progress?: AgentStep[] }
   real: boolean
+  // Whether the page has been given what the research found. After a real run finishes the page is asked for again, and this is false until
+  // that answer is here, so the report shown is never the stand-in's.
+  hasResult: boolean
   stage?: WorkspacePhase
   agents: Record<WorkspacePhase, ReactNode>
   breadcrumb: ReactNode
+  // Said under the name, for a strategy that is a revision of another
+  notice?: ReactNode
   name: string
   brief: string
   rules: ReactNode
+  // Whether the rules have a budget, which the research can't go without. Nothing is set for the person, so it is theirs to add.
+  hasBudget?: boolean
   plan: string
   verdict: ReactNode
   report: ReactNode
@@ -46,13 +54,16 @@ type ModelWorkspaceProps = {
 export function ModelWorkspace({
   id,
   real,
+  hasResult,
   research: run,
   stage,
   agents,
   breadcrumb,
+  notice,
   name,
   brief,
   rules,
+  hasBudget = true,
   plan,
   verdict,
   report,
@@ -115,11 +126,15 @@ export function ModelWorkspace({
   useEffect(() => {
     // Not on the first showing: a page that opens part way along starts at its top
     if (!shown.current) return void (shown.current = true)
-    const target = phase === "researching" ? research.current : phase === "ready" ? reportSection.current : null
+    // A real run already has the report's place held on the page by its skeleton, so nothing is scrolled to when the report takes it
+    const target = phase === "researching" ? research.current : phase === "ready" && !real ? reportSection.current : null
     target?.scrollIntoView({ behavior: "smooth", block: "start" })
-  }, [phase])
+  }, [phase, real])
 
   const { label, tone } = STATUS[phase]
+  // A real report is shown once the page has what the research found; until then the report's place is held by its skeleton
+  const isReportShown = phase === "ready" && (!real || hasResult)
+  const isReportComing = real && phase !== "rules" && !isReportShown
 
   return (
     <DraftFlowProvider value={{ confirm, skip, busy: confirming || skipping }}>
@@ -149,7 +164,8 @@ export function ModelWorkspace({
               <button
                 type="button"
                 onClick={confirm}
-                disabled={confirming}
+                disabled={confirming || !hasBudget}
+                title={hasBudget ? undefined : "Add a budget to the rules first"}
                 className={cn(
                   buttonVariants({ intent: "dark", size: "compact" }),
                   "h-11 gap-2 px-5 disabled:opacity-70"
@@ -169,8 +185,10 @@ export function ModelWorkspace({
                 Researching…
               </button>
             )}
-            {phase === "ready" && buy}
+            {isReportShown && buy}
           </header>
+
+          {notice}
 
           {phase === "rules" && <CoverageNotice coverage={coverage} brief={brief} />}
 
@@ -179,7 +197,7 @@ export function ModelWorkspace({
               <h2 className="text-lg font-medium">Rules</h2>
               <span className="text-ink-400 flex items-center gap-1.5 text-sm">
                 {phase === "rules" ? (
-                  "Read them, then confirm. Once confirmed they are locked."
+                  hasBudget ? "Read them, then confirm. Once confirmed they are locked." : "Set a budget, then confirm. Once confirmed they are locked."
                 ) : (
                   <>
                     <PiLockKey aria-hidden="true" /> Locked
@@ -200,6 +218,7 @@ export function ModelWorkspace({
                   runner={run.runner}
                   failure={run.error}
                   progress={run.progress}
+                  startedAt={run.startedAt}
                   onDone={finish}
                 />
               ) : (
@@ -214,7 +233,9 @@ export function ModelWorkspace({
             </div>
           )}
 
-          {phase === "ready" && (
+          {isReportComing && <ReportSkeleton />}
+
+          {isReportShown && (
             <div
               ref={reportSection}
               className="animate-fade-up flex scroll-mt-[calc(var(--shell-top)+1rem)] flex-col gap-4"

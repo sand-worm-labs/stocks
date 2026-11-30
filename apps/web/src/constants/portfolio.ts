@@ -40,11 +40,11 @@ export const DRAFT_STAGE = {
 
 export type DraftStage = keyof typeof DRAFT_STAGE
 
-export const TRADING_MODE_LABEL = { paper: "Paper", live: "Live" } as const
+export const TRADING_MODE_LABEL = { testnet: "Testnet", live: "Live" } as const
 
 export const TRADING_MODE_COOKIE = "sw_trading_mode"
 
 export const TRADING_MODE_OPTIONS = [
-  { value: "paper", title: "Paper trading", detail: "live prices" },
+  { value: "testnet", title: "Testnet trading", detail: "live prices" },
   { value: "live", title: "My wallet", detail: "real USDC" },
 ] as const satisfies { value: keyof typeof TRADING_MODE_LABEL; title: string; detail: string }[]

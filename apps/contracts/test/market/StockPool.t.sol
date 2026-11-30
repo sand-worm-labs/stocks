@@ -427,6 +427,60 @@ contract StockPoolTest is Test {
         assertFalse(odd.gotThrough());
     }
 
+    function test_aTokenThatCallsBackAsItIsPaidInCannotTouchThePoolsOracle() public {
+        CallingBackToken odd = new CallingBackToken();
+        StockPool oddPool = StockPool(factory.createPool(address(odd), address(tokenA), 200, FEE_BPS));
+        odd.mint(address(oddPool), 1_000_000e6);
+        tokenA.mint(address(oddPool), 1_000_000e6);
+        oddPool.sync();
+
+        // The trader's odd tokens are already in the pool when the token calls back, and what the trader is to get is not yet out: the pool's
+        // reserves are in the middle of a trade, so a tick written now would be a price no one could have traded at
+        odd.mint(trader, 1000e6);
+        odd.arm(address(oddPool), abi.encodeCall(oddPool.sync, ()));
+        vm.startPrank(trader);
+        odd.approve(address(router), 1000e6);
+        router.exactInputSingle(ISlipstreamRouter.ExactInputSingleParams(address(odd), address(tokenA), 200, trader, 0, 1000e6, 0, 0));
+        vm.stopPrank();
+
+        assertTrue(odd.wasBlocked());
+        assertFalse(odd.gotThrough());
+        assertGt(tokenA.balanceOf(trader), 0);
+    }
+
+    function test_aTokenThatCallsBackAsItIsPaidInCannotReadAPriceFromTheMiddleOfATrade() public {
+        CallingBackToken odd = new CallingBackToken();
+        StockPool oddPool = StockPool(factory.createPool(address(odd), address(tokenA), 200, FEE_BPS));
+        odd.mint(address(oddPool), 1_000_000e6);
+        tokenA.mint(address(oddPool), 1_000_000e6);
+        oddPool.sync();
+
+        // A vault or a rule module that read the pool from here would read a price that is half a trade
+        odd.mint(trader, 1000e6);
+        odd.arm(address(oddPool), abi.encodeCall(oddPool.slot0, ()));
+        vm.startPrank(trader);
+        odd.approve(address(router), 1000e6);
+        router.exactInputSingle(ISlipstreamRouter.ExactInputSingleParams(address(odd), address(tokenA), 200, trader, 0, 1000e6, 0, 0));
+        vm.stopPrank();
+
+        assertTrue(odd.wasBlocked());
+        assertFalse(odd.gotThrough());
+        // And once the trade is over the price can be read as it always could
+        (uint160 root,,,,,) = oddPool.slot0();
+        assertGt(root, 0);
+    }
+
+    function test_theRouterAloneOpensATrade() public {
+        vm.expectRevert(StockPool.RouterOnly.selector);
+        pool.open();
+        vm.prank(address(router));
+        pool.open();
+        // Opened, a trade cannot be opened again before it has been paid
+        vm.prank(address(router));
+        vm.expectRevert(StockPool.Reentered.selector);
+        pool.open();
+    }
+
     function test_aTokenThatAnswersATransferWithNothingStillTrades() public {
         NoAnswerToken quiet = new NoAnswerToken();
         StockPool quietPool = StockPool(factory.createPool(address(quiet), address(tokenA), 200, FEE_BPS));

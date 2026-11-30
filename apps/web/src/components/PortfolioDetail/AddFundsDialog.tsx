@@ -24,7 +24,7 @@ import {
   ADD_FUNDS_CHOICES,
   DEFAULT_ADD_FUNDS,
   MIN_BUY_AMOUNT,
-  PAPER_DEPOSIT_MAX,
+  TESTNET_DEPOSIT_MAX,
   QUICK_FRACTIONS,
 } from "@/constants/trade"
 import { formatAmount, formatPercent, pluralize } from "@/lib/format"
@@ -47,7 +47,7 @@ export function AddFundsDialog({ portfolios, cap }: AddFundsDialogProps) {
   if (!portfolio) return null
   const adding = direction === "add"
   // Only cash can be taken out; the stocks are sold first, on the Sell button, to make more of it
-  const max = adding ? PAPER_DEPOSIT_MAX : portfolio.cash
+  const max = adding ? TESTNET_DEPOSIT_MAX : portfolio.cash
   const reading = readAmount(text, {
     min: MIN_BUY_AMOUNT,
     max,

@@ -10,10 +10,11 @@ import type { Design, Market, Pipeline, Research } from "./pipeline.types"
 import type { Report } from "@/features/research/types/report.types"
 import type { Strategy } from "@/features/strategies/types/strategy.types"
 
-const DEFAULT_BUDGET = 500
-const DEFAULT_LOSS_LIMIT = 25
-const DEFAULT_MAX_SHARE = 0.35
-const DEFAULT_LIQUIDITY = 100_000
+// What the stock picks are chosen with when the idea says nothing. These are not rules: nothing is held to them.
+const PICKING_SHARE = 0.35
+const PICKING_LIQUIDITY = 100_000
+// A limit the person has not set is no limit: a whole portfolio in one stock, or a fall of all of it
+const NO_LIMIT = 1
 const MOST_STOCKS = 6
 const STOP_PAUSE_DAYS = 63
 
@@ -75,26 +76,24 @@ export function createLocalPipeline(template: Report): Pipeline {
   return {
     async design(brief, market) {
       const { fields } = analyzeBrief(brief)
-      const budget = fields.budget?.value ?? DEFAULT_BUDGET
-      const maxShare = fields.maxPerStock ? fields.maxPerStock.value / 100 : DEFAULT_MAX_SHARE
-      const loss = fields.loss?.value ?? DEFAULT_LOSS_LIMIT
-      // What the idea is about is read the same way for the picks and for the coverage notice, so they agree on it
-      const picked = pickStocks(namedBy(brief), fields.avoid.items, market, maxShare, fields.minLiquidity ?? DEFAULT_LIQUIDITY)
+      // Only what the idea says becomes a rule. What it leaves out is for the person to set, in the rules, so nothing is in force that they
+      // didn't choose. The stock picks still use a share of 35% to choose from, which is not a rule.
+      const budget = fields.budget?.value ?? 0
+      const maxShare = fields.maxPerStock ? fields.maxPerStock.value / 100 : PICKING_SHARE
+      const loss = fields.loss?.value
+      const minLiquidity = fields.minLiquidity
+      const picked = pickStocks(namedBy(brief), fields.avoid.items, market, maxShare, minLiquidity ?? PICKING_LIQUIDITY)
       const name = generatedName(brief)
 
       const rules: RuleSpec[] = [
-        { type: "budget", amount: budget },
-        { type: "max-weight", limit: maxShare },
-        { type: "min-liquidity", amount: fields.minLiquidity ?? DEFAULT_LIQUIDITY },
+        ...(fields.budget ? [{ type: "budget", amount: budget } as const] : []),
+        ...(fields.maxPerStock ? [{ type: "max-weight", limit: maxShare } as const] : []),
+        ...(minLiquidity ? [{ type: "min-liquidity", amount: minLiquidity } as const] : []),
         ...(fields.askBeforeBuying ? [{ type: "approval" } as const] : []),
-        { type: "portfolio-stop", limit: loss / 100, pause: STOP_PAUSE_DAYS },
+        ...(loss ? [{ type: "portfolio-stop", limit: loss / 100, pause: STOP_PAUSE_DAYS } as const] : []),
       ]
       const coverage = ideaCoverage({ brief, symbols: picked.map(({ symbol }) => symbol), market, maxShare })
-      const assumed = [
-        !fields.budget && `a budget of ${usdc(DEFAULT_BUDGET)} USDC`,
-        !fields.maxPerStock && `no more than ${percent(DEFAULT_MAX_SHARE)} in one stock`,
-        !fields.loss && `a loss limit of −${DEFAULT_LOSS_LIMIT}%`,
-      ].filter(Boolean)
+      const notSet = [!fields.budget && "a budget", !fields.maxPerStock && "a limit for one stock", !minLiquidity && "a liquidity floor", !loss && "a loss limit"].filter(Boolean)
 
       return {
         name,
@@ -107,12 +106,12 @@ export function createLocalPipeline(template: Report): Pipeline {
         summary: [
           { label: "Goal", value: fields.goal?.value ?? "Growth" },
           { label: "Horizon", value: fields.horizon?.value ?? "3+ years" },
-          { label: "Loss you can live with", term: "Max drawdown limit", value: `−${loss}%` },
+          { label: "Loss you can live with", term: "Max drawdown limit", value: loss ? `−${loss}%` : "Not set" },
           { label: "Include", value: includeText(fields.include.items, coverage) },
           { label: "Benchmark", value: "S&P 500" },
         ],
         assumption: [
-          assumed.length ? `Your idea didn't say, so I assumed ${assumed.join(", ")}.` : "I read everything in your idea as written.",
+          notSet.length ? `Your idea didn't set ${notSet.join(", ")}. Set the rules yourself; nothing is assumed.` : "I read everything in your idea as written.",
           // Said plainly where the rules are read, so nobody finds out from the results that the stocks they named weren't the ones tested
           coverage.headline && `${coverage.headline}.`,
         ]
@@ -123,10 +122,10 @@ export function createLocalPipeline(template: Report): Pipeline {
 
     async research({ rules, strategy, budget }, market) {
       const maxShare =
-        (rules.find((rule) => rule.type === "max-weight") as { limit: number } | undefined)?.limit ?? DEFAULT_MAX_SHARE
+        (rules.find((rule) => rule.type === "max-weight") as { limit: number } | undefined)?.limit ?? NO_LIMIT
       const loss =
         (rules.find((rule) => rule.type === "portfolio-stop") as { limit: number } | undefined)?.limit ??
-        DEFAULT_LOSS_LIMIT / 100
+        NO_LIMIT
       const symbols =
         strategy.root.type === "rebalance" && strategy.root.child.type === "filter" ? strategy.root.child.from : []
       const chosen = symbols.flatMap(
@@ -139,6 +138,7 @@ export function createLocalPipeline(template: Report): Pipeline {
       })
       const invested = orders.reduce((sum, { spend }) => sum + spend, 0)
       const cash = budget - invested
+      const hasLossLimit = rules.some((rule) => rule.type === "portfolio-stop")
       const fits = Math.abs(template.tolerance.worst) <= loss
 
       const report: Report = {
@@ -154,7 +154,9 @@ export function createLocalPipeline(template: Report): Pipeline {
         summary: [
           `${usdc(invested)} USDC across ${chosen.map(({ symbol }) => symbol.replace(/c$/, "")).join(", ")}${cash > 0.5 ? `; ${usdc(cash)} USDC stays as cash` : ""}.`,
           "The growth, worst drop and other figures below are an example, not a test of this strategy.",
-          fits
+          !hasLossLimit
+            ? "You set no loss limit, so there is no line for its example worst drop to stay inside."
+            : fits
             ? `Its example worst drop is inside the −${Math.round(loss * 100)}% you said you could live with.`
             : `Its example worst drop is past the −${Math.round(loss * 100)}% you said you'd panic at.`,
         ],

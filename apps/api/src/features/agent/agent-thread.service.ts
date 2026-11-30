@@ -15,9 +15,10 @@ import { milestonesOf } from './conversation/milestones';
 import { note, offer, reply, say } from './conversation/replies';
 import { standingOf, usdc } from './conversation/strategy-facts';
 import { suggestionsOf } from './conversation/suggestions';
+import { INTENT_OF_TOOL } from './conversation/tool-intents';
 import { understand } from './conversation/understand';
 import { AgentMessageRow } from './entities/agent-message.entity';
-import type { AgentMessage, ProposalStatus, ProposedStep, Reply } from './types/agent-message.types';
+import type { AgentMessage, ProposalStatus, ProposedStep, Reply, ToolStep } from './types/agent-message.types';
 
 // A step the agent proposed is not carried out on a confirm that comes much later: prices have moved since it was worked out
 export const PROPOSAL_LIFETIME_MS = 30 * 60 * 1000;
@@ -25,6 +26,10 @@ export const PROPOSAL_LIFETIME_MS = 30 * 60 * 1000;
 const MOST_MESSAGES = 200;
 
 export type Thread = { messages: AgentMessage[]; suggestions: string[] };
+
+// A step an agent from outside took, as the MCP server tells it: what to say of it, what kind of step it was, and, when they came with it, what
+// the person asked and which agent it is
+export type ToolTold = ToolStep & { request?: string; client?: string };
 
 // The ids of the rows an UPDATE ... RETURNING "id" changed. For an UPDATE the driver answers with the rows and then the count, so the rows are
 // the first of the two; reading the answer as the rows themselves would count a change that never happened.
@@ -81,6 +86,50 @@ export class AgentThread {
     });
   }
 
+  /// One step an agent from outside took on the strategy, added to the chat: the person's words if they came with it, then the step in the
+  /// message for its session, which grows as the agent works. For a tool whose answer the app's own agent gives too (the rules, how it is doing),
+  /// the chat also gets that answer, so it reads the same whoever asked.
+  async tell(ownerId: string, strategyId: string, session: string, told: ToolTold) {
+    await this.strategyOf(ownerId, strategyId);
+    const { request, client, ...step } = told;
+    if (request) await this.keepAsked(ownerId, strategyId, request, new Date(Date.parse(session) - 1));
+    await this.addStep(ownerId, strategyId, session, step, client);
+
+    const intent = INTENT_OF_TOOL[step.tool];
+    if (intent && !step.isError) await this.keepOnce(ownerId, strategyId, answer(intent, await this.contextOf(ownerId, strategyId)));
+  }
+
+  /// What the person asked an agent and its closing reply, kept as they were said. The question goes just before the agent's work, which began
+  /// when its session did, so the chat reads in the order it happened.
+  async keepReply(ownerId: string, strategyId: string, said: { request?: string; message: string; session?: string }) {
+    await this.strategyOf(ownerId, strategyId);
+    const answeredAt = new Date();
+    const askedAt = new Date((said.session ? Date.parse(said.session) : answeredAt.getTime()) - 1);
+    if (said.request) await this.keepAsked(ownerId, strategyId, said.request, askedAt);
+    await this.messages.save(this.messages.create({ strategyId, ownerId, author: 'agent', blocks: [say(said.message)], createdAt: answeredAt }));
+  }
+
+  // What the person said to an agent, kept as their message. Agents pass it on several calls, not always letter for letter, so what was just
+  // said is not said again.
+  private async keepAsked(ownerId: string, strategyId: string, text: string, at: Date) {
+    const [last] = await this.messages.find({ where: { strategyId, author: 'user' }, order: { createdAt: 'DESC', id: 'DESC' }, take: 1 });
+    const words = (blocks: AgentMessageRow['blocks']) => blocks.map((block) => (block.type === 'text' ? block.text : '')).join(' ').replace(/\s+/g, ' ').trim().toLowerCase();
+    if (last && words(last.blocks) === words([say(text)])) return;
+    await this.messages.save(this.messages.create({ strategyId, ownerId, author: 'user', blocks: [say(text)], createdAt: at }));
+  }
+
+  // One step added to the message of its session, in a single statement, so steps told together can't overwrite one another
+  private async addStep(ownerId: string, strategyId: string, session: string, step: ToolStep, client?: string) {
+    const first = [{ type: 'tool-run', client, steps: [step] }];
+    await this.dataSource.query(
+      `INSERT INTO "agent_messages" ("strategy_id", "owner_id", "author", "blocks", "milestone", "created_at")
+       VALUES ($1, $2, 'agent', $3::jsonb, $4, $5)
+       ON CONFLICT ("strategy_id", "milestone") WHERE "milestone" IS NOT NULL
+       DO UPDATE SET "blocks" = jsonb_set("agent_messages"."blocks", '{0,steps}', ("agent_messages"."blocks"->0->'steps') || $6::jsonb)`,
+      [strategyId, ownerId, JSON.stringify(first), `mcp-session:${session}`, session, JSON.stringify([step])],
+    );
+  }
+
   /// The person's answer to a step the agent proposed. A step is carried out once, by the first confirm, and only while it is fresh.
   async decide(ownerId: string, strategyId: string, messageId: string, decision: 'confirm' | 'cancel') {
     await this.strategyOf(ownerId, strategyId);
@@ -120,6 +169,13 @@ export class AgentThread {
     const market = await this.stocks.market().catch(() => ({ stocks: [], categories: [] }));
     const { stocks } = market;
     return { record, stocks, rules: rulesView(record, record.status === 'live' ? stocks : []), coverage: coverageOf(record, market), now: new Date() };
+  }
+
+  // Said twice running, an answer is one: an agent often reads the rules again right after it changed them
+  private async keepOnce(ownerId: string, strategyId: string, said: Reply) {
+    const [last] = await this.messages.find({ where: { strategyId }, order: { createdAt: 'DESC', id: 'DESC' }, take: 1 });
+    if (last && JSON.stringify(last.blocks) === JSON.stringify(said.blocks)) return;
+    await this.messages.save(this.messages.create(this.rowOf(ownerId, strategyId, said, new Date())));
   }
 
   private rowOf(ownerId: string, strategyId: string, said: Reply, createdAt: Date) {

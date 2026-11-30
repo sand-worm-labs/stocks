@@ -38,15 +38,18 @@ export async function getRulesScript(
         blocks: [
           { type: "text", text: intro },
           { type: "facts", title: "Strategy", rows: strategy },
-          { type: "rules", title: "Your rules", note: "Locks on confirm", rules },
-          { type: "note", label: "Assumptions", text: assumption },
-          {
-            type: "actions",
-            actions: [
-              { label: "Confirm & research", route: "research", slug: portfolio.id, intent: "link", flow: "confirm" },
-              { label: "Edit", route: "rules", slug: portfolio.id, intent: "outline", icon: "edit" },
-            ],
-          },
+          ...(rules.length
+            ? [{ type: "rules" as const, title: "Your rules", note: "Locks on confirm", rules }]
+            : [{ type: "text" as const, text: "You haven't set any rules yet, and I won't assume any. Use Add a rule in the diagram: start with a budget, then add the limits you want." }]),
+          { type: "note", label: "Not set", text: assumption },
+          ...(rules.length
+            ? [
+                {
+                  type: "actions" as const,
+                  actions: [{ label: "Confirm & research", route: "research" as const, slug: portfolio.id, intent: "link" as const, flow: "confirm" as const }],
+                },
+              ]
+            : []),
         ],
       },
     ],

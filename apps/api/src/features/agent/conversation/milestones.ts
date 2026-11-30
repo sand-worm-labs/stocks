@@ -43,7 +43,7 @@ function startedText(record: StrategyRecord) {
   const opening = ledgerOf(record).filter(({ kind, at }) => kind === 'buy' && Date.parse(at) <= Date.parse(record.startedAt ?? record.updatedAt) + 1000);
   const spent = opening.reduce((sum, { usdc }) => sum - usdc, 0);
   const when = day.format(new Date(record.startedAt ?? record.updatedAt));
-  const how = record.funding?.mode === 'paper' ? ' on paper' : '';
+  const how = record.funding?.mode === 'testnet' ? ' on testnet' : '';
   const stocks = `${opening.length} stock${opening.length === 1 ? '' : 's'}`;
   return `Started${how}: bought ${stocks} for ${formatAmount(spent)} USDC on ${when}. Ask me how it is doing, what your rules say, or to add funds or sell.`;
 }

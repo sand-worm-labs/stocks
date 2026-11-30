@@ -66,6 +66,9 @@ contract StockRouter is ISlipstreamRouter {
             if (isPast) revert PriceLimit();
         }
 
+        // From here until it is paid out the pool is part way through a trade, and a token that calls back as it moves can neither write its oracle nor
+        // have its price read
+        pool.open();
         IERC20Minimal(params.tokenIn).safeTransferFrom(msg.sender, address(pool), params.amountIn);
         pool.pay(params.tokenOut, params.recipient, amountOut, msg.sender, params.amountIn);
     }

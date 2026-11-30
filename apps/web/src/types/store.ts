@@ -7,10 +7,10 @@ import type { Order, Report } from "@/types/report"
 import type { StrategyRow } from "@/types/rules"
 import type { Strategy } from "@/types/strategy"
 
-// How a strategy was started. Paper trading moves nothing. With a wallet, the person approved it to trade up to `amount` USDC from their own
+// How a strategy was started. Testnet trading moves nothing. With a wallet, the person approved it to trade up to `amount` USDC from their own
 // wallet, `from`, on `chainId`: the money stays in that wallet, and is never sent to us.
 export type Funding = {
-  mode: "paper" | "live"
+  mode: "testnet" | "live"
   amount: number
   chainId?: number
   from?: string
@@ -49,6 +49,16 @@ export type LedgerLine = {
   at: string
 }
 
+// What a revision of a strategy says about itself: which strategy it was made from and what was changed
+export type BasedOn = {
+  id: string
+  name: string
+  number: number
+  changes: { kind: "remove" | "add"; symbol: string }[]
+  // True when it was changed after seeing the results of the one it was made from
+  afterResults: boolean
+}
+
 export type StrategyRecord = {
   id: string
   // How many times it has been saved, set by the store. A strategy that is changed is saved with the revision it was read at.
@@ -65,6 +75,7 @@ export type StrategyRecord = {
   summary: StrategyRow[]
   assumption: string
   budget: number
+  basedOn?: BasedOn
   report?: Report
   orders?: Order[]
   holdings: Holding[]

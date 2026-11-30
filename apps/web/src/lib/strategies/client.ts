@@ -1,3 +1,4 @@
+import type { RuleSpec } from "@/lib/rules/spec"
 import type { AgentStep } from "@/types/agent"
 import type { IdeaCoverage } from "@/types/coverage"
 
@@ -10,7 +11,7 @@ export class ApiError extends Error {
   }
 }
 
-export async function call<T>(path: string, method: "GET" | "POST" | "PATCH" | "DELETE", body?: unknown): Promise<T> {
+export async function call<T>(path: string, method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE", body?: unknown): Promise<T> {
   // The content type goes only with a body: the API refuses a JSON content type with nothing in it, which is what Confirm, Retry and the
   // other buttons with nothing to send would otherwise be answered with
   const hasBody = body !== undefined
@@ -25,12 +26,13 @@ export async function call<T>(path: string, method: "GET" | "POST" | "PATCH" | "
 }
 
 type TradeRequest =
-  | { mode: "paper"; amount: number }
+  | { mode: "testnet"; amount: number }
   | { mode: "live"; amount: number; address: string; expires: string; signature: string }
 
 export const createStrategy = (brief: string) => call<{ id: string }>("/api/strategies", "POST", { brief })
 export const renameStrategy = (id: string, name: string) =>
   call<{ name: string }>(`/api/strategies/${id}`, "PATCH", { name })
+export const saveRules = (id: string, rules: RuleSpec[]) => call<unknown>(`/api/strategies/${encodeURIComponent(id)}/rules`, "PUT", { rules })
 export const confirmRules = (id: string) => call<{ stage: string }>(`/api/strategies/${id}/confirm`, "POST")
 export const retryResearch = (id: string) => call<{ stage: string }>(`/api/strategies/${id}/retry`, "POST")
 export const moveFunds = (id: string, direction: "add" | "remove", amount: number) =>
@@ -38,6 +40,24 @@ export const moveFunds = (id: string, direction: "add" | "remove", amount: numbe
 export const sellStrategy = (id: string, share: number, symbols?: string[]) =>
   call<{ cash: number; received: number }>(`/api/strategies/${id}/sell`, "POST", { share, symbols })
 export const shareReport = (id: string) => call<{ url: string }>(`/api/strategies/${id}/share`, "POST")
+
+// What putting a strategy back inside its band and its cap would trade, and the approval that applying it needs
+export type RebalancePreview = {
+  plan: {
+    isNeeded: boolean
+    value: number
+    drift: number
+    cap?: number
+    trades: { symbol: string; side: "buy" | "sell"; units: number; price: number; value: number; fee: number }[]
+    fees: number
+    after: { symbol: string; weight: number }[]
+    cashAfter: number
+  }
+  approval?: string
+}
+export const previewRebalance = (id: string) => call<RebalancePreview>(`/api/strategies/${id}/rebalance/preview`, "POST")
+export const applyRebalance = (id: string, approval: string) =>
+  call<{ traded: number }>(`/api/strategies/${id}/rebalance`, "POST", { approval })
 export const finishResearch = (id: string) => call<{ stage: string; error?: string; progress?: AgentStep[] }>(`/api/strategies/${id}/ready`, "POST")
 export const tradeStrategy = (id: string, request: TradeRequest) =>
   call<{ id: string }>(`/api/strategies/${id}/trade`, "POST", request)

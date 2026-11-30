@@ -26,6 +26,7 @@ contract StockPool {
 
     error RouterOnly();
     error Reentered();
+    error NotOpen();
 
     using SafeToken for IERC20Minimal;
 
@@ -41,6 +42,8 @@ contract StockPool {
     int24 private previousTick;
     uint32 private lastTime;
     bool private locked;
+    // True from the moment the router opens a trade until the pool has paid it out: the reserves are then in the middle of one
+    bool private isTrading;
 
     // The pool pays out through a token, which can call back, while the oracle is still to be written: nothing that writes it may be entered then
     modifier nonReentrant() {
@@ -58,8 +61,10 @@ contract StockPool {
         feeBps = feeBps_;
     }
 
-    /// @notice What the pool holds of each token: its price and its depth
+    /// @notice What the pool holds of each token: its price and its depth. Refused while a trade is part way, when the input is in and the output is not
+    /// yet out: a price read then is one no trade could have been made at, and a vault or a rule module must not take it.
     function reserves() public view returns (uint256 reserve0, uint256 reserve1) {
+        if (isTrading) revert Reentered();
         reserve0 = IERC20Minimal(token0).balanceOf(address(this));
         reserve1 = IERC20Minimal(token1).balanceOf(address(this));
     }
@@ -100,10 +105,21 @@ contract StockPool {
         }
     }
 
+    /// @notice Opened by the router just before it takes a trade's input, so that nothing can write the oracle or read a price from the middle of it. It
+    /// is closed by `pay`, in the same transaction; a trade that fails undoes it with the rest.
+    function open() external {
+        if (msg.sender != factory.router()) revert RouterOnly();
+        if (locked || isTrading) revert Reentered();
+        isTrading = true;
+    }
+
     /// @notice Pays a swap's output out of the reserves and says the swap happened. Only the factory's router calls it, after it has put the input in.
     function pay(address token, address to, uint256 amountOut, address payer, uint256 amountIn) external nonReentrant {
         if (msg.sender != factory.router()) revert RouterOnly();
+        if (!isTrading) revert NotOpen();
         IERC20Minimal(token).safeTransfer(to, amountOut);
+        // The trade is whole now, the input in and the output out, so the pool can be read again, and its price written
+        isTrading = false;
 
         (uint160 root, int24 tick,,,,) = slot0();
         _setTick(tick);

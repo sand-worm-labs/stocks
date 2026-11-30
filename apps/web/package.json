@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "cross-env FORCE_COLOR=1 next dev --turbo --port 3001",
+    "dev:clean": "rm -rf .next && pnpm dev",
     "realtime": "tsx --env-file=.env.local src/server/run-realtime.ts",
     "build": "cross-env NODE_OPTIONS=--max-old-space-size=4096 next build",
     "start": "next start",
@@ -21,6 +22,8 @@
     "format": "prettier --write \"**/*.{ts,tsx,md}\""
   },
   "dependencies": {
+    "@dynamic-labs-sdk/client": "1.53.0",
+    "@dynamic-labs-sdk/evm": "1.53.0",
     "@dynamic-labs/ethereum": "^5.20.0",
     "@dynamic-labs/sdk-react-core": "^5.20.0",
     "@modelcontextprotocol/sdk": "^1.32.2",

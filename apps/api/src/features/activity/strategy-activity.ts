@@ -28,7 +28,7 @@ function moneyActivity(record: StrategyRecord): Activity[] {
         kind: buying ? "bought" : "sold",
         at,
         title: `${buying ? "Bought" : "Sold"} ${symbol}`,
-        detail: `${Math.abs(units).toFixed(4)} at ${formatAmount(price)} USDC${buying ? "" : ", for " + formatAmount(spend) + " USDC"}. Paper trading: no money moved.`,
+        detail: `${Math.abs(units).toFixed(4)} at ${formatAmount(price)} USDC${buying ? "" : ", for " + formatAmount(spend) + " USDC"}. Testnet trading: no money moved.`,
         trade: { symbol, side: kind, spend, units: Math.abs(units), price, fee, impact: 0, tx: "" },
       },
     ]

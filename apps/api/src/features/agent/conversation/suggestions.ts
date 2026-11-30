@@ -8,5 +8,5 @@ export function suggestionsOf(record: StrategyRecord): string[] {
     return record.stage === 'ready' ? ['How did the research go?', 'What are my rules?'] : ['What are my rules?'];
   }
   const asks = ['How is it doing?', 'What do I hold?', 'What are my rules?'];
-  return record.funding?.mode === 'paper' ? [...asks, 'Add 100 USDC'] : asks;
+  return record.funding?.mode === 'testnet' ? [...asks, 'Add 100 USDC'] : asks;
 }

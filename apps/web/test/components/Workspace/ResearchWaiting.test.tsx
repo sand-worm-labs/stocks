@@ -43,4 +43,24 @@ describe("the card for research that is waited on", () => {
     show({ runner: "agent", failure: "Something went wrong" })
     expect(screen.queryByRole("button", { name: "Try again" })).not.toBeInTheDocument()
   })
+
+  it("shows how far along the run is, so the wait has a shape", () => {
+    show({
+      progress: [
+        { label: "Read the idea", state: "done" },
+        { label: "Get prices", state: "running" },
+        { label: "Backtest", state: "waiting" },
+        { label: "Results", state: "waiting" },
+      ],
+    })
+    const bar = screen.getByRole("progressbar", { name: "Research progress" })
+    expect(bar).toHaveAttribute("aria-valuenow", "1")
+    expect(bar).toHaveAttribute("aria-valuemax", "4")
+    expect(screen.getByText(/Step 2 of 4/)).toBeInTheDocument()
+  })
+
+  it("has no bar for an agent's run or one that is over, which have no steps to count", () => {
+    show({ runner: "agent" })
+    expect(screen.queryByRole("progressbar")).not.toBeInTheDocument()
+  })
 })

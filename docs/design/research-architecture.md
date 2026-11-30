@@ -59,7 +59,7 @@ trading it sits in the flow with the step bar. *Download PDF* is the browser's s
 parts, such as the calculator, are left out and replaced by a static line). *Share* makes a signed link, `/share/<token>`, that opens the report with no
 sign-in, read-only, for 30 days (stateless: it can't be revoked before it ends). Both are in `components/Report` and `app/share`.
 
-**Money moves are real on paper** (`lib/trade/ledger.ts`): Add funds, Remove funds and Sell on a paper-trading strategy write ledger lines (the ledger is
+**Money moves are real on testnet** (`lib/trade/ledger.ts`): Add funds, Remove funds and Sell on a testnet-trading strategy write ledger lines (the ledger is
 only ever added to; holdings and cash are what it comes to) at the server's own prices, with the swap fee. The API keeps the lines (`ledger` on the record;
 lines past those kept are appended). Activity's trades, bought and fees come from the ledger. A strategy trading from a wallet refuses these until
 on-chain trades exist.

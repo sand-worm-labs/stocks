@@ -24,7 +24,6 @@ export const ROUTES = {
   holdings: { path: "/holdings", label: "Holdings", isBuilt: true },
   activity: { path: "/activity", label: "Activity", isBuilt: true },
   settings: { path: "/settings", label: "Settings", isBuilt: true },
-  faucet: { path: "/faucet", label: "Faucet", isBuilt: true },
 } as const satisfies Record<string, RouteDefinition>
 
 export type RouteId = keyof typeof ROUTES

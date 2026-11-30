@@ -10,6 +10,9 @@ export type Fact = { label: string; value: string; term?: string };
 
 export type ProposalStatus = 'pending' | 'working' | 'done' | 'cancelled' | 'failed';
 
+// One step an agent from outside took through the Stocks MCP: what to say of it, and whether it only looked, changed the strategy, or moved money
+export type ToolStep = { tool: string; kind: 'read' | 'write' | 'destructive'; text: string; isError: boolean };
+
 // What a message is made of. A new kind of thing the agent can show is a new member here, and a component for it in the web app.
 export type AgentBlock =
   | { type: 'text'; text: string }
@@ -20,6 +23,8 @@ export type AgentBlock =
   | { type: 'actions'; actions: AgentAction[] }
   // What Sandworm's agent does while it researches in the notebook, kept as it goes: its thinking, the cells it writes and runs, and what it says
   | { type: 'sandworm-run'; status: RunStatus; notebookUrl?: string; runner?: 'sandworm' | 'agent'; parts: RunPart[] }
+  // What an agent from outside (Claude, through the Stocks MCP) did on the strategy in one turn, a step at a time as it went
+  | { type: 'tool-run'; client?: string; steps: ToolStep[] }
   // A money step the agent asks the person to confirm. Stored without its `status` and `id`, which are the message's own.
   | { type: 'proposal'; id: string; title: string; rows: Fact[]; status: ProposalStatus; confirmLabel: string };
 

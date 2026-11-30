@@ -5,6 +5,7 @@ import { PiCheckBold, PiCheckCircle, PiCircleNotch, PiRobot, PiWarningCircle } f
 
 import { buttonVariants } from "@/components/Button/Button"
 import { Card } from "@/components/ui/card"
+import { useNow } from "@/hooks/use-now"
 import { errorMessage, finishResearch, retryResearch } from "@/lib/strategies/client"
 import type { AgentStep } from "@/types/agent"
 
@@ -19,7 +20,16 @@ type ResearchWaitingProps = {
   failure?: string
   // Where the run has got to when the page opens; it is read again each time the server is asked
   progress?: AgentStep[]
+  // When the run began, for the time it has taken so far
+  startedAt?: string
   onDone: () => void | Promise<void>
+}
+
+const TICK_MS = 1000
+
+const elapsed = (ms: number) => {
+  const seconds = Math.max(0, Math.floor(ms / 1000))
+  return seconds < 60 ? `${seconds}s` : `${Math.floor(seconds / 60)}m ${String(seconds % 60).padStart(2, "0")}s`
 }
 
 // What the card says, for who is doing the research and where it has got to. It never says "Sandworm is researching" of research that an
@@ -38,7 +48,7 @@ function words({ runner, error, isFinished }: { runner: "sandworm" | "agent"; er
 
 // Research done by Sandworm (or an agent on it) has no clock to follow: it ends when it reports back. So the server is asked now and then,
 // and the page moves on the moment the answer is that the strategy is ready.
-export function ResearchWaiting({ id, running, runner = "sandworm", failure, progress, onDone }: ResearchWaitingProps) {
+export function ResearchWaiting({ id, running, runner = "sandworm", failure, progress, startedAt, onDone }: ResearchWaitingProps) {
   const [error, setError] = useState(failure)
   const [steps, setSteps] = useState(progress ?? [])
   const called = useRef(false)
@@ -77,6 +87,10 @@ export function ResearchWaiting({ id, running, runner = "sandworm", failure, pro
 
   const isFinished = !running && !error
   const { title, text } = words({ runner, error, isFinished })
+  const isWatching = running && !error && steps.length > 0
+  const now = useNow(TICK_MS, isWatching && Boolean(startedAt))
+  const doneCount = steps.filter(({ state }) => state === "done").length
+  const took = now !== undefined && startedAt ? elapsed(now - Date.parse(startedAt)) : undefined
 
   return (
     <Card className="flex items-start gap-3 p-5 md:p-6">
@@ -101,6 +115,27 @@ export function ResearchWaiting({ id, running, runner = "sandworm", failure, pro
           >
             {retrying ? "Starting…" : "Try again"}
           </button>
+        )}
+        {isWatching && (
+          <div className="mt-2 flex flex-col gap-1.5">
+            <div
+              role="progressbar"
+              aria-label="Research progress"
+              aria-valuemin={0}
+              aria-valuemax={steps.length}
+              aria-valuenow={doneCount}
+              className="bg-inputBg h-1.5 overflow-hidden rounded-full dark:bg-white/10"
+            >
+              <div
+                className="bg-primary h-full rounded-full transition-[width] duration-700 ease-out"
+                style={{ width: `${(Math.max(doneCount, 0.4) / steps.length) * 100}%` }}
+              />
+            </div>
+            <p className="text-ink-400 text-xs tabular-nums">
+              Step {Math.min(doneCount + 1, steps.length)} of {steps.length}
+              {took && ` · ${took}`}
+            </p>
+          </div>
         )}
         {steps.length > 0 && (
           <ol className="mt-2 flex flex-col gap-1.5">

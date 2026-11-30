@@ -79,13 +79,20 @@ describe("designing from an idea", () => {
     expect(name.length).toBeLessThanOrEqual(60)
   })
 
-  it("says what it assumed when the idea doesn't", async () => {
+  it("sets no rule the idea did not state, and says what is left for the person to set", async () => {
     const design = await pipeline.design("Put some money into Tesla", market)
-    expect(design.budget).toBe(500)
-    expect(design.assumption).toMatch(/budget of 500 USDC/)
-    expect(design.assumption).toMatch(/−25%/)
-    expect(design.rules).toContainEqual({ type: "portfolio-stop", limit: 0.25, pause: 63 })
-    expect(design.rules).not.toContainEqual({ type: "approval" })
+    expect(design.rules).toEqual([])
+    expect(design.budget).toBe(0)
+    expect(design.assumption).toMatch(/didn't set a budget, a limit for one stock, a liquidity floor, a loss limit/)
+    expect(design.summary).toContainEqual(expect.objectContaining({ label: "Loss you can live with", value: "Not set" }))
+  })
+
+  it("makes a rule of each thing the idea states, and of nothing else", async () => {
+    const design = await pipeline.design("Put 2,000 USDC into Tesla, no more than 40% in one stock", market)
+    expect(design.rules).toEqual([
+      { type: "budget", amount: 2000 },
+      { type: "max-weight", limit: 0.4 },
+    ])
   })
 })
 

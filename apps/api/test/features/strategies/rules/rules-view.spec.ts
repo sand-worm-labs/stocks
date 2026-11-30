@@ -45,7 +45,7 @@ describe("a strategy's rules as its page shows them", () => {
     const draft = await service.create("u1", BRIEF)
     await service.confirmRules("u1", draft.id)
     const ready = await service.finishResearch("u1", draft.id)
-    const live = await service.goLive("u1", ready.id, 400, { mode: "paper" })
+    const live = await service.goLive("u1", ready.id, 400, { mode: "testnet" })
 
     const view = rulesView(live, [])
     const measured = view.rules.filter(({ standing }) => standing)

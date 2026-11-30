@@ -26,6 +26,8 @@ export type StrategyRecord = {
   summary: Json[];
   assumption: string;
   budget: number;
+  // Set when the strategy is a revision of another; it never changes once set
+  basedOn?: Json;
   report?: Json;
   orders?: Json[];
   holdings: Holding[];
@@ -33,7 +35,7 @@ export type StrategyRecord = {
   ledger?: { kind: LedgerLine['kind']; symbol?: string; units?: number; price?: number; usdc: number; fee?: number; at: string }[];
   cash: number;
   funding?: {
-    mode: 'paper' | 'live';
+    mode: 'testnet' | 'live';
     amount: number;
     chainId?: number;
     from?: string;

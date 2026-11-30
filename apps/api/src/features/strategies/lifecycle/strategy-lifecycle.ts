@@ -7,6 +7,7 @@ import { type ResearchResult, researchResultSchema } from "@/features/research/r
 import { isSandwormLink } from "@/features/research/sandworm-link"
 import type { RuleSpec } from "@/features/strategies/rules/spec"
 import { StoreConflict } from "./store-conflict"
+import { StrategyConflict, StrategyError } from "./strategy-error"
 import { withFee } from "@/features/strategies/trading/fee"
 import { depositLines, LedgerError, ledgerOf, positionsOf, saleLines, withdrawLine, withLines } from "@/features/strategies/trading/ledger"
 import type { AgentStep } from "@/features/research/types/agent-step.types"
@@ -15,6 +16,10 @@ import type { Market, Pipeline } from "@/features/strategies/design/pipeline.typ
 import type { Holding } from "@/features/strategies/types/holding.types"
 import type { Funding, StrategyEvent, StrategyRecord, StrategyStore } from "@/features/strategies/types/strategy-record"
 import { toPortfolio } from "./to-portfolio"
+import { compareRevision } from "./compare-revision"
+import { type Change, ReviseError, reviseOf } from "./revise"
+import { approvalFor, checkApproval } from "@/features/strategies/trading/preview-approval"
+import { planRebalance, rebalanceLines } from "@/features/strategies/trading/rebalance"
 import { repeatedKinds, withRules } from "@/features/strategies/rules/rules-edit"
 import { settings } from "@/config/settings"
 
@@ -22,22 +27,7 @@ export const NAME_MAX_LENGTH = 60
 export const RESEARCH_MS = 45_000
 export const BRIEF_MAX_LENGTH = 2000
 
-// What went wrong, with the HTTP status the API answers with. The message is safe to show the person.
-export class StrategyError extends Error {
-  constructor(
-    message: string,
-    readonly status: 400 | 401 | 404 | 409 | 422
-  ) {
-    super(message)
-  }
-}
-
-// A step that was made from a read that is out of date: the strategy was saved by another step in between. The person can do it again.
-export class StrategyConflict extends StrategyError {
-  constructor() {
-    super("It changed while you were working on it. Try again", 409)
-  }
-}
+export { StrategyConflict, StrategyError } from "./strategy-error"
 
 const MOST_ATTEMPTS = 3
 
@@ -214,13 +204,13 @@ export function createStrategyService({
     })
   }
 
-  // A live strategy that trades on paper, whose money this app can move. One that trades from a wallet has trades signed on the chain,
+  // A live strategy that trades on testnet, whose money this app can move. One that trades from a wallet has trades signed on the chain,
   // which come later, so nothing is recorded for it here.
-  async function paperStrategy(ownerId: string, id: string) {
+  async function testnetStrategy(ownerId: string, id: string) {
     const record = await owned(ownerId, id)
     if (record.status === "closed") throw new StrategyError("This strategy is closed", 409)
     if (record.status !== "live") throw new StrategyError("It isn't trading yet", 409)
-    if (record.funding?.mode !== "paper")
+    if (record.funding?.mode !== "testnet")
       throw new StrategyError("This strategy trades from your wallet, and trades from it aren't available yet", 409)
     return record
   }
@@ -256,13 +246,59 @@ export function createStrategyService({
 
   const capOf = ({ rules }: StrategyRecord) => rules.find((rule) => rule.type === "max-weight")?.limit ?? 1
 
-  return {
+  // Today's price of what is held, and nothing for a stock with no price today: a rebalance isn't made at what was paid
+  async function quoteOf() {
+    const quotes = await prices()
+    return (symbol: string) => quotes[symbol]
+  }
+
+  // What starting `target` with the money of `base` would do: everything base holds sold at today's prices, and what comes of it spent on the
+  // plan's stocks, as far as the plan can take. Worked out for the preview and again when it is applied, so the two are the same sum.
+  async function switchPlan(base: StrategyRecord, target: StrategyRecord) {
+    const price = await quoteOf()
+    const { holdings, cash } = positionsOf(ledgerOf(base))
+    const unpriced = holdings.filter(({ symbol }) => !price(symbol)).map(({ symbol }) => symbol)
+    const sells = holdings.flatMap(({ symbol, units }) => {
+      const at = price(symbol)
+      if (!at) return []
+      const value = units * at
+      return [{ symbol, units, price: at, value, fee: value * SWAP_FEE_RATE }]
+    })
+    const received = cash + sells.reduce((sum, { value, fee }) => sum + value - fee, 0)
+    const { plan, holdings: bought, total } = fill(target, Math.min(received / (1 + SWAP_FEE_RATE), (target.orders ?? []).reduce((sum, { spend }) => sum + spend, 0)))
+    const spend = total / (1 + SWAP_FEE_RATE)
+    return {
+      unpriced,
+      sells,
+      received,
+      spend,
+      plan,
+      buys: bought.map(({ symbol, units, cost }) => ({ symbol, units, spend: cost })),
+      fees: sells.reduce((sum, { fee }) => sum + fee, 0) + spend * SWAP_FEE_RATE,
+      // What can't be placed, because the plan takes no more, stays with the person
+      leftOver: received - total,
+    }
+  }
+
+  // A strategy that can be switched to: a revision, with its research done, of a strategy that is trading on testnet
+  async function switchable(ownerId: string, id: string) {
+    const target = await owned(ownerId, id)
+    if (!target.basedOn) throw new StrategyError("It isn't a revision of another strategy", 409)
+    if (target.status !== "draft" || target.stage !== "ready") throw new StrategyError("It isn't ready to trade: its research has to be done first", 409)
+    const base = await testnetStrategy(ownerId, target.basedOn.id).catch((error: unknown) => {
+      if (error instanceof StrategyError && error.status === 404) throw new StrategyError("The strategy it was made from isn't there any more", 404)
+      throw error
+    })
+    return { target, base }
+  }
+
+  const service = {
     owned,
     completeResearch,
 
     // Money put in, and bought into stocks that have room under the rules' cap. What can't be placed stays as cash.
     async addFunds(ownerId: string, id: string, amount: number) {
-      const record = await paperStrategy(ownerId, id)
+      const record = await testnetStrategy(ownerId, id)
       const quotes = await prices()
       const current = ledgerOf(record)
       const { holdings } = positionsOf(current)
@@ -278,24 +314,96 @@ export function createStrategyService({
     },
 
     async removeFunds(ownerId: string, id: string, amount: number) {
-      const record = await paperStrategy(ownerId, id)
+      const record = await testnetStrategy(ownerId, id)
       const { saved, lines } = await moveMoney(record, () => [withdrawLine(record, amount, now().toISOString())])
       return { record: saved, lines }
     },
 
     // A share of one stock, or of all of them when none is named, sold at today's price
     async sell(ownerId: string, id: string, { symbols, share }: { symbols?: string[]; share: number }) {
-      const record = await paperStrategy(ownerId, id)
+      const record = await testnetStrategy(ownerId, id)
       const held = positionsOf(ledgerOf(record)).holdings.map(({ symbol }) => symbol)
       const chosen = symbols?.length ? symbols : held
       const { saved, lines } = await moveMoney(record, (priceOf) => saleLines(record, chosen, share, priceOf, now().toISOString()))
       return { record: saved, lines }
     },
 
+    // A new strategy from one that has results, with some of its stocks taken out or put in, or its rules changed. It starts as a draft, to be
+    // read and confirmed like any other; the one it was made from is untouched.
+    async revise(ownerId: string, id: string, change: Change) {
+      const base = await owned(ownerId, id)
+      try {
+        const revision = reviseOf(base, change, await market(), { at: now().toISOString(), idFor: (name) => `${slug(name)}-${random()}` })
+        return await save(revision)
+      } catch (error) {
+        if (error instanceof ReviseError) throw new StrategyError(error.message, 422)
+        throw error
+      }
+    },
+
+    // A revision beside the strategy it was made from
+    async compare(ownerId: string, id: string) {
+      const revision = await owned(ownerId, id)
+      if (!revision.basedOn) throw new StrategyError("It isn't a revision of another strategy", 409)
+      const base = await owned(ownerId, revision.basedOn.id).catch((error: unknown) => {
+        if (error instanceof StrategyError && error.status === 404) throw new StrategyError("The strategy it was made from isn't there any more", 404)
+        throw error
+      })
+      return compareRevision(revision, base)
+    },
+
+    // What putting a trading strategy back inside its band and its cap would trade, and the approval that applying it needs. Nothing is traded.
+    async previewRebalance(ownerId: string, id: string) {
+      const record = await testnetStrategy(ownerId, id)
+      const plan = planRebalance(record, await quoteOf())
+      const trades = plan.trades.map(({ symbol, side }) => `${side}:${symbol}`)
+      const approval = plan.isNeeded ? await approvalFor({ ownerId, strategyId: id, action: "rebalance", revision: record.revision ?? 0, args: { trades } }) : undefined
+      return { plan, approval }
+    },
+
+    // Makes the trades that were previewed. Refused unless the approval is for these trades and the strategy hasn't changed since, so it is
+    // never something other than what was shown, and the same approval can't be used twice.
+    async applyRebalance(ownerId: string, id: string, approval: string | undefined) {
+      const record = await testnetStrategy(ownerId, id)
+      const plan = planRebalance(record, await quoteOf())
+      const trades = plan.trades.map(({ symbol, side }) => `${side}:${symbol}`)
+      await checkApproval(approval, { ownerId, strategyId: id, action: "rebalance", revision: record.revision ?? 0, args: { trades } })
+      if (!plan.isNeeded) throw new StrategyError("Nothing needs trading now: every stock is inside its band and its cap", 409)
+      const lines = rebalanceLines(plan, now().toISOString())
+      const saved = await save(withLines(record, lines))
+      return { record: saved, lines, plan }
+    },
+
+    // What starting a revision with the money of the strategy it was made from would do
+    async previewSwitch(ownerId: string, id: string) {
+      const { target, base } = await switchable(ownerId, id)
+      const plan = await switchPlan(base, target)
+      if (plan.spend < MIN_BUY_AMOUNT) throw new StrategyError("There isn't enough in the strategy to start another with", 409)
+      const approval = await approvalFor({ ownerId, strategyId: id, action: "switch", revision: target.revision ?? 0, args: { from: base.id, fromRevision: base.revision ?? 0 } })
+      return { from: { id: base.id, name: base.name }, to: { id: target.id, name: target.name }, ...plan, approval }
+    },
+
+    // Closes the strategy and starts its revision with what came of it. Both are checked before either is done, so a refusal leaves both as they were.
+    async applySwitch(ownerId: string, id: string, approval: string | undefined) {
+      const { target, base } = await switchable(ownerId, id)
+      await checkApproval(approval, { ownerId, strategyId: id, action: "switch", revision: target.revision ?? 0, args: { from: base.id, fromRevision: base.revision ?? 0 } })
+      const plan = await switchPlan(base, target)
+      if (plan.spend < MIN_BUY_AMOUNT) throw new StrategyError("There isn't enough in the strategy to start another with", 409)
+
+      const { takenOut } = await service.close(ownerId, base.id)
+      try {
+        const live = await service.goLive(ownerId, id, plan.spend, { mode: "testnet" })
+        return { record: live, from: base.id, takenOut, started: plan.spend, leftOver: takenOut - withFee(plan.spend) }
+      } catch (error) {
+        const why = error instanceof Error ? error.message : "it couldn't start"
+        throw new StrategyError(`${base.name} was closed and ${takenOut.toFixed(2)} USDC taken out of it, but ${target.name} didn't start: ${why}. Start it with that amount`, 409)
+      }
+    },
+
     // Ends a trading strategy: everything it holds is sold at today's prices and the cash is taken out, so nothing is left in it. It is kept, to
     // read, as a closed strategy; only a strategy with nothing in it can be deleted.
     async close(ownerId: string, id: string) {
-      const record = await paperStrategy(ownerId, id)
+      const record = await testnetStrategy(ownerId, id)
       const quotes = await prices()
       const paid = new Map(record.holdings.map(({ symbol, entryPrice }) => [symbol, entryPrice]))
       const priceOf = (symbol: string) => quotes[symbol] ?? paid.get(symbol)
@@ -401,6 +509,9 @@ export function createStrategyService({
         throw new StrategyError("Sign out and sign in again to connect your Sandworm account, then confirm", 401)
       if (record.status !== "draft" || record.stage !== "rules")
         throw new StrategyError("Its rules are already confirmed", 409)
+      // Nothing is assumed for the person, so the one thing the research can't go without is theirs to set
+      if (!record.rules.some((rule) => rule.type === "budget"))
+        throw new StrategyError("Set a budget in the rules before you confirm them: how much this strategy may put in", 400)
       // The stand-in still makes the orders a trade would place; the findings come from the producer when there is one
       const research = await pipeline.research(record, await market())
       const startedAt = now()
@@ -512,6 +623,7 @@ export function createStrategyService({
       })
     },
   }
+  return service
 }
 
 export type StrategyService = ReturnType<typeof createStrategyService>

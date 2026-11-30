@@ -18,6 +18,7 @@ import { MOST_TEXT, MOST_THINKING } from '@/features/research/types/research-cha
 import { rulesSchema } from '@/features/strategies/rules/spec';
 import { rulesView } from '@/features/strategies/rules/rules-view';
 import { BRIEF_MAX_LENGTH, StrategyError } from '@/features/strategies/lifecycle/strategy-lifecycle';
+import { attentionAcross, statusOf } from '@/features/strategies/lifecycle/strategy-attention';
 import { brief, isInResearch, listed, report, trashed } from '@/features/strategies/lifecycle/strategy-view';
 import { changeFunds, fundsSchema, sellSchema, sellStocks } from '@/features/strategies/trading/money';
 import { startTrading, Trade, tradeSchema } from '@/features/strategies/trading/start';
@@ -28,6 +29,13 @@ import { StrategyEngine } from './strategy-engine.service';
 const createSchema = z.object({ brief: z.string().min(1).max(BRIEF_MAX_LENGTH) });
 const renameSchema = z.object({ name: z.string().min(1).max(200) });
 const editSchema = z.object({ rules: rulesSchema });
+const reviseSchema = z.object({
+  remove: z.array(z.string().min(1).max(32)).max(20).optional(),
+  add: z.array(z.string().min(1).max(32)).max(20).optional(),
+  rules: rulesSchema.optional(),
+});
+// What a preview gave, to be given back to apply exactly what was shown
+const approvalSchema = z.object({ approval: z.string().min(1).max(2000).optional() });
 const purgeSchema = z.object({ confirmName: z.string().min(1).max(200) });
 // `result` is checked in full by the strategy steps, which say what is wrong with it; here it is only required to be there
 const handBackSchema = z.object({ result: z.unknown() });
@@ -95,9 +103,25 @@ export class StrategiesController {
     return records.map((record) => ({ ...brief(record), coverage: coverageOf(record, market) }));
   }
 
+  // Which strategies need something from this person or their agent, so a session that starts cold knows where to begin
+  @Get('attention')
+  async attention(@Asking() { ownerId }: Caller) {
+    const records = await this.engine.steps.list(ownerId);
+    const market = await this.stocks.market();
+    return attentionAcross(records, market.stocks);
+  }
+
   @Get(':id')
   async one(@Asking() { ownerId }: Caller, @Param('id') id: string) {
     return report(await this.engine.steps.owned(ownerId, id));
+  }
+
+  // A strategy in a few lines: where it is, what it is worth, how it is spread and what to do next. `:id` alone gives all of it.
+  @Get(':id/status')
+  async status(@Asking() { ownerId }: Caller, @Param('id') id: string) {
+    const record = await this.engine.steps.owned(ownerId, id);
+    const market = await this.stocks.market();
+    return statusOf(record, market.stocks);
   }
 
   // What the market on Base holds for the strategy's idea, found by what each stock is: for whoever researches it
@@ -114,6 +138,49 @@ export class StrategiesController {
   }
 
   // Ends a trading strategy: everything is sold at today's prices and the cash is taken out. Only then can it be deleted.
+  // A new strategy from one that has results, with some of its stocks taken out or put in, or its rules changed. The one it was made from is
+  // not touched; the new one is read and confirmed like any other.
+  @Post(':id/revise')
+  async revise(@Asking() { ownerId }: Caller, @Param('id') id: string, @Body(new ZodPipe(reviseSchema)) body: z.infer<typeof reviseSchema>) {
+    const record = await this.engine.steps.revise(ownerId, id, body);
+    return { id: record.id, name: record.name, stage: record.stage, basedOn: record.basedOn };
+  }
+
+  // A revision set beside the strategy it was made from, number by number
+  @Get(':id/compare')
+  async compare(@Asking() { ownerId }: Caller, @Param('id') id: string) {
+    return this.engine.steps.compare(ownerId, id);
+  }
+
+  // What putting a trading strategy back inside its band and its cap would trade. Nothing is traded: the approval it gives is for applying it.
+  @Post(':id/rebalance/preview')
+  @HttpCode(200)
+  async previewRebalance(@Asking() { ownerId }: Caller, @Param('id') id: string) {
+    return this.engine.steps.previewRebalance(ownerId, id);
+  }
+
+  @Post(':id/rebalance')
+  @HttpCode(200)
+  async rebalance(@Asking() { ownerId }: Caller, @Param('id') id: string, @Body(new ZodPipe(approvalSchema)) body: z.infer<typeof approvalSchema>) {
+    const { lines, plan } = await this.engine.steps.applyRebalance(ownerId, id, body.approval);
+    return { traded: lines.length, fees: plan.fees, after: plan.after, cashAfter: plan.cashAfter };
+  }
+
+  // What starting a revision with the money of the strategy it was made from would do, and the approval that applying it needs
+  @Post(':id/switch/preview')
+  @HttpCode(200)
+  async previewSwitch(@Asking() { ownerId }: Caller, @Param('id') id: string) {
+    return this.engine.steps.previewSwitch(ownerId, id);
+  }
+
+  // Closes the strategy the revision was made from and starts the revision with what came of it
+  @Post(':id/switch')
+  @HttpCode(200)
+  async switchTo(@Asking() { ownerId }: Caller, @Param('id') id: string, @Body(new ZodPipe(approvalSchema)) body: z.infer<typeof approvalSchema>) {
+    const { record, from, takenOut, started, leftOver } = await this.engine.steps.applySwitch(ownerId, id, body.approval);
+    return { id: record.id, status: record.status, closed: from, takenOut, started, leftOver };
+  }
+
   @Post(':id/close')
   @HttpCode(200)
   async close(@Asking() { ownerId }: Caller, @Param('id') id: string) {

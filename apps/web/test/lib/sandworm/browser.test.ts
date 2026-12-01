@@ -2,7 +2,8 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { sandwormApi, sandwormGraphql } from "@/lib/sandworm/browser"
 
-const answer = (body: unknown, status = 200) => vi.fn().mockResolvedValue(new Response(JSON.stringify(body), { status }))
+const answer = (body: unknown, status = 200) =>
+  vi.fn().mockResolvedValue(new Response(JSON.stringify(body), { status }))
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -12,14 +13,20 @@ describe("calling Sandworm from the browser", () => {
     vi.stubGlobal("fetch", send)
 
     expect(await sandwormApi("PUT", "/workspaces/ws/title", { title: "T" })).toEqual([{ id: "ws" }])
-    expect(send).toHaveBeenCalledWith("/api/sandworm/api/workspaces/ws/title", expect.objectContaining({ method: "PUT", body: '{"title":"T"}' }))
+    expect(send).toHaveBeenCalledWith(
+      "/api/sandworm/api/workspaces/ws/title",
+      expect.objectContaining({ method: "PUT", body: '{"title":"T"}' })
+    )
   })
 
   it("sends a GET with no body and no content type", async () => {
     const send = answer({})
     vi.stubGlobal("fetch", send)
     await sandwormApi("GET", "workspaces")
-    expect(send).toHaveBeenCalledWith("/api/sandworm/api/workspaces", expect.objectContaining({ headers: undefined, body: undefined }))
+    expect(send).toHaveBeenCalledWith(
+      "/api/sandworm/api/workspaces",
+      expect.objectContaining({ headers: undefined, body: undefined })
+    )
   })
 
   it("says Sandworm's refusal as a sentence, with its status", async () => {

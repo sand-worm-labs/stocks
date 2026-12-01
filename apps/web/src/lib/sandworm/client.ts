@@ -55,12 +55,10 @@ export function createSandwormClient({ baseUrl, token, fetch: send = fetch }: Op
   const documentPath = (workspaceId: string, id: string) => `/workspaces/${workspaceId}/documents/${id}`
 
   return {
-    // The workspace they were last in, which is where their notebooks go unless they say otherwise
+    // Their personal workspace, which is where anything done for them from here is done, whichever workspace they last had open in Sandworm
     async workspaceId() {
-      const { getUserWorkspaceInfo } = await graphql<{ getUserWorkspaceInfo: { id: string } }>(
-        "query { getUserWorkspaceInfo { id } }"
-      )
-      return getUserWorkspaceInfo.id
+      const { getPersonalWorkspace } = await graphql<{ getPersonalWorkspace: { id: string } }>("query { getPersonalWorkspace { id } }")
+      return getPersonalWorkspace.id
     },
 
     // A cloud notebook, the kind that can be run from here

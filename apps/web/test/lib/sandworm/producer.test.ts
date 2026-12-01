@@ -271,7 +271,7 @@ describe("the Sandworm client", () => {
       calls.push({ url: String(url), cookie: (init?.headers as Record<string, string>).Cookie ?? "" })
       if (String(url).endsWith("/graphql")) {
         const { query } = JSON.parse(String(init?.body)) as { query: string }
-        return json({ data: query.includes("getUserWorkspaceInfo") ? { getUserWorkspaceInfo: { id: "ws" } } : { createDocument: { id: "doc" } } })
+        return json({ data: query.includes("getPersonalWorkspace") ? { getPersonalWorkspace: { id: "ws" } } : { createDocument: { id: "doc" } } })
       }
       if (String(url).endsWith("/blocks")) return json({ blocks: [{ id: "c1", kind: "python" }] })
       if (String(url).endsWith("/title")) return json({})

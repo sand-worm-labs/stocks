@@ -3,7 +3,15 @@ import { SANDWORM_WEB_URL } from "@/features/research/sandworm-link"
 
 import { type ChatEvent, readStream } from "./sandworm-chat"
 
-export class SandwormError extends ResearchFailure {}
+export class SandwormError extends ResearchFailure {
+  constructor(
+    message: string,
+    // What Sandworm answered, when it did: 401 means the person has to sign in again
+    readonly status?: number
+  ) {
+    super(message)
+  }
+}
 
 export type NotebookCell = { type: "python" | "markdown"; title: string; content: string }
 export type RunOutput = { type: string; text?: string }
@@ -40,10 +48,26 @@ export function createSandwormClient({ baseUrl, token, fetch: send = fetch }: Op
       cache: "no-store",
       signal: AbortSignal.timeout(timeoutMs),
     })
-    if (reply.status === 401) throw new SandwormError("Sandworm has signed you out. Sign in again")
+    if (reply.status === 401) throw new SandwormError("Sandworm has signed you out. Sign in again", 401)
     const json = (await reply.json().catch(() => null)) as T | null
-    if (!reply.ok || json === null) throw new SandwormError(`Sandworm answered ${reply.status} to ${method} ${path}`)
+    if (!reply.ok || json === null) throw new SandwormError(`Sandworm answered ${reply.status} to ${method} ${path}`, reply.status)
     return json
+  }
+
+  // A call as Sandworm answered it, status and body, for a route that passes it on. A person who is signed out is the one answer that is
+  // ours to give, since it is their login here that has gone.
+  async function forward(method: string, path: string, body?: unknown, timeoutMs = TIMEOUT_MS) {
+    const hasBody = body !== undefined
+    const reply = await send(`${root}${path}`, {
+      method,
+      headers: { Cookie: `access_token=${token}`, ...(hasBody ? { "Content-Type": "application/json" } : {}) },
+      body: hasBody ? JSON.stringify(body) : undefined,
+      cache: "no-store",
+      signal: AbortSignal.timeout(timeoutMs),
+    })
+    if (reply.status === 401) throw new SandwormError("Sandworm has signed you out. Sign in again", 401)
+    const text = await reply.text()
+    return { status: reply.status, body: parsed(text) }
   }
 
   async function graphql<T>(query: string, variables: Record<string, unknown> = {}) {
@@ -55,6 +79,12 @@ export function createSandwormClient({ baseUrl, token, fetch: send = fetch }: Op
   const documentPath = (workspaceId: string, id: string) => `/workspaces/${workspaceId}/documents/${id}`
 
   return {
+    // Any call Sandworm's API has, as the person: `request("GET", "/workspaces")`. The calls below are made from these two, and a feature that
+    // needs one that isn't below uses them directly, so there is one place a call to Sandworm is made.
+    request: call,
+    graphql,
+    forward,
+
     // The models Sandworm offers a workspace's chat (those that can call tools), as OpenRouter describes them
     async models() {
       const { openRouterModels } = await graphql<{ openRouterModels: { id: string; name: string; details: unknown }[] }>(
@@ -63,12 +93,10 @@ export function createSandwormClient({ baseUrl, token, fetch: send = fetch }: Op
       return openRouterModels
     },
 
-    // The workspace they were last in, which is where their notebooks go unless they say otherwise
+    // Their personal workspace, which is where anything done for them from here is done, whichever workspace they last had open in Sandworm
     async workspaceId() {
-      const { getUserWorkspaceInfo } = await graphql<{ getUserWorkspaceInfo: { id: string } }>(
-        "query { getUserWorkspaceInfo { id } }"
-      )
-      return getUserWorkspaceInfo.id
+      const { getPersonalWorkspace } = await graphql<{ getPersonalWorkspace: { id: string } }>("query { getPersonalWorkspace { id } }")
+      return getPersonalWorkspace.id
     },
 
     // A cloud notebook, the kind that can be run from here
@@ -177,6 +205,16 @@ export function createSandwormClient({ baseUrl, token, fetch: send = fetch }: Op
       if (report.status === "running") throw new SandwormError("The notebook is taking too long to run")
       return report.cells
     },
+  }
+}
+
+// What Sandworm sent as JSON, or as the text it was when it isn't
+function parsed(text: string): unknown {
+  if (!text) return {}
+  try {
+    return JSON.parse(text)
+  } catch {
+    return { message: text.slice(0, 2000) }
   }
 }
 

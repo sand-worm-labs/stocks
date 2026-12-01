@@ -34,6 +34,9 @@ const schema = z.object({
   SANDWORM_WEB_URL: url.default("https://app.sandwormlab.xyz"),
   RESEARCH_PRODUCER: z.enum(RESEARCH_PRODUCERS).optional(),
 
+  // The agent in the app's chat (apps/agent). Without it the chat answers from its rules alone.
+  AGENT_APP_URL: url.optional(),
+
   // Where the browser connects for chat
   REALTIME_WS_URL: z.string().url().optional(),
 
@@ -68,6 +71,7 @@ export function settings() {
     auth: { secret: env.AUTH_SECRET, isRequired: env.AUTH_REQUIRED, dynamicEnvironmentId: env.NEXT_PUBLIC_DYNAMIC_ENVIRONMENT_ID },
     serviceKey: env.STOCKS_API_KEY,
     agent: { token: env.STOCKS_AGENT_TOKEN, ownerId: env.STOCKS_AGENT_OWNER_ID },
+    agentApp: { url: env.AGENT_APP_URL },
     sandworm: { apiUrl: env.SANDWORM_API_URL, webUrl: env.SANDWORM_WEB_URL },
     researchProducer: env.RESEARCH_PRODUCER ?? defaultProducer,
     // Locally the realtime server runs on its own port; anywhere else it has to be said

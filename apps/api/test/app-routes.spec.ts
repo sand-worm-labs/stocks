@@ -628,7 +628,7 @@ const url = process.env.TEST_DATABASE_URL;
 
       const { access_token } = swapped.json<{ access_token: string }>();
       const whoami = await call('GET', '/oauth/whoami', { headers: { authorization: `Bearer ${access_token}` } });
-      expect(whoami.json()).toEqual({ ok: true });
+      expect(whoami.json()).toEqual({ ok: true, ownerId: ME });
     });
 
     it('says no the way the standard does', async () => {

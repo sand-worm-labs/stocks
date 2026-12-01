@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Starts everything Sandworm Stocks needs in one go: the database and API (Docker), then the web app, the MCP server and the realtime server.
+# Starts everything Sandworm Stocks needs in one go: the database and API (Docker), then the web app, the MCP server, the agent and the realtime server.
 # Run it from anywhere: ./scripts/start-dev.sh   (or: pnpm dev)
 set -euo pipefail
 
@@ -16,7 +16,7 @@ usage() {
   cat <<USAGE
 Usage: $0 [--only] [--clean-volumes] [--clean-cache]
 
-Starts the database and API (Docker), then the web app, MCP server and realtime server.
+Starts the database and API (Docker), then the web app, MCP server, agent and realtime server.
 
   --only           skip Docker: the database and API are already running
   --clean-volumes  throw the local database away first (alias --nuke); the API makes the tables again when it starts
@@ -70,7 +70,7 @@ fi
 
 # ─── DEPENDENCIES ────────────────────────────────────────────────────────────
 echo "▶ Checking node_modules..."
-for dir in . apps/web apps/mcp; do
+for dir in . apps/web apps/mcp apps/agent; do
   [ -d "$dir/node_modules" ] || { echo "  Installing $dir..."; pnpm --dir "$dir" install; }
 done
 
@@ -95,12 +95,13 @@ curl -fsS "http://localhost:$API_PORT/health" > /dev/null 2>&1 || fail "The API 
 echo "  API is up ✅"
 
 # ─── THE APPS ────────────────────────────────────────────────────────────────
-echo "▶ Starting web (:$WEB_PORT), MCP and realtime... (Ctrl+C stops them; 'pnpm stop' stops Docker)"
+echo "▶ Starting web (:$WEB_PORT), MCP, agent and realtime... (Ctrl+C stops them; 'pnpm stop' stops Docker)"
 exec pnpm exec concurrently \
-  --names web,mcp,realtime \
-  --prefix-colors cyan,magenta,yellow \
+  --names web,mcp,agent,realtime \
+  --prefix-colors cyan,magenta,green,yellow \
   --kill-signal SIGTERM \
   --kill-others \
   "pnpm --dir apps/web dev" \
   "pnpm --dir apps/mcp dev" \
+  "while true; do pnpm --dir apps/agent dev; echo 'The agent stopped; starting it again'; sleep 2; done" \
   "pnpm --dir apps/web realtime"

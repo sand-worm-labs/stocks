@@ -20,7 +20,7 @@ import { compareRevision } from "./compare-revision"
 import { type Change, ReviseError, reviseOf } from "./revise"
 import { approvalFor, checkApproval } from "@/features/strategies/trading/preview-approval"
 import { planRebalance, rebalanceLines } from "@/features/strategies/trading/rebalance"
-import { repeatedKinds, withRules } from "@/features/strategies/rules/rules-edit"
+import { alreadyHas, repeatedKinds, withRules } from "@/features/strategies/rules/rules-edit"
 import { settings } from "@/config/settings"
 
 export const NAME_MAX_LENGTH = 60
@@ -179,6 +179,16 @@ export function createStrategyService({
   const finish = (record: StrategyRecord) => save({ ...record, stage: "ready", events: happened(record, "ready") })
 
   const isResearching = (record: StrategyRecord) => record.status === "draft" && record.stage === "researching"
+
+  const isBeingLookedOver = (record: StrategyRecord) => record.status === "draft" && record.stage === "rules"
+
+  async function replaceRules(record: StrategyRecord, rules: RuleSpec[]) {
+    if (!isBeingLookedOver(record))
+      throw new StrategyError("Its rules are confirmed and the research was done on them. Make a new strategy to try other rules", 409)
+    const repeated = repeatedKinds(rules)
+    if (repeated.length) throw new StrategyError(`A strategy has one ${repeated.join(" and one ")} rule, not several`, 400)
+    return save(withRules(record, rules))
+  }
 
   // The one place a real run ends well. A result is checked in full here, whoever it comes from, and only taken while the strategy is
   // being researched, so it can't replace the findings of one that is ready or trading.
@@ -533,12 +543,15 @@ export function createStrategyService({
 
     // New rules for a strategy still being looked over. Once they are confirmed the research is done on them, so they stay as they were.
     async editRules(ownerId: string, id: string, rules: RuleSpec[]) {
+      return replaceRules(await owned(ownerId, id), rules)
+    },
+
+    // One more rule for a strategy still being looked over, the others left as they are. It is held to what editRules asks of the rules.
+    async addRule(ownerId: string, id: string, rule: RuleSpec) {
       const record = await owned(ownerId, id)
-      if (record.status !== "draft" || record.stage !== "rules")
-        throw new StrategyError("Its rules are confirmed and the research was done on them. Make a new strategy to try other rules", 409)
-      const repeated = repeatedKinds(rules)
-      if (repeated.length) throw new StrategyError(`A strategy has one ${repeated.join(" and one ")} rule, not several`, 400)
-      return save(withRules(record, rules))
+      const kind = alreadyHas(record.rules, rule)
+      if (kind && isBeingLookedOver(record)) throw new StrategyError(`It already has a ${kind} rule. A strategy has one: change it with edit_rules`, 409)
+      return replaceRules(record, [...record.rules, rule])
     },
 
     async confirmRules(ownerId: string, id: string, context: ProduceContext = {}) {

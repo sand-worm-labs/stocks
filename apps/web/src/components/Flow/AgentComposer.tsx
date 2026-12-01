@@ -3,9 +3,9 @@
 import { useState } from "react"
 import { PiPaperPlaneTilt } from "react-icons/pi"
 
+import { AgentModelSelect } from "@/components/Agent/AgentModelSelect"
 import { buttonVariants } from "@/components/Button/Button"
 import { PromptBox } from "@/components/PromptBox/PromptBox"
-import { TradingModeSelect } from "@/components/PromptBox/TradingModeSelect"
 import { AGENT_PROMPTS } from "@/constants/flow"
 import { cn } from "@/lib/utils"
 
@@ -38,7 +38,7 @@ export function AgentComposer({ onSend, prompts = AGENT_PROMPTS, isDisabled = fa
       className={className}
       controls={
         <>
-          <TradingModeSelect />
+          <AgentModelSelect />
           <button
             type="button"
             aria-label="Send"

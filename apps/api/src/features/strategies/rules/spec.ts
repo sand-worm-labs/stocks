@@ -22,7 +22,7 @@ export type RuleSpec =
   | { type: "portfolio-stop"; limit: number; pause?: number }
   | { type: "condition"; mode: "never" | "only"; condition: Condition }
 
-const ruleSchema: z.ZodType<RuleSpec> = z.union([
+export const ruleSchema: z.ZodType<RuleSpec> = z.union([
   z.object({ type: z.literal("budget"), amount: z.number().positive() }).strict(),
   z.object({ type: z.literal("max-weight"), limit: z.number().gt(0).max(1) }).strict(),
   z.object({ type: z.literal("min-liquidity"), amount: z.number().positive() }).strict(),

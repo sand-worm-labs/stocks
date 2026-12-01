@@ -1,5 +1,6 @@
 import { buttonVariants } from "@/components/Button/Button"
 import { GetTestUsdcButton } from "@/components/Faucet/GetTestUsdcButton"
+import { TradingModeSelect } from "@/components/PromptBox/TradingModeSelect"
 import { ConnectWalletButton } from "@/components/Wallet/ConnectWalletButton"
 import { UsdcBalance } from "@/components/Wallet/UsdcBalance"
 import { WalletAddress } from "@/components/Wallet/WalletAddress"
@@ -29,6 +30,9 @@ export function WalletSection({ session: { network } }: WalletSectionProps) {
         >
           Link wallet
         </ConnectWalletButton>
+      </SettingRow>
+      <SettingRow title="Network" description="Follows your wallet: Base is live, Base Sepolia is testnet. Change it here when no wallet is connected.">
+        <TradingModeSelect />
       </SettingRow>
       <SettingRow title="USDC in your wallet" description={<UsdcBalance />}>
         <GetTestUsdcButton />

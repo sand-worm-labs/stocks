@@ -34,6 +34,10 @@ describe("how a call reads in the chat", () => {
     )
   })
 
+  it("says an added rule in the same words as a changed list", () => {
+    expect(describeCall("add_rule", { rule: { type: "stop-loss", limit: 0.1 } }, "", false)).toBe("Added a rule: sell a stock that falls 10%")
+  })
+
   it("says a new version as what it leaves out and what it adds, and that the first stays", () => {
     expect(describeCall("revise_strategy", { remove: ["SNDKc"], add: ["TTWOc"] }, "", false)).toBe("Made a new version without SNDKc and with TTWOc, and left the first as it was")
   })

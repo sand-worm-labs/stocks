@@ -37,6 +37,7 @@ export const TOOL_KIND = {
   create_strategy: "write",
   rename_strategy: "write",
   edit_rules: "write",
+  add_rule: "write",
   confirm_rules: "write",
   retry_research: "write",
   submit_research: "write",

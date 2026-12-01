@@ -63,6 +63,43 @@ describe("editing a strategy's rules", () => {
   })
 })
 
+describe("adding one rule to a strategy's rules", () => {
+  it("keeps the rules it had and puts the new one after them", async () => {
+    const draft = await service.create("u1", BRIEF)
+    const before = (await service.owned("u1", draft.id)).rules
+    const added = await service.addRule("u1", draft.id, { type: "stop-loss", limit: 0.1 })
+
+    expect(added.rules).toEqual([...before, { type: "stop-loss", limit: 0.1 }])
+  })
+
+  it("lets a kind that may repeat be added twice", async () => {
+    const draft = await service.create("u1", BRIEF)
+    await service.addRule("u1", draft.id, { type: "stop-loss", limit: 0.1 })
+    const again = await service.addRule("u1", draft.id, { type: "stop-loss", limit: 0.2 })
+
+    expect(again.rules.filter((rule) => rule.type === "stop-loss")).toHaveLength(2)
+  })
+
+  it("refuses a kind the strategy has one of, and says to change it instead", async () => {
+    const draft = await service.create("u1", BRIEF)
+    await service.editRules("u1", draft.id, [{ type: "budget", amount: 500 }])
+
+    await expect(service.addRule("u1", draft.id, { type: "budget", amount: 900 })).rejects.toMatchObject({ status: 409 })
+    expect((await service.owned("u1", draft.id)).rules).toEqual([{ type: "budget", amount: 500 }])
+  })
+
+  it("refuses once the rules are confirmed", async () => {
+    const draft = await service.create("u1", BRIEF)
+    await service.confirmRules("u1", draft.id)
+    await expect(service.addRule("u1", draft.id, { type: "stop-loss", limit: 0.1 })).rejects.toMatchObject({ status: 409 })
+  })
+
+  it("is for the owner only", async () => {
+    const draft = await service.create("u1", BRIEF)
+    await expect(service.addRule("someone-else", draft.id, { type: "approval" })).rejects.toMatchObject({ status: 404 })
+  })
+})
+
 describe("repeatedKinds", () => {
   it("names the kinds that appear more than once", () => {
     expect(repeatedKinds([{ type: "approval" }, { type: "approval" }, { type: "stop-loss", limit: 0.1 }, { type: "stop-loss", limit: 0.2 }])).toEqual(["approval"])

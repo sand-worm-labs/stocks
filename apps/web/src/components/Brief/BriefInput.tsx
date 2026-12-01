@@ -3,7 +3,6 @@
 import { PiCircleNotch, PiPaperPlaneTilt } from "react-icons/pi"
 
 import { PromptBox } from "@/components/PromptBox/PromptBox"
-import { TradingModeSelect } from "@/components/PromptBox/TradingModeSelect"
 import { SEND_CLASSNAME } from "@/constants/components/brief/brief-input"
 import { BRIEF_PROMPTS } from "@/constants/flow"
 import { cn } from "@/lib/utils"
@@ -31,7 +30,6 @@ export function BriefInput({ value, onChange, canContinue, actionLabel }: BriefI
         prompts={BRIEF_PROMPTS}
         controls={
           <>
-            <TradingModeSelect />
             <button
               type="button"
               disabled={!canContinue || busy}

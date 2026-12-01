@@ -70,6 +70,7 @@ const SAYS: Record<string, (args: Args, result: Result) => string> = {
   get_market_summary: () => "Looked at what the market holds",
   create_strategy: (args, result) => `Made a strategy${str(result.name) ? ` called ${quoted(str(result.name))}` : ""} from the idea ${quoted(str(args.brief))}`,
   rename_strategy: (args) => `Renamed it to ${quoted(str(args.name))}`,
+  add_rule: (args) => `Added a rule: ${ruleText((args.rule ?? {}) as Args)}`,
   edit_rules: (args) => `Changed the rules: ${rulesText(args) || "no rules"}`,
   confirm_rules: () => "Locked the rules and started the research",
   retry_research: () => "Started the research again",

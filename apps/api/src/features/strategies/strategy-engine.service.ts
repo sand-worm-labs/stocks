@@ -3,6 +3,8 @@ import { ConflictException, Injectable, Logger, OnApplicationBootstrap, OnApplic
 import { reportMockData } from '@/_mockdata/reports';
 import { StocksService } from '@/features/market/stocks.service';
 import { YahooService } from '@/infrastructure/datasource/yahoo/yahoo.service';
+import { createStockChain } from '@/infrastructure/chain/stock-market';
+import { pricesOfPools, readPools, walletSymbols } from '@/features/money/venue-prices';
 import { createLocalPipeline } from '@/features/strategies/design/local-pipeline';
 import { ResearchFailure } from '@/features/research/research-failure';
 import type { GetDailyPrices } from '@/features/research/prices';
@@ -69,6 +71,8 @@ export class StrategyEngine implements OnApplicationBootstrap, OnApplicationShut
   private readonly logger = new Logger(StrategyEngine.name);
   readonly store: StrategyStore;
   readonly steps: StrategyService;
+  // Our market on the test network, read to plan a trade and to check one that was made
+  readonly chain = createStockChain();
   private trashTimer?: NodeJS.Timeout;
 
   constructor(
@@ -86,6 +90,17 @@ export class StrategyEngine implements OnApplicationBootstrap, OnApplicationShut
       prices: () => stocks.prices(),
       market: () => stocks.market(),
     });
+  }
+
+  /// The test market's pools of the stocks that wallet strategies among these hold
+  pools(records: StrategyRecord[]) {
+    return readPools(this.chain, walletSymbols(records));
+  }
+
+  /// What those pools price the stocks at: how the strategies are valued
+  async poolPrices(records: StrategyRecord[]) {
+    const pools = await this.pools(records);
+    return pricesOfPools(pools);
   }
 
   /// Research that Sandworm does from here runs inside this process, so the ones still marked as going when it starts were stopped by the last

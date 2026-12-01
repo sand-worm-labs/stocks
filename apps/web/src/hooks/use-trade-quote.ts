@@ -1,0 +1,37 @@
+"use client"
+
+import { useEffect, useState } from "react"
+
+import { useWallet } from "@/components/Wallet/WalletContext"
+import { errorMessage, planWalletTrade, type WalletTradePlan, type WalletTradeRequest } from "@/lib/strategies/client"
+
+// A pause after the last change, so typing an amount doesn't ask for a price at every key
+const TYPING_PAUSE_MS = 400
+
+type Quote = { for: string; plan?: WalletTradePlan; error?: string }
+
+// What a trade would do at the pools' prices now. Nothing is asked without a request or a wallet.
+export function useTradeQuote(strategyId: string, request: WalletTradeRequest | undefined) {
+  const { address } = useWallet("now")
+  // The request is made anew on every render, so its words are what says whether it changed
+  const key = request && address ? JSON.stringify({ ...request, wallet: address }) : undefined
+  const [quote, setQuote] = useState<Quote>()
+
+  useEffect(() => {
+    if (!key) return
+    let isCurrent = true
+    const timer = setTimeout(() => {
+      // Made from the request itself a few lines up, so it reads back as one
+      planWalletTrade(strategyId, JSON.parse(key) as WalletTradeRequest & { wallet: string })
+        .then((plan) => isCurrent && setQuote({ for: key, plan }))
+        .catch((error: unknown) => isCurrent && setQuote({ for: key, error: errorMessage(error) }))
+    }, TYPING_PAUSE_MS)
+    return () => {
+      isCurrent = false
+      clearTimeout(timer)
+    }
+  }, [strategyId, key])
+
+  const current = quote && quote.for === key ? quote : undefined
+  return { plan: current?.plan, error: current?.error, isLoading: Boolean(key) && !current }
+}

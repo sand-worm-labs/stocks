@@ -23,11 +23,13 @@ import { TRIGGER_CLASSNAME } from "@/constants/components/portfolio-detail/share
 import { DEFAULT_SLIPPAGE, MIN_SELL_AMOUNT, QUICK_FRACTIONS, SELL_PRICE_IMPACT } from "@/constants/trade"
 import { formatAmount, formatPercent, pluralize } from "@/lib/format"
 import { readAmount } from "@/lib/portfolios/amount"
-import { quoteSale } from "@/lib/portfolios/sell"
+import { quoteSale } from "@/lib/money/sell"
 import { errorMessage, sellStrategy } from "@/lib/strategies/client"
 import { cn } from "@/lib/utils"
 import type { Portfolio } from "@/types/portfolios"
 import type { Session } from "@/types/session"
+
+import { WalletSellDialog } from "./WalletSellDialog"
 
 type SellDialogProps = {
   portfolio: Portfolio
@@ -37,7 +39,31 @@ type SellDialogProps = {
   mode?: Session["network"]["mode"]
 }
 
-export function SellDialog({ portfolio, symbol: fixed, pickable, className, mode }: SellDialogProps) {
+export function SellDialog(props: SellDialogProps) {
+  const { portfolio, symbol, pickable, className } = props
+  const everything = symbol === undefined && !pickable
+  const danger = buttonVariants({ intent: "danger", size: "compact", className })
+  const triggerClassName = pickable
+    ? buttonVariants({ intent: "outline", size: "compact", className })
+    : everything
+      ? danger
+      : cn(TRIGGER_CLASSNAME, className)
+
+  if (portfolio.trading === "wallet")
+    return (
+      <WalletSellDialog portfolio={portfolio} symbol={symbol} pickable={pickable} triggerClassName={triggerClassName} />
+    )
+  return <RecordedSellDialog {...props} triggerClassName={triggerClassName} />
+}
+
+// For a simulated strategy, whose sale the app records itself, and for the made-up ones
+function RecordedSellDialog({
+  portfolio,
+  symbol: fixed,
+  pickable,
+  mode,
+  triggerClassName,
+}: SellDialogProps & { triggerClassName: string }) {
   const router = useRouter()
   const [open, setOpen] = useState(false)
   const [picked, setPicked] = useState(pickable ? portfolio.holdings[0]?.symbol : fixed)
@@ -68,9 +94,14 @@ export function SellDialog({ portfolio, symbol: fixed, pickable, className, mode
     if (!portfolio.own) return void toast.success(said, { description: "The USDC is back in your strategy as cash." })
     try {
       const { received } = await sellStrategy(portfolio.id, share, symbol ? [symbol] : undefined)
-      toast.success(everything ? `Sold everything for ${formatAmount(received)} USDC` : `Sold ${symbol} for ${formatAmount(received)} USDC`, {
-        description: "The USDC is back in your strategy as cash.",
-      })
+      toast.success(
+        everything
+          ? `Sold everything for ${formatAmount(received)} USDC`
+          : `Sold ${symbol} for ${formatAmount(received)} USDC`,
+        {
+          description: "The USDC is back in your strategy as cash.",
+        }
+      )
       setOpen(false)
       router.refresh()
     } catch (error) {
@@ -95,17 +126,7 @@ export function SellDialog({ portfolio, symbol: fixed, pickable, className, mode
         if (next) setText(held.toFixed(2))
       }}
     >
-      <DialogTrigger
-        className={
-          pickable
-            ? buttonVariants({ intent: "outline", size: "compact", className })
-            : everything
-              ? buttonVariants({ intent: "danger", size: "compact", className })
-              : cn(TRIGGER_CLASSNAME, className)
-        }
-      >
-        {everything && !pickable ? "Sell everything" : "Sell"}
-      </DialogTrigger>
+      <DialogTrigger className={triggerClassName}>{everything && !pickable ? "Sell everything" : "Sell"}</DialogTrigger>
       <DialogContent aria-label={everything ? "Sell everything" : `Sell ${symbol}`} className="max-w-[480px] gap-4">
         <div className="flex items-center gap-2.5 pr-8">
           <StockAvatar symbol={symbol ?? "$"} className="size-8" />

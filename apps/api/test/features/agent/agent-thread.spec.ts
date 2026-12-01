@@ -56,7 +56,7 @@ const url = process.env.TEST_DATABASE_URL;
     };
     // The market is only read for what it adds to an answer, and an answer is given without it when it is down
     const stocks = { market: async () => ({ stocks: [], categories: [] }) } as unknown as StocksService;
-    thread = new AgentThread(dataSource, { steps } as unknown as StrategyEngine, stocks);
+    thread = new AgentThread(dataSource, { steps, poolPrices: async () => ({}) } as unknown as StrategyEngine, stocks);
   });
 
   const messages = async () => (await dataSource.getRepository(AgentMessageRow).find({ where: { strategyId: 'a' }, order: { createdAt: 'ASC' } })).map(toMessage);

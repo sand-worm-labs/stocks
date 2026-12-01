@@ -37,8 +37,8 @@ export function UsdcCheckRow() {
       status: "warn",
       title: "USDC to spend: 0",
       description: chain.testnet
-        ? "Claim free test USDC to try a real buy (the network fee takes a little test ETH), or start with testnet trading."
-        : "Add USDC to your wallet to buy for real, or start with testnet trading.",
+        ? "Claim free test USDC to buy with (the network fee takes a little test ETH)."
+        : "Add USDC to your wallet to buy.",
       faucet: chain.testnet,
     }
   }

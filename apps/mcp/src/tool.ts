@@ -45,7 +45,6 @@ export const TOOL_KIND = {
   share_report: "write",
   revise_strategy: "write",
   restore_strategy: "write",
-  start_trading: "destructive",
   change_funds: "destructive",
   sell: "destructive",
   rebalance: "destructive",

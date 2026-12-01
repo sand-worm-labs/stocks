@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { DataSource, EntityManager } from 'typeorm';
 
 import { StocksService } from '@/features/market/stocks.service';
+import { stocksFor, valuedRecord } from '@/features/money/venue-prices';
 import { coverageOf } from '@/features/strategies/brief/idea-coverage';
 import { StrategyEngine } from '@/features/strategies/strategy-engine.service';
 import { StrategyError } from '@/features/strategies/lifecycle/strategy-lifecycle';
@@ -13,7 +14,8 @@ import { answer } from './conversation/answer';
 import type { Context } from './conversation/context';
 import { milestonesOf } from './conversation/milestones';
 import { note, offer, reply, say } from './conversation/replies';
-import { standingOf, usdc } from './conversation/strategy-facts';
+import { standingOf } from '@/features/money/standing';
+import { usdc } from './conversation/strategy-facts';
 import { suggestionsOf } from './conversation/suggestions';
 import { INTENT_OF_TOOL } from './conversation/tool-intents';
 import { understand } from './conversation/understand';
@@ -167,8 +169,11 @@ export class AgentThread {
     const record = await this.strategyOf(ownerId, strategyId);
     // The agent answers without prices when the market is down: what was paid stands in for them
     const market = await this.stocks.market().catch(() => ({ stocks: [], categories: [] }));
-    const { stocks } = market;
-    return { record, stocks, rules: rulesView(record, record.status === 'live' ? stocks : []), coverage: coverageOf(record, market), now: new Date() };
+    // A wallet's strategy is spoken of at the prices it can sell at
+    const pools = await this.engine.poolPrices([record]);
+    const stocks = stocksFor(record, market.stocks, pools) as typeof market.stocks;
+    const valued = valuedRecord(record, pools);
+    return { record: valued, stocks, rules: rulesView(valued, record.status === 'live' ? stocks : []), coverage: coverageOf(record, market), now: new Date() };
   }
 
   // Said twice running, an answer is one: an agent often reads the rules again right after it changed them

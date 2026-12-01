@@ -46,5 +46,7 @@ export class LedgerEntry {
   impact: number | null;
   @Column('text', { name: 'tx_hash', nullable: true }) txHash: string | null;
   @Column('integer', { name: 'chain_id', nullable: true }) chainId: number | null;
+  // The wallet that sent a trade made on the chain
+  @Column('text', { nullable: true }) wallet: string | null;
   @Column('timestamptz', { default: () => 'now()' }) at: Date;
 }

@@ -1,4 +1,4 @@
-import { positionsOf, ledgerOf } from "./ledger"
+import { positionsOf, ledgerOf } from "@/features/money/ledger"
 import { MIN_BUY_AMOUNT, SWAP_FEE_RATE } from "./trade.constants"
 import type { LedgerLine, StrategyRecord } from "@/features/strategies/types/strategy-record"
 

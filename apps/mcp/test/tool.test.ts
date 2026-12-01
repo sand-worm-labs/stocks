@@ -10,7 +10,7 @@ describe("when a tool fails", () => {
     const api = fakeApi()
     api.post.mockRejectedValue(new ApiError("It isn't ready to trade"))
     const client = await connect(api)
-    const result = await client.callTool({ name: "start_trading", arguments: { strategyId: "a", mode: "testnet", amount: 10 } })
+    const result = await client.callTool({ name: "sell", arguments: { strategyId: "a", share: 1 } })
     expect(result.isError).toBe(true)
     expect(textOf(result)).toBe("It isn't ready to trade")
   })
@@ -43,7 +43,7 @@ describe("what each tool says about itself", () => {
   })
 
   it("marks every tool that moves money, closes or deletes as destructive, so a client asks first", async () => {
-    const money = ["start_trading", "change_funds", "sell", "rebalance", "switch_to_revision", "close_strategy", "delete_strategy", "purge_strategy"] as const
+    const money = ["change_funds", "sell", "rebalance", "switch_to_revision", "close_strategy", "delete_strategy", "purge_strategy"] as const
     for (const name of money) expect(TOOL_KIND[name], name).toBe("destructive")
   })
 

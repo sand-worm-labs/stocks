@@ -1,5 +1,5 @@
 import { formatAmount, formatPercent, formatSignedAmount, pluralize } from "@/lib/format"
-import { deposited } from "@/lib/portfolios/performance"
+import { deposited } from "@/lib/money/performance"
 import { isLive, portfolioValue } from "@/lib/portfolios/portfolio"
 import { changeTone } from "@/lib/tone"
 

@@ -12,7 +12,7 @@ import { UsdcMark } from "@/components/UsdcMark/UsdcMark"
 import { SUMMARY_CARD_SURFACE } from "@/constants/cards"
 import { LAYOUT_KEY, LAYOUTS, SORTING } from "@/constants/components/portfolios/portfolios-live"
 import { useStoredChoice } from "@/hooks/use-stored-choice"
-import { deposited, profit } from "@/lib/portfolios/performance"
+import { deposited, profit } from "@/lib/money/performance"
 import { isLive, portfolioValue } from "@/lib/portfolios/portfolio"
 import {
   countsByView,

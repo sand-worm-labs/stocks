@@ -15,7 +15,7 @@ export function TradingModeBadge({ mode, long, className }: TradingModeBadgeProp
 
   return (
     <span
-      title={testnet ? "Testnet trading: practice trades with live prices, no real money" : "Trading with your wallet"}
+      title={testnet ? "On Base Sepolia, a test network: the USDC has no real value" : "Trading with your wallet"}
       className={cn(
         "font-tertiary inline-flex items-center gap-1.5 rounded-md border px-1.5 py-0.5 text-[10px] leading-4 font-medium tracking-wide whitespace-nowrap uppercase",
         testnet

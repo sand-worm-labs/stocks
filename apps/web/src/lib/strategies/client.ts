@@ -25,10 +25,6 @@ export async function call<T>(path: string, method: "GET" | "POST" | "PUT" | "PA
   return data as T
 }
 
-type TradeRequest =
-  | { mode: "testnet"; amount: number }
-  | { mode: "live"; amount: number; address: string; expires: string; signature: string }
-
 export const createStrategy = (brief: string) => call<{ id: string }>("/api/strategies", "POST", { brief })
 export const renameStrategy = (id: string, name: string) =>
   call<{ name: string }>(`/api/strategies/${id}`, "PATCH", { name })
@@ -59,8 +55,25 @@ export const previewRebalance = (id: string) => call<RebalancePreview>(`/api/str
 export const applyRebalance = (id: string, approval: string) =>
   call<{ traded: number }>(`/api/strategies/${id}/rebalance`, "POST", { approval })
 export const finishResearch = (id: string) => call<{ stage: string; error?: string; progress?: AgentStep[] }>(`/api/strategies/${id}/ready`, "POST")
-export const tradeStrategy = (id: string, request: TradeRequest) =>
-  call<{ id: string }>(`/api/strategies/${id}/trade`, "POST", request)
+
+// A trade from the person's wallet: what to buy or sell, planned by the API against the pools, and recorded by it from the chain afterwards
+export type WalletTradeRequest = { slippageBps?: number } & (
+  | { action: "buy"; amount: number; symbols?: string[] }
+  | { action: "sell"; symbols?: string[]; share?: number; amount?: number }
+  | { action: "close" }
+)
+export type WalletTradeLeg = { symbol: string; side: "buy" | "sell"; usdc: number; units: number; price: number; minimum: number; impact: number }
+export type WalletTradePlan = {
+  chainId: number
+  // The transactions the wallet sends, in order: any leave the trading contract needs, then the trade itself
+  calls: { to: `0x${string}`; data: `0x${string}`; label: string }[]
+  legs: WalletTradeLeg[]
+  total: number
+}
+export const planWalletTrade = (id: string, request: WalletTradeRequest & { wallet: string }) =>
+  call<WalletTradePlan>(`/api/strategies/${encodeURIComponent(id)}/wallet-trade/plan`, "POST", request)
+export const confirmWalletTrade = (id: string, trade: { hash: string; isClosing?: boolean }) =>
+  call<{ status: string }>(`/api/strategies/${encodeURIComponent(id)}/wallet-trade/confirm`, "POST", trade)
 
 // What the idea named that isn't on Base, and what the strategy tests instead. It comes with the rules, which is the call the page already has.
 export const loadCoverage = async (id: string) => (await call<{ coverage: IdeaCoverage }>(`/api/strategies/${encodeURIComponent(id)}/rules`, "GET")).coverage

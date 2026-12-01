@@ -10,7 +10,7 @@ import { ResearchRun } from '@/features/strategies/entities/research-run.entity'
 import { StrategyVersion } from '@/features/strategies/entities/strategy-version.entity';
 import { Strategy } from '@/features/strategies/entities/strategy.entity';
 import { TradeApproval } from '@/features/strategies/entities/trade-approval.entity';
-import { depositedIn, LedgerLine, openingLines, positionsOf } from '@/features/strategies/trading/kept-ledger';
+import { depositedIn, LedgerLine, openingLines, positionsOf } from '@/features/money/kept-ledger';
 import { StrategyRecord } from '@/features/strategies/types/kept-record';
 
 const VERSION = 1;
@@ -141,7 +141,10 @@ export class StrategiesService {
 
       const run = runsOf.get(row.id)?.find((r) => r.version === row.currentVersion);
       const approval = approvals.find((a) => a.strategyId === row.id);
-      const entries = (linesOf.get(row.id) ?? []).map(({ kind, symbol, units, price, usdc, fee, at }): LedgerLine => ({
+      const entries = (linesOf.get(row.id) ?? []).map(({ kind, symbol, units, price, usdc, fee, at, txHash, chainId, wallet }): LedgerLine => ({
+        txHash: txHash ?? undefined,
+        chainId: chainId ?? undefined,
+        wallet: wallet ?? undefined,
         kind,
         symbol: symbol ?? undefined,
         units: units ?? undefined,
@@ -151,6 +154,8 @@ export class StrategiesService {
         at,
       }));
       const { holdings, cash } = positionsOf(entries);
+      // A strategy traded on the chain says which wallet and chain on each trade
+      const traded = entries.find((line) => line.wallet);
 
       return {
         id: row.id,
@@ -175,6 +180,7 @@ export class StrategiesService {
           ? {
               mode: row.mode === 'wallet' ? 'live' : 'testnet',
               amount: depositedIn(entries),
+              ...(traded && { chainId: traded.chainId, from: traded.wallet }),
               ...(approval && {
                 chainId: approval.chainId,
                 from: approval.wallet,
@@ -296,7 +302,8 @@ async function openLedger(tx: EntityManager, record: StrategyRecord) {
   if (!hasTraded || !record.funding) return;
 
   const kept = await tx.countBy(LedgerEntry, { strategyId: record.id });
-  if (kept === 0) {
+  // A strategy that starts with trades already made on the chain brings its own lines; any other opens with what it holds
+  if (kept === 0 && !record.ledger?.length) {
     const at = new Date(record.startedAt ?? record.updatedAt);
     const lines = openingLines(record.holdings, record.funding.amount, at);
     await tx.insert(

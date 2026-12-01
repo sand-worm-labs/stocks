@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import { buildKpis } from "@/lib/home/kpis"
-import { markToMarket } from "@/lib/portfolios/valuation"
+import { markToMarket } from "@/lib/money/valuation"
 import type { Portfolio } from "@/types/portfolios"
 
 

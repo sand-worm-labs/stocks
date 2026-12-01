@@ -19,7 +19,7 @@ export const QUESTIONS: Record<MissingField, BriefQuestion> = {
   },
   budget: {
     text: "How much do you want to put in?",
-    hint: "You have 0 USDC now; testnet trading works with any amount.",
+    hint: "You have 0 USDC now; claim free test USDC to try it.",
     answers: BRIEF_BUDGETS.map((value) => ({
       label: `${value.toLocaleString("en-US")} USDC`,
       change: { field: "budget", value },

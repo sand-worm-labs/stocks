@@ -41,6 +41,7 @@ import {
   markerTimes,
   MAX_COMPARED,
   percent,
+  ownLine,
   plotted,
   REVEAL_MS,
   risingTimes,
@@ -51,7 +52,7 @@ import {
 import { formatDay, formatTime } from "@/lib/dates"
 import { formatAmount, formatPercent, formatSignedAmount } from "@/lib/format"
 import type { ChartEvent } from "@/lib/portfolios/chart"
-import { changeOver, type ValuePoint } from "@/lib/portfolios/performance"
+import { changeOver, type ValuePoint } from "@/lib/money/performance"
 
 const cssVar = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim()
 
@@ -109,9 +110,8 @@ export function TradingChart({ points, lines, label, name = "Strategy", events =
   const paint = () => {
     const { points: all, times: at, lines: known, view: shown } = latest.current
     const base = all[0]?.value ?? 0
-    area.current?.setData(
-      all.map((point, i) => ({ time: at[i] as UTCTimestamp, value: plotted(point.value, base, shown) }))
-    )
+    const mine = ownLine(all, shown)
+    area.current?.setData(mine.map((value, i) => ({ time: at[i] as UTCTimestamp, value })))
     funds.current.forEach((fund, id) => drawFund(fund, known.find((line) => line.id === id)?.values, at, shown, base))
     markers.current?.setMarkers(markersFor())
   }
@@ -121,7 +121,7 @@ export function TradingChart({ points, lines, label, name = "Strategy", events =
     const { points: all, times: at } = latest.current
     const x = chart.current?.timeScale().timeToCoordinate(at.at(-1) as UTCTimestamp)
     const { view: shown } = latest.current
-    const y = area.current?.priceToCoordinate(plotted(all.at(-1)?.value ?? 0, all[0]?.value ?? 0, shown))
+    const y = area.current?.priceToCoordinate(ownLine(all, shown).at(-1) ?? 0)
     // The same place again is no change, so it doesn't set the chart going round again
     setDot((current) =>
       x == null || y == null
@@ -215,7 +215,11 @@ export function TradingChart({ points, lines, label, name = "Strategy", events =
       const say = (value: number) =>
         shown === "return" ? percent(plotted(value, base, "return")) : `${formatAmount(value)} USDC`
 
-      const rows: TooltipRow[] = [{ label: latest.current.name, value: say(point.value), color: accent.line }]
+      const mine = ownLine(all, shown)[index] ?? 0
+      const own = shown === "return" ? percent(mine) : say(point.value)
+      const rows: TooltipRow[] = [{ label: latest.current.name, value: own, color: accent.line }]
+      // Once money has been moved in or out, the fund's line holds a different sum, so the two aren't compared in USDC
+      const hasFlows = all.some(({ flow }) => flow)
       let against: { name: string; value: number } | undefined
       funds.current.forEach(({ wanted }, id) => {
         const fund = latest.current.lines.find((line) => line.id === id)
@@ -227,8 +231,10 @@ export function TradingChart({ points, lines, label, name = "Strategy", events =
 
       const gap = against
         ? shown === "return"
-          ? `${formatSignedPercentPoints(plotted(point.value, base, "return") - plotted(against.value, base, "return"))} against ${against.name}`
-          : `${formatSignedAmount(point.value - against.value)} USDC against ${against.name}`
+          ? `${formatSignedPercentPoints(mine - plotted(against.value, base, "return"))} against ${against.name}`
+          : hasFlows
+            ? undefined
+            : `${formatSignedAmount(point.value - against.value)} USDC against ${against.name}`
         : undefined
 
       setTip({

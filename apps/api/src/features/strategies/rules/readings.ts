@@ -1,5 +1,5 @@
 import { formatCompactUsd, formatPercent } from "@/common/utils/format"
-import { portfolioValue } from "@/features/strategies/trading/portfolio"
+import { portfolioValue } from "@/features/money/portfolio-value"
 import { holds } from "@/features/strategies/language/evaluate"
 import type { Stock } from "@/features/market/types/market.types"
 import type { Portfolio } from "@/features/strategies/types/holding.types"

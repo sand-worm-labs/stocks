@@ -1,7 +1,8 @@
 import { formatPercent } from '@/common/utils/format';
 import type { Fact, Reply } from '@/features/agent/types/agent-message.types';
 import { link, links, note, offer, reply, say } from './replies';
-import { movement, type Position, type Standing, standingOf, usdc } from './strategy-facts';
+import { type Position, type Standing, standingOf } from '@/features/money/standing';
+import { movement, usdc } from './strategy-facts';
 import type { Context } from './context';
 
 const weightOf = (position: Position) => `${formatPercent(position.weight)} of the strategy`;
@@ -64,8 +65,8 @@ export function holdingsReply({ record, stocks }: Context, symbols: string[]): R
 
 export function cashReply({ record, stocks }: Context): Reply {
   const { cash } = standingOf(record, stocks);
-  if (cash > 0) return reply(say(`${usdc(cash)} is in cash.`), offer('Take out cash', 'Add 100 USDC'));
-  return reply(say('There is no cash: all of it is invested.'), offer('Add 100 USDC'));
+  if (cash > 0) return reply(say(`${usdc(cash)} is in cash.`), offer('Take out cash'));
+  return reply(say('There is no cash: all of it is invested.'), offer('What do I hold?'));
 }
 
 // What the idea named that can't be bought, said wherever the rules or the research are talked about, so it is never found out from the results
@@ -108,11 +109,11 @@ export function researchReply(context: Context): Reply {
 
 export function helpReply({ isTrading }: { isTrading: boolean }): Reply {
   const trading = isTrading
-    ? ' I can add funds, take out cash or sell, and I always ask you to confirm before any money moves.'
+    ? ' I can take out cash or sell a simulated strategy, and I always ask you to confirm first. Buys and sales from your wallet are signed with the buttons on this page.'
     : '';
-  const cannot = " I can't change locked rules, or buy a single stock on its own.";
+  const cannot = " I can't change locked rules, or buy stocks for you.";
   return reply(
     say(`I can tell you how this strategy is doing, what it holds, where each rule stands and what the research found.${trading}${cannot}`),
-    offer('How is it doing?', 'What are my rules?', ...(isTrading ? ['Add 100 USDC'] : [])),
+    offer('How is it doing?', 'What are my rules?', ...(isTrading ? ['What do I hold?'] : [])),
   );
 }

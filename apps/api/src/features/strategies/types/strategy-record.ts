@@ -63,6 +63,10 @@ export type LedgerLine = {
   usdc: number
   fee?: number
   at: string
+  // For a trade the person's wallet made: its transaction, the chain it is on and the wallet that sent it
+  txHash?: string
+  chainId?: number
+  wallet?: string
 }
 
 export type StrategyRecord = {

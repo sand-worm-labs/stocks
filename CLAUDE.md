@@ -6,6 +6,8 @@ Five apps in `apps/`: `apps/web` is the Next.js front end, `apps/api` is the Nes
 
 **The API owns the logic; the web app renders.** The browser and agents call the API; the web app has no API routes of its own (`/api/*` on its origin is passed through to the API). New business rules go in `apps/api`, never in the web app. The web app's server still reads and settles strategies through its own copy in `apps/web/src/lib` while its pages are moved over (see `docs/design/api-owns-the-logic.md`): change the API's copy, and don't add to the web's.
 
+**Money sums live in one folder in each app:** `apps/api/src/features/money` and `apps/web/src/lib/money` (read the README there first). A holding is valued only at the market it can be sold in: a wallet's strategy at our test pools, never at the real token's price.
+
 Code here is written to be read. The same rules everywhere, so any file reads like any other.
 
 - **A controller method is a few lines.** A controller people and agents call is marked `@ForPeople()` (it works out who is asking, checks the origin and says errors as `{ error }`), takes the person from `@Asking()` and checks a body with `@Body(new ZodPipe(schema))`. Anything longer than

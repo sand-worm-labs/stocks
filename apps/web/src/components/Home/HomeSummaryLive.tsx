@@ -7,7 +7,7 @@ import { CLOCK_MS } from "@/constants/components/home/home-summary-live"
 import { buildAllocation } from "@/lib/home/allocation"
 import { buildKpis } from "@/lib/home/kpis"
 import type { ChartData } from "@/lib/portfolios/chart"
-import { totalValueOverWeek } from "@/lib/portfolios/performance"
+import { totalValueOverWeek } from "@/lib/money/performance"
 import type { Benchmark } from "@/types/benchmarks"
 import type { Portfolio } from "@/types/portfolios"
 

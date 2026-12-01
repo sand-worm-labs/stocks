@@ -17,14 +17,6 @@ describe("the trading tools", () => {
     expect(api.post).toHaveBeenCalledWith("/strategies/a/funds", { direction: "add", amount: 50 })
   })
 
-  it("starts a wallet trade with the signature the person made, and no more than that", async () => {
-    const api = fakeApi()
-    const client = await connect(api)
-    const trade = { strategyId: "a", mode: "live", amount: 100, address: "0xabc", expires: "2026-12-01T00:00:00Z", signature: "0xdef" }
-    await client.callTool({ name: "start_trading", arguments: trade })
-    expect(api.post).toHaveBeenCalledWith("/strategies/a/trade", { mode: "live", amount: 100, address: "0xabc", expires: "2026-12-01T00:00:00Z", signature: "0xdef" })
-  })
-
   it("refuses an amount over what the app allows before it reaches the app", async () => {
     const api = fakeApi()
     const client = await connect(api)

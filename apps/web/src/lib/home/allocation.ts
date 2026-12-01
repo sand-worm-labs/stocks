@@ -1,4 +1,4 @@
-import { deposited, profit, returnOnDeposit } from "@/lib/portfolios/performance"
+import { deposited, profit, returnOnDeposit } from "@/lib/money/performance"
 import { isLive, portfolioValue, rankByValue } from "@/lib/portfolios/portfolio"
 import type { Portfolio } from "@/types/portfolios"
 

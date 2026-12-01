@@ -20,10 +20,12 @@ import { TRIGGER_CLASSNAME } from "@/constants/components/portfolio-detail/share
 import { MIN_BUY_AMOUNT, QUICK_FRACTIONS, SWAP_FEE_RATE } from "@/constants/trade"
 import { formatAmount, formatPercent } from "@/lib/format"
 import { readAmount } from "@/lib/portfolios/amount"
-import { buyRoom, quoteBuy } from "@/lib/portfolios/buy"
+import { buyRoom, quoteBuy } from "@/lib/money/buy"
 import { cn } from "@/lib/utils"
 import type { Portfolio } from "@/types/portfolios"
 import type { Session } from "@/types/session"
+
+import { WalletBuyDialog } from "./WalletBuyDialog"
 
 type BuyDialogProps = {
   portfolio: Portfolio
@@ -33,7 +35,17 @@ type BuyDialogProps = {
   className?: string
 }
 
-export function BuyDialog({ portfolio, symbol, cap, mode, className }: BuyDialogProps) {
+export function BuyDialog(props: BuyDialogProps) {
+  const { portfolio, symbol, className } = props
+  if (portfolio.trading === "wallet")
+    return <WalletBuyDialog strategyId={portfolio.id} symbol={symbol} className={className} />
+  // A simulated strategy takes no more: money goes in from a wallet only
+  if (portfolio.trading === "simulated") return null
+  return <ExampleBuyDialog {...props} />
+}
+
+// For the made-up strategies: it only says what would happen
+function ExampleBuyDialog({ portfolio, symbol, cap, mode, className }: BuyDialogProps) {
   const [open, setOpen] = useState(false)
   const room = buyRoom(portfolio, symbol, cap)
   const [text, setText] = useState(room.toFixed(2))

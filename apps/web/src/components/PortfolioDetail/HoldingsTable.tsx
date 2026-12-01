@@ -24,7 +24,7 @@ type HoldingsTableProps = {
 
 export function HoldingsTable({ portfolio, cap, addresses, mode }: HoldingsTableProps) {
   const [live] = useLivePortfolios([portfolio], addresses)
-  const { holdings, cash } = live ?? portfolio
+  const { holdings, cash, priceChecks = [] } = live ?? portfolio
   const total = portfolioValue(live ?? portfolio) ?? 1
 
   return (
@@ -53,6 +53,8 @@ export function HoldingsTable({ portfolio, cap, addresses, mode }: HoldingsTable
             const weight = value / total
             const gain = value - cost
             const price = value / units
+            // Without a price the value is only what was paid, so none of it is shown as if it were known
+            const isUnpriced = priceChecks.some((check) => check.symbol === symbol && check.problem === "unavailable")
             return (
               <TableRow key={symbol}>
                 <TableCell>
@@ -67,19 +69,27 @@ export function HoldingsTable({ portfolio, cap, addresses, mode }: HoldingsTable
                 <TableCell className="text-ink-400">
                   <Money value={entryPrice} />
                 </TableCell>
-                <TableCell>
-                  <Flash value={price}>
-                    <Money value={price} />
-                  </Flash>
-                </TableCell>
-                <TableCell>
-                  <Flash value={value}>
-                    <Money value={value} />
-                  </Flash>
-                </TableCell>
-                <TableCell className={TONE_TEXT_CLASSNAME[changeTone(gain)]}>
-                  <Money value={gain} signed /> · {formatPercent(value / cost - 1, { signed: true })}
-                </TableCell>
+                {isUnpriced ? (
+                  <TableCell colSpan={3} className="text-ink-400">
+                    Price unavailable
+                  </TableCell>
+                ) : (
+                  <>
+                    <TableCell>
+                      <Flash value={price}>
+                        <Money value={price} />
+                      </Flash>
+                    </TableCell>
+                    <TableCell>
+                      <Flash value={value}>
+                        <Money value={value} />
+                      </Flash>
+                    </TableCell>
+                    <TableCell className={TONE_TEXT_CLASSNAME[changeTone(gain)]}>
+                      <Money value={gain} signed /> · {formatPercent(value / cost - 1, { signed: true })}
+                    </TableCell>
+                  </>
+                )}
                 <TableCell className="text-right">
                   <span className="inline-flex items-center justify-end gap-1.5">
                     <BuyDialog portfolio={live ?? portfolio} symbol={symbol} cap={cap} mode={mode} />

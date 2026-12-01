@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { createPriceFeed, testNameOf, testSymbolOf } from "../../../src/features/market/prices.js"
 
-function fakeWorld(tokens: { symbol: string; name: string }[], shares: Record<string, number>) {
+function fakeWorld(tokens: { symbol: string; name: string; multiplier?: number }[], shares: Record<string, number>) {
   const asked: string[] = []
   const send = (async (url: string) => {
     asked.push(url)
@@ -31,6 +31,13 @@ describe("createPriceFeed", () => {
       { symbol: "NVDAc", name: "NVIDIA Corporation", priceUsd: 150.5 },
       { symbol: "RKTc", name: "Rocket Companies, Inc.", priceUsd: 18.25 },
     ])
+  })
+
+  // Sandisk split 8 for 1: the share fell to about 89 while one token went on standing for what is now 8 of them
+  it("prices a token that stands for several shares at all of them", async () => {
+    const { send } = fakeWorld([{ symbol: "SNDKc", name: "Sandisk Corporation", multiplier: 8 }], { SNDK: 89 })
+    const [only] = await createPriceFeed(send)()
+    expect(only?.priceUsd).toBe(712)
   })
 
   it("leaves out a stock Yahoo has no price for", async () => {

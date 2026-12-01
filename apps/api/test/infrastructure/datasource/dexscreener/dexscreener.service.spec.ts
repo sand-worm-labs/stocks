@@ -44,6 +44,14 @@ describe('DexScreener pools', () => {
     expect(calls).toHaveLength(1);
   });
 
+  it('asks once more when a request fails', async () => {
+    let asked = 0;
+    const { send } = fakeFetch(() => (++asked === 1 ? new Response('', { status: 429 }) : json([pair('0xABC', '1', 10)])));
+    const quotes = await new DexScreenerService(send).quotes(['0xabc']);
+    expect(quotes).toHaveLength(1);
+    expect(asked).toBe(2);
+  });
+
   it('gives nothing when DexScreener fails, and nothing for no tokens', async () => {
     jest.spyOn(console, 'error').mockImplementation(() => undefined);
     expect(await new DexScreenerService(fakeFetch(() => new Response('', { status: 500 })).send).quotes(['0xabc'])).toEqual([]);

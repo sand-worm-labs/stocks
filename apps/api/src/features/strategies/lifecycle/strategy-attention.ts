@@ -1,7 +1,8 @@
 import { formatPercent } from "@/common/utils/format"
 import { planRebalance } from "@/features/strategies/trading/rebalance"
 import type { Stock } from "@/features/market/types/market.types"
-import { standingOf, priceOf } from "@/features/agent/conversation/strategy-facts"
+import { standingOf, priceOf } from "@/features/money/standing"
+import { type PoolPrices, stocksFor } from "@/features/money/venue-prices"
 import type { StrategyRecord } from "@/features/strategies/types/strategy-record"
 
 // Something the person, or the agent they gave the strategy to, should look at. `tool` is the MCP tool that does it, when there is one.
@@ -38,7 +39,7 @@ function draftAttention({ stage, research, basedOn }: StrategyRecord): Attention
   if (stage === "ready" && basedOn) {
     return [{ kind: "revision-ready", text: `Its research is done. Compare it with ${basedOn.name}, then switch to it or leave it.`, tool: "compare_revision" }]
   }
-  if (stage === "ready") return [{ kind: "ready-to-start", text: "Its research is done and it is ready to start trading.", tool: "start_trading" }]
+  if (stage === "ready") return [{ kind: "ready-to-start", text: "Its research is done. The person can buy it in the app, where their wallet signs the purchase." }]
   if (research?.error) return [{ kind: "research-failed", text: `The research stopped: ${research.error}`, tool: "retry_research" }]
   // Sandworm's own run finishes by itself; only an agent from outside is waited on
   if (research?.runner === "agent") return [{ kind: "research-waiting", text: "Its research is waiting for an agent to do it and hand it back.", tool: "submit_research" }]
@@ -101,10 +102,10 @@ export function statusOf(record: StrategyRecord, stocks: Priced[], now = new Dat
 }
 
 // Which of a person's strategies need something, and how many they have, for the first thing an agent asks when it starts
-export function attentionAcross(records: StrategyRecord[], stocks: Priced[], now = new Date()) {
+export function attentionAcross(records: StrategyRecord[], stocks: Priced[], now = new Date(), pools: PoolPrices = {}) {
   const open = records.filter(({ status }) => status === "draft" || status === "live")
   const needing = open
-    .map((record) => ({ id: record.id, name: record.name, status: record.status, stage: record.stage, attention: attentionOf(record, stocks, now) }))
+    .map((record) => ({ id: record.id, name: record.name, status: record.status, stage: record.stage, attention: attentionOf(record, stocksFor(record, stocks, pools), now) }))
     .filter(({ attention }) => attention.length > 0)
   return { total: open.length, needing }
 }

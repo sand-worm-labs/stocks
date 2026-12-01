@@ -1,12 +1,10 @@
 import { formatPercent } from '@/common/utils/format';
 import type { Fact, Reply } from '@/features/agent/types/agent-message.types';
-import { TESTNET_DEPOSIT_MAX } from '@/features/strategies/trading/trade.constants';
-import { splitDeposit } from '@/features/strategies/trading/deposit';
-import { depositLines, LedgerError, saleLines } from '@/features/strategies/trading/ledger';
-import { toPortfolio } from '@/features/strategies/lifecycle/to-portfolio';
+import { LedgerError, saleLines } from '@/features/money/ledger';
 import type { Context } from './context';
 import { link, links, note, offer, reply, say } from './replies';
-import { capOf, priceOf, type Position, standingOf, usdc } from './strategy-facts';
+import { priceOf, type Position, standingOf } from '@/features/money/standing';
+import { capOf, usdc } from './strategy-facts';
 
 const CHANGE_RULES = 'Change rules';
 
@@ -22,39 +20,6 @@ function pricer({ record, stocks }: Context) {
   const quote = priceOf(stocks);
   const paid = new Map(standingOf(record, stocks).positions.map(({ symbol, cost, units }) => [symbol, cost / units]));
   return (symbol: string) => quote(symbol) ?? paid.get(symbol);
-}
-
-export function addFundsReply(context: Context, amount: number | undefined): Reply {
-  if (!amount) {
-    return reply(say('How much would you like to add?'), offer('Add 50 USDC', 'Add 100 USDC', 'Add 250 USDC'));
-  }
-  if (amount > TESTNET_DEPOSIT_MAX) return reply(say(`The most I can add at once is ${usdc(TESTNET_DEPOSIT_MAX)} while it trades on testnet.`));
-
-  const { record, stocks, now } = context;
-  const standing = standingOf(record, stocks);
-  const valued = {
-    ...toPortfolio(record),
-    cash: standing.cash,
-    holdings: standing.positions.map(({ symbol, units, cost, value }) => ({ symbol, units, cost, value, entryPrice: cost / units })),
-  };
-  const { buys } = splitDeposit(valued, amount, capOf(record) ?? 1);
-  const lines = depositLines(record, amount, buys, pricer(context), now.toISOString());
-
-  const bought = lines.filter(({ kind }) => kind === 'buy');
-  const fees = bought.reduce((sum, { fee = 0 }) => sum + fee, 0);
-  const staysInCash = amount + bought.reduce((sum, { usdc: spent }) => sum + spent, 0);
-
-  const rows: Fact[] = bought.map(({ symbol, usdc: spent, fee = 0 }) => ({
-    label: standing.positions.find((position) => position.symbol === symbol)?.name ?? symbol ?? '',
-    term: symbol,
-    value: usdc(-spent - fee),
-  }));
-  rows.push({ label: 'Stays in cash', value: usdc(staysInCash) }, { label: 'Fees', value: usdc(fees) });
-
-  const intro = bought.length
-    ? "Money put in is spread over the stocks that have room under the rules' cap, at today's prices."
-    : 'None of its stocks has room under the rules\' cap, so all of it would stay in cash.';
-  return propose(intro, `Add ${usdc(amount)}`, rows, { kind: 'add-funds', amount });
 }
 
 export function takeOutCashReply({ record, stocks }: Context, amount: number | undefined): Reply {
@@ -160,8 +125,8 @@ export function moreOfReply(context: Context, { symbol, named, target }: { symbo
   const now = position ? `${position.name} is ${formatPercent(position.weight)} of it now. ` : '';
   const atCap = position && cap && position.weight >= cap * 0.98 ? `That is right at the ${formatPercent(cap)} cap, so it has no room. ` : '';
   return reply(
-    say(`${now}${atCap}I can't buy one stock on its own. Money you add is spread over the stocks that have room under the cap, and selling a stock frees cash.`),
-    offer('Add 100 USDC', 'What do I hold?'),
+    say(`${now}${atCap}I can't buy a stock from the chat. Buying spends test USDC from your wallet, which signs it on the strategy's page.`),
+    offer('What do I hold?'),
   );
 }
 

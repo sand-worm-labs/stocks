@@ -37,9 +37,20 @@ export class DexScreenerService {
     return (await this.cache.get(key)) ?? [];
   }
 
+  // One slow or refused request would lose the whole look, which prices are checked against, so it is asked once more. A refusal is a
+  // failure, never an empty answer: the last good look is kept instead.
   private async fetchPairs(addresses: string[]): Promise<Pair[]> {
+    try {
+      return await this.askFor(addresses);
+    } catch {
+      return this.askFor(addresses);
+    }
+  }
+
+  private async askFor(addresses: string[]): Promise<Pair[]> {
     const response = await this.send(`${DEXSCREENER_URL}/${addresses.join(',')}`, { signal: AbortSignal.timeout(8_000) });
-    return response.ok ? pairsSchema.parse(await response.json()) : [];
+    if (!response.ok) throw new Error(`DexScreener answered ${response.status}`);
+    return pairsSchema.parse(await response.json());
   }
 
   private async load(addresses: string[]): Promise<PoolQuote[]> {

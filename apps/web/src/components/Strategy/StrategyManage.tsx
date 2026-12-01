@@ -8,7 +8,8 @@ import { toast } from "sonner"
 import { buttonVariants } from "@/components/Button/Button"
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
-import { formatAmount } from "@/lib/format"
+import { WalletTradeFooter } from "@/components/Trading/WalletTradeFooter"
+import { formatAmount, pluralize } from "@/lib/format"
 import { closeStrategy, deleteStrategy, errorMessage, renameStrategy, restoreStrategy } from "@/lib/strategies/client"
 import { closeSummary, deleteConsequences, TRASH_DAYS } from "@/lib/strategies/manage"
 import { NAME_MAX_LENGTH } from "@/lib/strategies/service"
@@ -22,20 +23,25 @@ type StrategyManageProps = {
   stocks?: number
   value?: number
   cash?: number
+  // Bought with the wallet's USDC, so closing is sales the wallet signs
+  isWallet?: boolean
 }
 
 type Dialogs = "rename" | "close" | "delete"
 
 // What a person can do with a strategy they made, in one place whatever stage it is at. Money is never lost by a slip: a strategy that is
 // trading has to be closed before it can be deleted, and a deleted one waits in the trash.
-export function StrategyManage({ id, name, status, stocks = 0, value = 0, cash = 0 }: StrategyManageProps) {
+export function StrategyManage({ id, name, status, stocks = 0, value = 0, cash = 0, isWallet }: StrategyManageProps) {
   const [open, setOpen] = useState<Dialogs>()
   const isTrading = status === "live"
 
   return (
     <>
       <DropdownMenu>
-        <DropdownMenuTrigger className={buttonVariants({ intent: "outline", size: "compact", className: "gap-1.5" })} aria-label={`Manage ${name}`}>
+        <DropdownMenuTrigger
+          className={buttonVariants({ intent: "outline", size: "compact", className: "gap-1.5" })}
+          aria-label={`Manage ${name}`}
+        >
           <PiDotsThree size={18} aria-hidden="true" />
           Manage
         </DropdownMenuTrigger>
@@ -55,13 +61,53 @@ export function StrategyManage({ id, name, status, stocks = 0, value = 0, cash =
       </DropdownMenu>
 
       <RenameDialog id={id} name={name} open={open === "rename"} onClose={() => setOpen(undefined)} />
-      <CloseDialog id={id} name={name} stocks={stocks} value={value} cash={cash} open={open === "close"} onClose={() => setOpen(undefined)} />
+      {isWallet && stocks > 0 ? (
+        <WalletCloseDialog
+          id={id}
+          name={name}
+          stocks={stocks}
+          open={open === "close"}
+          onClose={() => setOpen(undefined)}
+        />
+      ) : (
+        <CloseDialog
+          id={id}
+          name={name}
+          stocks={stocks}
+          value={value}
+          cash={cash}
+          open={open === "close"}
+          onClose={() => setOpen(undefined)}
+        />
+      )}
       <DeleteDialog id={id} name={name} status={status} open={open === "delete"} onClose={() => setOpen(undefined)} />
     </>
   )
 }
 
 type DialogProps = { id: string; name: string; open: boolean; onClose: () => void }
+
+function WalletCloseDialog({ id, name, stocks, open, onClose }: DialogProps & { stocks: number }) {
+  return (
+    <Dialog open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
+      <DialogContent aria-label="Close the strategy" className="max-w-[480px]">
+        <DialogTitle>Close {name}?</DialogTitle>
+        <DialogDescription>
+          Its {pluralize(stocks, "stock")} {stocks === 1 ? "is" : "are"} sold at the pools&apos; prices and the test
+          USDC goes to your wallet. It stays here, closed, to read.
+        </DialogDescription>
+        <WalletTradeFooter
+          strategyId={id}
+          request={open ? { action: "close" } : undefined}
+          label="Sell everything and close"
+          intent="danger"
+          done={({ total }) => `${name} is closed. ${formatAmount(total)} USDC is in your wallet`}
+          onClose={onClose}
+        />
+      </DialogContent>
+    </Dialog>
+  )
+}
 
 function RenameDialog({ id, name, open, onClose }: DialogProps) {
   const router = useRouter()
@@ -88,7 +134,10 @@ function RenameDialog({ id, name, open, onClose }: DialogProps) {
     <Dialog open={open} onOpenChange={(isOpen) => (isOpen ? setText(name) : onClose())}>
       <DialogContent aria-label="Rename the strategy" className="max-w-[440px]">
         <DialogTitle>Rename the strategy</DialogTitle>
-        <DialogDescription>It changes only the name. Its rules, money and chat stay as they are, and the research notebook keeps its title.</DialogDescription>
+        <DialogDescription>
+          It changes only the name. Its rules, money and chat stay as they are, and the research notebook keeps its
+          title.
+        </DialogDescription>
         <input
           autoFocus
           aria-label="Strategy name"
@@ -100,7 +149,12 @@ function RenameDialog({ id, name, open, onClose }: DialogProps) {
         />
         <div className="flex justify-end gap-2">
           <DialogClose className={buttonVariants({ intent: "outline", size: "compact" })}>Cancel</DialogClose>
-          <button type="button" onClick={save} disabled={!canSave} className={buttonVariants({ intent: "dark", size: "compact", className: "disabled:opacity-50" })}>
+          <button
+            type="button"
+            onClick={save}
+            disabled={!canSave}
+            className={buttonVariants({ intent: "dark", size: "compact", className: "disabled:opacity-50" })}
+          >
             {isSaving ? "Saving…" : "Save"}
           </button>
         </div>
@@ -109,7 +163,15 @@ function RenameDialog({ id, name, open, onClose }: DialogProps) {
   )
 }
 
-function CloseDialog({ id, name, stocks = 0, value = 0, cash = 0, open, onClose }: DialogProps & { stocks: number; value: number; cash: number }) {
+function CloseDialog({
+  id,
+  name,
+  stocks = 0,
+  value = 0,
+  cash = 0,
+  open,
+  onClose,
+}: DialogProps & { stocks: number; value: number; cash: number }) {
   const router = useRouter()
   const [isClosing, setClosing] = useState(false)
 
@@ -117,7 +179,9 @@ function CloseDialog({ id, name, stocks = 0, value = 0, cash = 0, open, onClose 
     setClosing(true)
     try {
       const { takenOut } = await closeStrategy(id)
-      toast.success(`${name} is closed`, { description: `Everything was sold and ${formatAmount(takenOut)} USDC was taken out.` })
+      toast.success(`${name} is closed`, {
+        description: `Everything was sold and ${formatAmount(takenOut)} USDC was taken out.`,
+      })
       onClose()
       router.refresh()
     } catch (error) {
@@ -139,7 +203,12 @@ function CloseDialog({ id, name, stocks = 0, value = 0, cash = 0, open, onClose 
         </ul>
         <div className="flex justify-end gap-2">
           <DialogClose className={buttonVariants({ intent: "outline", size: "compact" })}>Cancel</DialogClose>
-          <button type="button" onClick={close} disabled={isClosing} className={buttonVariants({ intent: "danger", size: "compact", className: "disabled:opacity-60" })}>
+          <button
+            type="button"
+            onClick={close}
+            disabled={isClosing}
+            className={buttonVariants({ intent: "danger", size: "compact", className: "disabled:opacity-60" })}
+          >
             {isClosing ? "Closing…" : "Sell everything and close"}
           </button>
         </div>
@@ -160,7 +229,13 @@ function DeleteDialog({ id, name, status, open, onClose }: DialogProps & { statu
       // Said with a way back, since it is the one thing here that can be regretted
       toast.success(`${name} is in the trash`, {
         description: `It is kept for ${TRASH_DAYS} days.`,
-        action: { label: "Undo", onClick: () => void restoreStrategy(id).then(() => router.refresh()).catch((error) => toast.error("Couldn't put it back", { description: errorMessage(error) })) },
+        action: {
+          label: "Undo",
+          onClick: () =>
+            void restoreStrategy(id)
+              .then(() => router.refresh())
+              .catch((error) => toast.error("Couldn't put it back", { description: errorMessage(error) })),
+        },
       })
       router.push("/strategies")
       router.refresh()
@@ -175,7 +250,9 @@ function DeleteDialog({ id, name, status, open, onClose }: DialogProps & { statu
     <Dialog open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
       <DialogContent aria-label="Move the strategy to the trash" className="max-w-[480px]">
         <DialogTitle>Move {name} to the trash?</DialogTitle>
-        <DialogDescription>It stays there for {TRASH_DAYS} days, and you can put it back any time before then.</DialogDescription>
+        <DialogDescription>
+          It stays there for {TRASH_DAYS} days, and you can put it back any time before then.
+        </DialogDescription>
         <ul className={cn("text-ink-200 flex list-disc flex-col gap-1.5 pl-5 text-sm leading-6")}>
           {deleteConsequences(status).map((line) => (
             <li key={line}>{line}</li>
@@ -183,7 +260,12 @@ function DeleteDialog({ id, name, status, open, onClose }: DialogProps & { statu
         </ul>
         <div className="flex justify-end gap-2">
           <DialogClose className={buttonVariants({ intent: "outline", size: "compact" })}>Cancel</DialogClose>
-          <button type="button" onClick={remove} disabled={isDeleting} className={buttonVariants({ intent: "danger", size: "compact", className: "disabled:opacity-60" })}>
+          <button
+            type="button"
+            onClick={remove}
+            disabled={isDeleting}
+            className={buttonVariants({ intent: "danger", size: "compact", className: "disabled:opacity-60" })}
+          >
             {isDeleting ? "Moving…" : "Move to trash"}
           </button>
         </div>

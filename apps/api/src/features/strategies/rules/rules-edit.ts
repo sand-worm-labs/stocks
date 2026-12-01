@@ -11,6 +11,10 @@ const ONE_ONLY: RuleSpec["type"][] = ["budget", "max-weight", "min-liquidity", "
 export const repeatedKinds = (rules: RuleSpec[]) =>
   ONE_ONLY.filter((kind) => rules.filter((rule) => rule.type === kind).length > 1)
 
+// The kind of this rule if the list already has one and only one is allowed, so adding it would say the same limit twice
+export const alreadyHas = (rules: RuleSpec[], added: RuleSpec) =>
+  ONE_ONLY.includes(added.type) && rules.some((rule) => rule.type === added.type) ? added.type : undefined
+
 // What the rows beside the rules say about the loss the person can live with is the portfolio stop, so they are kept the same
 function summaryFor(summary: StrategyRow[], rules: RuleSpec[]): StrategyRow[] {
   const stop = rules.find((rule) => rule.type === "portfolio-stop")

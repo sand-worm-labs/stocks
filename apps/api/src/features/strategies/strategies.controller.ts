@@ -15,7 +15,7 @@ import { signReportShare } from '@/features/auth/core/token';
 import { packForIdea } from '@/features/research/idea-pack';
 import { isSandwormLink } from '@/features/research/sandworm-link';
 import { MOST_TEXT, MOST_THINKING } from '@/features/research/types/research-chat.types';
-import { rulesSchema } from '@/features/strategies/rules/spec';
+import { ruleSchema, rulesSchema } from '@/features/strategies/rules/spec';
 import { rulesView } from '@/features/strategies/rules/rules-view';
 import { checkPrices } from '@/features/money/price-checks';
 import { isWalletStrategy, pricesOfPools, stocksFor, valuedRecord } from '@/features/money/venue-prices';
@@ -34,6 +34,7 @@ const SWITCH_UNAVAILABLE = "Switching isn't available now that buys use real tes
 const createSchema = z.object({ brief: z.string().min(1).max(BRIEF_MAX_LENGTH) });
 const renameSchema = z.object({ name: z.string().min(1).max(200) });
 const editSchema = z.object({ rules: rulesSchema });
+const addSchema = z.object({ rule: ruleSchema });
 const reviseSchema = z.object({
   remove: z.array(z.string().min(1).max(32)).max(20).optional(),
   add: z.array(z.string().min(1).max(32)).max(20).optional(),
@@ -249,6 +250,14 @@ export class StrategiesController {
   @Put(':id/rules')
   async editRules(@Asking() { ownerId }: Caller, @Param('id') id: string, @Body(new ZodPipe(editSchema)) body: z.infer<typeof editSchema>) {
     const record = await this.engine.steps.editRules(ownerId, id, body.rules);
+    return rulesView(record, []);
+  }
+
+  // Adds one rule to a strategy that is still being looked over, the others left as they are
+  @Post(':id/rules')
+  @HttpCode(200)
+  async addRule(@Asking() { ownerId }: Caller, @Param('id') id: string, @Body(new ZodPipe(addSchema)) body: z.infer<typeof addSchema>) {
+    const record = await this.engine.steps.addRule(ownerId, id, body.rule);
     return rulesView(record, []);
   }
 

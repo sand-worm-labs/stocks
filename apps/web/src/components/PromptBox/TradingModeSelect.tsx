@@ -5,28 +5,15 @@ import { useSyncExternalStore } from "react"
 import { PiDotFill } from "react-icons/pi"
 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { A_YEAR } from "@/constants/components/prompt-box/trading-mode-select"
-import { TRADING_MODE_COOKIE, TRADING_MODE_OPTIONS } from "@/constants/portfolio"
-
-type Mode = (typeof TRADING_MODE_OPTIONS)[number]["value"]
-
-// The choice lives in a cookie, which the server reads too. Reading it is reading the browser, so it is read as an outside source, and
-// a change is announced to everything that is showing it.
-const listeners = new Set<() => void>()
-const subscribe = (listener: () => void) => (listeners.add(listener), () => void listeners.delete(listener))
-const readMode = (): Mode => {
-  const saved = document.cookie.split("; ").find((part) => part.startsWith(`${TRADING_MODE_COOKIE}=`))
-  return saved?.endsWith("=live") ? "live" : "testnet"
-}
+import { TRADING_MODE_OPTIONS } from "@/constants/portfolio"
+import { readTradingMode, subscribeTradingMode, type TradingMode, writeTradingMode } from "@/lib/trading-mode/client"
 
 export function TradingModeSelect() {
   const router = useRouter()
-  const mode = useSyncExternalStore(subscribe, readMode, (): Mode => "testnet")
+  const mode = useSyncExternalStore(subscribeTradingMode, readTradingMode, (): TradingMode => "testnet")
 
   const change = (value: string) => {
-    const next: Mode = value === "live" ? "live" : "testnet"
-    document.cookie = `${TRADING_MODE_COOKIE}=${next}; path=/; max-age=${A_YEAR}; samesite=lax`
-    listeners.forEach((listener) => listener())
+    writeTradingMode(value === "live" ? "live" : "testnet")
     router.refresh()
   }
 

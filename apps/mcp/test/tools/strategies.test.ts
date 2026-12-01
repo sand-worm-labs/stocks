@@ -25,6 +25,21 @@ describe("the strategy tools", () => {
     expect(api.put).toHaveBeenCalledWith("/strategies/a/rules", { rules })
   })
 
+  it("adds one rule, and sends only that rule", async () => {
+    const api = fakeApi()
+    const client = await connect(api)
+    await client.callTool({ name: "add_rule", arguments: { strategyId: "a", rule: { type: "stop-loss", limit: 0.1 } } })
+    expect(api.post).toHaveBeenCalledWith("/strategies/a/rules", { rule: { type: "stop-loss", limit: 0.1 } })
+  })
+
+  it("refuses an added rule of a kind that doesn't exist before it reaches the app", async () => {
+    const api = fakeApi()
+    const client = await connect(api)
+    const result = await client.callTool({ name: "add_rule", arguments: { strategyId: "a", rule: { type: "yolo" } } })
+    expect(result.isError).toBe(true)
+    expect(api.post).not.toHaveBeenCalled()
+  })
+
   it("refuses a rule of a kind that doesn't exist before it reaches the app", async () => {
     const api = fakeApi()
     const client = await connect(api)

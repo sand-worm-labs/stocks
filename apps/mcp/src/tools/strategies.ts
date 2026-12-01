@@ -91,6 +91,18 @@ export function addStrategyTools(server: McpServer, api: Api) {
 
   addTool(
     server,
+    "add_rule",
+    [
+      "Add one rule to a strategy that is still being looked over (before confirm_rules), the others left as they are.",
+      "A rule is {type, ...}: budget {amount}, max-weight {limit: 0 to 1}, min-liquidity {amount}, approval, stop-loss {limit}, take-profit {limit}, portfolio-stop {limit, pause?}, condition {mode: never|only, condition}.",
+      "A strategy has one each of budget, max-weight, min-liquidity, approval and portfolio-stop: adding one it already has is refused, so change it with edit_rules. Once rules are confirmed they can't be changed: use revise_strategy.",
+    ].join(" "),
+    { strategyId, rule: ruleSetting },
+    ({ strategyId: id, rule }) => api.post(`/strategies/${path(id)}/rules`, { rule })
+  )
+
+  addTool(
+    server,
     "revise_strategy",
     [
       "Make a new strategy from one that has results, with some of its stocks taken out or put in, or its rules changed; with nothing changed it is the same strategy tested again on today's prices. The one it was made from is not touched, so its results stay as they were.",

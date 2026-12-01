@@ -1,52 +1,36 @@
 import { Injectable } from '@nestjs/common';
+import { isDeepStrictEqual } from 'node:util';
 import { DataSource, EntityManager } from 'typeorm';
 
+import { settings } from '@/config/settings';
 import { StocksService } from '@/features/market/stocks.service';
 import { stocksFor, valuedRecord } from '@/features/money/venue-prices';
 import { coverageOf } from '@/features/strategies/brief/idea-coverage';
 import { StrategyEngine } from '@/features/strategies/strategy-engine.service';
 import { StrategyError } from '@/features/strategies/lifecycle/strategy-lifecycle';
 import { rulesView } from '@/features/strategies/rules/rules-view';
-import { changeFunds, sellStocks } from '@/features/strategies/trading/money';
 import type { StrategyRecord } from '@/features/strategies/types/strategy-record';
 
 import { answer } from './conversation/answer';
 import type { Context } from './conversation/context';
 import { milestonesOf } from './conversation/milestones';
+import { carryOut } from './conversation/carry-out';
+import { idsChangedBy, rowOf, supersedePending, toMessage } from './conversation/message-rows';
 import { note, offer, reply, say } from './conversation/replies';
 import { standingOf } from '@/features/money/standing';
-import { usdc } from './conversation/strategy-facts';
 import { suggestionsOf } from './conversation/suggestions';
 import { INTENT_OF_TOOL } from './conversation/tool-intents';
 import { understand } from './conversation/understand';
+import { MOST_MESSAGES, PROPOSAL_LIFETIME_MS } from './agent.constants';
 import { AgentMessageRow } from './entities/agent-message.entity';
+import { ModelChat } from './model-chat.service';
 import type { AgentMessage, ProposalStatus, ProposedStep, Reply, ToolStep } from './types/agent-message.types';
-
-// A step the agent proposed is not carried out on a confirm that comes much later: prices have moved since it was worked out
-export const PROPOSAL_LIFETIME_MS = 30 * 60 * 1000;
-// What is read back when the conversation is opened; a conversation is long-lived, and the page needs only its latest part
-const MOST_MESSAGES = 200;
 
 export type Thread = { messages: AgentMessage[]; suggestions: string[] };
 
 // A step an agent from outside took, as the MCP server tells it: what to say of it, what kind of step it was, and, when they came with it, what
 // the person asked and which agent it is
 export type ToolTold = ToolStep & { request?: string; client?: string };
-
-// The ids of the rows an UPDATE ... RETURNING "id" changed. For an UPDATE the driver answers with the rows and then the count, so the rows are
-// the first of the two; reading the answer as the rows themselves would count a change that never happened.
-async function idsChangedBy(manager: EntityManager, sql: string, params: unknown[]) {
-  const [rows]: [{ id: string }[], number] = await manager.query(sql, params);
-  return rows.map(({ id }) => id);
-}
-
-export function toMessage(row: AgentMessageRow): AgentMessage {
-  const proposal = row.proposal;
-  const blocks = proposal
-    ? [...row.blocks, { type: 'proposal' as const, id: row.id, title: proposal.title, rows: proposal.rows, status: proposal.status, confirmLabel: proposal.confirmLabel }]
-    : row.blocks;
-  return { id: row.id, from: row.author, blocks, at: row.createdAt.toISOString() };
-}
 
 // The conversation a person has with the agent about one of their strategies. It is kept, so it is the same whenever and wherever they open
 // the strategy, and everything the agent says comes from that strategy as it stands: its rules, what it holds, what it has done.
@@ -56,6 +40,7 @@ export class AgentThread {
     private readonly dataSource: DataSource,
     private readonly engine: StrategyEngine,
     private readonly stocks: StocksService,
+    private readonly modelChat: ModelChat,
   ) {}
 
   private get messages() {
@@ -66,24 +51,46 @@ export class AgentThread {
   async open(ownerId: string, strategyId: string): Promise<Thread> {
     const record = await this.strategyOf(ownerId, strategyId);
     await this.noteMilestones(record);
-    const rows = await this.messages.find({ where: { strategyId }, order: { createdAt: 'DESC', id: 'DESC' }, take: MOST_MESSAGES });
+    const rows = await this.messages.find({
+      where: { strategyId },
+      order: { createdAt: 'DESC', id: 'DESC' },
+      take: MOST_MESSAGES,
+    });
     return { messages: rows.reverse().map(toMessage), suggestions: suggestionsOf(record) };
   }
 
-  /// One thing the person says, and the agent's answer to it. A step that moves money is only proposed: it is carried out by `decide`.
-  async say(ownerId: string, strategyId: string, text: string) {
+  /// One thing the person says, and the agent's answer to it. The model chosen for this message answers everything, and asks for a step
+  /// that moves money as a card the person confirms; the rules answer in its place when the model can't be reached, none was chosen, or the
+  /// person is signed out of Sandworm, which is what the model is run through.
+  async say(ownerId: string, strategyId: string, text: string, ask: { model?: string; sandwormToken?: string } = {}) {
+    const agentUrl = settings().agentApp.url;
+    const { model, sandwormToken } = ask;
+    const rules = () => this.rulesAnswer(ownerId, strategyId, text);
+
+    if (agentUrl && model && sandwormToken) {
+      return this.modelChat.say({ agentUrl, ownerId, sandwormToken, strategyId, text, model }, rules);
+    }
+    return this.sayFromRules(ownerId, strategyId, text, await rules());
+  }
+
+  // What the app's own rules say to it, from the strategy as it stands
+  private async rulesAnswer(ownerId: string, strategyId: string, text: string) {
     const context = await this.contextOf(ownerId, strategyId);
     const standing = standingOf(context.record, context.stocks);
     const intent = understand(text, { held: standing.positions, listed: context.stocks });
-    const said = answer(intent, context);
+    return answer(intent, context);
+  }
 
+  private sayFromRules(ownerId: string, strategyId: string, text: string, said: Reply) {
     const askedAt = new Date();
     const answeredAt = new Date(askedAt.getTime() + 1);
     return this.dataSource.transaction(async (tx) => {
       const rows = tx.getRepository(AgentMessageRow);
-      const superseded = said.proposal ? await this.supersedePending(tx, strategyId) : [];
-      const asked = await rows.save(rows.create({ strategyId, ownerId, author: 'user', blocks: [say(text)], createdAt: askedAt }));
-      const answered = await rows.save(rows.create(this.rowOf(ownerId, strategyId, said, answeredAt)));
+      const superseded = said.proposal ? await supersedePending(tx, strategyId) : [];
+      const asked = await rows.save(
+        rows.create({ strategyId, ownerId, author: 'user', blocks: [say(text)], createdAt: askedAt }),
+      );
+      const answered = await rows.save(rows.create(rowOf(ownerId, strategyId, said, answeredAt)));
       return { messages: [toMessage(asked), toMessage(answered)], superseded };
     });
   }
@@ -98,7 +105,8 @@ export class AgentThread {
     await this.addStep(ownerId, strategyId, session, step, client);
 
     const intent = INTENT_OF_TOOL[step.tool];
-    if (intent && !step.isError) await this.keepOnce(ownerId, strategyId, answer(intent, await this.contextOf(ownerId, strategyId)));
+    if (intent && !step.isError)
+      await this.keepOnce(ownerId, strategyId, answer(intent, await this.contextOf(ownerId, strategyId)));
   }
 
   /// What the person asked an agent and its closing reply, kept as they were said. The question goes just before the agent's work, which began
@@ -108,14 +116,26 @@ export class AgentThread {
     const answeredAt = new Date();
     const askedAt = new Date((said.session ? Date.parse(said.session) : answeredAt.getTime()) - 1);
     if (said.request) await this.keepAsked(ownerId, strategyId, said.request, askedAt);
-    await this.messages.save(this.messages.create({ strategyId, ownerId, author: 'agent', blocks: [say(said.message)], createdAt: answeredAt }));
+    await this.messages.save(
+      this.messages.create({ strategyId, ownerId, author: 'agent', blocks: [say(said.message)], createdAt: answeredAt }),
+    );
   }
 
   // What the person said to an agent, kept as their message. Agents pass it on several calls, not always letter for letter, so what was just
   // said is not said again.
   private async keepAsked(ownerId: string, strategyId: string, text: string, at: Date) {
-    const [last] = await this.messages.find({ where: { strategyId, author: 'user' }, order: { createdAt: 'DESC', id: 'DESC' }, take: 1 });
-    const words = (blocks: AgentMessageRow['blocks']) => blocks.map((block) => (block.type === 'text' ? block.text : '')).join(' ').replace(/\s+/g, ' ').trim().toLowerCase();
+    const [last] = await this.messages.find({
+      where: { strategyId, author: 'user' },
+      order: { createdAt: 'DESC', id: 'DESC' },
+      take: 1,
+    });
+    const words = (blocks: AgentMessageRow['blocks']) =>
+      blocks
+        .map((block) => (block.type === 'text' ? block.text : ''))
+        .join(' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .toLowerCase();
     if (last && words(last.blocks) === words([say(text)])) return;
     await this.messages.save(this.messages.create({ strategyId, ownerId, author: 'user', blocks: [say(text)], createdAt: at }));
   }
@@ -141,7 +161,10 @@ export class AgentThread {
     const isStale = Date.now() - proposed.createdAt.getTime() > PROPOSAL_LIFETIME_MS;
     if (decision === 'cancel' || isStale) {
       const isClaimed = await this.claim(messageId, 'pending', 'cancelled');
-      const text = decision === 'cancel' ? 'Cancelled. Nothing was changed.' : 'That was a while ago and prices have moved, so I did not do it. Ask me again and I will work it out afresh.';
+      const text =
+        decision === 'cancel'
+          ? 'Cancelled. Nothing was changed.'
+          : 'That was a while ago and prices have moved, so I did not do it. Ask me again and I will work it out afresh.';
       return this.answered(ownerId, strategyId, messageId, isClaimed ? reply(say(text), offer('How is it doing?')) : undefined);
     }
 
@@ -150,13 +173,19 @@ export class AgentThread {
     if (!isFirst) return this.answered(ownerId, strategyId, messageId, undefined);
 
     try {
-      const done = await this.carryOut(ownerId, strategyId, proposed.proposal.step);
+      const runTool = (tool: string, args: Record<string, unknown>) => this.modelChat.runTool(ownerId, tool, args);
+      const done = await carryOut(this.engine.steps, ownerId, strategyId, proposed.proposal.step, runTool);
       await this.claim(messageId, 'working', 'done');
       return this.answered(ownerId, strategyId, messageId, done);
     } catch (error) {
       await this.claim(messageId, 'working', 'failed');
       if (!(error instanceof StrategyError)) throw error;
-      return this.answered(ownerId, strategyId, messageId, reply(note("That didn't go through", error.message, 'negative'), offer('How is it doing?')));
+      return this.answered(
+        ownerId,
+        strategyId,
+        messageId,
+        reply(note("That didn't go through", error.message, 'negative'), offer('How is it doing?')),
+      );
     }
   }
 
@@ -173,29 +202,23 @@ export class AgentThread {
     const pools = await this.engine.poolPrices([record]);
     const stocks = stocksFor(record, market.stocks, pools) as typeof market.stocks;
     const valued = valuedRecord(record, pools);
-    return { record: valued, stocks, rules: rulesView(valued, record.status === 'live' ? stocks : []), coverage: coverageOf(record, market), now: new Date() };
+    return {
+      record: valued,
+      stocks,
+      rules: rulesView(valued, record.status === 'live' ? stocks : []),
+      coverage: coverageOf(record, market),
+      now: new Date(),
+    };
   }
 
   // Said twice running, an answer is one: an agent often reads the rules again right after it changed them
   private async keepOnce(ownerId: string, strategyId: string, said: Reply) {
     const [last] = await this.messages.find({ where: { strategyId }, order: { createdAt: 'DESC', id: 'DESC' }, take: 1 });
-    if (last && JSON.stringify(last.blocks) === JSON.stringify(said.blocks)) return;
-    await this.messages.save(this.messages.create(this.rowOf(ownerId, strategyId, said, new Date())));
-  }
-
-  private rowOf(ownerId: string, strategyId: string, said: Reply, createdAt: Date) {
-    const proposal = said.proposal && { ...said.proposal, status: 'pending' as ProposalStatus };
-    return { strategyId, ownerId, author: 'agent' as const, blocks: said.blocks, proposal: proposal ?? null, createdAt };
-  }
-
-  // Older steps still waiting for a confirm are off the table once a new one is proposed, so only one button is ever live
-  private supersedePending(manager: EntityManager, strategyId: string) {
-    return idsChangedBy(
-      manager,
-      `UPDATE "agent_messages" SET "proposal" = jsonb_set("proposal", '{status}', '"cancelled"')
-       WHERE "strategy_id" = $1 AND "proposal"->>'status' = 'pending' RETURNING "id"`,
-      [strategyId],
-    );
+    // Compared as the database holds them: it keeps an object's keys in its own order and drops a field that is undefined, so the same card read
+    // back is not the same string, and is not the same object until it has been through JSON as well
+    const asStored = JSON.parse(JSON.stringify(said.blocks)) as unknown;
+    if (last && isDeepStrictEqual(last.blocks, asStored)) return;
+    await this.messages.save(this.messages.create(rowOf(ownerId, strategyId, said, new Date())));
   }
 
   // Moves a step from one state to the next if it is in the one expected, which is how a step is done once. Says whether it was.
@@ -215,28 +238,8 @@ export class AgentThread {
     const messages = [toMessage(proposal)];
     if (!said) return { messages };
 
-    const row = await this.messages.save(this.messages.create(this.rowOf(ownerId, strategyId, said, new Date())));
+    const row = await this.messages.save(this.messages.create(rowOf(ownerId, strategyId, said, new Date())));
     return { messages: [...messages, toMessage(row)] };
-  }
-
-  // The step, done the way the app's own buttons do it, so the chat and the page can't disagree about what is allowed
-  private async carryOut(ownerId: string, strategyId: string, step: ProposedStep): Promise<Reply> {
-    const { steps } = this.engine;
-    if (step.kind === 'add-funds') {
-      const { cash, bought } = await changeFunds(steps, ownerId, strategyId, { direction: 'add', amount: step.amount });
-      const stocks = `${bought} stock${bought === 1 ? '' : 's'}`;
-      return reply(say(`Added ${usdc(step.amount)}. It bought ${stocks}, and ${usdc(cash)} is in cash.`), offer('How is it doing?', 'What do I hold?'));
-    }
-    if (step.kind === 'take-out-cash') {
-      const { cash } = await changeFunds(steps, ownerId, strategyId, { direction: 'remove', amount: step.amount });
-      return reply(say(`Took out ${usdc(step.amount)}. ${usdc(cash)} is left in cash.`), offer('How is it doing?'));
-    }
-    if (step.kind === 'close') {
-      const { takenOut } = await steps.close(ownerId, strategyId);
-      return reply(say(`Closed. Everything was sold and ${usdc(takenOut)} was taken out. It is kept to read, and can be deleted whenever you like.`), offer('How did it do?'));
-    }
-    const { cash, received } = await sellStocks(steps, ownerId, strategyId, { symbols: step.symbols, share: step.share });
-    return reply(say(`Sold. You received ${usdc(received)} after fees, and ${usdc(cash)} is now in cash.`), offer('How is it doing?', 'What do I hold?'));
   }
 
   // What happened to the strategy, put into the conversation once each, at the time it happened. Only a strategy that is trading has a story

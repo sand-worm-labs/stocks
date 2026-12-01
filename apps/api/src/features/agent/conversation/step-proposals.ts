@@ -2,13 +2,10 @@ import { formatPercent } from '@/common/utils/format';
 import type { Fact, Reply } from '@/features/agent/types/agent-message.types';
 import { LedgerError, saleLines } from '@/features/money/ledger';
 import type { Context } from './context';
+import { AT_CAP_FROM, CHIP, LABEL, LINK, NOTE, NOTHING_MOVES, SHARE_WORDS, TEXT, TITLE } from './conversation.constants';
 import { link, links, note, offer, reply, say } from './replies';
 import { priceOf, type Position, standingOf } from '@/features/money/standing';
 import { capOf, usdc } from './strategy-facts';
-
-const CHANGE_RULES = 'Change rules';
-
-const NOTHING_MOVES = 'Nothing moves until you confirm.';
 
 // A step the agent asks the person to confirm, with what it would do spelled out, and the button that does it
 function propose(intro: string, title: string, rows: Fact[], step: NonNullable<Reply['proposal']>['step']): Reply {
@@ -24,21 +21,21 @@ function pricer({ record, stocks }: Context) {
 
 export function takeOutCashReply({ record, stocks }: Context, amount: number | undefined): Reply {
   const { cash } = standingOf(record, stocks);
-  if (!amount) return reply(say(`How much? ${usdc(cash)} is in cash.`));
+  if (!amount) return reply(say(TEXT.proposals.howMuch(usdc(cash))));
   if (amount > cash) {
     return reply(
-      note('Not enough cash', `Only ${usdc(cash)} is in cash. Sell a stock to free up more.`, 'warning'),
-      offer('Sell half of everything'),
+      note(NOTE.notEnoughCash, TEXT.proposals.notEnoughCash(usdc(cash)), 'warning'),
+      offer(CHIP.sellHalfOfEverything),
     );
   }
   const rows: Fact[] = [
-    { label: 'Take out', value: usdc(amount) },
-    { label: 'Cash left', value: usdc(cash - amount) },
+    { label: LABEL.takeOut, value: usdc(amount) },
+    { label: LABEL.cashLeft, value: usdc(cash - amount) },
   ];
-  return propose('This takes cash out of the strategy.', `Take out ${usdc(amount)}`, rows, { kind: 'take-out-cash', amount });
+  return propose(TEXT.proposals.takeOutIntro, TITLE.takeOut(usdc(amount)), rows, { kind: 'take-out-cash', amount });
 }
 
-const shareWords = (share: number) => (share === 1 ? 'all' : share === 0.5 ? 'half' : formatPercent(share));
+const shareWords = (share: number) => SHARE_WORDS[share] ?? formatPercent(share);
 
 export function sellReply(context: Context, { symbols, named, share, isEverything }: { symbols: string[]; named?: string; share?: number; isEverything: boolean }): Reply {
   const { record, stocks, now } = context;
@@ -46,10 +43,10 @@ export function sellReply(context: Context, { symbols, named, share, isEverythin
   const heldNames = positions.map(({ symbol }) => symbol);
 
   if (named) {
-    return reply(say(`${named[0]!.toUpperCase()}${named.slice(1)} isn't in this strategy. It holds ${heldNames.join(', ')}.`), offer(...heldNames.map((symbol) => `Sell ${symbol}`)));
+    return reply(say(TEXT.proposals.notHeld(named, heldNames.join(', '))), offer(...heldNames.map(CHIP.sell)));
   }
   if (!symbols.length && !isEverything && share !== 1) {
-    return reply(say('Which stock, and how much of it?'), offer(...heldNames.slice(0, 3).map((symbol) => `Sell all of ${symbol}`), 'Sell half of everything'));
+    return reply(say(TEXT.proposals.whichStock), offer(...heldNames.slice(0, 3).map(CHIP.sellAllOf), CHIP.sellHalfOfEverything));
   }
 
   const chosen = symbols.length ? symbols : heldNames;
@@ -58,19 +55,19 @@ export function sellReply(context: Context, { symbols, named, share, isEverythin
     const lines = saleLines(record, chosen, howMuch, pricer(context), now.toISOString());
     const rows: Fact[] = lines.map(({ symbol, usdc: received }) => ({
       label: positions.find((position) => position.symbol === symbol)?.name ?? symbol ?? '',
-      term: `${shareWords(howMuch)} of ${symbol}`,
+      term: TEXT.proposals.sellRow(shareWords(howMuch), symbol ?? ''),
       value: usdc(received),
     }));
     const received = lines.reduce((sum, { usdc: each }) => sum + each, 0);
     const fees = lines.reduce((sum, { fee = 0 }) => sum + fee, 0);
-    rows.push({ label: 'You receive', value: usdc(received) }, { label: 'Fees', value: usdc(fees) });
+    rows.push({ label: LABEL.youReceive, value: usdc(received) }, { label: LABEL.fees, value: usdc(fees) });
 
-    const what = symbols.length ? chosen.join(', ') : 'everything';
-    const title = howMuch === 1 && !symbols.length ? 'Sell everything' : `Sell ${shareWords(howMuch)} of ${what}`;
+    const what = symbols.length ? chosen.join(', ') : TEXT.proposals.everything;
+    const title = howMuch === 1 && !symbols.length ? TITLE.sellEverything : TITLE.sell(shareWords(howMuch), what);
     const step = { kind: 'sell' as const, symbols: symbols.length ? symbols : undefined, share: howMuch };
-    return propose("Here is the sale at today's prices, with the swap fee taken off.", title, rows, step);
+    return propose(TEXT.proposals.sellIntro, title, rows, step);
   } catch (error) {
-    if (error instanceof LedgerError) return reply(note("Can't sell that", error.message, 'warning'));
+    if (error instanceof LedgerError) return reply(note(NOTE.cantSellThat, error.message, 'warning'));
     throw error;
   }
 }
@@ -83,15 +80,15 @@ export function closeReply(context: Context): Reply {
     const lines = positions.length ? saleLines(record, positions.map(({ symbol }) => symbol), 1, pricer(context), now.toISOString()) : [];
     const rows: Fact[] = lines.map(({ symbol, usdc: received }) => ({
       label: positions.find((position) => position.symbol === symbol)?.name ?? symbol ?? '',
-      term: `sell all of ${symbol}`,
+      term: TEXT.proposals.closeRow(symbol ?? ''),
       value: usdc(received),
     }));
     const fees = lines.reduce((sum, { fee = 0 }) => sum + fee, 0);
     const takenOut = cash + lines.reduce((sum, { usdc: received }) => sum + received, 0);
-    rows.push({ label: 'Fees', value: usdc(fees) }, { label: 'You take out', value: usdc(takenOut) });
-    return propose('This sells everything at today\'s prices and takes the cash out. The strategy is then closed: it is kept to read, and can be deleted.', 'Close strategy', rows, { kind: 'close' });
+    rows.push({ label: LABEL.fees, value: usdc(fees) }, { label: LABEL.youTakeOut, value: usdc(takenOut) });
+    return propose(TEXT.proposals.closeIntro, TITLE.closeStrategy, rows, { kind: 'close' });
   } catch (error) {
-    if (error instanceof LedgerError) return reply(note("Can't close it", error.message, 'warning'));
+    if (error instanceof LedgerError) return reply(note(NOTE.cantCloseIt, error.message, 'warning'));
     throw error;
   }
 }
@@ -104,11 +101,8 @@ function ruleCapping({ rules }: Context) {
 export function moreOfReply(context: Context, { symbol, named, target }: { symbol?: string; named?: string; target?: number }): Reply {
   const { record, stocks } = context;
   if (!symbol) {
-    const word = named ? `${named[0]!.toUpperCase()}${named.slice(1)}` : 'That stock';
-    return reply(
-      say(`${word} isn't in this strategy, and the stocks are fixed once the rules are locked. To try a different set, change the rules.`),
-      links(link(CHANGE_RULES, 'adapt', record.id)),
-    );
+    const word = named ? `${named[0]!.toUpperCase()}${named.slice(1)}` : TEXT.proposals.moreOf.thatStock;
+    return reply(say(TEXT.proposals.moreOf.notInStrategy(word)), links(link(LINK.changeRules, 'adapt', record.id)));
   }
 
   const position: Position | undefined = standingOf(record, stocks).positions.find((held) => held.symbol === symbol);
@@ -117,26 +111,20 @@ export function moreOfReply(context: Context, { symbol, named, target }: { symbo
 
   if (position && cap && capping && target !== undefined && target > cap) {
     return reply(
-      note(`Refused · rule ${capping.id} · ${capping.label.toLowerCase()}`, `I won't put ${formatPercent(target)} in ${position.name}. A chat message can't change a locked rule. You can change the rule itself.`, 'negative'),
-      links(link(CHANGE_RULES, 'adapt', record.id)),
+      note(NOTE.refused(capping.id, capping.label), TEXT.proposals.moreOf.refused(formatPercent(target), position.name), 'negative'),
+      links(link(LINK.changeRules, 'adapt', record.id)),
     );
   }
 
-  const now = position ? `${position.name} is ${formatPercent(position.weight)} of it now. ` : '';
-  const atCap = position && cap && position.weight >= cap * 0.98 ? `That is right at the ${formatPercent(cap)} cap, so it has no room. ` : '';
-  return reply(
-    say(`${now}${atCap}I can't buy a stock from the chat. Buying spends test USDC from your wallet, which signs it on the strategy's page.`),
-    offer('What do I hold?'),
-  );
+  const now = position ? TEXT.proposals.moreOf.weightNow(position.name, formatPercent(position.weight)) : '';
+  const atCap = position && cap && position.weight >= cap * AT_CAP_FROM ? TEXT.proposals.moreOf.atCap(formatPercent(cap)) : '';
+  return reply(say(`${now}${atCap}${TEXT.proposals.moreOf.cantBuy}`), offer(CHIP.whatDoIHold));
 }
 
 export function lockedReply({ record, rules }: Context, what: 'rules' | 'stocks'): Reply {
   if (!rules.isConfirmed) {
-    return reply(say(`The ${what} aren't locked yet: you can change them on the Rules page, then confirm.`), links(link('Edit rules', 'rules', record.id)));
+    return reply(say(TEXT.rules.notLockedYet(what)), links(link(LINK.editRules, 'rules', record.id)));
   }
-  const text =
-    what === 'rules'
-      ? "The rules are locked while it trades, so a chat message can't change them. You can change the rules themselves."
-      : "The stocks are fixed once the rules are locked. To try a different set, change the rules.";
-  return reply(say(text), links(link(CHANGE_RULES, 'adapt', record.id)));
+  const text = what === 'rules' ? TEXT.rules.lockedRules : TEXT.rules.lockedStocks;
+  return reply(say(text), links(link(LINK.changeRules, 'adapt', record.id)));
 }

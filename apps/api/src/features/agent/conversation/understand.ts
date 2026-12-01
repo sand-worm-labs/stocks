@@ -1,5 +1,7 @@
 import type { Stock } from '@/features/market/types/market.types';
 
+import { EVERYDAY_WORDS, MONEY, NOT_A_NAME, PERCENT, SHARES, SHORTEST_NAME, THOUSAND, WORDS } from './understand.constants';
+
 // What the person is asking for, in the few things the agent can do or say about a strategy. Anything else is `unknown`, and the agent says
 // what it can do instead of guessing.
 export type Intent =
@@ -23,35 +25,6 @@ export type Intent =
 
 type Known = Pick<Stock, 'symbol' | 'name'>;
 
-const WORDS = {
-  close: /\b(close (it|this|the strategy)|stop trading|shut (it )?down|wind (it )?down|end (it|the strategy|trading))\b/,
-  deleteIt: /\b(delete|trash|get rid of|remove (it|this|the strategy))\b/,
-  sell: /\b(sell|exit|liquidate|dump|cash out|close out)\b/,
-  everything: /\b(everything|all of it|every stock|all (of )?(my|the) (stocks|holdings|positions))\b/,
-  takeOut: /\b(withdraw|take (it |some |money )?(out|off)|remove)\b/,
-  buyMore: /\b(buy|more|increase|raise|bigger|overweight|boost|top up|put|invest|add|go)\b/,
-  addFunds: /\b(add|deposit|put in|put|top up|fund|invest|contribute|transfer)\b/,
-  changeRules: /\b(change|raise|lower|loosen|tighten|edit|update|remove|drop|delete|set|add|make)\b.*\b(rules?|caps?|limits?|stop[- ]?loss|take[- ]?profit|budget|liquidity)\b|\b(stop[- ]?loss|take[- ]?profit)\b/,
-  changeStocks: /\b(swap|replace|switch)\b|\b(add|include)\b.*\b(another|a (\w+ )?stock)\b|\bfifth stock\b/,
-  rules: /\b(rules?|limits?|caps?|allowed|constraints?|stop)\b/,
-  research: /\b(research|backtest|results?|verdict|findings?|tested|test)\b/,
-  cash: /\bcash\b/,
-  holdings: /\b(hold|holding|holdings|own|owns|positions?|stocks?|allocation|weights?|what('s| is) in)\b/,
-  standing: /\b(how|doing|perform\w*|worth|value|profit|gains?|returns?|status|up|down|loss|losing|making)\b/,
-  help: /\b(help|what can you|what do you do|can you)\b/,
-} as const;
-
-const SHARES: [RegExp, number][] = [
-  [/\b(half)\b/, 0.5],
-  [/\b(quarter)\b/, 0.25],
-  [/\b(third)\b/, 1 / 3],
-  [/\b(all|everything|entire|whole|completely)\b/, 1],
-];
-
-// "40%" or "40 percent" is a share; a plain number is money
-const PERCENT = /(\d+(?:\.\d+)?)\s*(?:%|percent|per cent)/;
-const MONEY = /(?:\$\s*)?(\d[\d,]*(?:\.\d+)?)\s*(k\b)?(?!\s*(?:%|percent|per cent))/;
-
 function percentIn(text: string) {
   const found = PERCENT.exec(text);
   return found ? Number(found[1]) / 100 : undefined;
@@ -60,21 +33,15 @@ function percentIn(text: string) {
 function amountIn(text: string) {
   const found = MONEY.exec(text.replace(PERCENT, ' '));
   if (!found) return undefined;
-  const amount = Number(found[1]!.replace(/,/g, '')) * (found[2] ? 1000 : 1);
+  const amount = Number(found[1]!.replace(/,/g, '')) * (found[2] ? THOUSAND : 1);
   return Number.isFinite(amount) && amount > 0 ? amount : undefined;
 }
-
-// Company names that start with these say nothing of which company it is
-const NOT_A_NAME = new Set(['the', 'inc', 'corp', 'class', 'co', 'ltd', 'plc', 'group', 'holdings']);
-
-// Short tickers that are also words people write ("sell all", "buy now"), which would name a stock nobody meant
-const EVERYDAY_WORDS = new Set(['all', 'now', 'new', 'one', 'low', 'big', 'key', 'has', 'out', 'can', 'add', 'buy', 'put', 'hold', 'half', 'cash', 'more', 'best', 'good', 'next', 'real', 'true', 'cap']);
 
 // A stock is named by its ticker or by the first word of its company's name ("Amazon", "AMZN"); the token's own "c" on the end is left off.
 function namesOf({ symbol, name }: Known) {
   const ticker = symbol.replace(/c$/, '').toLowerCase();
   const company = name.split(/[\s.,]+/).find((word) => !NOT_A_NAME.has(word.toLowerCase()))?.toLowerCase() ?? '';
-  const names = [symbol.toLowerCase(), ticker, company].filter((word) => word.length >= 3 && !EVERYDAY_WORDS.has(word));
+  const names = [symbol.toLowerCase(), ticker, company].filter((word) => word.length >= SHORTEST_NAME && !EVERYDAY_WORDS.has(word));
   return [...new Set(names)];
 }
 

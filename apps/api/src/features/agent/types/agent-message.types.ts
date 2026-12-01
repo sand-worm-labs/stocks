@@ -34,7 +34,9 @@ export type ProposedStep =
   | { kind: 'take-out-cash'; amount: number }
   | { kind: 'sell'; symbols?: string[]; share: number }
   // Ends the strategy: everything sold and the cash taken out
-  | { kind: 'close' };
+  | { kind: 'close' }
+  // Any other step the model asked for through a tool that moves money or removes something. It is run, as the person, only when they confirm.
+  | { kind: 'tool'; tool: string; args: Record<string, unknown> };
 
 // A step proposed in a message, and what became of it. It is carried out once, and only after the person confirms.
 export type Proposal = { step: ProposedStep; title: string; rows: Fact[]; confirmLabel: string; status: ProposalStatus };

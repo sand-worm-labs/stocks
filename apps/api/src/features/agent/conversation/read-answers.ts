@@ -4,8 +4,9 @@ import { link, links, note, offer, reply, say } from './replies';
 import { type Position, type Standing, standingOf } from '@/features/money/standing';
 import { movement, usdc } from './strategy-facts';
 import type { Context } from './context';
+import { CHIP, LABEL, LINK, NOTE, TEXT } from './conversation.constants';
 
-const weightOf = (position: Position) => `${formatPercent(position.weight)} of the strategy`;
+const weightOf = (position: Position) => TEXT.holdings.weight(formatPercent(position.weight));
 
 function positionFact(position: Position): Fact {
   return {
@@ -17,14 +18,14 @@ function positionFact(position: Position): Fact {
 
 function holdingsBlock({ positions, cash }: Standing) {
   const rows = positions.map(positionFact);
-  if (cash > 0) rows.push({ label: 'Cash', value: usdc(cash) });
-  return { type: 'facts' as const, title: 'What it holds', rows };
+  if (cash > 0) rows.push({ label: LABEL.cash, value: usdc(cash) });
+  return { type: 'facts' as const, title: LABEL.whatItHolds, rows };
 }
 
 const against = (standing: Standing) =>
   movement(standing.change) === 'level'
-    ? `level with the ${usdc(standing.invested)} invested`
-    : `${movement(standing.change)} on the ${usdc(standing.invested)} invested`;
+    ? TEXT.standing.level(usdc(standing.invested))
+    : TEXT.standing.moved(movement(standing.change), usdc(standing.invested));
 
 type RuleStanding = Context['rules']['rules'][number]['standing'];
 
@@ -33,9 +34,9 @@ const isOver = (standing: RuleStanding) => Boolean(standing?.isBroken) || (stand
 
 export function standingReply({ record, stocks, rules }: Context): Reply {
   const standing = standingOf(record, stocks);
-  const text = `${record.name} is worth ${usdc(standing.value)} now, ${against(standing)}. Prices are live as of this answer.`;
+  const text = TEXT.standing.summary(record.name, usdc(standing.value), against(standing));
   const over = rules.rules.filter((rule) => isOver(rule.standing));
-  const warnings = over.map(({ id, label, standing: reading }) => note('Over its limit', `Rule ${id}, ${label}: ${reading?.reading}.`, 'warning'));
+  const warnings = over.map(({ id, label, standing: reading }) => note(NOTE.overItsLimit, TEXT.standing.overItsLimit(id, label, reading?.reading), 'warning'));
   return reply(say(text), holdingsBlock(standing), ...warnings);
 }
 
@@ -44,48 +45,44 @@ export function closedReply({ record }: Context): Reply {
   const lines = record.ledger ?? [];
   const putIn = lines.filter(({ kind }) => kind === 'deposit').reduce((sum, { usdc: amount }) => sum + amount, 0);
   const takenOut = lines.filter(({ kind }) => kind === 'withdraw').reduce((sum, { usdc: amount }) => sum - amount, 0);
-  const when = record.closedAt ? ` on ${new Date(record.closedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })}` : '';
-  const result = putIn > 0 ? `, ${movement(takenOut / putIn - 1)} on what was put in` : '';
+  const when = record.closedAt ? TEXT.closedOn(new Date(record.closedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })) : '';
+  const result = putIn > 0 ? TEXT.closedResult(movement(takenOut / putIn - 1)) : '';
   return reply(
-    say(`${record.name} was closed${when}. You put in ${usdc(putIn)} and took out ${usdc(takenOut)}${result}, fees counted. It holds nothing now.`),
-    links(link('Open the results', 'report', record.id), link('Activity', 'activity', record.id)),
+    say(TEXT.closed(record.name, when, usdc(putIn), usdc(takenOut), result)),
+    links(link(LINK.openTheResults, 'report', record.id), link(LINK.activity, 'activity', record.id)),
   );
 }
 
 export function holdingsReply({ record, stocks }: Context, symbols: string[]): Reply {
   const standing = standingOf(record, stocks);
   const named = standing.positions.filter(({ symbol }) => symbols.includes(symbol));
-  if (!named.length) return reply(say('Here is what it holds.'), holdingsBlock(standing));
+  if (!named.length) return reply(say(TEXT.holdings.all), holdingsBlock(standing));
 
-  const lines = named.map(
-    (position) => `${position.name} is ${weightOf(position)}: worth ${usdc(position.value)}, ${movement(position.change)} on what was paid.`,
-  );
-  return reply(say(lines.join(' ')), offer('How is it doing?', 'What are my rules?'));
+  const lines = named.map((position) => TEXT.holdings.named(position.name, weightOf(position), usdc(position.value), movement(position.change)));
+  return reply(say(lines.join(' ')), offer(CHIP.howIsItDoing, CHIP.whatAreMyRules));
 }
 
 export function cashReply({ record, stocks }: Context): Reply {
   const { cash } = standingOf(record, stocks);
-  if (cash > 0) return reply(say(`${usdc(cash)} is in cash.`), offer('Take out cash'));
-  return reply(say('There is no cash: all of it is invested.'), offer('What do I hold?'));
+  if (cash > 0) return reply(say(TEXT.cash.some(usdc(cash))), offer(CHIP.takeOutCash));
+  return reply(say(TEXT.cash.none), offer(CHIP.whatDoIHold));
 }
 
 // What the idea named that can't be bought, said wherever the rules or the research are talked about, so it is never found out from the results
 function coverageNotes({ coverage }: Context, { isConfirmed }: { isConfirmed: boolean }) {
   if (!coverage.headline) return [];
   const isMissing = coverage.couldntMatch.length > 0;
-  const text = isConfirmed && isMissing ? `${coverage.headline}, so it was not tested. It tested ${coverage.tests.map(({ symbol }) => symbol).join(', ')}.` : coverage.detail;
+  const text = isConfirmed && isMissing ? TEXT.coverage.notTested(coverage.headline, coverage.tests.map(({ symbol }) => symbol).join(', ')) : coverage.detail;
   return [note(coverage.headline, text ?? '', isMissing ? 'warning' : undefined)];
 }
 
 export function rulesReply(context: Context): Reply {
   const { record, rules } = context;
-  const intro = rules.isConfirmed
-    ? 'These rules are locked while it trades. This is where each one stands.'
-    : "These rules aren't locked yet. You can still change them on the Rules page, then confirm.";
+  const intro = rules.isConfirmed ? TEXT.rules.locked : TEXT.rules.unlocked;
   const block = {
     type: 'rules' as const,
-    title: 'Your rules',
-    note: rules.isConfirmed ? 'Locked' : undefined,
+    title: LABEL.yourRules,
+    note: rules.isConfirmed ? LABEL.locked : undefined,
     rules: rules.rules.map(({ id, label, standing }) => ({
       id,
       label,
@@ -93,27 +90,24 @@ export function rulesReply(context: Context): Reply {
       detail: standing?.reading,
     })),
   };
-  const edit = rules.isConfirmed ? [] : [links(link('Edit rules', 'rules', record.id))];
+  const edit = rules.isConfirmed ? [] : [links(link(LINK.editRules, 'rules', record.id))];
   return reply(say(intro), ...coverageNotes(context, rules), block, ...edit);
 }
 
 export function researchReply(context: Context): Reply {
   const { record } = context;
   const result = record.research?.result;
-  if (!result) return reply(say("There are no research results yet. I'll have them here as soon as the research is done."));
+  if (!result) return reply(say(TEXT.research.none));
 
   const worries = result.checks.filter(({ tone }) => tone !== 'good').slice(0, 2);
-  const notes = worries.map(({ tone, text }) => note('Worth knowing', text, tone === 'bad' ? 'negative' : 'warning'));
-  return reply(say(result.headline), ...coverageNotes(context, { isConfirmed: true }).slice(0, 1), ...notes, links(link('Open the results', 'report', record.id)));
+  const notes = worries.map(({ tone, text }) => note(NOTE.worthKnowing, text, tone === 'bad' ? 'negative' : 'warning'));
+  return reply(say(result.headline), ...coverageNotes(context, { isConfirmed: true }).slice(0, 1), ...notes, links(link(LINK.openTheResults, 'report', record.id)));
 }
 
 export function helpReply({ isTrading }: { isTrading: boolean }): Reply {
-  const trading = isTrading
-    ? ' I can take out cash or sell a simulated strategy, and I always ask you to confirm first. Buys and sales from your wallet are signed with the buttons on this page.'
-    : '';
-  const cannot = " I can't change locked rules, or buy stocks for you.";
+  const trading = isTrading ? TEXT.help.whenTrading : '';
   return reply(
-    say(`I can tell you how this strategy is doing, what it holds, where each rule stands and what the research found.${trading}${cannot}`),
-    offer('How is it doing?', 'What are my rules?', ...(isTrading ? ['What do I hold?'] : [])),
+    say(`${TEXT.help.intro}${trading}${TEXT.help.cannot}`),
+    offer(CHIP.howIsItDoing, CHIP.whatAreMyRules, ...(isTrading ? [CHIP.whatDoIHold] : [])),
   );
 }

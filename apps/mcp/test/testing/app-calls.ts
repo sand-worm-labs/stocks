@@ -5,7 +5,7 @@ const FEATURES = join(import.meta.dirname, "../../../api/src/features")
 // A controller people and agents call is one the web app's service key doesn't guard
 const FOR_PEOPLE = /^@(ForPeople|ForTheApp|Public)\(\)/m
 const PREFIX = /@Controller\('([^']*)'\)/
-const ROUTE = /@(Get|Post|Put|Patch|Delete)\((?:'([^']*)')?\)/g
+const ROUTE = /@(Get|Post|Put|Patch|Delete|All)\((?:'([^']*)')?\)/g
 
 function controllerFiles(folder: string): string[] {
   return readdirSync(folder).flatMap((name) => {

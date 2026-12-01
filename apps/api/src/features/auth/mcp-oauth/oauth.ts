@@ -14,6 +14,8 @@ const REFRESH = "agent-refresh"
 export const CODE_SECONDS = 5 * 60
 export const ACCESS_SECONDS = 60 * 60
 export const REFRESH_SECONDS = 30 * 24 * 60 * 60
+// The token the app's own agent is handed for one message. It works as the person's agent token does, and is gone before they could miss it.
+export const APP_AGENT_SECONDS = 10 * 60
 export const SCOPE = "stocks"
 
 // What the standard has an authorization server say when it refuses, so the agent can tell what to fix
@@ -131,3 +133,7 @@ export async function refreshTokens({ refreshToken, clientId }: { refreshToken?:
 export async function readAccessToken(token: string) {
   return (await readFor(ACCESS, token))?.sub
 }
+
+// A token for the agent in the app's chat to act as this person for one message. Made here, for a person already signed in, so there is no
+// sign-in window to go through.
+export const issueAppAgentToken = (ownerId: string) => signFor(ACCESS, ownerId, APP_AGENT_SECONDS, { cid: "app-agent" })

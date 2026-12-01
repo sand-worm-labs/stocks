@@ -46,9 +46,10 @@ export class AgentApprovalController {
   }
 
   // Whether the token (or session) the request brings is good. The Stocks MCP asks this before it answers an agent, so a token that has run
-  // out is answered with the standard "sign in again" and the agent refreshes it, instead of failing in the middle of a tool.
+  // out is answered with the standard "sign in again" and the agent refreshes it, instead of failing in the middle of a tool. It also says whose
+  // it is, so the app's own agent can keep its work with that person.
   @Get('whoami')
-  whoami() {
-    return { ok: true };
+  whoami(@Asking() { ownerId }: Caller) {
+    return { ok: true, ownerId };
   }
 }

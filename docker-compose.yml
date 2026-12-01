@@ -32,6 +32,8 @@ services:
       STOCKS_API_KEY: local-development-key
       # Where the browser connects for chat, handed out with each chat pass
       REALTIME_WS_URL: ${REALTIME_WS_URL:-ws://localhost:3002}
+      # The agent in the app's chat (apps/agent), which runs on this machine. Without it the chat answers from its rules alone.
+      AGENT_APP_URL: ${AGENT_APP_URL:-http://host.docker.internal:4200}
       # For trying the MCP server without the AI credit Sandworm's own research needs: `scripts/mcp-test.sh` sets these in the `.env` beside this
       # file. With RESEARCH_PRODUCER=agent the research waits for an agent (Claude) to do it and hand it back. Left empty, they are not set.
       RESEARCH_PRODUCER: ${RESEARCH_PRODUCER:-}
@@ -42,6 +44,9 @@ services:
     dns:
       - 1.1.1.1
       - 8.8.8.8
+    # The public resolvers above can't say where this machine is, so the API is told: it reaches the agent (apps/agent) here
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     depends_on:
       db:
         condition: service_healthy

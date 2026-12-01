@@ -2,7 +2,7 @@ import type { DraftStage, PortfolioStatus } from "@/constants/portfolio"
 import type { ResearchResult } from "@/lib/research/result"
 import type { RuleSpec } from "@/lib/rules/spec"
 import type { AgentStep } from "@/types/agent"
-import type { Holding } from "@/types/portfolios"
+import type { Holding, PriceCheck } from "@/types/portfolios"
 import type { Order, Report } from "@/types/report"
 import type { StrategyRow } from "@/types/rules"
 import type { Strategy } from "@/types/strategy"
@@ -47,6 +47,8 @@ export type LedgerLine = {
   usdc: number
   fee?: number
   at: string
+  // For a trade the person's wallet made, its transaction
+  txHash?: string
 }
 
 // What a revision of a strategy says about itself: which strategy it was made from and what was changed
@@ -82,6 +84,10 @@ export type StrategyRecord = {
   cash: number
   ledger?: LedgerLine[]
   funding?: Funding
+  // For a strategy bought from a wallet: what the test market's pools price its stocks at, sent by the API with the record and never kept
+  poolPrices?: Record<string, number>
+  // And what is wrong with those prices, also sent by the API
+  priceChecks?: PriceCheck[]
   research?: ResearchRun
   events: StrategyEvent[]
   createdAt: string

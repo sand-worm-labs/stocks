@@ -5,8 +5,8 @@ Our own stock market on Base Sepolia. Testnet only: use a throwaway key that hol
 ## Our own market
 
 A pool for every stock, on the test network, that is ours: it holds its own funds, trades move its price, and nothing is copied from a mainnet. Three commands
-(`src/market.ts`, `src/features/market/`). They need no Sandworm API and read no mainnet: the stocks and their prices come straight from Coinbase and Yahoo, which are public and
-need no key.
+(`src/market.ts`, `src/features/market/`). They need no Sandworm API: the stocks and their prices come straight from Coinbase, DexScreener and Yahoo, which are public and
+need no key. Nothing is traded or read on a mainnet node.
 
 | Command | What it does |
 | --- | --- |
@@ -19,10 +19,13 @@ need no key.
 
 `DRY_RUN=true` (the default) reads the prices and says what it would do, and sends nothing.
 
-**Stocks and prices.** The stocks are the ones Coinbase has tokenized on Base (its public list, a token before it is even minted). A stock's price is what its share last sold for on
-Yahoo, the real price of what the token stands for, so every stock with a listed share gets a pool, and one Yahoo has no price for (not listed on an exchange yet) does not. The
-prices are asked for at most once in five minutes (the first read of all 435 takes about a minute, as Yahoo is asked a few at a time), and the list once in ten. It is the share's price, not the token's on Base, so after hours a pool holds the last close, and the web app's
-price for a token, which comes from its pool on Base, can differ a little. A line in `price-overrides.json` (`{ "NVDAc": 0.9 }`) makes the keeper aim a pool at 90% of its price, to try a drop on purpose.
+**Stocks and prices.** The stocks are the ones Coinbase has tokenized on Base (its public list, a token before it is even minted). A pool is kept at what the **real
+token** costs, so that buying on the test network is like buying the real thing (`src/features/market/token-price.ts`): the token's price in its deepest pool on Base
+mainnet (DexScreener) when that pool holds at least $10,000, and otherwise what its share last sold for on Yahoo times the shares one token stands for (`multiplier`
+in Coinbase's list: 8 after an 8-for-1 split). When a real market and the shares are more than 10% apart, the pool is left as it is and the log says why. A stock with
+neither price gets no pool. The real tokens are read at most once a minute, shares once in five (the first read of all 435 takes about a minute, as Yahoo is asked a few
+at a time), and the list once in ten. Pools follow the price only while `market-keep` (or `market-run`) is running.
+A line in `price-overrides.json` (`{ "NVDAc": 0.9 }`) makes the keeper aim a pool at 90% of its price, to try a drop on purpose.
 
 **Names.** A pool's stock is called what the real token is (`NVDAc`, with its company's name), so the only difference between the chains is the address. `BRK.Bc` is
 `BRKBc` here, because the faucet takes letters and digits only.

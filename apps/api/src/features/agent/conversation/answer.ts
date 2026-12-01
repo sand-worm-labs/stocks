@@ -3,9 +3,10 @@ import type { Context } from './context';
 import type { Intent } from './understand';
 import { cashReply, closedReply, helpReply, holdingsReply, researchReply, rulesReply, standingReply } from './read-answers';
 import { link, links, note, offer, reply, say } from './replies';
-import { addFundsReply, closeReply, lockedReply, moreOfReply, sellReply, takeOutCashReply } from './step-proposals';
+import { closeReply, lockedReply, moreOfReply, sellReply, takeOutCashReply } from './step-proposals';
 
-const WALLET_TRADES = "This strategy trades from your wallet, and trades from it aren't available here yet.";
+const WALLET_TRADES = 'This strategy trades from your wallet, so your wallet signs every move: use Add funds, Sell or Close on its page.';
+const ADD_FROM_WALLET = 'Money goes in as real test USDC from your wallet now, and this is a simulated strategy from before that, so it takes no more.';
 
 // Why money can't be moved yet, for a strategy that is not trading, with where to go next
 function notTradingReply({ record }: Context): Reply {
@@ -72,11 +73,11 @@ export function answer(intent: Intent, context: Context): Reply {
       return cashReply(context);
   }
 
-  if (tradesFromWallet(context)) return reply(note('Not yet', WALLET_TRADES, 'warning'), offer('How is it doing?'));
+  if (tradesFromWallet(context)) return reply(note('From your wallet', WALLET_TRADES, 'warning'), offer('How is it doing?'));
 
   switch (intent.kind) {
     case 'add-funds':
-      return addFundsReply(context, intent.amount);
+      return reply(note("Can't add to it", ADD_FROM_WALLET, 'warning'), offer('How is it doing?'));
     case 'take-out-cash':
       return takeOutCashReply(context, intent.amount);
     case 'sell':

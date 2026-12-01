@@ -11,6 +11,7 @@ import { StartInvesting } from "@/components/Home/StartInvesting"
 import { StockList } from "@/components/Home/StockList"
 import { PageHeader } from "@/components/PageHeader/PageHeader"
 import { AddFundsDialog } from "@/components/PortfolioDetail/AddFundsDialog"
+import { PriceWarnings } from "@/components/Trading/PriceWarnings"
 import { displayFont } from "@/config/fonts"
 import { getHome } from "@/lib/home/source"
 import { pickStarters } from "@/lib/onboarding/starters"
@@ -68,6 +69,7 @@ export default async function HomePage() {
           </>
         ) : (
           <>
+            <PriceWarnings portfolios={home.portfolios} />
             <HomeSummaryLive
               portfolios={home.portfolios}
               addresses={home.addresses}

@@ -4,6 +4,8 @@ import { AgentWorkspace } from "@/components/Agent/AgentWorkspace"
 import { FlowLayout } from "@/components/Flow/FlowLayout"
 import { PortfolioBreadcrumb } from "@/components/Flow/PortfolioBreadcrumb"
 import { StrategyManage } from "@/components/Strategy/StrategyManage"
+import { PriceWarnings } from "@/components/Trading/PriceWarnings"
+import { RecordPendingTrade } from "@/components/Trading/RecordPendingTrade"
 import { getLiveScript } from "@/lib/agent/source"
 import { portfolioValue } from "@/lib/portfolios/portfolio"
 import { maxWeightOf } from "@/lib/rules/readings"
@@ -31,7 +33,11 @@ export async function PortfolioShell({
   return (
     <div className="flex flex-col gap-4">
       <PortfolioBreadcrumb name={portfolio.name} />
-      <FlowLayout aside={<AgentWorkspace script={script} strategyId={portfolio.own ? portfolio.id : undefined} />} agent="on-demand">
+      {portfolio.own && <RecordPendingTrade strategyId={portfolio.id} />}
+      <FlowLayout
+        aside={<AgentWorkspace script={script} strategyId={portfolio.own ? portfolio.id : undefined} />}
+        agent="on-demand"
+      >
         <PortfolioHeader
           portfolio={portfolio}
           current={current}
@@ -53,11 +59,13 @@ export async function PortfolioShell({
                   stocks={portfolio.holdings.length}
                   value={(portfolioValue(portfolio) ?? 0) - portfolio.cash}
                   cash={portfolio.cash}
+                  isWallet={portfolio.trading === "wallet"}
                 />
               )}
             </>
           }
         />
+        <PriceWarnings portfolios={[portfolio]} />
         {children}
       </FlowLayout>
     </div>

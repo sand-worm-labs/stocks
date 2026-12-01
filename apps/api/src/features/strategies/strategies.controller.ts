@@ -17,14 +17,19 @@ import { isSandwormLink } from '@/features/research/sandworm-link';
 import { MOST_TEXT, MOST_THINKING } from '@/features/research/types/research-chat.types';
 import { rulesSchema } from '@/features/strategies/rules/spec';
 import { rulesView } from '@/features/strategies/rules/rules-view';
+import { checkPrices } from '@/features/money/price-checks';
+import { isWalletStrategy, pricesOfPools, stocksFor, valuedRecord } from '@/features/money/venue-prices';
 import { BRIEF_MAX_LENGTH, StrategyError } from '@/features/strategies/lifecycle/strategy-lifecycle';
 import { attentionAcross, statusOf } from '@/features/strategies/lifecycle/strategy-attention';
 import { brief, isInResearch, listed, report, trashed } from '@/features/strategies/lifecycle/strategy-view';
 import { changeFunds, fundsSchema, sellSchema, sellStocks } from '@/features/strategies/trading/money';
-import { startTrading, Trade, tradeSchema } from '@/features/strategies/trading/start';
+import { confirmSchema, confirmTrade } from '@/features/strategies/trading/wallet/confirm';
+import { PlanRequest, planSchema, planTrade } from '@/features/strategies/trading/wallet/plan';
 
 import { ResearchChatLogService } from './research-chat-log.service';
 import { StrategyEngine } from './strategy-engine.service';
+
+const SWITCH_UNAVAILABLE = "Switching isn't available now that buys use real test USDC: close the old strategy, then buy the revision";
 
 const createSchema = z.object({ brief: z.string().min(1).max(BRIEF_MAX_LENGTH) });
 const renameSchema = z.object({ name: z.string().min(1).max(200) });
@@ -108,12 +113,18 @@ export class StrategiesController {
   async attention(@Asking() { ownerId }: Caller) {
     const records = await this.engine.steps.list(ownerId);
     const market = await this.stocks.market();
-    return attentionAcross(records, market.stocks);
+    const pools = await this.engine.poolPrices(records);
+    return attentionAcross(records, market.stocks, new Date(), pools);
   }
 
   @Get(':id')
   async one(@Asking() { ownerId }: Caller, @Param('id') id: string) {
-    return report(await this.engine.steps.owned(ownerId, id));
+    const record = await this.engine.steps.owned(ownerId, id);
+    const pools = await this.engine.pools([record]);
+    const market = await this.stocks.prices();
+    const held = record.status === 'live' && isWalletStrategy(record) ? record.holdings : [];
+    // What is wrong with a price goes with the figures, so an agent can't pass them on as sound
+    return { ...report(valuedRecord(record, pricesOfPools(pools))), priceChecks: checkPrices(held, pools, market) };
   }
 
   // A strategy in a few lines: where it is, what it is worth, how it is spread and what to do next. `:id` alone gives all of it.
@@ -121,7 +132,8 @@ export class StrategiesController {
   async status(@Asking() { ownerId }: Caller, @Param('id') id: string) {
     const record = await this.engine.steps.owned(ownerId, id);
     const market = await this.stocks.market();
-    return statusOf(record, market.stocks);
+    const pools = await this.engine.poolPrices([record]);
+    return statusOf(record, stocksFor(record, market.stocks, pools));
   }
 
   // What the market on Base holds for the strategy's idea, found by what each stock is: for whoever researches it
@@ -166,19 +178,18 @@ export class StrategiesController {
     return { traded: lines.length, fees: plan.fees, after: plan.after, cashAfter: plan.cashAfter };
   }
 
-  // What starting a revision with the money of the strategy it was made from would do, and the approval that applying it needs
+  // Switching started the revision with simulated money, and buys now spend real test USDC from the person's wallet, so it is refused until
+  // it can be done from the wallet
   @Post(':id/switch/preview')
   @HttpCode(200)
-  async previewSwitch(@Asking() { ownerId }: Caller, @Param('id') id: string) {
-    return this.engine.steps.previewSwitch(ownerId, id);
+  previewSwitch() {
+    throw new StrategyError(SWITCH_UNAVAILABLE, 409);
   }
 
-  // Closes the strategy the revision was made from and starts the revision with what came of it
   @Post(':id/switch')
   @HttpCode(200)
-  async switchTo(@Asking() { ownerId }: Caller, @Param('id') id: string, @Body(new ZodPipe(approvalSchema)) body: z.infer<typeof approvalSchema>) {
-    const { record, from, takenOut, started, leftOver } = await this.engine.steps.applySwitch(ownerId, id, body.approval);
-    return { id: record.id, status: record.status, closed: from, takenOut, started, leftOver };
+  switchTo() {
+    throw new StrategyError(SWITCH_UNAVAILABLE, 409);
   }
 
   @Post(':id/close')
@@ -230,7 +241,8 @@ export class StrategiesController {
     const market = await this.stocks.market();
     // Only a trading strategy has anything to be measured against today's prices
     const stocks = record.status === 'live' ? market.stocks : [];
-    return { ...rulesView(record, stocks), coverage: coverageOf(record, market) };
+    const pools = await this.engine.poolPrices([record]);
+    return { ...rulesView(valuedRecord(record, pools), stocks), coverage: coverageOf(record, market) };
   }
 
   // Replaces the rules of a strategy that is still being looked over. Once they are confirmed they can't be changed.
@@ -294,14 +306,22 @@ export class StrategiesController {
     return { url: `${appOrigin(request.headers)}/share/${token}` };
   }
 
-  @Post(':id/trade')
+  // What buying, selling or closing would do with the pools as they are, and the transactions the person's wallet has to send for it.
+  // Nothing is sent or recorded.
+  @Post(':id/wallet-trade/plan')
   @HttpCode(200)
-  async trade(@Asking() { ownerId }: Caller, @Param('id') id: string, @Body(new ZodPipe(tradeSchema)) trade: Trade) {
-    await startTrading(this.engine.steps, ownerId, id, trade);
-    return { id };
+  planWalletTrade(@Asking() { ownerId }: Caller, @Param('id') id: string, @Body(new ZodPipe(planSchema)) body: PlanRequest) {
+    return planTrade(this.engine.steps, this.engine.chain, () => this.stocks.prices(), ownerId, id, body);
   }
 
-  // Puts money into a strategy, or takes cash out of it
+  // Records a trade the person's wallet made, read from the chain
+  @Post(':id/wallet-trade/confirm')
+  @HttpCode(200)
+  confirmWalletTrade(@Asking() { ownerId }: Caller, @Param('id') id: string, @Body(new ZodPipe(confirmSchema)) body: z.infer<typeof confirmSchema>) {
+    return confirmTrade(this.engine.steps, this.engine.chain, ownerId, id, body);
+  }
+
+  // Puts money into a simulated strategy, or takes cash out of it
   @Post(':id/funds')
   @HttpCode(200)
   funds(@Asking() { ownerId }: Caller, @Param('id') id: string, @Body(new ZodPipe(fundsSchema)) body: z.infer<typeof fundsSchema>) {

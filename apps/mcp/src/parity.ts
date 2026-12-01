@@ -31,7 +31,6 @@ export const TOOL_FOR = {
   "POST /strategies/:id/research/log": "log_research",
   "POST /strategies/:id/agent/reply": "save_reply",
   "POST /strategies/:id/share": "share_report",
-  "POST /strategies/:id/trade": "start_trading",
   "POST /strategies/:id/funds": "change_funds",
   "POST /strategies/:id/sell": "sell",
   "GET /strategies/:id/activity": "get_activity",
@@ -53,5 +52,7 @@ export const NOT_FOR_AGENTS = {
   "POST /strategies/:id/agent/messages": "Talking to the app's own agent; an agent calls the tools it answers with (get_report, get_rules, change_funds, sell)",
   "POST /strategies/:id/agent/messages/:messageId": "A person's confirm or cancel of a step the app's agent proposed; an agent makes that call itself with change_funds or sell",
   "POST /strategies/:id/agent/log": "The MCP server's own mirror of what an agent did, told to the chat after each tool call; an agent doesn't call it, it just uses the tools",
+  "POST /strategies/:id/wallet-trade/plan": "Buying, selling and closing with real test USDC is signed by the person's own wallet in the app, which an agent can't do for them",
+  "POST /strategies/:id/wallet-trade/confirm": "Records a transaction the person's wallet has just sent from the app",
   "GET /chat/ticket": "A ticket for the browser's live chat connection, which is a screen and not an action",
 } as const

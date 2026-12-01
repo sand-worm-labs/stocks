@@ -96,7 +96,7 @@ export function addStrategyTools(server: McpServer, api: Api) {
       "Make a new strategy from one that has results, with some of its stocks taken out or put in, or its rules changed; with nothing changed it is the same strategy tested again on today's prices. The one it was made from is not touched, so its results stay as they were.",
       "Use this, never a sale, to drop a stock that lost: the new strategy is a draft that the person reads and confirms like any other (confirm_rules), then it is researched. Names are the stocks' symbols (see get_market); a stock that can't be bought, or whose pool is thinner than the strategy's own rule, is refused with the reason.",
       "The new strategy says it was changed after seeing results. Tell the person that: a better number afterwards is partly hindsight.",
-      "To trade it, compare_revision, then preview_switch. For a strategy that isn't trading, start_trading as usual.",
+      "To trade it, compare_revision, then the person buys it in the app, where their wallet signs.",
     ].join(" "),
     {
       strategyId,

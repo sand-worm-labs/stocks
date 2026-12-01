@@ -1,6 +1,5 @@
 import { buttonVariants } from "@/components/Button/Button"
 import { GetTestUsdcButton } from "@/components/Faucet/GetTestUsdcButton"
-import { Switch } from "@/components/ui/switch"
 import { ConnectWalletButton } from "@/components/Wallet/ConnectWalletButton"
 import { UsdcBalance } from "@/components/Wallet/UsdcBalance"
 import { WalletAddress } from "@/components/Wallet/WalletAddress"
@@ -13,7 +12,10 @@ type WalletSectionProps = { session: Session }
 
 export function WalletSection({ session: { network } }: WalletSectionProps) {
   return (
-    <SettingsSection title="Wallet and trading" description="Testnet trading uses live prices with no money.">
+    <SettingsSection
+      title="Wallet and trading"
+      description="Buying and selling use real test USDC from your wallet, on Base Sepolia."
+    >
       <SettingRow
         title="Wallet"
         description={
@@ -27,9 +29,6 @@ export function WalletSection({ session: { network } }: WalletSectionProps) {
         >
           Link wallet
         </ConnectWalletButton>
-      </SettingRow>
-      <SettingRow title="Testnet trading" description="Turn off to buy with your wallet's USDC">
-        <Switch aria-label="Testnet trading" defaultChecked={network.mode === "testnet"} />
       </SettingRow>
       <SettingRow title="USDC in your wallet" description={<UsdcBalance />}>
         <GetTestUsdcButton />

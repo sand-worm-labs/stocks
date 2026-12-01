@@ -1,6 +1,7 @@
 import type { Time, UTCTimestamp } from "lightweight-charts"
 
 import type { ChartEvent } from "@/lib/portfolios/chart"
+import { returnsOf, type ValuePoint } from "@/lib/money/history"
 
 // The strategy's own line: violet by day, white by night, where violet doesn't read
 export const ACCENT = {
@@ -33,8 +34,13 @@ export const VIEWS = [
   { value: "return", label: "Return" },
 ] as const
 
+// A fund's line: its value as it is, or how far it is from `base`, in percent
 export const plotted = (value: number, base: number, view: View) =>
   view === "return" ? (value / (base || 1) - 1) * 100 : value
+
+// The strategy's own line: its value, or its return in percent, which money put in or taken out doesn't count towards
+export const ownLine = (points: ValuePoint[], view: View) =>
+  view === "return" ? returnsOf(points).map((gain) => gain * 100) : points.map(({ value }) => value)
 
 export const percent = (value: number) => `${value > 0 ? "+" : ""}${value.toFixed(Math.abs(value) < 10 ? 2 : 1)}%`
 

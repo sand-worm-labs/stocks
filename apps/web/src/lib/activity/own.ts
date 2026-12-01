@@ -1,5 +1,5 @@
 import { formatAmount } from "@/lib/format"
-import { ledgerOf } from "@/lib/trade/ledger"
+import { ledgerOf } from "@/lib/money/ledger"
 import type { Activity } from "@/types/activity"
 import type { StrategyRecord } from "@/types/store"
 
@@ -16,11 +16,14 @@ function moneyActivity(record: StrategyRecord): Activity[] {
     if (kind === "deposit")
       return [{ ...base, id, kind: "deposit", at, title: started ? "Funded" : "Funds added", detail: `${formatAmount(usdc)} USDC ${started ? "to start with" : "put in"}.` }]
     if (kind === "withdraw")
-      return [{ ...base, id, kind: "withdrew", at, title: "Funds taken out", detail: `${formatAmount(-usdc)} USDC taken out of the strategy's cash.` }]
+      return [{ ...base, id, kind: "withdrew", at, title: "Funds taken out", detail: line.txHash ? `${formatAmount(-usdc)} USDC back in your wallet.` : `${formatAmount(-usdc)} USDC taken out of the strategy's cash.` }]
     if (!symbol || (kind !== "buy" && kind !== "sell")) return []
 
     const buying = kind === "buy"
-    const spend = buying ? -usdc - fee : usdc + fee
+    // A trade from the wallet pays the pool's fee inside what it spends or gets, and has a transaction to show for it
+    const isOnChain = Boolean(line.txHash)
+    const spend = isOnChain ? Math.abs(usdc) : buying ? -usdc - fee : usdc + fee
+    const settled = isOnChain ? "Traded from your wallet on Base Sepolia." : "Testnet trading: no money moved."
     return [
       {
         ...base,
@@ -28,8 +31,8 @@ function moneyActivity(record: StrategyRecord): Activity[] {
         kind: buying ? "bought" : "sold",
         at,
         title: `${buying ? "Bought" : "Sold"} ${symbol}`,
-        detail: `${Math.abs(units).toFixed(4)} at ${formatAmount(price)} USDC${buying ? "" : ", for " + formatAmount(spend) + " USDC"}. Testnet trading: no money moved.`,
-        trade: { symbol, side: kind, spend, units: Math.abs(units), price, fee, impact: 0, tx: "" },
+        detail: `${Math.abs(units).toFixed(4)} at ${formatAmount(price)} USDC${buying ? "" : ", for " + formatAmount(spend) + " USDC"}. ${settled}`,
+        trade: { symbol, side: kind, spend, units: Math.abs(units), price, fee, impact: 0, tx: line.txHash ?? "" },
       },
     ]
   })

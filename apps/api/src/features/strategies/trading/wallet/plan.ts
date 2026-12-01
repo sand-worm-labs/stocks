@@ -1,0 +1,224 @@
+import { type Address, encodeFunctionData, erc20Abi, formatUnits, type Hex, keccak256, maxUint256, parseUnits, toBytes } from "viem"
+import { z } from "zod"
+
+import { fill, StrategyError, type StrategyService } from "@/features/strategies/lifecycle/strategy-lifecycle"
+import { positionsOf } from "@/features/money/ledger"
+import {
+  DEFAULT_SLIPPAGE_BPS,
+  MAX_SLIPPAGE_BPS,
+  MIN_BUY_AMOUNT,
+  STOCK_DECIMALS,
+  TEST_MARKET,
+  TESTNET_DEPOSIT_MAX,
+  TRADE_CHAIN,
+  TRADE_DEADLINE_SECONDS,
+} from "@/features/strategies/trading/trade.constants"
+import type { StrategyRecord } from "@/features/strategies/types/strategy-record"
+import { USDC_DECIMALS } from "@/infrastructure/chain/chains"
+import { basketAbi } from "@/infrastructure/chain/stock-market.abi"
+import type { Pool, StockChain } from "@/infrastructure/chain/stock-market"
+import { reasonNotToBuy } from "@/features/money/price-guard"
+import { poolPriceOf, quoteSwap } from "@/features/money/swap-quote"
+import { marketSymbol } from "@/features/money/venue-prices"
+
+// A wallet may hold this much less of a stock than the ledger says, from rounding, and still sell "all" of it
+const ROUNDING_UNITS = 10n
+
+const wallet = z.string().regex(/^0x[a-fA-F0-9]{40}$/)
+const amount = z.number().positive().finite().max(TESTNET_DEPOSIT_MAX)
+const symbols = z.array(z.string().min(1).max(20)).max(50).optional()
+const slippageBps = z.number().int().min(1).max(MAX_SLIPPAGE_BPS).optional()
+
+export const planSchema = z.discriminatedUnion("action", [
+  // Starts a ready strategy, or puts more into one that is trading. Naming one symbol buys only that stock.
+  z.object({ action: z.literal("buy"), wallet, amount, symbols, slippageBps }),
+  // A share of what is held, or about `amount` USDC of it
+  z.object({ action: z.literal("sell"), wallet, symbols, share: z.number().gt(0).max(1).optional(), amount: amount.optional(), slippageBps }),
+  // Everything it holds, to close it
+  z.object({ action: z.literal("close"), wallet, slippageBps }),
+])
+
+export type PlanRequest = z.infer<typeof planSchema>
+
+// What a strategy's trades are marked with on the chain, so a transaction can only be recorded for the strategy it was made for
+export const refOf = (strategyId: string): Hex => keccak256(toBytes(strategyId))
+
+type Side = "buy" | "sell"
+type Wanted = { symbol: string; token: Address; pool: Pool; amountIn: bigint }
+
+const usdcUnits = (value: number) => parseUnits(value.toFixed(USDC_DECIMALS), USDC_DECIMALS)
+const asUsdc = (value: bigint) => Number(formatUnits(value, USDC_DECIMALS))
+const asStock = (value: bigint) => Number(formatUnits(value, STOCK_DECIMALS))
+const refuse = (message: string, status: StrategyError["status"] = 422): never => {
+  throw new StrategyError(message, status)
+}
+
+// The token and pool of each stock named, refused if the market has none for one of them
+async function marketOf(chain: StockChain, names: string[]) {
+  const tokens = await chain.tokens()
+  return Promise.all(
+    names.map(async (symbol) => {
+      const token = tokens.get(marketSymbol(symbol)) ?? refuse(`There is no ${symbol} to trade on ${TRADE_CHAIN.name}`)
+      const pool = (await chain.pool(token)) ?? refuse(`There is no pool for ${symbol} on ${TRADE_CHAIN.name}`)
+      return { symbol, token, pool }
+    })
+  )
+}
+
+function checkWallet({ funding }: StrategyRecord, from: Address) {
+  if (funding?.from && funding.from.toLowerCase() !== from.toLowerCase())
+    refuse(`This strategy was bought from ${funding.from}. Connect that wallet to trade it`, 409)
+}
+
+// Which stocks get how much of a purchase: the research's own orders to start, then the mix the strategy already holds
+async function spendOf(chain: StockChain, record: StrategyRecord, total: number, only: string[] | undefined) {
+  if (record.status === "draft") {
+    if (record.stage !== "ready") refuse("It isn't ready to trade", 409)
+    const { plan, holdings } = fill(record, total)
+    if (total > plan + 0.005) refuse(`The plan spends ${plan.toFixed(2)} USDC. Edit the rules to spend more`, 400)
+    return holdings.map(({ symbol, cost }) => ({ symbol, spend: cost }))
+  }
+
+  const held = positionsOf(record.ledger ?? []).holdings
+  if (!held.length) refuse("It holds nothing to add to", 409)
+  // Valued at the pools' own prices, which is what the purchase is made at
+  const market = await marketOf(chain, held.map(({ symbol }) => symbol))
+  const valued = held.map((holding, i) => {
+    const price = poolPriceOf(market[i]!.pool)
+    return { ...holding, value: holding.units * price }
+  })
+  const cap = record.rules.find((rule) => rule.type === "max-weight")?.limit ?? 1
+
+  const [symbol] = only ?? []
+  if (symbol) {
+    const position = valued.find((holding) => holding.symbol === symbol) ?? refuse(`${symbol} isn't in this strategy`)
+    const worth = valued.reduce((sum, { value }) => sum + value, 0)
+    if ((position.value + total) / (worth + total) > cap + 0.001)
+      refuse(`That would put ${symbol} past the ${Math.round(cap * 100)}% cap`)
+    return [{ symbol, spend: total }]
+  }
+
+  return spreadOf(valued, total, cap)
+}
+
+// More money is spread as the strategy is spread now, which leaves every stock's share as it was. A stock that has grown past the cap gets none,
+// unless all of them are past it (too few stocks for the cap), when none can be favoured.
+export function spreadOf(valued: { symbol: string; value: number }[], total: number, cap: number) {
+  const worth = valued.reduce((sum, { value }) => sum + value, 0)
+  const under = valued.filter(({ value }) => value / worth <= cap + 0.001)
+  const targets = under.length ? under : valued
+  const among = targets.reduce((sum, { value }) => sum + value, 0)
+  return targets.map(({ symbol, value }) => ({ symbol, spend: (value / among) * total }))
+}
+
+async function buyLegs(chain: StockChain, record: StrategyRecord, request: Extract<PlanRequest, { action: "buy" }>): Promise<Wanted[]> {
+  if (request.amount < MIN_BUY_AMOUNT) refuse(`The least you can buy is ${MIN_BUY_AMOUNT} USDC`, 400)
+  const spends = await spendOf(chain, record, request.amount, request.symbols)
+  const market = await marketOf(chain, spends.map(({ symbol }) => symbol))
+  return market.map((stock, i) => ({ ...stock, amountIn: usdcUnits(spends[i]!.spend) })).filter((leg) => leg.amountIn > 0n)
+}
+
+async function sellLegs(chain: StockChain, record: StrategyRecord, from: Address, request: Exclude<PlanRequest, { action: "buy" }>): Promise<Wanted[]> {
+  if (record.status !== "live") refuse("It isn't trading", 409)
+  const all = positionsOf(record.ledger ?? []).holdings
+  const named = request.action === "sell" && request.symbols?.length ? request.symbols : undefined
+  const held = named ? all.filter(({ symbol }) => named.includes(symbol)) : all
+  if (!held.length) refuse("That isn't held")
+
+  const market = await marketOf(chain, held.map(({ symbol }) => symbol))
+  const owned = held.map((holding, i) => ({ ...market[i]!, raw: BigInt(Math.round(holding.units * 10 ** STOCK_DECIMALS)) }))
+
+  // A sale asked for in USDC is that part of what selling all of them would bring
+  let share = 1
+  if (request.action === "sell") {
+    share = request.share ?? 1
+    if (request.amount !== undefined) {
+      const everything = owned.reduce((sum, { pool, raw }) => sum + asUsdc(quoteSwap(pool, "sell", raw, 0).amountOut), 0)
+      share = Math.min(request.amount / everything, 1)
+    }
+  }
+
+  const legs = await Promise.all(
+    owned.map(async ({ raw, ...stock }) => {
+      const wanted = share === 1 ? raw : (raw * BigInt(Math.round(share * 1e9))) / 1_000_000_000n
+      const balance = await chain.balance(stock.token, from)
+      if (balance + ROUNDING_UNITS < wanted)
+        refuse(`Your wallet holds ${asStock(balance)} ${stock.symbol}, less than the ${asStock(wanted)} to sell`)
+      return { ...stock, amountIn: wanted < balance ? wanted : balance }
+    })
+  )
+  return legs.filter((leg) => leg.amountIn > 0n)
+}
+
+// What a trade would do, and the transactions the person's wallet has to send for it, in order. Nothing is sent or recorded here.
+export async function planTrade(
+  service: StrategyService,
+  chain: StockChain,
+  // What each stock's token really trades at, which a purchase is checked against
+  marketPrices: () => Promise<Record<string, number>>,
+  ownerId: string,
+  id: string,
+  request: PlanRequest,
+  now = new Date()
+) {
+  const record = await service.owned(ownerId, id)
+  if (record.status === "closed") refuse("This strategy is closed", 409)
+  if (record.status === "live" && record.funding?.mode !== "live")
+    refuse("This strategy is a simulated one from before trades used real test USDC. It can only be closed", 409)
+
+  const from = request.wallet as Address
+  checkWallet(record, from)
+
+  const side: Side = request.action === "buy" ? "buy" : "sell"
+  const wanted = request.action === "buy" ? await buyLegs(chain, record, request) : await sellLegs(chain, record, from, request)
+  if (!wanted.length) refuse("There is nothing to trade")
+  if (side === "buy") {
+    const market = await marketPrices().catch(() => refuse("We couldn't check the market price just now. Try again in a moment", 503))
+    const pools = wanted.map(({ symbol, pool }) => ({ symbol, price: poolPriceOf(pool) }))
+    const reason = reasonNotToBuy(pools, market)
+    if (reason) refuse(reason, 409)
+  }
+
+  const slippage = request.slippageBps ?? DEFAULT_SLIPPAGE_BPS
+  const quoted = wanted.map((leg) => ({ ...leg, ...quoteSwap(leg.pool, side, leg.amountIn, slippage) }))
+  if (quoted.some(({ amountOut }) => amountOut === 0n)) refuse("That is too little to trade")
+
+  if (side === "buy") {
+    const total = quoted.reduce((sum, { amountIn }) => sum + amountIn, 0n)
+    const balance = await chain.balance(TEST_MARKET.usdc, from)
+    if (balance < total)
+      refuse(`Your wallet holds ${asUsdc(balance).toFixed(2)} test USDC, less than the ${asUsdc(total).toFixed(2)} this needs`)
+  }
+
+  // The basket takes what it swaps, so it needs leave to, once for each token
+  const spent = side === "buy" ? [{ token: TEST_MARKET.usdc as Address, label: "USDC", need: quoted.reduce((sum, { amountIn }) => sum + amountIn, 0n) }]
+    : quoted.map(({ token, symbol, amountIn }) => ({ token, label: symbol, need: amountIn }))
+  const approvals = await Promise.all(
+    spent.map(async ({ token, label, need }) => {
+      const allowed = await chain.allowance(token, from, TEST_MARKET.basket)
+      if (allowed >= need) return undefined
+      // Without limit, so it is asked once: the basket can only ever take from the wallet that is calling it
+      const data = encodeFunctionData({ abi: erc20Abi, functionName: "approve", args: [TEST_MARKET.basket, maxUint256] })
+      return { to: token, data, label: `Allow trading ${label}` }
+    })
+  )
+
+  const deadline = BigInt(Math.floor(now.getTime() / 1000) + TRADE_DEADLINE_SECONDS)
+  const legs = quoted.map(({ token, amountIn, minOut }) => ({ stock: token, amountIn, minOut }))
+  const data = encodeFunctionData({ abi: basketAbi, functionName: side, args: [refOf(id), legs, deadline] })
+  const trade = { to: TEST_MARKET.basket as Address, data, label: side === "buy" ? "Buy" : "Sell" }
+
+  const preview = quoted.map(({ symbol, amountIn, amountOut, minOut, impact }) => {
+    const usdc = asUsdc(side === "buy" ? amountIn : amountOut)
+    const units = asStock(side === "buy" ? amountOut : amountIn)
+    const minimum = side === "buy" ? asStock(minOut) : asUsdc(minOut)
+    return { symbol, side, usdc, units, price: usdc / units, minimum, impact }
+  })
+
+  return {
+    chainId: TRADE_CHAIN.id,
+    calls: [...approvals.filter((call) => call !== undefined), trade],
+    legs: preview,
+    total: preview.reduce((sum, { usdc }) => sum + usdc, 0),
+  }
+}

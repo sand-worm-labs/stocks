@@ -8,13 +8,16 @@ const YAHOO_CHART_URL = "https://query1.finance.yahoo.com/v8/finance/chart"
 
 const FETCH_TIMEOUT_MS = 15_000
 
-type TokenizedStock = { symbol: string; name: string }
+// `multiplier` is how many shares one token stands for: 1 mostly, a little more as dividends are added to it, and 8 after an 8-for-1 split
+type TokenizedStock = { symbol: string; name: string; multiplier?: number; contract_address?: string }
 
 const PAGE_SIZE = 500
 const MOST_PAGES = 20
 
 const pageSchema = z.object({
-  tokens: z.array(z.object({ symbol: z.string(), name: z.string() })).default([]),
+  tokens: z
+    .array(z.object({ symbol: z.string(), name: z.string(), multiplier: z.number().positive().optional(), contract_address: z.string().optional() }))
+    .default([]),
   next_page_token: z.string().optional(),
 })
 
@@ -64,4 +67,37 @@ async function readSharePrice(ticker: string, send: typeof fetch): Promise<numbe
   } catch {
     return undefined
   }
+}
+
+// The real tokens' own market on Base mainnet. Only read: nothing is traded there.
+const DEXSCREENER_URL = "https://api.dexscreener.com/tokens/v1/base"
+// The most addresses it answers about in one request
+const PAIRS_AT_ONCE = 30
+
+const pairsSchema = z.array(
+  z.object({
+    baseToken: z.object({ address: z.string() }),
+    priceUsd: z.string().optional(),
+    liquidity: z.object({ usd: z.number().optional() }).optional(),
+  })
+)
+
+export type TokenMarket = { priceUsd: number; liquidityUsd: number }
+
+// What each token trades at in its deepest pool, by address in lower case. A token nobody trades is left out.
+export async function readTokenMarkets(addresses: string[], send: typeof fetch = fetch): Promise<Record<string, TokenMarket>> {
+  const deepest: Record<string, TokenMarket> = {}
+  for (const batch of inBatches(addresses, PAIRS_AT_ONCE)) {
+    const response = await send(`${DEXSCREENER_URL}/${batch.join(",")}`, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) })
+    if (!response.ok) throw new Error(`DexScreener answered ${response.status}`)
+
+    for (const pair of pairsSchema.parse(await response.json())) {
+      const address = pair.baseToken.address.toLowerCase()
+      const market = { priceUsd: Number(pair.priceUsd), liquidityUsd: pair.liquidity?.usd ?? 0 }
+      const isDeeper = market.liquidityUsd > (deepest[address]?.liquidityUsd ?? -1)
+      if (market.priceUsd > 0 && isDeeper) deepest[address] = market
+    }
+    await sleep(PAUSE_MS)
+  }
+  return deepest
 }

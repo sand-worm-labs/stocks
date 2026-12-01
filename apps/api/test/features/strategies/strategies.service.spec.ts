@@ -130,6 +130,24 @@ const url = process.env.TEST_DATABASE_URL;
     expect(after?.cash).toBeCloseTo(219.64, 2);
   });
 
+  it('keeps a strategy bought from a wallet with the trades that were made, and the wallet and transaction of each', async () => {
+    const receipt = { at: '2026-11-30T10:00:00.000Z', txHash: `0x${'ab'.repeat(32)}`, chainId: 84532, wallet: `0x${'11'.repeat(20)}` };
+    const ledger = [
+      { kind: 'deposit' as const, usdc: 100, fee: 0, ...receipt },
+      { kind: 'buy' as const, symbol: 'NVDAc', units: 0.5, price: 200, usdc: -100, fee: 0.05, ...receipt },
+    ];
+    // As it is when the first purchase starts it: kept as a draft before, with an empty ledger
+    await strategies.save(record('a'));
+    await strategies.save(live('a', { revision: 1, ledger, funding: { mode: 'live', amount: 100 } }));
+
+    const read = await strategies.get('a');
+    expect(read?.ledger).toMatchObject(ledger);
+    expect(read?.ledger).toHaveLength(2);
+    expect(read?.funding).toMatchObject({ mode: 'live', amount: 100, chainId: 84532, from: receipt.wallet });
+    expect(read?.holdings).toMatchObject([{ symbol: 'NVDAc', units: 0.5 }]);
+    expect(read?.cash).toBe(0);
+  });
+
   describe('revisions', () => {
     it('starts a new strategy at revision 1 and says so', async () => {
       expect(await strategies.save(record('a'))).toBe(1);

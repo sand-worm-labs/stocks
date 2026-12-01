@@ -6,8 +6,8 @@ import type { Address } from "viem"
 
 import { useWallet } from "@/components/Wallet/WalletContext"
 import { FAUCET_CHAIN } from "@/constants/faucet"
+import { testnetClient } from "@/lib/chain/testnet-client"
 import { cashClaimCall } from "@/lib/faucet/cash-claim-call"
-import { faucetClient } from "@/lib/faucet/client"
 import { type CashState, readCash } from "@/lib/faucet/read-cash"
 import { announceUsdcChanged, onUsdcChanged } from "@/lib/wallet/usdc-changed"
 
@@ -59,7 +59,7 @@ export function useCashFaucet(faucet: Address) {
       const { to, data } = cashClaimCall(faucet)
       const hash = await send({ chainId: FAUCET_CHAIN.id, to, data })
       toast("Claiming…", { description: "Waiting for the network to confirm it." })
-      const receipt = await faucetClient.waitForTransactionReceipt({ hash })
+      const receipt = await testnetClient.waitForTransactionReceipt({ hash })
       if (receipt.status !== "success") throw new Error("The network turned the claim down.")
       toast.success("Claimed test USDC")
       announceUsdcChanged()

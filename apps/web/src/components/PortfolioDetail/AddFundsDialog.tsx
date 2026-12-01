@@ -5,9 +5,11 @@ import { useState } from "react"
 import { toast } from "sonner"
 
 import { buttonVariants } from "@/components/Button/Button"
+import { GetTestUsdcButton } from "@/components/Faucet/GetTestUsdcButton"
 import { AmountField } from "@/components/Money/AmountField"
 import { Money } from "@/components/Money/Money"
 import { StockAvatar } from "@/components/StockAvatar/StockAvatar"
+import { WalletTradeFooter } from "@/components/Trading/WalletTradeFooter"
 import {
   Dialog,
   DialogClose,
@@ -19,6 +21,8 @@ import {
 import { FancyIcon } from "@/components/ui/fancy-icon"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { UsdcMark } from "@/components/UsdcMark/UsdcMark"
+import { UsdcBalance } from "@/components/Wallet/UsdcBalance"
+import { useWalletUsdc } from "@/components/Wallet/useWalletUsdc"
 import { DIRECTIONS } from "@/constants/components/portfolio-detail/add-funds-dialog"
 import {
   ADD_FUNDS_CHOICES,
@@ -29,7 +33,7 @@ import {
 } from "@/constants/trade"
 import { formatAmount, formatPercent, pluralize } from "@/lib/format"
 import { readAmount } from "@/lib/portfolios/amount"
-import { splitDeposit } from "@/lib/portfolios/deposit"
+import { splitDeposit } from "@/lib/money/deposit"
 import { errorMessage, moveFunds } from "@/lib/strategies/client"
 import { cn } from "@/lib/utils"
 import type { Portfolio } from "@/types/portfolios"
@@ -43,19 +47,30 @@ export function AddFundsDialog({ portfolios, cap }: AddFundsDialogProps) {
   const [direction, setDirection] = useState<FundsDirection>("add")
   const [text, setText] = useState(DEFAULT_ADD_FUNDS.toFixed(2))
   const [chosen, setChosen] = useState(portfolios[0]?.id)
-  const portfolio = portfolios.find(({ id }) => id === chosen) ?? portfolios[0]
+  const { reading: walletReading } = useWalletUsdc()
+  // A simulated strategy takes no more money, so it isn't offered
+  const choices = portfolios.filter(({ trading }) => trading !== "simulated")
+  const portfolio = choices.find(({ id }) => id === chosen) ?? choices[0]
   if (!portfolio) return null
   const adding = direction === "add"
-  // Only cash can be taken out; the stocks are sold first, on the Sell button, to make more of it
-  const max = adding ? TESTNET_DEPOSIT_MAX : portfolio.cash
+  const isWallet = portfolio.trading === "wallet"
+  const balance = typeof walletReading === "object" ? walletReading.balance : undefined
+  const worth = portfolio.holdings.reduce((sum, { value }) => sum + value, 0)
+  // From a wallet, what goes in is what it holds, and what comes out is stocks sold. Otherwise only cash can be taken out.
+  const walletMax = adding ? Math.min(balance ?? TESTNET_DEPOSIT_MAX, TESTNET_DEPOSIT_MAX) : worth
+  const max = isWallet ? walletMax : adding ? TESTNET_DEPOSIT_MAX : portfolio.cash
   const reading = readAmount(text, {
     min: MIN_BUY_AMOUNT,
     max,
     under: (least) => `The least is ${least.toFixed(2)} USDC`,
     over: (most) =>
-      adding
-        ? `The most you can add at once is ${formatAmount(most)} USDC`
-        : `Only ${most.toFixed(2)} USDC is in cash. Sell a stock to free up more`,
+      isWallet
+        ? adding
+          ? `Your wallet holds ${formatAmount(most)} USDC`
+          : `Its stocks are worth about ${formatAmount(most)} USDC`
+        : adding
+          ? `The most you can add at once is ${formatAmount(most)} USDC`
+          : `Only ${most.toFixed(2)} USDC is in cash. Sell a stock to free up more`,
   })
   const amount = reading.amount ?? 0
   const { buys, invested, cash, fees } = splitDeposit(portfolio, adding ? amount : 0, cap)
@@ -63,7 +78,11 @@ export function AddFundsDialog({ portfolios, cap }: AddFundsDialogProps) {
   const confirm = async () => {
     const summary = {
       title: `${adding ? "Added" : "Removed"} ${formatAmount(amount)} USDC`,
-      description: !adding ? "Taken out of the strategy's cash." : invested > 0 ? `Bought ${pluralize(buys.length, "stock")} with it.` : "Kept as cash.",
+      description: !adding
+        ? "Taken out of the strategy's cash."
+        : invested > 0
+          ? `Bought ${pluralize(buys.length, "stock")} with it.`
+          : "Kept as cash.",
     }
     if (!portfolio.own) return void toast.success(summary.title, { description: summary.description })
     try {
@@ -99,14 +118,18 @@ export function AddFundsDialog({ portfolios, cap }: AddFundsDialogProps) {
           <div className="flex flex-col">
             <DialogTitle>{adding ? "Add funds" : "Remove funds"}</DialogTitle>
             <DialogDescription>
-              {adding
-                ? "New money is bought into stocks that have room under your rules."
-                : "Cash comes out of the strategy and back to your wallet."}
+              {isWallet
+                ? adding
+                  ? "Your test USDC buys more of the stocks, in the shares they are held in."
+                  : "Stocks are sold, and the USDC goes back to your wallet."
+                : adding
+                  ? "New money is bought into stocks that have room under your rules."
+                  : "Cash comes out of the strategy and back to your wallet."}
             </DialogDescription>
           </div>
         </div>
 
-        {portfolios.length > 1 && (
+        {choices.length > 1 && (
           <div className="flex flex-col gap-1.5">
             <span className="text-ink-400 text-xs font-medium">Add to</span>
             <Select value={portfolio.id} onValueChange={setChosen}>
@@ -114,7 +137,7 @@ export function AddFundsDialog({ portfolios, cap }: AddFundsDialogProps) {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent className="max-h-72">
-                {portfolios.map(({ id, name }) => (
+                {choices.map(({ id, name }) => (
                   <SelectItem key={id} value={id}>
                     {name}
                   </SelectItem>
@@ -160,7 +183,16 @@ export function AddFundsDialog({ portfolios, cap }: AddFundsDialogProps) {
           }
           slider={!adding}
           note={
-            adding ? undefined : (
+            isWallet ? (
+              adding ? (
+                <span className="flex flex-wrap items-center justify-between gap-2">
+                  <span>
+                    Your wallet: <UsdcBalance />
+                  </span>
+                  <GetTestUsdcButton />
+                </span>
+              ) : undefined
+            ) : adding ? undefined : (
               <>
                 Cash: <Money value={portfolio.cash} />
               </>
@@ -168,7 +200,23 @@ export function AddFundsDialog({ portfolios, cap }: AddFundsDialogProps) {
           }
         />
 
-        {adding ? (
+        {isWallet ? (
+          <WalletTradeFooter
+            strategyId={portfolio.id}
+            request={
+              reading.amount === undefined
+                ? undefined
+                : adding
+                  ? { action: "buy", amount: reading.amount }
+                  : { action: "sell", amount: reading.amount }
+            }
+            label={adding ? "Add" : "Withdraw"}
+            done={({ total }) =>
+              adding ? `Added ${formatAmount(total)} USDC` : `${formatAmount(total)} USDC is back in your wallet`
+            }
+            onClose={() => setOpen(false)}
+          />
+        ) : adding ? (
           <>
             <div className="flex flex-col gap-1">
               <h4 className="text-ink-400 text-xs font-medium">Where it goes</h4>
@@ -211,20 +259,22 @@ export function AddFundsDialog({ portfolios, cap }: AddFundsDialogProps) {
           </p>
         )}
 
-        <div className="flex justify-end gap-2">
-          <DialogClose className={buttonVariants({ intent: "outline", size: "compact" })}>Cancel</DialogClose>
-          <button
-            type="button"
-            disabled={reading.amount === undefined}
-            onClick={confirm}
-            className={cn(
-              buttonVariants({ intent: "dark", size: "compact" }),
-              "disabled:pointer-events-none disabled:opacity-40"
-            )}
-          >
-            {adding ? "Add" : "Remove"} {formatAmount(amount)} USDC
-          </button>
-        </div>
+        {!isWallet && (
+          <div className="flex justify-end gap-2">
+            <DialogClose className={buttonVariants({ intent: "outline", size: "compact" })}>Cancel</DialogClose>
+            <button
+              type="button"
+              disabled={reading.amount === undefined}
+              onClick={confirm}
+              className={cn(
+                buttonVariants({ intent: "dark", size: "compact" }),
+                "disabled:pointer-events-none disabled:opacity-40"
+              )}
+            >
+              {adding ? "Add" : "Remove"} {formatAmount(amount)} USDC
+            </button>
+          </div>
+        )}
       </DialogContent>
     </Dialog>
   )

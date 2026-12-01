@@ -14,7 +14,6 @@ describe("how a call reads in the chat", () => {
     ["change_funds", { direction: "remove", amount: 1500 }, "", "Took out $1,500"],
     ["sell", { symbols: ["NVDAc", "TSLAc"], share: 0.5 }, "", "Sold NVDAc, TSLAc (50%)"],
     ["sell", {}, "", "Sold stocks"],
-    ["start_trading", { mode: "testnet", amount: 2000 }, "", "Started trading testnet with $2,000"],
     ["close_strategy", {}, "", "Closed it: everything sold and the cash taken out"],
   ])("%s is said as a plain sentence", (tool, args, result, said) => {
     expect(describeCall(tool, args, result, false)).toBe(said)

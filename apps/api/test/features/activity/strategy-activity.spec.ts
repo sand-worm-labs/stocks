@@ -1,6 +1,6 @@
 
 import { activityOf } from "@/features/activity/strategy-activity"
-import { openingLedger } from "@/features/strategies/trading/ledger"
+import { openingLedger } from "@/features/money/ledger"
 import type { StrategyRecord } from "@/features/strategies/types/strategy-record"
 
 

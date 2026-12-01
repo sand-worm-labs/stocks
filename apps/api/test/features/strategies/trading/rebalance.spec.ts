@@ -1,5 +1,5 @@
 import { planRebalance, rebalanceLines } from '@/features/strategies/trading/rebalance';
-import { positionsOf } from '@/features/strategies/trading/ledger';
+import { positionsOf } from '@/features/money/ledger';
 import type { StrategyRecord } from '@/features/strategies/types/strategy-record';
 
 // A trading strategy as the ledger has it: what was deposited, and what it bought

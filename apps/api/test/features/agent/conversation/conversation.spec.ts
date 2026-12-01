@@ -6,7 +6,7 @@ import { reportMockData } from '@/_mockdata/reports';
 import { answer } from '@/features/agent/conversation/answer';
 import type { Context } from '@/features/agent/conversation/context';
 import { milestonesOf } from '@/features/agent/conversation/milestones';
-import { standingOf } from '@/features/agent/conversation/strategy-facts';
+import { standingOf } from '@/features/money/standing';
 import { INTENT_OF_TOOL } from '@/features/agent/conversation/tool-intents';
 import { suggestionsOf } from '@/features/agent/conversation/suggestions';
 import { understand } from '@/features/agent/conversation/understand';
@@ -145,20 +145,13 @@ describe('a strategy that is trading on testnet', () => {
     expect(result.proposal).toBeUndefined();
   });
 
-  it('proposes adding funds with what it would buy, and does nothing until confirmed', async () => {
+  it('proposes no purchase: money goes in from the wallet, which signs it on the page', async () => {
     const record = await live();
-    const { blocks, proposal } = ask(record, 'Add 100 USDC');
-    expect(proposal?.step).toEqual({ kind: 'add-funds', amount: 100 });
-    expect(proposal?.rows.map(({ label }) => label)).toEqual(expect.arrayContaining(['Stays in cash', 'Fees']));
-    expect(textOf(blocks)).toMatch(/Nothing moves until you confirm/);
-    expect((await service.owned('u1', record.id)).ledger).toEqual(record.ledger);
-  });
-
-  it('asks how much when no amount is given', async () => {
-    const record = await live();
-    const result = ask(record, 'add funds');
-    expect(result.proposal).toBeUndefined();
-    expect(blockOf(result.blocks, 'chips')?.chips).toContain('Add 100 USDC');
+    for (const message of ['Add 100 USDC', 'add funds']) {
+      const result = ask(record, message);
+      expect(result.proposal).toBeUndefined();
+      expect(blockOf(result.blocks, 'note')?.text).toMatch(/from your wallet/);
+    }
   });
 
   it('proposes selling half of one stock, priced and with its fee', async () => {
@@ -335,12 +328,8 @@ describe('a strategy that is not trading yet', () => {
 });
 
 describe('what is suggested', () => {
-  it('includes adding funds only where the agent can do it', async () => {
-    expect(suggestionsOf(await live())).toContain('Add 100 USDC');
-  });
-
-  it('leaves it out for a strategy trading from a wallet', async () => {
-    expect(suggestionsOf(await live('live'))).not.toContain('Add 100 USDC');
+  it.each(['testnet', 'live'] as const)('never suggests adding funds to a %s strategy, which the chat cannot do', async (mode) => {
+    expect(suggestionsOf(await live(mode))).not.toContain('Add 100 USDC');
   });
 });
 

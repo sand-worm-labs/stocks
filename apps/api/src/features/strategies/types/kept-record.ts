@@ -1,5 +1,5 @@
 import { Json } from '@/common/types/json';
-import type { LedgerLine } from '@/features/strategies/trading/kept-ledger';
+import type { LedgerLine } from '@/features/money/kept-ledger';
 
 // A strategy as the Next app holds it, and as it is sent here to be kept: one document, spread over the tables when it is saved.
 export type Holding = {
@@ -32,7 +32,18 @@ export type StrategyRecord = {
   orders?: Json[];
   holdings: Holding[];
   // Everything that happened to the strategy's money, oldest first; only ever added to
-  ledger?: { kind: LedgerLine['kind']; symbol?: string; units?: number; price?: number; usdc: number; fee?: number; at: string }[];
+  ledger?: {
+    kind: LedgerLine['kind'];
+    symbol?: string;
+    units?: number;
+    price?: number;
+    usdc: number;
+    fee?: number;
+    at: string;
+    txHash?: string;
+    chainId?: number;
+    wallet?: string;
+  }[];
   cash: number;
   funding?: {
     mode: 'testnet' | 'live';

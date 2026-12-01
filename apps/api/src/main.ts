@@ -6,6 +6,7 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { Logger } from 'nestjs-pino';
 
 import { AppModule } from './app.module';
+import { StrategyEngine } from '@/features/strategies/strategy-engine.service';
 import { createAdapter, setUp } from '@/core/setup';
 import { checkSettings, settings } from '@/config/settings';
 
@@ -34,6 +35,10 @@ async function bootstrap() {
   }
 
   await app.listen(port, '0.0.0.0');
+
+  // The test market's list of stocks is long and read only once: started now, so the first page that needs a pool's price doesn't wait for it
+  const { chain } = app.get(StrategyEngine);
+  chain.tokens().catch((error: unknown) => app.get(Logger).warn(`The test market's stocks couldn't be read yet: ${String(error)}`));
 }
 
 bootstrap();

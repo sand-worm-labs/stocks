@@ -1,0 +1,69 @@
+"use client"
+
+import { useRouter } from "next/navigation"
+import { useState } from "react"
+
+import { useWallet } from "@/components/Wallet/WalletContext"
+import { testnetClient } from "@/lib/chain/testnet-client"
+import { errorMessage, planWalletTrade, type WalletTradePlan, type WalletTradeRequest } from "@/lib/strategies/client"
+import { forgetPending, keepPending, pendingOf, recordPending } from "@/lib/trade/pending"
+import { announceUsdcChanged } from "@/lib/wallet/usdc-changed"
+
+// Blocks to wait past an approval, so the node the wallet asks next has seen it
+const APPROVAL_CONFIRMATIONS = 2
+
+// Makes a trade from the person's wallet: the API plans it, the wallet signs each transaction, and the API records what the chain says
+// happened. `step` says where it has got to, and is empty when nothing is going on.
+export function useWalletTrade(strategyId: string) {
+  const router = useRouter()
+  const { address, send } = useWallet("now")
+  const [step, setStep] = useState<string>()
+
+  // Answers with the plan that was carried out. Throws with a message fit to show.
+  const trade = async (request: WalletTradeRequest): Promise<WalletTradePlan> => {
+    if (!address) throw new Error("Connect your wallet first")
+    try {
+      const earlier = pendingOf(strategyId)
+      if (earlier) {
+        setStep("Recording your last trade…")
+        await recordPending(strategyId, earlier)
+      }
+
+      setStep("Getting the price…")
+      const plan = await planWalletTrade(strategyId, { ...request, wallet: address })
+      let hash = ""
+      for (const [index, call] of plan.calls.entries()) {
+        const isTrade = index === plan.calls.length - 1
+        const count = plan.calls.length > 1 ? ` (${index + 1} of ${plan.calls.length})` : ""
+        setStep(`${call.label}: confirm in your wallet${count}`)
+        const sent = await send({ chainId: plan.chainId, to: call.to, data: call.data })
+        hash = sent
+        // Kept before waiting: from here the money may move whatever happens to this page
+        if (isTrade) keepPending(strategyId, { hash, isClosing: request.action === "close" })
+
+        setStep("Waiting for the network…")
+        const receipt = await testnetClient.waitForTransactionReceipt({
+          hash: sent,
+          confirmations: isTrade ? 1 : APPROVAL_CONFIRMATIONS,
+        })
+        if (receipt.status !== "success") {
+          forgetPending(strategyId)
+          throw new Error("The network turned it down, often because the price moved. Nothing was traded; try again")
+        }
+      }
+
+      setStep("Recording it…")
+      await recordPending(strategyId, { hash, isClosing: request.action === "close" })
+      announceUsdcChanged()
+      router.refresh()
+      return plan
+    } finally {
+      setStep(undefined)
+    }
+  }
+
+  return { trade, step, isTrading: step !== undefined, address }
+}
+
+// A wallet that is turned down says so in a long line with the request in it; the first line is what a person needs
+export const tradeError = (error: unknown) => errorMessage(error).split("\n")[0]?.slice(0, 200)

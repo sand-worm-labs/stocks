@@ -3,8 +3,8 @@ import { Card } from "@/components/ui/card"
 import { benchmarkLines } from "@/lib/benchmarks/compare"
 import { formatPercent } from "@/lib/format"
 import type { ChartData } from "@/lib/portfolios/chart"
-import { withLiveEnd } from "@/lib/portfolios/history"
-import { holdPeriod, valueOverWeek } from "@/lib/portfolios/performance"
+import { withLiveEnd } from "@/lib/money/history"
+import { changeOver, holdPeriod, valueOverWeek, worstDipOf } from "@/lib/money/performance"
 import { portfolioValue } from "@/lib/portfolios/portfolio"
 import type { Benchmark } from "@/types/benchmarks"
 import type { Portfolio } from "@/types/portfolios"
@@ -13,17 +13,20 @@ import type { Portfolio } from "@/types/portfolios"
 type ValueCardProps = { portfolio: Portfolio; benchmarks: Benchmark[]; now: string; chart?: ChartData }
 
 export function ValueCard({ portfolio, benchmarks, now, chart }: ValueCardProps) {
-  const { weekChange = 0, worstDip = 0 } = portfolio
   const real = chart?.histories[portfolio.id]
   const points = real
     ? withLiveEnd(real, portfolioValue(portfolio) ?? 0, new Date(now).getTime())
     : valueOverWeek(portfolio, now)
+  // With a real line, the heading is read from it, so the words and the drawing can't disagree
+  const change = real ? changeOver(points) : (portfolio.weekChange ?? 0)
+  const dip = real ? worstDipOf(points) : (portfolio.worstDip ?? 0)
+  const period = real ? "since you bought" : holdPeriod(portfolio, now).text
 
   return (
     <Card className="flex flex-col gap-3.5 rounded-[14px] p-4 md:px-6 md:py-[22px]">
       <h3 className="text-[17px] font-medium">
-        {weekChange >= 0 ? "Up" : "Down"} {formatPercent(Math.abs(weekChange))} {holdPeriod(portfolio, now).text}, worst
-        dip {formatPercent(worstDip, { signed: true })}.
+        {change >= 0 ? "Up" : "Down"} {formatPercent(Math.abs(change))} {period}, worst dip{" "}
+        {formatPercent(dip, { signed: true })}.
       </h3>
       <TradingChart
         points={points}

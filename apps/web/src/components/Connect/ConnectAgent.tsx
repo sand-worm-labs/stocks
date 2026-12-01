@@ -20,7 +20,7 @@ type ConnectAgentProps = {
 const CAN: { icon: typeof PiEye; text: string }[] = [
   { icon: PiEye, text: "See your strategies, reports, activity and the markets" },
   { icon: PiPencilSimple, text: "Make strategies, change their rules, confirm them and hand back research" },
-  { icon: PiCoins, text: "Start testnet trading, put test money in and sell" },
+  { icon: PiCoins, text: "Follow how it is doing and read every trade" },
 ]
 
 const answer = (request: ConnectRequest, allow: boolean) =>

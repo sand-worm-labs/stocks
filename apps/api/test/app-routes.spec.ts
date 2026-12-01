@@ -1,6 +1,6 @@
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { Test } from '@nestjs/testing';
-import { createHash } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 
 import { stubEnv, unstubAllEnvs } from './support/env';
 import { ownDatabase } from './support/own-database';
@@ -62,6 +62,12 @@ const url = process.env.TEST_DATABASE_URL;
     await app?.close();
     unstubAllEnvs();
   });
+
+  // A strategy that trades with simulated money, as those started before trades used real test USDC do. No route starts one any more.
+  const startSimulated = async (id: string, amount: number) => {
+    const { StrategyEngine } = await import('@/features/strategies/strategy-engine.service');
+    await app.get(StrategyEngine).steps.goLive(ME, id, amount, { mode: 'testnet' });
+  };
 
   const create = async () => {
     const response = await call('POST', '/strategies', { session: mine, body: { brief: IDEA } });
@@ -132,11 +138,12 @@ const url = process.env.TEST_DATABASE_URL;
       const ready = await call('POST', `/strategies/${id}/ready`, { session: mine });
       expect(ready.json().stage).toBe('ready');
 
-      const traded = await call('POST', `/strategies/${id}/trade`, { session: mine, body: { mode: 'testnet', amount: 100 } });
-      expect(traded.json()).toEqual({ id });
+      await startSimulated(id, 100);
 
+      // Money goes in from the person's wallet only
       const added = await call('POST', `/strategies/${id}/funds`, { session: mine, body: { direction: 'add', amount: 50 } });
-      expect(added.statusCode).toBe(200);
+      expect(added.statusCode).toBe(409);
+      expect(added.json().error).toMatch(/real test USDC from the person's own wallet/);
       const sold = await call('POST', `/strategies/${id}/sell`, { session: mine, body: { share: 1 } });
       expect(sold.json().received).toBeGreaterThan(0);
 
@@ -219,7 +226,7 @@ const url = process.env.TEST_DATABASE_URL;
       const id = await create();
       await call('POST', `/strategies/${id}/confirm`, { session: mine });
       await call('POST', `/strategies/${id}/ready`, { session: mine });
-      await call('POST', `/strategies/${id}/trade`, { session: mine, body: { mode: 'testnet', amount: 200 } });
+      await startSimulated(id, 200);
       return id;
     };
     const nameOf = async (id: string) => (await call('GET', `/strategies/${id}`, { session: mine })).json<{ name: string }>().name;
@@ -315,7 +322,7 @@ const url = process.env.TEST_DATABASE_URL;
       const id = await create();
       await call('POST', `/strategies/${id}/confirm`, { session: mine });
       await call('POST', `/strategies/${id}/ready`, { session: mine });
-      await call('POST', `/strategies/${id}/trade`, { session: mine, body: { mode: 'testnet', amount: 200 } });
+      await startSimulated(id, 200);
       return id;
     };
     const post = (path: string, body: object = {}, session = mine) => call('POST', path, { session, body });
@@ -349,7 +356,7 @@ const url = process.env.TEST_DATABASE_URL;
       expect((await post(`/strategies/${id}/rebalance/preview`)).json().plan.isNeeded).toBe(false);
     });
 
-    it('makes a revision that keeps what it was made from, says it was changed with hindsight, and is switched to', async () => {
+    it('makes a revision that keeps what it was made from, says it was changed with hindsight, and is not switched to for now', async () => {
       const id = await trading();
       const [stock] = (await call('GET', `/strategies/${id}`, { session: mine })).json().holdings.map(({ symbol }: { symbol: string }) => symbol);
 
@@ -365,18 +372,17 @@ const url = process.env.TEST_DATABASE_URL;
       await post(`/strategies/${revision.id}/ready`);
       expect((await call('GET', `/strategies/${revision.id}/compare`, { session: mine })).statusCode).toBe(200);
 
-      const preview = (await post(`/strategies/${revision.id}/switch/preview`)).json();
-      expect(preview.sells.length).toBeGreaterThan(0);
-      const done = await post(`/strategies/${revision.id}/switch`, { approval: preview.approval });
-      expect(done.json()).toMatchObject({ status: 'live', closed: id });
-      expect((await call('GET', `/strategies/${id}`, { session: mine })).json().status).toBe('closed');
+      const refused = await post(`/strategies/${revision.id}/switch/preview`);
+      expect(refused.statusCode).toBe(409);
+      expect(refused.json().error).toMatch(/close the old strategy, then buy the revision/);
+      expect((await post(`/strategies/${revision.id}/switch`)).statusCode).toBe(409);
+      expect((await call('GET', `/strategies/${id}`, { session: mine })).json().status).toBe('live');
     });
 
-    it("does not revise, rebalance or switch another person's strategy", async () => {
+    it("does not revise or rebalance another person's strategy", async () => {
       const id = await trading();
       expect((await post(`/strategies/${id}/revise`, {}, theirs)).statusCode).toBe(404);
       expect((await post(`/strategies/${id}/rebalance/preview`, {}, theirs)).statusCode).toBe(404);
-      expect((await post(`/strategies/${id}/switch/preview`, {}, theirs)).statusCode).toBe(404);
     });
   });
 
@@ -389,7 +395,7 @@ const url = process.env.TEST_DATABASE_URL;
       const id = await create();
       await call('POST', `/strategies/${id}/confirm`, { session: mine });
       await call('POST', `/strategies/${id}/ready`, { session: mine });
-      await call('POST', `/strategies/${id}/trade`, { session: mine, body: { mode: 'testnet', amount: 200 } });
+      await startSimulated(id, 200);
       return id;
     };
     const open = async (id: string, session = mine) => (await call('GET', `/strategies/${id}/agent`, { session })).json<Thread>();
@@ -449,15 +455,15 @@ const url = process.env.TEST_DATABASE_URL;
       const id = await trading();
       const before = await ledgerLength(id);
 
-      const proposed = (await say(id, 'Add 50 USDC')).json<{ messages: Message[] }>().messages[1]!;
-      expect(proposalOf(proposed)).toMatchObject({ status: 'pending', title: 'Add 50.00 USDC' });
+      const proposed = (await say(id, 'sell half of everything')).json<{ messages: Message[] }>().messages[1]!;
+      expect(proposalOf(proposed)).toMatchObject({ status: 'pending', title: 'Sell half of everything' });
       expect(await ledgerLength(id)).toBe(before);
 
       const confirms = await Promise.all([decide(id, proposed.id, 'confirm'), decide(id, proposed.id, 'confirm')]);
       expect(confirms.map(({ statusCode }) => statusCode)).toEqual([200, 200]);
       const replies = confirms.flatMap((response) => response.json<{ messages: Message[] }>().messages.filter(({ id: each }) => each !== proposed.id));
       expect(replies).toHaveLength(1);
-      expect(replies[0]!.blocks[0]!.text).toMatch(/^Added 50.00 USDC/);
+      expect(replies[0]!.blocks[0]!.text).toMatch(/^Sold\./);
 
       const after = await ledgerLength(id);
       expect(after).toBeGreaterThan(before);
@@ -479,7 +485,7 @@ const url = process.env.TEST_DATABASE_URL;
 
     it('has one step waiting at a time: a new proposal takes the older one off the table', async () => {
       const id = await trading();
-      const older = (await say(id, 'Add 50 USDC')).json<{ messages: Message[] }>().messages[1]!;
+      const older = (await say(id, 'sell everything')).json<{ messages: Message[] }>().messages[1]!;
       const newer = await say(id, 'sell half of everything');
       expect(newer.json<{ superseded: string[] }>().superseded).toEqual([older.id]);
 
@@ -510,6 +516,52 @@ const url = process.env.TEST_DATABASE_URL;
       const answered = (await say(id, 'sell everything')).json<{ messages: Message[] }>().messages[1]!;
       expect(proposalOf(answered)).toBeUndefined();
       expect((await open(id)).messages.map(({ from }) => from)).toEqual(['user', 'agent']);
+    });
+  });
+
+  describe('buying with real test USDC from a wallet', () => {
+    const WALLET = `0x${'11'.repeat(20)}`;
+    // A transaction of this run's own: the database keeps one record of each, from earlier runs too
+    const HASH = `0x${randomBytes(32).toString('hex')}`;
+
+    it('plans the transactions, then records what the chain says they did, once', async () => {
+      const { StrategyEngine } = await import('@/features/strategies/strategy-engine.service');
+      const { refOf } = await import('@/features/strategies/trading/wallet/plan');
+      const { fakeChain } = await import('./support/fake-chain');
+      const engine = app.get(StrategyEngine);
+
+      const id = await create();
+      await call('POST', `/strategies/${id}/confirm`, { session: mine });
+      await call('POST', `/strategies/${id}/ready`, { session: mine });
+      const orders = (await engine.steps.owned(ME, id)).orders!;
+      const fake = fakeChain(orders.map(({ symbol }) => symbol));
+      Object.assign(engine, { chain: fake.chain });
+      // The real market agrees with these pools, at 100 a stock: a pool far from it is not bought from
+      const { StocksService } = await import('@/features/market/stocks.service');
+      Object.assign(app.get(StocksService), { prices: async () => Object.fromEntries(orders.map(({ symbol }) => [symbol, 100])) });
+
+      const url = `/strategies/${id}/wallet-trade`;
+      const body = { action: 'buy', wallet: WALLET, amount: 100 };
+      expect((await call('POST', `${url}/plan`, { session: theirs, body })).statusCode).toBe(404);
+      expect((await call('POST', `${url}/plan`, { session: mine, body: { ...body, wallet: 'me' } })).statusCode).toBe(400);
+      const planned = await call('POST', `${url}/plan`, { session: mine, body });
+      expect(planned.statusCode).toBe(200);
+      const { calls, legs } = planned.json<{ calls: { label: string }[]; legs: { symbol: string }[] }>();
+      expect(calls.map(({ label }) => label)).toEqual(['Allow trading USDC', 'Buy']);
+
+      const swaps = legs.map(({ symbol }) => ({ side: 'buy' as const, trader: WALLET as `0x${string}`, ref: refOf(id), token: fake.tokens.get(symbol)!, usdc: 20_000_000n, units: 20_000_000n }));
+      fake.trades.set(HASH as `0x${string}`, { swaps, at: new Date() });
+      for (let time = 0; time < 2; time++) {
+        const done = await call('POST', `${url}/confirm`, { session: mine, body: { hash: HASH } });
+        expect(done.json()).toEqual({ status: 'live' });
+      }
+
+      // Read back from the database: started, from that wallet, with no cash, and each trade with its transaction
+      const kept = await engine.steps.owned(ME, id);
+      expect(kept).toMatchObject({ status: 'live', cash: 0, funding: { mode: 'live', from: WALLET, chainId: 84532 } });
+      expect(kept.ledger).toHaveLength(legs.length + 1);
+      const activity = (await call('GET', `/strategies/${id}/activity`, { session: mine })).json<{ trade?: { tx: string } }[]>();
+      expect(activity.find(({ trade }) => trade)?.trade?.tx).toBe(HASH);
     });
   });
 

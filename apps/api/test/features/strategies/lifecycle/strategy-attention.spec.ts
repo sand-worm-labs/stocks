@@ -36,7 +36,7 @@ describe('what needs doing on a strategy', () => {
   });
 
   it('says it is ready to start once its research is done', async () => {
-    expect(attentionOf(await ready(), stocks)).toEqual([expect.objectContaining({ kind: 'ready-to-start', tool: 'start_trading' })]);
+    expect(attentionOf(await ready(), stocks)).toEqual([expect.objectContaining({ kind: 'ready-to-start', text: expect.stringMatching(/wallet signs/) })]);
   });
 
   it('says an agent is being waited on only when an agent is the one to do the research', async () => {

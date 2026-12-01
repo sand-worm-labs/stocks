@@ -1,6 +1,6 @@
 import type { PricePoint } from "@/lib/markets/history"
-import { fundValues } from "@/lib/portfolios/history"
-import { stretch, type ValuePoint } from "@/lib/portfolios/performance"
+import { fundValues } from "@/lib/money/history"
+import { stretch, type ValuePoint } from "@/lib/money/performance"
 
 import type { Benchmark, BenchmarkGroup } from "@/types/benchmarks"
 

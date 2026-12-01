@@ -7,7 +7,7 @@ import { researchResultSchema } from '@/features/research/research-result';
 import { createLocalPipeline } from '@/features/strategies/design/local-pipeline';
 import { universeOf } from '@/features/strategies/design/universe';
 import { StrategyError, createStrategyService, type StrategyService } from '@/features/strategies/lifecycle/strategy-lifecycle';
-import { ledgerOf, positionsOf } from '@/features/strategies/trading/ledger';
+import { ledgerOf, positionsOf } from '@/features/money/ledger';
 import { MemoryStore } from '../../../support/memory-store';
 import { stubEnv, unstubAllEnvs } from '../../../support/env';
 import { BRIEF, market } from '../../../support/pipeline-fixtures';

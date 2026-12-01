@@ -82,7 +82,6 @@ const SAYS: Record<string, (args: Args, result: Result) => string> = {
     return `Made a new version${changes.length ? ` ${changes.join(" and ")}` : ""}, and left the first as it was`
   },
   restore_strategy: () => "Restored it from the trash",
-  start_trading: (args) => `Started trading ${str(args.mode) || "it"}${num(args.amount) ? ` with ${usd(num(args.amount))}` : ""}`,
   change_funds: (args) => `${args.direction === "add" ? "Added" : "Took out"} ${usd(num(args.amount))}`,
   sell: (args) => {
     const symbols = list(args.symbols)

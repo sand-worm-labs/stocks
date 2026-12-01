@@ -1,20 +1,20 @@
 import { MIN_BUY_AMOUNT, SWAP_FEE_RATE } from "@/features/strategies/trading/trade.constants"
 import { generatedName } from "@/features/strategies/design/local-pipeline"
 import { analyzeBrief } from "@/features/strategies/brief/analyze"
-import { splitDeposit } from "@/features/strategies/trading/deposit"
+import { splitDeposit } from "@/features/money/deposit"
 import { ResearchFailure } from "@/features/research/research-failure"
 import { type ResearchResult, researchResultSchema } from "@/features/research/research-result"
 import { isSandwormLink } from "@/features/research/sandworm-link"
 import type { RuleSpec } from "@/features/strategies/rules/spec"
 import { StoreConflict } from "./store-conflict"
 import { StrategyConflict, StrategyError } from "./strategy-error"
-import { withFee } from "@/features/strategies/trading/fee"
-import { depositLines, LedgerError, ledgerOf, positionsOf, saleLines, withdrawLine, withLines } from "@/features/strategies/trading/ledger"
+import { withFee } from "@/features/money/fee"
+import { depositLines, LedgerError, ledgerOf, positionsOf, saleLines, withdrawLine, withLines } from "@/features/money/ledger"
 import type { AgentStep } from "@/features/research/types/agent-step.types"
 import type { ResearchChatLog } from "@/features/research/types/research-chat.types"
 import type { Market, Pipeline } from "@/features/strategies/design/pipeline.types"
 import type { Holding } from "@/features/strategies/types/holding.types"
-import type { Funding, StrategyEvent, StrategyRecord, StrategyStore } from "@/features/strategies/types/strategy-record"
+import type { Funding, LedgerLine, StrategyEvent, StrategyRecord, StrategyStore } from "@/features/strategies/types/strategy-record"
 import { toPortfolio } from "./to-portfolio"
 import { compareRevision } from "./compare-revision"
 import { type Change, ReviseError, reviseOf } from "./revise"
@@ -211,7 +211,7 @@ export function createStrategyService({
     if (record.status === "closed") throw new StrategyError("This strategy is closed", 409)
     if (record.status !== "live") throw new StrategyError("It isn't trading yet", 409)
     if (record.funding?.mode !== "testnet")
-      throw new StrategyError("This strategy trades from your wallet, and trades from it aren't available yet", 409)
+      throw new StrategyError("This strategy trades from your wallet: use Add funds, Sell or Close on its page, where your wallet signs it", 409)
     return record
   }
 
@@ -295,6 +295,37 @@ export function createStrategyService({
   const service = {
     owned,
     completeResearch,
+
+    // Writes down a trade the person's wallet has already made: the lines come from the chain's own record of it. The first purchase of a
+    // ready strategy starts it. One transaction is written once, however many times it is asked for.
+    async recordTrade(ownerId: string, id: string, { lines, isClosing }: { lines: LedgerLine[]; isClosing?: boolean }) {
+      const [first] = lines
+      if (!first?.txHash || !first.wallet) throw new StrategyError("That trade has no receipt", 422)
+
+      return afresh(async () => {
+        const record = await owned(ownerId, id)
+        if (record.ledger?.some(({ txHash }) => txHash === first.txHash)) return record
+        if (record.status === "closed") throw new StrategyError("This strategy is closed", 409)
+        if (record.funding?.from && record.funding.from.toLowerCase() !== first.wallet!.toLowerCase())
+          throw new StrategyError("That trade was made from another wallet than the strategy's", 409)
+
+        const isStarting = record.status === "draft"
+        const isPurchase = lines.some(({ kind }) => kind === "buy")
+        if (isStarting && (record.stage !== "ready" || !isPurchase)) throw new StrategyError("It isn't ready to trade", 409)
+        if (!isStarting && record.funding?.mode !== "live") throw new StrategyError("It is a simulated strategy", 409)
+
+        const ledger = [...(isStarting ? [] : ledgerOf(record)), ...lines]
+        const positions = positionsOf(ledger)
+        const deposited = ledger.reduce((sum, { kind, usdc }) => sum + (kind === "deposit" ? usdc : 0), 0)
+        const funding: Funding = { mode: "live", chainId: first.chainId, from: first.wallet, amount: deposited }
+        const traded: StrategyRecord = { ...record, ledger, ...positions, funding }
+
+        if (isStarting) return save({ ...traded, status: "live", startedAt: first.at, events: happened(record, "live") })
+        if (isClosing && !positions.holdings.length)
+          return save({ ...traded, status: "closed", closedAt: first.at, events: happened(record, "closed") })
+        return save(traded)
+      })
+    },
 
     // Money put in, and bought into stocks that have room under the rules' cap. What can't be placed stays as cash.
     async addFunds(ownerId: string, id: string, amount: number) {
@@ -403,6 +434,14 @@ export function createStrategyService({
     // Ends a trading strategy: everything it holds is sold at today's prices and the cash is taken out, so nothing is left in it. It is kept, to
     // read, as a closed strategy; only a strategy with nothing in it can be deleted.
     async close(ownerId: string, id: string) {
+      // A wallet's strategy that holds nothing has no money to move, so it is closed here. One that holds stocks is closed by selling them.
+      const current = await owned(ownerId, id)
+      const isEmptyWallet = current.status === "live" && current.funding?.mode === "live" && !positionsOf(ledgerOf(current)).holdings.length
+      if (isEmptyWallet) {
+        const saved = await save({ ...current, status: "closed", closedAt: now().toISOString(), events: happened(current, "closed") })
+        return { record: saved, lines: [], takenOut: 0 }
+      }
+
       const record = await testnetStrategy(ownerId, id)
       const quotes = await prices()
       const paid = new Map(record.holdings.map(({ symbol, entryPrice }) => [symbol, entryPrice]))

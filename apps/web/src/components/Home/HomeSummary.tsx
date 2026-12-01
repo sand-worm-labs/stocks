@@ -11,7 +11,7 @@ import { formatDay, formatTime } from "@/lib/dates"
 import type { AllocationSlice } from "@/lib/home/allocation"
 import type { PricePoint } from "@/lib/markets/history"
 import type { ChartEvent } from "@/lib/portfolios/chart"
-import type { ValuePoint } from "@/lib/portfolios/performance"
+import type { ValuePoint } from "@/lib/money/performance"
 import type { Benchmark } from "@/types/benchmarks"
 import type { Kpi } from "@/types/home"
 

@@ -88,7 +88,7 @@ say(isSaid ? "✓" : "✗", `it says so: ${oil.json?.coverage?.headline ?? "(not
 if (!isSaid) failures++
 
 console.log("\n— research")
-await refuses("trade before research", "start_trading", { strategyId: id, mode: "testnet", amount: 100 })
+await refuses("sell before research", "sell", { strategyId: id, share: 1 })
 await works("lock the rules", "confirm_rules", { strategyId: id })
 await refuses("edit rules after they are locked", "edit_rules", { strategyId: id, rules: settings })
 await refuses("lock them twice", "confirm_rules", { strategyId: id })
@@ -125,18 +125,12 @@ if (stage !== "ready") failures++
 await works("the report", "get_report", { strategyId: id })
 await works("share the report", "share_report", { strategyId: id })
 
-console.log("\n— trading on testnet")
-await refuses("live trading without a wallet signature", "start_trading", { strategyId: id, mode: "live", amount: 100 })
-await works("start on testnet", "start_trading", { strategyId: id, mode: "testnet", amount: 200 })
-await refuses("start twice", "start_trading", { strategyId: id, mode: "testnet", amount: 200 })
-const live = await works("what it holds", "get_report", { strategyId: id })
-say("•", `holds ${live.json?.holdings?.length ?? 0} stocks, cash ${live.json?.cash}`)
+console.log("\n— money")
+// Buying is signed by the person's own wallet in the app, so an agent can only be refused here
+await refuses("add money for the person", "change_funds", { strategyId: id, direction: "add", amount: 50 })
+await refuses("sell what was never bought", "sell", { strategyId: id, share: 0.5 })
 const standing = await works("where each rule stands", "get_rules", { strategyId: id })
 say("•", `standing of rule 2: ${JSON.stringify(standing.json?.rules?.[1]?.standing ?? "(none)")}`)
-await works("add funds", "change_funds", { strategyId: id, direction: "add", amount: 50 })
-await refuses("take out more cash than there is", "change_funds", { strategyId: id, direction: "remove", amount: 99999 })
-await works("sell half of everything", "sell", { strategyId: id, share: 0.5 })
-await refuses("sell something not held", "sell", { strategyId: id, symbols: ["NOTHELD"], share: 1 })
 await works("this strategy's activity", "get_activity", { strategyId: id })
 await works("all activity", "get_activity")
 

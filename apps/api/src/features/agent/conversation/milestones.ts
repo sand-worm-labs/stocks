@@ -1,6 +1,6 @@
 import { formatAmount } from '@/common/utils/format';
 import type { AgentBlock } from '@/features/agent/types/agent-message.types';
-import { ledgerOf } from '@/features/strategies/trading/ledger';
+import { ledgerOf } from '@/features/money/ledger';
 import type { StrategyRecord } from '@/features/strategies/types/strategy-record';
 import { link, links, note, say } from './replies';
 

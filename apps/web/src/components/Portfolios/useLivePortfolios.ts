@@ -3,7 +3,7 @@
 import { useMemo } from "react"
 
 import { useLiveMarketContext } from "@/components/Markets/LiveMarket"
-import { markToMarket } from "@/lib/portfolios/valuation"
+import { markToMarket } from "@/lib/money/valuation"
 import type { Portfolio } from "@/types/portfolios"
 
 export function useLivePortfolios(portfolios: Portfolio[], addresses: Record<string, string>) {

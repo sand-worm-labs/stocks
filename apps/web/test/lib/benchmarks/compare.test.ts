@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import { benchmarkLines } from "@/lib/benchmarks/compare"
-import type { ValuePoint } from "@/lib/portfolios/performance"
+import type { ValuePoint } from "@/lib/money/performance"
 
 
 const points: ValuePoint[] = [100, 101, 99, 103, 105].map((value, i) => ({ label: `d${i}`, time: 1000 + i, value }))

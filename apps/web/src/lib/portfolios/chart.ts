@@ -4,7 +4,7 @@ import { getOwnStrategies } from "@/lib/strategies/source"
 import type { Benchmark } from "@/types/benchmarks"
 
 import type { Portfolio } from "@/types/portfolios"
-import { valueHistory, type ValuePoint } from "./history"
+import { valueHistory, type ValuePoint, walletHistory } from "@/lib/money/history"
 import { isLive } from "./portfolio"
 
 export type ChartEvent = { time: number; label: string }
@@ -30,7 +30,7 @@ export async function getChartData(
   benchmarks: Benchmark[],
   nowMs = Date.now()
 ): Promise<ChartData | undefined> {
-  const own = new Set((await getOwnStrategies()).map(({ id }) => id))
+  const own = new Map((await getOwnStrategies()).map((record) => [record.id, record]))
   const real = portfolios.filter((portfolio) => isLive(portfolio) && own.has(portfolio.id) && portfolio.startedAt)
   if (!real.length) return undefined
 
@@ -50,7 +50,12 @@ export async function getChartData(
   )
   const histories = Object.fromEntries(
     real.flatMap((portfolio) => {
-      const history = valueHistory(portfolio, prices, nowMs)
+      // A wallet's strategy is drawn from its own trades and pools; the real tokens' prices belong to another market
+      const record = own.get(portfolio.id)
+      const history =
+        portfolio.trading === "wallet"
+          ? walletHistory(record?.ledger ?? [], record?.poolPrices ?? {}, nowMs)
+          : valueHistory(portfolio, prices, nowMs)
       return history ? [[portfolio.id, history] as const] : []
     })
   )

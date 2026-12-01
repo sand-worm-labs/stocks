@@ -27,6 +27,12 @@ export type FocusedCell = { id: string; title: string; type: string }
 // A run is waited on in turns of this many seconds, as the API answers when a turn ends
 const WAIT_SECONDS = 45
 
+// What GraphQL said was wrong with a call it refused (a field it doesn't have, say), to tell it apart from any other refusal
+const detailOf = (json: unknown) => {
+  const message = (json as { errors?: { message?: string }[] } | null)?.errors?.[0]?.message
+  return message ? `: ${message}` : ""
+}
+
 // Sandworm's own API, as one person, for what Stocks needs: make a notebook, put cells in it, run it, read what it printed. These are the
 // calls Sandworm's MCP server makes for an agent (apps/mcp/src/tools/notebooks), so the notebooks come out the same.
 export function createSandwormClient({ baseUrl, token, fetch: send = fetch }: Options) {
@@ -42,7 +48,7 @@ export function createSandwormClient({ baseUrl, token, fetch: send = fetch }: Op
     })
     if (reply.status === 401) throw new SandwormError("Sandworm has signed you out. Sign in again")
     const json = (await reply.json().catch(() => null)) as T | null
-    if (!reply.ok || json === null) throw new SandwormError(`Sandworm answered ${reply.status} to ${method} ${path}`)
+    if (!reply.ok || json === null) throw new SandwormError(`Sandworm answered ${reply.status} to ${method} ${path}${detailOf(json)}`)
     return json
   }
 
@@ -57,8 +63,15 @@ export function createSandwormClient({ baseUrl, token, fetch: send = fetch }: Op
   return {
     // Their personal workspace, which is where anything done for them from here is done, whichever workspace they last had open in Sandworm
     async workspaceId() {
-      const { getPersonalWorkspace } = await graphql<{ getPersonalWorkspace: { id: string } }>("query { getPersonalWorkspace { id } }")
-      return getPersonalWorkspace.id
+      try {
+        const { getPersonalWorkspace } = await graphql<{ getPersonalWorkspace: { id: string } }>("query { getPersonalWorkspace { id } }")
+        return getPersonalWorkspace.id
+      } catch (error) {
+        // A Sandworm not yet updated has no personal workspace to ask for, and the one they last had open is the nearest to it
+        if (!(error instanceof SandwormError) || !error.message.includes("getPersonalWorkspace")) throw error
+        const { getUserWorkspaceInfo } = await graphql<{ getUserWorkspaceInfo: { id: string } }>("query { getUserWorkspaceInfo { id } }")
+        return getUserWorkspaceInfo.id
+      }
     },
 
     // A cloud notebook, the kind that can be run from here

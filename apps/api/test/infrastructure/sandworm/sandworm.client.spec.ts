@@ -161,3 +161,23 @@ describe("passing a call on to Sandworm", () => {
     await expect(clientWith(jest.fn().mockResolvedValue(json({}, 401))).forward("GET", "/x")).rejects.toMatchObject({ status: 401 })
   })
 })
+
+describe("the workspace work is done in", () => {
+  const refusedField = json({ errors: [{ message: 'Cannot query field "getPersonalWorkspace" on type "Query".' }] }, 400)
+
+  it("is their personal workspace", async () => {
+    const send = jest.fn().mockResolvedValue(json({ data: { getPersonalWorkspace: { id: "personal" } } }))
+    expect(await clientWith(send).workspaceId()).toBe("personal")
+  })
+
+  it("is the one they last had open when Sandworm has no personal workspace to ask for yet", async () => {
+    const send = jest.fn().mockResolvedValueOnce(refusedField).mockResolvedValueOnce(json({ data: { getUserWorkspaceInfo: { id: "last" } } }))
+    expect(await clientWith(send).workspaceId()).toBe("last")
+  })
+
+  it("is not guessed at for any other refusal", async () => {
+    const send = jest.fn().mockResolvedValue(json({}, 500))
+    await expect(clientWith(send).workspaceId()).rejects.toMatchObject({ status: 500 })
+    expect(send).toHaveBeenCalledTimes(1)
+  })
+})

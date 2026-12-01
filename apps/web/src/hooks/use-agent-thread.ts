@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 
 import { decideStep, loadThread, sendMessage } from "@/lib/agent/client"
+import { useAgentModel } from "@/lib/agent/model"
 import { hasRunningWork, LOCAL_PREFIX, mergeThread, withMessage, withProposalStatus } from "@/lib/agent/thread"
 import { errorMessage } from "@/lib/strategies/client"
 import type { AgentMessage } from "@/types/agent"
@@ -24,6 +25,7 @@ export function useAgentThread(strategyId: string) {
   const [suggestions, setSuggestions] = useState<string[]>([])
   const [state, setState] = useState<ThreadState>("loading")
   const [thinking, setThinking] = useState(false)
+  const [model] = useAgentModel()
   const count = useRef(0)
   const isBusy = useRef(false)
 
@@ -47,11 +49,6 @@ export function useAgentThread(strategyId: string) {
     return () => document.removeEventListener("visibilitychange", lookAgain)
   }, [load])
 
-  const refreshSuggestions = useCallback(async () => {
-    const thread = await loadThread(strategyId).catch(() => undefined)
-    if (thread) setSuggestions(thread.suggestions)
-  }, [strategyId])
-
   // While Sandworm's agent is at work its steps are kept in the conversation as it goes, so it is looked at again every few seconds to follow it
   const isAgentWorking = hasRunningWork(messages)
   useEffect(() => {
@@ -70,13 +67,14 @@ export function useAgentThread(strategyId: string) {
       setMessages((shown) => [...shown, asked])
       setThinking(true)
       try {
-        const { messages: kept, superseded } = await sendMessage(strategyId, text)
+        const { messages: kept, superseded } = await sendMessage(strategyId, text, model)
         setMessages((shown) => {
           const withoutAsked = shown.filter(({ id: each }) => each !== asked.id)
           const older = superseded.reduce((all, each) => withProposalStatus(all, each, "cancelled"), withoutAsked)
           return kept.reduce(withMessage, older)
         })
-        void refreshSuggestions()
+        // The agent's steps are kept in the conversation as it works, so they are read back with its answer
+        void load()
       } catch (error) {
         setMessages((shown) => [...shown, said(`error-${id}`, "agent", `I couldn't answer that. ${errorMessage(error)}`)])
       } finally {
@@ -84,7 +82,7 @@ export function useAgentThread(strategyId: string) {
         setThinking(false)
       }
     },
-    [strategyId, refreshSuggestions]
+    [strategyId, model, load]
   )
 
   const decide = useCallback(

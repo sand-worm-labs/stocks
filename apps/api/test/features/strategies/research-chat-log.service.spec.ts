@@ -1,7 +1,7 @@
 import { DataSource } from 'typeorm';
 
 import { dataSourceOptions } from '@/infrastructure/database/data-source';
-import { toMessage } from '@/features/agent/agent-thread.service';
+import { toMessage } from '@/features/agent/conversation/message-rows';
 import { AgentMessageRow } from '@/features/agent/entities/agent-message.entity';
 import type { ResearchChatLog } from '@/features/research/types/research-chat.types';
 import { ResearchChatLogService } from '@/features/strategies/research-chat-log.service';

@@ -2,6 +2,7 @@ import { formatAmount } from '@/common/utils/format';
 import type { AgentBlock } from '@/features/agent/types/agent-message.types';
 import { ledgerOf } from '@/features/money/ledger';
 import type { StrategyRecord } from '@/features/strategies/types/strategy-record';
+import { LINK, NOTE, TEXT } from './conversation.constants';
 import { link, links, note, say } from './replies';
 
 // What happened to a strategy that the conversation should say, in the words the agent would have used when it happened. Each is kept once,
@@ -24,8 +25,8 @@ export function milestonesOf(record: StrategyRecord): Milestone[] {
   if (result) {
     const worry = result.checks.find(({ tone }) => tone !== 'good');
     const blocks: AgentBlock[] = [say(result.headline)];
-    if (worry) blocks.push(note('Worth knowing', worry.text, worry.tone === 'bad' ? 'negative' : 'warning'));
-    blocks.push(links(link('Open the results', 'report', record.id)));
+    if (worry) blocks.push(note(NOTE.worthKnowing, worry.text, worry.tone === 'bad' ? 'negative' : 'warning'));
+    blocks.push(links(link(LINK.openTheResults, 'report', record.id)));
     // Never before the idea, and never after it went live, however the times were kept
     const at = new Date(Math.min(Math.max((eventAt(record, 'ready') ?? created).getTime(), created.getTime() + 1), started.getTime() - 1));
     milestones.push({ key: 'research', from: 'agent', blocks, at });
@@ -34,7 +35,7 @@ export function milestonesOf(record: StrategyRecord): Milestone[] {
   const hasTraded = record.status === 'live' || record.status === 'closed';
   if (hasTraded) milestones.push({ key: 'live', from: 'agent', blocks: [say(startedText(record))], at: started });
   if (record.status === 'closed' && record.closedAt) {
-    milestones.push({ key: 'closed', from: 'agent', blocks: [say(`Closed on ${day.format(new Date(record.closedAt))}: everything was sold and the cash taken out. It is kept to read, and can be deleted whenever you like.`)], at: new Date(record.closedAt) });
+    milestones.push({ key: 'closed', from: 'agent', blocks: [say(TEXT.milestones.closedOn(day.format(new Date(record.closedAt))))], at: new Date(record.closedAt) });
   }
   return milestones;
 }
@@ -43,7 +44,6 @@ function startedText(record: StrategyRecord) {
   const opening = ledgerOf(record).filter(({ kind, at }) => kind === 'buy' && Date.parse(at) <= Date.parse(record.startedAt ?? record.updatedAt) + 1000);
   const spent = opening.reduce((sum, { usdc }) => sum - usdc, 0);
   const when = day.format(new Date(record.startedAt ?? record.updatedAt));
-  const how = record.funding?.mode === 'testnet' ? ' on testnet' : '';
-  const stocks = `${opening.length} stock${opening.length === 1 ? '' : 's'}`;
-  return `Started${how}: bought ${stocks} for ${formatAmount(spent)} USDC on ${when}. Ask me how it is doing, what your rules say, or to add funds or sell.`;
+  const how = record.funding?.mode === 'testnet' ? TEXT.milestones.onTestnet : '';
+  return TEXT.milestones.started(how, TEXT.done.stocks(opening.length), formatAmount(spent), when);
 }

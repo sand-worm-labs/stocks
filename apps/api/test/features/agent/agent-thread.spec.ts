@@ -1,7 +1,9 @@
 import { DataSource } from 'typeorm';
 
-import { AgentThread, toMessage, type ToolTold } from '@/features/agent/agent-thread.service';
+import { AgentThread, type ToolTold } from '@/features/agent/agent-thread.service';
+import { toMessage } from '@/features/agent/conversation/message-rows';
 import { AgentMessageRow } from '@/features/agent/entities/agent-message.entity';
+import { ModelChat } from '@/features/agent/model-chat.service';
 import type { StocksService } from '@/features/market/stocks.service';
 import { StrategyError } from '@/features/strategies/lifecycle/strategy-lifecycle';
 import { StrategiesService } from '@/features/strategies/strategies.service';
@@ -56,7 +58,8 @@ const url = process.env.TEST_DATABASE_URL;
     };
     // The market is only read for what it adds to an answer, and an answer is given without it when it is down
     const stocks = { market: async () => ({ stocks: [], categories: [] }) } as unknown as StocksService;
-    thread = new AgentThread(dataSource, { steps, poolPrices: async () => ({}) } as unknown as StrategyEngine, stocks);
+    // No management key is set, so no key is made: these specs are not about the model
+    thread = new AgentThread(dataSource, { steps, poolPrices: async () => ({}) } as unknown as StrategyEngine, stocks, new ModelChat(dataSource));
   });
 
   const messages = async () => (await dataSource.getRepository(AgentMessageRow).find({ where: { strategyId: 'a' }, order: { createdAt: 'ASC' } })).map(toMessage);

@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
 
-import { MARKET_FETCH } from '@/infrastructure/datasource/datasource.constants';
+import { AuthModule } from '@/features/auth/auth.module';
 import { MarketModule } from '@/features/market/market.module';
 import { StrategiesModule } from '@/features/strategies/strategies.module';
 
@@ -10,8 +10,8 @@ import { AgentModelsController } from './models/agent-models.controller';
 import { AgentModels } from './models/agent-models.service';
 
 @Module({
-  imports: [StrategiesModule, MarketModule],
+  imports: [AuthModule, StrategiesModule, MarketModule],
   controllers: [AgentController, AgentModelsController],
-  providers: [AgentThread, AgentModels, { provide: MARKET_FETCH, useValue: fetch }],
+  providers: [AgentThread, AgentModels],
 })
 export class AgentModule {}

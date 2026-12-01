@@ -1,7 +1,9 @@
-import { Controller, Get } from '@nestjs/common';
+import { Controller, Get, Req, Res } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
+import type { FastifyReply, FastifyRequest } from 'fastify';
 
 import { ForPeople } from '@/core/decorators/for-people.decorator';
+import { SandwormSession } from '@/features/auth/sandworm/sandworm-session.service';
 
 import { AgentModels } from './agent-models.service';
 
@@ -10,10 +12,14 @@ import { AgentModels } from './agent-models.service';
 @ForPeople()
 @Controller('agent/models')
 export class AgentModelsController {
-  constructor(private readonly models: AgentModels) {}
+  constructor(
+    private readonly models: AgentModels,
+    private readonly sandworm: SandwormSession,
+  ) {}
 
   @Get()
-  list() {
-    return this.models.list();
+  async list(@Req() request: FastifyRequest, @Res({ passthrough: true }) reply: FastifyReply) {
+    const sandwormToken = await this.sandworm.tokenOf(request, reply);
+    return this.models.list(sandwormToken);
   }
 }

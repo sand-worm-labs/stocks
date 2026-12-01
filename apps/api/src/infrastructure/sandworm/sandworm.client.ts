@@ -55,6 +55,14 @@ export function createSandwormClient({ baseUrl, token, fetch: send = fetch }: Op
   const documentPath = (workspaceId: string, id: string) => `/workspaces/${workspaceId}/documents/${id}`
 
   return {
+    // The models Sandworm offers a workspace's chat (those that can call tools), as OpenRouter describes them
+    async models() {
+      const { openRouterModels } = await graphql<{ openRouterModels: { id: string; name: string; details: unknown }[] }>(
+        "query { openRouterModels { id name details } }"
+      )
+      return openRouterModels
+    },
+
     // The workspace they were last in, which is where their notebooks go unless they say otherwise
     async workspaceId() {
       const { getUserWorkspaceInfo } = await graphql<{ getUserWorkspaceInfo: { id: string } }>(

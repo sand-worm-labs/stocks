@@ -2,7 +2,7 @@ export const agentMockData = {
   rules: {
     status: "Waiting for you",
     intro:
-      "Here's your idea as a strategy and rules. The rules lock when you confirm; your −20% becomes a test the backtest has to pass.",
+      "Here's your idea as a strategy and rules. Change what you want, then confirm: the rules lock when you do.",
   },
   research: {
     status: "Researching",

@@ -9,6 +9,8 @@ export type Config = {
   // uses. The model itself is not here: the person sends it with every message. A test points `modelUrl` at a stand-in instead.
   sandwormApiUrl: string;
   modelUrl?: string;
+  // This app's own OpenRouter key. With it the model is called on OpenRouter directly, as this app; without it, through Sandworm's proxy.
+  openrouterApiKey?: string;
   // Hard limits on one run, so a model that loops can't run up a bill or hold a connection
   maxSteps: number;
   maxSeconds: number;
@@ -26,8 +28,10 @@ const levelOf = (value: string | undefined): Level =>
   LEVELS.find(level => level === value) ?? "info";
 
 export function readConfig(env: NodeJS.ProcessEnv = process.env): Config {
-  if (!env.SANDWORM_API_URL && !env.MODEL_URL) {
-    throw new Error("Set SANDWORM_API_URL: the model is run through Sandworm");
+  if (!env.OPENROUTER_API_KEY && !env.SANDWORM_API_URL && !env.MODEL_URL) {
+    throw new Error(
+      "Set OPENROUTER_API_KEY, or SANDWORM_API_URL to run the model through Sandworm"
+    );
   }
 
   return {
@@ -35,7 +39,8 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): Config {
     apiUrl: (env.STOCKS_API_URL ?? "http://localhost:4000").replace(/\/$/, ""),
     sandwormApiUrl: (env.SANDWORM_API_URL ?? "").replace(/\/$/, ""),
     modelUrl: env.MODEL_URL || undefined,
-    maxSteps: number(env.AGENT_MAX_STEPS, 16),
+    openrouterApiKey: env.OPENROUTER_API_KEY || undefined,
+    maxSteps: number(env.AGENT_MAX_STEPS, 24),
     maxSeconds: number(env.AGENT_MAX_SECONDS, 180),
     logLevel: levelOf(env.LOG_LEVEL),
   };

@@ -72,7 +72,7 @@ export class DesignRuns {
       ...(await this.agentFor(ownerId, brief, model)),
       market: () => this.stocks.market(),
       finish: async (design) => void (await this.engine.steps.finishDesign(ownerId, id, design)),
-      keepReply: (text) => this.thread.keepReply(ownerId, id, { message: text }),
+      keepReply: (reply) => this.thread.keepDesign(ownerId, id, reply),
       warn: (message) => this.log.warn(`The AI's design of ${id} ended early: ${message}`),
     };
   }

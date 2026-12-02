@@ -1,5 +1,6 @@
 import { produceDesign, type DesignDeps } from '@/features/design/produce-design';
 import type { DesignStep } from '@/features/design/types/design-step.types';
+import type { DesignReply } from '@/features/design/produce-design';
 import type { Design } from '@/features/strategies/design/pipeline.types';
 
 import { market } from '../../support/pipeline-fixtures';
@@ -12,13 +13,13 @@ async function* agentSaying(...events: unknown[]) {
 
 function design(agentSteps?: DesignDeps['agentSteps']) {
   const steps: DesignStep[] = [];
-  const kept: { design?: Design; reply?: string } = {};
+  const kept: { design?: Design; reply?: DesignReply } = {};
   const deps: DesignDeps = {
     brief: IDEA,
     agentSteps,
     market: async () => market,
     finish: async (made) => void (kept.design = made),
-    keepReply: async (text) => void (kept.reply = text),
+    keepReply: async (reply) => void (kept.reply = reply),
     warn: () => undefined,
   };
   return { run: () => produceDesign(deps, (step) => steps.push(step)), steps, kept };
@@ -47,7 +48,14 @@ describe('designing a strategy in front of the person', () => {
     ]);
     expect(kept.design?.budget).toBe(500);
     expect(kept.design?.assumption).toContain('I added a 25% cap');
-    expect(kept.reply).toBe('Naming it.');
+    expect(kept.reply?.said).toBe('Naming it.');
+    expect(kept.reply?.steps.map(({ text }) => text)).toEqual([
+      'Named it “Food on the table”',
+      'Building around food',
+      'Added a rule: Budget 500 USDC',
+      'Added a rule: Max 25% in any one stock',
+      'Left you a note',
+    ]);
   });
 
   it('reads the idea by fixed rules when the AI cannot be asked, and says so', async () => {
@@ -58,7 +66,10 @@ describe('designing a strategy in front of the person', () => {
     expect(steps.map(({ type }) => type)).toContain('name');
     expect(steps.at(-1)).toEqual({ type: 'done' });
     expect(kept.design?.rules).toEqual([{ type: 'budget', amount: 500 }]);
-    expect(kept.reply).toBeUndefined();
+    // What was shown is kept too, the reason first, so the chat says the same once the rules are drawn
+    expect(kept.reply?.said).toBe('');
+    expect(kept.reply?.steps[0]).toMatchObject({ isError: true });
+    expect(kept.reply?.steps.length).toBeGreaterThan(1);
   });
 
   it('keeps what the AI made before it failed, and fills in the rest', async () => {

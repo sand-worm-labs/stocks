@@ -1,5 +1,5 @@
 {
-  "name": "sandworm-stocks",
+  "name": "@sandworm/stocks-web",
   "version": "0.0.0",
   "private": true,
   "scripts": {

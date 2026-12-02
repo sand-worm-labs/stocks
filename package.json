@@ -1,5 +1,5 @@
 {
-  "name": "sandworm-stocks-workspace",
+  "name": "@sandworm/stocks",
   "private": true,
   "packageManager": "pnpm@10.33.0",
   "description": "Runs every server of Sandworm Stocks together with Turborepo; the apps are a pnpm workspace, each with its own lockfile.",

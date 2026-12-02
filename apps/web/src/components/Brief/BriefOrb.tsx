@@ -28,7 +28,7 @@ export function BriefOrb() {
   return (
     <div
       aria-hidden="true"
-      className="animate-hero-orb-in relative size-[clamp(80px,13vh,130px)] transition-transform duration-500 ease-out hover:scale-110"
+      className="animate-hero-orb-in relative hidden size-[clamp(80px,13vh,130px)] transition-transform duration-500 ease-out hover:scale-110 md:block"
     >
       <div className="animate-hero-orb-glow absolute -inset-[14%] rounded-full" style={GLOW} />
       <div

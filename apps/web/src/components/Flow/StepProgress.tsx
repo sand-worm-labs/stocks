@@ -31,7 +31,8 @@ export function StepProgress({ current, portfolioId }: StepProgressProps) {
             >
               {isDone ? <PiCheckBold size={14} /> : i + 1}
             </span>
-            {label}
+            {/* On a phone only the current step has room for its name; the others keep it for screen readers */}
+            <span className={cn(!isCurrent && "sr-only sm:not-sr-only")}>{label}</span>
           </>
         )
         const className = cn(

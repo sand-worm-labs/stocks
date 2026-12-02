@@ -85,6 +85,14 @@ const url = process.env.TEST_DATABASE_URL;
     ]);
   });
 
+  it('answers the idea once, without keeping it a second time', async () => {
+    await thread.say(ME, 'a', '', { isIdea: true });
+
+    const found = await messages();
+    expect(found.map(({ from }) => from)).toEqual(['agent']);
+    await expect(thread.say(ME, 'a', 'again', { isIdea: true })).rejects.toThrow('answered already');
+  });
+
   it('is a message of its own for each session', async () => {
     await thread.tell(ME, 'a', SESSION, step('share_report', 'Made a link to the report'));
     await thread.tell(ME, 'a', '2026-11-30T12:00:00.000Z', step('share_report', 'Made a link to the report'));

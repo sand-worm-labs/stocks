@@ -22,6 +22,8 @@ export type ModelChatRequest = {
   strategyId: string;
   text: string;
   model: string;
+  // The words are in the chat already (the idea a strategy was made from), so they are answered but not kept again
+  isAlreadyKept?: boolean;
 };
 
 // A turn of the conversation answered by the model. The steps it takes on the way are told to the chat by the MCP server as
@@ -44,7 +46,7 @@ export class ModelChat {
 
     // Read before the person's own message is kept, so the model is not told the same words twice
     const earlier = await this.earlier(strategyId);
-    const asked = await this.keepPersonsWords(ownerId, strategyId, text);
+    const asked = request.isAlreadyKept ? undefined : await this.keepPersonsWords(ownerId, strategyId, text);
     const replies = await this.answer(request, earlier, fallback);
     return this.keepReplies(ownerId, strategyId, asked, replies);
   }
@@ -81,7 +83,7 @@ export class ModelChat {
   }
 
   // What the model said, then the card it asked the person to confirm, in that order. Only one card is ever live.
-  private async keepReplies(ownerId: string, strategyId: string, asked: AgentMessageRow, replies: Reply[]) {
+  private async keepReplies(ownerId: string, strategyId: string, asked: AgentMessageRow | undefined, replies: Reply[]) {
     const hasCard = replies.some((each) => each.proposal);
     const superseded = hasCard ? await supersedePending(this.dataSource.manager, strategyId) : [];
 
@@ -92,7 +94,7 @@ export class ModelChat {
       const row = this.messages.create(rowOf(ownerId, strategyId, said, new Date(startedAt + index)));
       kept.push(await this.messages.save(row));
     }
-    return { messages: [asked, ...kept].map(toMessage), superseded };
+    return { messages: [...(asked ? [asked] : []), ...kept].map(toMessage), superseded };
   }
 
   private async answer(request: ModelChatRequest, earlier: ReturnType<typeof earlierTurns>, fallback: () => Promise<Reply>) {

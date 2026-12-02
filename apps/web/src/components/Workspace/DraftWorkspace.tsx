@@ -8,6 +8,7 @@ import { ReportDocument } from "@/components/Report/ReportDocument"
 import { ReportHeader } from "@/components/Report/ReportHeader"
 import { VerdictPill } from "@/components/Report/VerdictPill"
 import { RuleEditor } from "@/components/Rules/RuleEditor"
+import { RulesWatcher } from "@/components/Rules/RulesWatcher"
 import { RulesList } from "@/components/Rules/RulesList"
 import { RevisionNotice } from "@/components/Strategy/RevisionNotice"
 import { Card } from "@/components/ui/card"
@@ -70,7 +71,8 @@ export async function DraftWorkspace({ portfolio }: { portfolio: Portfolio }) {
       rules={
         own && portfolio.stage === "rules" ? (
           <Card className="p-4">
-            <RuleEditor id={portfolio.id} portfolio={portfolio} strategy={own.strategy} initial={own.rules} />
+            <RulesWatcher id={portfolio.id} rules={own.rules} />
+            <RuleEditor key={JSON.stringify(own.rules)} id={portfolio.id} portfolio={portfolio} strategy={own.strategy} initial={own.rules} note={own.assumption} />
           </Card>
         ) : (
           <Card>

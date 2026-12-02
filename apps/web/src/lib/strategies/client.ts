@@ -1,4 +1,5 @@
 import type { RuleSpec } from "@/lib/rules/spec"
+import { RULES_SAVED_EVENT } from "@/constants/rules"
 import { connectSandworm, needsConnect } from "@/lib/sandworm/connect"
 import type { AgentStep } from "@/types/agent"
 import type { IdeaCoverage } from "@/types/coverage"
@@ -33,7 +34,11 @@ export async function call<T>(path: string, method: "GET" | "POST" | "PUT" | "PA
 export const createStrategy = (brief: string) => call<{ id: string }>("/api/strategies", "POST", { brief })
 export const renameStrategy = (id: string, name: string) =>
   call<{ name: string }>(`/api/strategies/${id}`, "PATCH", { name })
-export const saveRules = (id: string, rules: RuleSpec[]) => call<unknown>(`/api/strategies/${encodeURIComponent(id)}/rules`, "PUT", { rules })
+export async function saveRules(id: string, rules: RuleSpec[]) {
+  const kept = await call<unknown>(`/api/strategies/${encodeURIComponent(id)}/rules`, "PUT", { rules })
+  window.dispatchEvent(new Event(RULES_SAVED_EVENT))
+  return kept
+}
 export const confirmRules = (id: string) => call<{ stage: string }>(`/api/strategies/${id}/confirm`, "POST")
 export const retryResearch = (id: string) => call<{ stage: string }>(`/api/strategies/${id}/retry`, "POST")
 export const moveFunds = (id: string, direction: "add" | "remove", amount: number) =>

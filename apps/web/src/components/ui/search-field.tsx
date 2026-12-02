@@ -10,6 +10,7 @@ type SearchFieldProps = {
   label: string
   placeholder: string
   appearance?: "filled" | "raised" | "card"
+  autoFocus?: boolean
   className?: string
 }
 
@@ -19,6 +20,7 @@ export function SearchField({
   label,
   placeholder,
   appearance = "filled",
+  autoFocus,
   className,
 }: SearchFieldProps) {
   return (
@@ -35,6 +37,7 @@ export function SearchField({
         aria-label={label}
         placeholder={placeholder}
         value={value}
+        autoFocus={autoFocus}
         onChange={(event) => onChange(event.target.value)}
         className={cn(
           "placeholder:text-ink-300 w-full text-sm font-normal transition outline-none placeholder:font-normal",

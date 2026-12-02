@@ -1,9 +1,12 @@
 import type { ReactNode } from "react"
 
-import { PANEL_VARS } from "@/constants/components/flow/flow-layout"
 import { cn } from "@/lib/utils"
 
 import { AgentDock } from "./AgentDock"
+
+const PANEL_WIDTH = "26rem"
+
+const PANEL_VARS = { "--panel": PANEL_WIDTH } as React.CSSProperties
 
 type FlowLayoutProps = {
   steps?: ReactNode

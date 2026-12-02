@@ -12,13 +12,18 @@ import {
 } from "@tanstack/react-table"
 import { useRouter } from "next/navigation"
 import { useState } from "react"
-import { PiCaretLeft, PiCaretRight } from "react-icons/pi"
+import { PiCaretDownFill, PiCaretLeft , PiCaretRight, PiCaretUpDownFill, PiCaretUpFill } from "react-icons/pi"
 
 import { buttonVariants } from "@/components/Button/Button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Table, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { ARIA_SORT, DEFAULT_PAGE_SIZES, SORT_ICON } from "@/constants/components/ui/data-table"
 import { cn } from "@/lib/utils"
+
+const DEFAULT_PAGE_SIZES = [25, 50, 100]
+
+const SORT_ICON = { asc: PiCaretUpFill, desc: PiCaretDownFill, none: PiCaretUpDownFill } as const
+
+const ARIA_SORT = { asc: "ascending", desc: "descending", none: "none" } as const
 
 declare module "@tanstack/react-table" {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars

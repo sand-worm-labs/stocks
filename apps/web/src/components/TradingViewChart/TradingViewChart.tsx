@@ -3,8 +3,9 @@
 import { useTheme } from "next-themes"
 import { useEffect, useRef } from "react"
 
-import { WIDGET_SCRIPT } from "@/constants/components/trading-view-chart/trading-view-chart"
 import { cn } from "@/lib/utils"
+
+const WIDGET_SCRIPT = "https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js"
 
 type TradingViewChartProps = {
   symbol: string

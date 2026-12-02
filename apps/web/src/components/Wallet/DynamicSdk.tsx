@@ -8,17 +8,21 @@ import {
   useDynamicContext,
   useDynamicModals,
 } from "@dynamic-labs/sdk-react-core"
+import { env } from "env.mjs"
 import { useRouter } from "next/navigation"
 import { useTheme } from "next-themes"
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { toast } from "sonner"
 
-import { APP_CHAIN_IDS } from "@/constants/components/wallet/dynamic-sdk"
+import { APP_CHAINS } from "@/constants/chains"
 import { ONBOARDING_PATH } from "@/constants/onboarding"
 import { DEFAULT_AFTER_SIGN_IN, SIGN_IN_PATH } from "@/lib/auth/config"
-import { env } from "env.mjs"
 
 import type { ApproveWith, Published, SendTransaction } from "./WalletContext"
+
+// The networks the app works on, in the order they are offered: Base Sepolia, where testnet trading's USDC is free, then
+// Base. Whatever else the dashboard has switched on, Ethereum included, isn't offered, unless none of these is on at all.
+const APP_CHAIN_IDS: number[] = APP_CHAINS.map(({ id }) => id)
 
 // The one file that imports Dynamic's SDK, which is large. It is fetched when a wallet is wanted (see DynamicProviders),
 // so a page doesn't carry it to be shown.

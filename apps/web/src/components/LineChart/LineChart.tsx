@@ -1,5 +1,8 @@
-import { HEIGHT, WIDTH } from "@/constants/components/line-chart/line-chart"
 import { cn } from "@/lib/utils"
+
+const WIDTH = 600
+
+const HEIGHT = 200
 
 type Line = { id: string; points: number[]; className: string; dashed?: boolean }
 

@@ -11,6 +11,8 @@ import { useWallet } from "./WalletContext"
 export function WalletCheckRow({ chain }: { chain: string }) {
   const { status, address, network } = useWallet("now")
 
+  // An address with no network is a wallet that hasn't reconnected after a reload (see useWalletUsdc)
+  const isConnected = Boolean(address) && network !== undefined
   const current = appChainById(network)
   const name = current?.name ?? chain
   const testnet = current?.testnet ?? true
@@ -29,14 +31,14 @@ export function WalletCheckRow({ chain }: { chain: string }) {
 
   return (
     <CheckRow
-      status={address ? "pass" : "warn"}
-      title={address ? "Wallet connected" : "No wallet connected"}
+      status={isConnected ? "pass" : "warn"}
+      title={isConnected ? "Wallet connected" : "No wallet connected"}
       description={
-        address
+        isConnected && address
           ? `${shortenAddress(address)} on ${name}${testnet ? " (test network)" : ""}.`
           : `Connect one on ${name} to buy.`
       }
-      action={<ConnectWalletButton className={ACTION}>{address ? "Link another" : "Connect"}</ConnectWalletButton>}
+      action={<ConnectWalletButton className={ACTION}>{isConnected ? "Link another" : "Connect"}</ConnectWalletButton>}
     />
   )
 }

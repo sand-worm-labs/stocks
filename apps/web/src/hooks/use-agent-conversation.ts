@@ -2,9 +2,10 @@
 
 import { useCallback, useRef, useState } from "react"
 
-import { REPLY_DELAY_MS } from "@/constants/hooks/use-agent-conversation"
 import { replyTo } from "@/lib/agent/reply"
 import type { AgentMessage } from "@/types/agent"
+
+const REPLY_DELAY_MS = 1600
 
 export function useAgentConversation(initial: AgentMessage[]) {
   const [messages, setMessages] = useState(initial)

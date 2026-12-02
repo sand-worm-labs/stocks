@@ -7,7 +7,7 @@ import { BaseMark } from "@/components/BaseMark/BaseMark"
 import { useLiveMarketContext } from "@/components/Markets/LiveMarket"
 import { Card } from "@/components/ui/card"
 import { Switch } from "@/components/ui/switch"
-import { ALERTS_KEY, STATUS_TEXT } from "@/constants/components/token/token-chat"
+import { type ChatStatus } from "@/hooks/use-chat-room"
 import { useChatRoom } from "@/hooks/use-chat-room"
 import { useStoredChoice } from "@/hooks/use-stored-choice"
 import type { ChatMessage } from "@/lib/chat/protocol"
@@ -17,6 +17,14 @@ import type { Swap } from "@/lib/markets/swaps"
 import { cn } from "@/lib/utils"
 
 import { ChatComposer } from "./ChatComposer"
+
+const ALERTS_KEY = "sandworm-stocks:chat:trade-alerts"
+
+const STATUS_TEXT: Record<Exclude<ChatStatus, "live">, string> = {
+  connecting: "Connecting…",
+  offline: "Reconnecting…",
+  unavailable: "Chat isn't connected",
+}
 
 type Item = { kind: "message"; at: number; message: ChatMessage } | { kind: "trade"; at: number; swap: Swap }
 

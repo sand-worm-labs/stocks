@@ -3,9 +3,12 @@ import { MarketTabs } from "@/components/Markets/MarketTabs"
 import { PageHeader } from "@/components/PageHeader/PageHeader"
 import { Card } from "@/components/ui/card"
 
-import { CHIPS, ROWS } from "@/constants/components/skeleton/markets-skeleton"
 import { Skeleton, SkeletonAvatar, SkeletonPill, SkeletonText } from "./Skeleton"
 import { type SkeletonColumn, SkeletonTable, SkeletonTableFooter } from "./SkeletonTable"
+
+const ROWS = 12
+
+const CHIPS = ["w-[42px]", "w-[88px]", "w-[129px]", "w-[93px]", "w-[200px]", "w-[78px]", "w-[78px]"]
 
 const COLUMNS: SkeletonColumn[] = [
   { width: "w-4" },

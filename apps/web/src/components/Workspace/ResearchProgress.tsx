@@ -4,10 +4,13 @@ import { useEffect, useRef, useState } from "react"
 import { PiCheckBold, PiCircleNotch } from "react-icons/pi"
 
 import { Card } from "@/components/ui/card"
-import { STEP_MS, TICK_MS } from "@/constants/components/workspace/research-progress"
 import { RESEARCH_STEPS } from "@/constants/flow"
 import { useNow } from "@/hooks/use-now"
 import { cn } from "@/lib/utils"
+
+const STEP_MS = 850
+
+const TICK_MS = 400
 
 type ResearchProgressProps = {
   running: boolean

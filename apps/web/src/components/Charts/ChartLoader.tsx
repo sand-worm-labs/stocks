@@ -1,7 +1,8 @@
 import { PiSpinnerGap } from "react-icons/pi"
 
-import { GRIDLINES } from "@/constants/components/charts/chart-loader"
 import { cn } from "@/lib/utils"
+
+const GRIDLINES = [0, 1, 2, 3]
 
 type ChartLoaderProps = { visible?: boolean; className?: string }
 

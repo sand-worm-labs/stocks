@@ -1,5 +1,6 @@
 "use client"
 
+import { env } from "env.mjs"
 import {
   type ComponentType,
   type ReactNode,
@@ -11,10 +12,13 @@ import {
   useState,
 } from "react"
 
-import { IDLE_FALLBACK_MS, IDLE_TIMEOUT_MS } from "@/constants/components/wallet/dynamic-providers"
-import { env } from "env.mjs"
 
 import { type PreloadWhen, type Published, type Wallet, WalletProvider } from "./WalletContext"
+
+const IDLE_TIMEOUT_MS = 3000
+
+// For a browser without requestIdleCallback
+const IDLE_FALLBACK_MS = 1500
 
 type Intent = "signIn" | "linkWallet" | "profile"
 type SdkProps = { publish: (value: Published | undefined) => void }

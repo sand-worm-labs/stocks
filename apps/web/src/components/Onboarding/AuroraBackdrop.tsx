@@ -3,9 +3,10 @@
 import { useTheme } from "next-themes"
 import { useEffect, useRef } from "react"
 
-import { ROWS } from "@/constants/components/onboarding/aurora-backdrop"
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion"
 import { auroraFrame } from "@/lib/onboarding/aurora"
+
+const ROWS = 72
 
 export function AuroraBackdrop() {
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -63,8 +64,7 @@ export function AuroraBackdrop() {
 
   return (
     <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
-      <canvas ref={canvas} className="size-full" />
-      <div className="scanlines absolute inset-x-0 top-0 h-[calc(100%+4px)]" />
+      <canvas ref={canvas} className="size-full opacity-60 dark:opacity-50" />
     </div>
   )
 }

@@ -1,11 +1,12 @@
 import { Money } from "@/components/Money/Money"
 import { TokenLineChart } from "@/components/TokenLineChart/TokenLineChart"
 import { Card } from "@/components/ui/card"
-import { SERIES_STEP_SECONDS } from "@/constants/components/token/token-analytics"
 import { formatCompactUsd, formatPercent } from "@/lib/format"
 import type { BaseToken } from "@/lib/markets/tokens"
 
 import { FactList } from "./FactList"
+
+const SERIES_STEP_SECONDS = 6 * 60 * 60
 
 export function TokenAnalytics({ token, liquidity }: { token: BaseToken; liquidity?: number }) {
   const { symbol, series, marketCap, volume, change7d } = token
@@ -27,7 +28,6 @@ export function TokenAnalytics({ token, liquidity }: { token: BaseToken; liquidi
           series={series}
           stepSeconds={SERIES_STEP_SECONDS}
           tone={(change7d ?? 0) < 0 ? "negative" : "positive"}
-          className="h-72"
         />
       </Card>
       <FactList

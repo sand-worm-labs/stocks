@@ -4,7 +4,6 @@ import { memo } from "react"
 
 import { AppLink } from "@/components/AppLink/AppLink"
 import { Money } from "@/components/Money/Money"
-import { SECONDS_PER_ITEM } from "@/constants/components/markets/price-ticker"
 import type { BaseToken } from "@/lib/markets/tokens"
 
 import { Change } from "./Change"
@@ -12,6 +11,8 @@ import { Flash } from "./Flash"
 import { LiveBadge } from "./LiveBadge"
 import { useLiveMarketContext } from "./LiveMarket"
 import { TokenAvatar } from "./TokenAvatar"
+
+const SECONDS_PER_ITEM = 3
 
 type TickerToken = Pick<BaseToken, "id" | "address" | "symbol" | "image" | "price" | "change24h">
 

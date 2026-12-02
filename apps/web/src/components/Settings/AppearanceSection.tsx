@@ -4,10 +4,14 @@ import { useTheme } from "next-themes"
 import type { ReactNode } from "react"
 import { PiMoon, PiSun } from "react-icons/pi"
 
-import { PREVIEW } from "@/constants/components/settings/appearance-section"
 import { useMounted } from "@/hooks/use-mounted"
 import { cn } from "@/lib/utils"
 import type { ThemeId } from "@/types/ui"
+
+const PREVIEW = {
+  light: { page: "bg-swatch-light-page", block: "bg-swatch-light-block" },
+  dark: { page: "bg-swatch-dark-page", block: "bg-swatch-dark-block" },
+} satisfies Record<ThemeId, { page: string; block: string }>
 
 type ThemeOption = {
   id: ThemeId

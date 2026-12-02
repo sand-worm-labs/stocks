@@ -26,11 +26,11 @@ import { ChipSlot } from "@/components/Charts/ChipSlot"
 import { drawFund, type Fund } from "@/components/Charts/fund-line"
 import { Pill } from "@/components/ui/pill"
 import { SegmentedControl } from "@/components/ui/segmented-control"
-import { HEIGHT, TOOLTIP_WIDTH } from "@/constants/components/charts/trading-chart"
 import { useComparedFunds } from "@/hooks/use-compared-funds"
 import { useInView } from "@/hooks/use-in-view"
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion"
 import type { BenchmarkLine } from "@/lib/benchmarks/compare"
+import { cssVar } from "@/lib/charts/css-var"
 import {
   ACCENT,
   formats,
@@ -40,8 +40,8 @@ import {
   LINE_COLORS,
   markerTimes,
   MAX_COMPARED,
-  percent,
   ownLine,
+  percent,
   plotted,
   REVEAL_MS,
   risingTimes,
@@ -51,10 +51,12 @@ import {
 } from "@/lib/charts/trading"
 import { formatDay, formatTime } from "@/lib/dates"
 import { formatAmount, formatPercent, formatSignedAmount } from "@/lib/format"
-import type { ChartEvent } from "@/lib/portfolios/chart"
 import { changeOver, type ValuePoint } from "@/lib/money/performance"
+import type { ChartEvent } from "@/lib/portfolios/chart"
 
-const cssVar = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim()
+const HEIGHT = 280
+
+const TOOLTIP_WIDTH = 224
 
 type Tip = { x: number; y: number; width: number; title: string; rows: TooltipRow[]; footer?: string }
 

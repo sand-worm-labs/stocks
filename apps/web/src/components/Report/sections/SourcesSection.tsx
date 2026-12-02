@@ -2,11 +2,12 @@ import { PiArrowUpRight } from "react-icons/pi"
 
 import { SourceMark } from "@/components/SourceLink/SourceMark"
 import { Card } from "@/components/ui/card"
-import { STACK } from "@/constants/components/report/sections/sources-section"
 import { SANDWORM_APP_URL } from "@/constants/flow"
 import { cn } from "@/lib/utils"
 import { listItemHoverClassName } from "@/styles/interactive"
 import type { Report } from "@/types/report"
+
+const STACK = 5
 
 export function SourcesSection({ sources }: { sources: Report["sources"] }) {
   return (

@@ -11,7 +11,6 @@ import { Sparkline } from "@/components/Sparkline/Sparkline"
 import { TradingModeBadge } from "@/components/Trading/TradingModeBadge"
 import { DataTable } from "@/components/ui/data-table"
 import { routeHref } from "@/config/routes"
-import { EMPTY, PAGE_SIZE, PAGE_SIZES } from "@/constants/components/portfolios/portfolio-table"
 import { PORTFOLIO_STATUS } from "@/constants/portfolio"
 import { TONE_DOT_CLASSNAME, TONE_TEXT_CLASSNAME } from "@/constants/tone"
 import { formatDay } from "@/lib/dates"
@@ -24,6 +23,12 @@ import type { Portfolio } from "@/types/portfolios"
 import type { Session } from "@/types/session"
 
 import { PortfolioIcon } from "./PortfolioIcon"
+
+const EMPTY = "—"
+
+const PAGE_SIZE = 10
+
+const PAGE_SIZES = [10, 25, 50]
 
 const column = createColumnHelper<Portfolio>()
 

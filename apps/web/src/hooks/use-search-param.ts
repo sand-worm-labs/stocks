@@ -2,7 +2,8 @@
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useEffect, useState } from "react"
-import { DEBOUNCE_MS } from "@/constants/hooks/use-search-param"
+
+const DEBOUNCE_MS = 250
 
 export function useSearchParam(param: string) {
   const router = useRouter()

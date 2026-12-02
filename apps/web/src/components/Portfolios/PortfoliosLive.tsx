@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 
+import { PiList, PiSquaresFour } from "react-icons/pi"
 import { CountUp } from "@/components/Home/CountUp"
 import { ProfitLine } from "@/components/Money/ProfitLine"
 import { useLivePortfolios } from "@/components/Portfolios/useLivePortfolios"
@@ -10,7 +11,6 @@ import { Card } from "@/components/ui/card"
 import { SegmentedControl } from "@/components/ui/segmented-control"
 import { UsdcMark } from "@/components/UsdcMark/UsdcMark"
 import { SUMMARY_CARD_SURFACE } from "@/constants/cards"
-import { LAYOUT_KEY, LAYOUTS, SORTING } from "@/constants/components/portfolios/portfolios-live"
 import { useStoredChoice } from "@/hooks/use-stored-choice"
 import { deposited, profit } from "@/lib/money/performance"
 import { isLive, portfolioValue } from "@/lib/portfolios/portfolio"
@@ -31,6 +31,19 @@ import type { Session } from "@/types/session"
 import { PortfolioBoxes } from "./PortfolioBoxes"
 import { PortfoliosEmpty } from "./PortfoliosEmpty"
 import { PortfolioTable } from "./PortfolioTable"
+
+const LAYOUT_KEY = "sw.portfolios.layout"
+
+const LAYOUTS = [
+  { id: "boxes", label: "Boxes", icon: PiSquaresFour },
+  { id: "list", label: "List", icon: PiList },
+] as const
+
+const SORTING = {
+  profit: [{ id: "return", desc: true }],
+  value: [{ id: "value", desc: true }],
+  newest: [{ id: "created", desc: true }],
+} as const
 
 type Layout = "list" | "boxes"
 

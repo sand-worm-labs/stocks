@@ -1,5 +1,6 @@
-import { A_YEAR } from "@/constants/components/prompt-box/trading-mode-select"
 import { TRADING_MODE_COOKIE, TRADING_MODE_OPTIONS } from "@/constants/portfolio"
+
+const A_YEAR = 60 * 60 * 24 * 365
 
 export type TradingMode = (typeof TRADING_MODE_OPTIONS)[number]["value"]
 
@@ -7,7 +8,10 @@ export type TradingMode = (typeof TRADING_MODE_OPTIONS)[number]["value"]
 // a change is announced to everything that is showing it.
 const listeners = new Set<() => void>()
 
-export const subscribeTradingMode = (listener: () => void) => (listeners.add(listener), () => void listeners.delete(listener))
+export const subscribeTradingMode = (listener: () => void) => (
+  listeners.add(listener),
+  () => void listeners.delete(listener)
+)
 
 export function readTradingMode(): TradingMode {
   const saved = document.cookie.split("; ").find((part) => part.startsWith(`${TRADING_MODE_COOKIE}=`))

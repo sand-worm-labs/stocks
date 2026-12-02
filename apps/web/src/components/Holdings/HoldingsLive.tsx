@@ -6,7 +6,6 @@ import { useLivePortfolios } from "@/components/Portfolios/useLivePortfolios"
 import { Reveal } from "@/components/Reveal/Reveal"
 import { SearchInput } from "@/components/SearchInput/SearchInput"
 import { Pagination } from "@/components/ui/pagination"
-import { MODELS_PER_PAGE, OPEN_MODELS, STOCKS_PER_PAGE } from "@/constants/components/holdings/holdings-live"
 import { formatAmount, formatPercent, formatSignedAmount } from "@/lib/format"
 import {
   aggregateStocks,
@@ -28,6 +27,12 @@ import { HoldingsSwarm } from "./HoldingsSwarm"
 import { HoldingsTabs } from "./HoldingsTabs"
 import { HoldingsViewTabs } from "./HoldingsViewTabs"
 import { ModelHoldingsCard } from "./ModelHoldingsCard"
+
+const OPEN_MODELS = 5
+
+const MODELS_PER_PAGE = 10
+
+const STOCKS_PER_PAGE = 25
 
 type HoldingsLiveProps = {
   portfolios: Portfolio[]

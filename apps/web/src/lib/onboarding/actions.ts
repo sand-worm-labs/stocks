@@ -35,7 +35,8 @@ export async function finishOnboarding(to?: { starter?: string; stocks?: boolean
 
   if (to?.stocks) redirect("/strategies/new/stocks")
   const starter = await getStarter(to?.starter)
-  redirect(starter ? `/strategies/new/brief?starter=${starter.id}` : "/")
+  // A starter goes straight to being a strategy with its chat, so the page it lands on starts it rather than asking for the idea again
+  redirect(starter ? `/strategies/new/brief?starter=${starter.id}&start=1` : "/")
 }
 
 export async function dismissWelcome() {

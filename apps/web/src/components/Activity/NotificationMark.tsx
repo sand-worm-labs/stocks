@@ -2,9 +2,15 @@
 
 import { PiArchive, PiArrowCounterClockwise, PiChecks } from "react-icons/pi"
 
+import { buttonVariants } from "@/components/Button/Button"
 import { useNotifications } from "@/components/Notifications/NotificationsProvider"
 import { Badge } from "@/components/ui/badge"
-import { BUTTON } from "@/constants/components/activity/notification-mark"
+
+const BUTTON = buttonVariants({
+  intent: "outline",
+  size: "sm",
+  className: "min-h-8 min-w-0 gap-1.5 px-3 text-xs",
+})
 
 export function NotificationDot({ id }: { id: string }) {
   const { isUnread, isArchived } = useNotifications()

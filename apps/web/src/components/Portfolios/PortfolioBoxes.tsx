@@ -3,9 +3,10 @@
 import { useState } from "react"
 
 import { PortfolioPreviewCard } from "@/components/Home/PortfolioPreviewCard"
-import { PAGE } from "@/constants/components/portfolios/portfolio-boxes"
 import type { Portfolio } from "@/types/portfolios"
 import type { Session } from "@/types/session"
+
+const PAGE = 12
 
 export function PortfolioBoxes({ portfolios, mode }: { portfolios: Portfolio[]; mode: Session["network"]["mode"] }) {
   const [shown, setShown] = useState(PAGE)

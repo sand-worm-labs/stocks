@@ -4,7 +4,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { PiArrowDown } from "react-icons/pi"
 
 import { AgentComposer } from "@/components/Flow/AgentComposer"
-import { BOTTOM_SLACK_PX } from "@/constants/components/agent/agent-workspace"
 import { useAgentConversation } from "@/hooks/use-agent-conversation"
 import { useAgentMotion } from "@/hooks/use-agent-motion"
 import { type ThreadState, useAgentThread } from "@/hooks/use-agent-thread"
@@ -16,6 +15,8 @@ import { AgentMessageView } from "./AgentMessageView"
 import { AgentSuggestions } from "./AgentSuggestions"
 import { AgentThinking } from "./AgentThinking"
 import { ThreadStatus } from "./ThreadStatus"
+
+const BOTTOM_SLACK_PX = 48
 
 type Conversation = {
   messages: AgentMessage[]

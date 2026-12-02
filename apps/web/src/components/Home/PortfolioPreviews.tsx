@@ -1,5 +1,4 @@
 import { SectionHeader } from "@/components/SectionHeader/SectionHeader"
-import { SHOWN } from "@/constants/components/home/portfolio-previews"
 import { pluralize } from "@/lib/format"
 import { rankByValue } from "@/lib/portfolios/portfolio"
 import type { Portfolio } from "@/types/portfolios"
@@ -7,6 +6,8 @@ import type { Session } from "@/types/session"
 
 import { NewPortfolioCard } from "./NewPortfolioCard"
 import { PortfolioPreviewCard } from "./PortfolioPreviewCard"
+
+const SHOWN = 5
 
 export function PortfolioPreviews({ portfolios, mode }: { portfolios: Portfolio[]; mode: Session["network"]["mode"] }) {
   const ranked = rankByValue(portfolios)

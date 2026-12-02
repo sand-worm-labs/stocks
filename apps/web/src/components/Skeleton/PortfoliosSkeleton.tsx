@@ -3,9 +3,10 @@ import { NewPortfolioButton } from "@/components/Portfolios/NewPortfolioButton"
 import { Card } from "@/components/ui/card"
 import { SUMMARY_CARD_SURFACE } from "@/constants/cards"
 
-import { ROWS } from "@/constants/components/skeleton/portfolios-skeleton"
 import { Skeleton, SkeletonAvatar, SkeletonPill, SkeletonText } from "./Skeleton"
 import { type SkeletonColumn, SkeletonTable, SkeletonTableFooter } from "./SkeletonTable"
+
+const ROWS = 10
 
 const COLUMNS: SkeletonColumn[] = [
   { width: "w-20", lead: true, className: "w-[37%]" },

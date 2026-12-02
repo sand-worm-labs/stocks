@@ -1,9 +1,10 @@
 "use client"
 
 import { type CSSProperties, type ReactNode, useState } from "react"
-import { PiCaretDown, PiSlidersHorizontal } from "react-icons/pi"
+import { PiArrowsInLineVertical, PiArrowsOutLineVertical, PiCaretDown, PiSlidersHorizontal } from "react-icons/pi"
 
 import { buttonVariants } from "@/components/Button/Button"
+import { Tooltip } from "@/components/Tooltip/Tooltip"
 import { UsdcMark } from "@/components/UsdcMark/UsdcMark"
 import {
   Dialog,
@@ -77,8 +78,6 @@ export function BriefControls({
 }: BriefControlsProps) {
   const [isCustom, setIsCustom] = useState(false)
   const [open, setOpen] = useState<SectionId[]>(["goal"])
-  // After "Open all", sections open and shut one by one; otherwise opening one shuts the others
-  const [isOpeningAll, setIsOpeningAll] = useState(false)
   const [isCustomHorizon, setIsCustomHorizon] = useState(false)
   // The slider's own value while it is held, so the number follows the thumb without waiting for the brief to be re-read
   const [draggedLoss, setDraggedLoss] = useState<number>()
@@ -95,16 +94,13 @@ export function BriefControls({
       </span>
     ),
   ].filter(Boolean)
-  const isAllOpen = open.length === SECTIONS.length
   const toggle = (id: SectionId) => () =>
     setOpen((current) => {
       if (current.includes(id)) return current.filter((item) => item !== id)
-      return isOpeningAll ? [...current, id] : [id]
+      return [...current, id]
     })
-  const toggleAll = () => {
-    setIsOpeningAll(!isAllOpen)
-    setOpen(isAllOpen ? [] : [...SECTIONS])
-  }
+  const isAllOpen = open.length === SECTIONS.length
+  const toggleAll = () => setOpen(isAllOpen ? [] : [...SECTIONS])
   const listed = (items: string[]) => items.join(", ") || "None"
   const isPreset = budget !== undefined && (BRIEF_BUDGETS as readonly number[]).includes(budget.value)
 
@@ -130,7 +126,10 @@ export function BriefControls({
         )}
         <PiSlidersHorizontal size={14} className="text-ink-400 flex-none" />
       </DialogTrigger>
-      <DialogContent aria-label="Adjust your strategy" className="max-w-[500px] gap-2 p-4 sm:p-5">
+      <DialogContent
+        aria-label="Adjust your strategy"
+        className="max-h-[calc(100dvh-2rem)] max-w-[500px] gap-2 overflow-y-auto p-4 sm:p-5"
+      >
         <div className="flex items-center gap-3 pr-8 pb-1">
           <span className="bg-hover-bg text-ink-200 flex size-8 flex-none items-center justify-center rounded-lg dark:bg-white/10">
             <PiSlidersHorizontal size={16} aria-hidden="true" />
@@ -139,13 +138,6 @@ export function BriefControls({
             <DialogTitle>Adjust</DialogTitle>
             <DialogDescription>Whatever you change is written into your idea.</DialogDescription>
           </div>
-          <button
-            type="button"
-            onClick={toggleAll}
-            className="text-ink-300 hover:text-ink-100 ml-auto flex-none text-xs font-medium transition-colors"
-          >
-            {isAllOpen ? "Close all" : "Open all"}
-          </button>
         </div>
         <Field
           label="Goal"
@@ -281,11 +273,27 @@ export function BriefControls({
             onChange={(items) => onChange({ field: "avoid", items })}
           />
         </Field>
-        <DialogClose
-          className={buttonVariants({ intent: "dark", size: "compact", className: "mt-1 w-full rounded-xl py-2.5" })}
-        >
-          Done
-        </DialogClose>
+        <div className="mt-1 flex items-center gap-2">
+          <DialogClose
+            className={buttonVariants({ intent: "dark", size: "compact", className: "flex-1 rounded-xl py-2.5" })}
+          >
+            Done
+          </DialogClose>
+          <Tooltip title={isAllOpen ? "Collapse all" : "Expand all"} side="top">
+            <button
+              type="button"
+              onClick={toggleAll}
+              aria-label={isAllOpen ? "Collapse all sections" : "Expand all sections"}
+              className="border-border text-ink-300 hover:text-ink-100 hover:bg-hover-bg dark:border-border-tertiary flex size-10 flex-none items-center justify-center rounded-xl border transition-colors dark:hover:bg-white/10"
+            >
+              {isAllOpen ? (
+                <PiArrowsInLineVertical size={16} aria-hidden="true" />
+              ) : (
+                <PiArrowsOutLineVertical size={16} aria-hidden="true" />
+              )}
+            </button>
+          </Tooltip>
+        </div>
       </DialogContent>
     </Dialog>
   )

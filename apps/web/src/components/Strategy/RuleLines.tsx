@@ -1,6 +1,5 @@
 import { PiCheck, PiX } from "react-icons/pi"
 
-import { BLOCK_WORD, LEAD, ROW, RULE, SHARE, WORD } from "@/constants/components/strategy/rule-lines"
 import { TONE_TILE_CLASSNAME } from "@/constants/tone"
 import { isExitRule } from "@/lib/rules/readings"
 import { explainRule, specOf } from "@/lib/rules/spec"
@@ -9,6 +8,24 @@ import { cn } from "@/lib/utils"
 import type { Rule } from "@/types/rules"
 
 import { LEADS } from "./leads"
+
+const LEAD = "flex-none rounded-md px-1.5 py-0.5 text-[11px] font-medium tracking-wide uppercase"
+
+const WORD = cn(LEAD, "w-[5.5rem] text-center")
+
+const BLOCK_WORD = {
+  asset: "Stock",
+  cash: "Cash",
+  filter: "Filter",
+  group: "Split",
+  rebalance: "Rebalance",
+} as const
+
+const SHARE = "bg-hover-bg text-ink-100 normal-case tabular-nums dark:bg-white/10"
+
+const RULE = "border-border-secondary dark:border-border-tertiary border-b"
+
+const ROW = "flex items-baseline gap-2.5 py-1.5 text-[15px] leading-6"
 
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 

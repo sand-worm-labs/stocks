@@ -7,15 +7,17 @@ import { HoldingsViewTabs } from "@/components/Holdings/HoldingsViewTabs"
 import { PageHeader } from "@/components/PageHeader/PageHeader"
 import { SearchInput } from "@/components/SearchInput/SearchInput"
 import { Card } from "@/components/ui/card"
-import {
-  FOLDED_MODELS,
-  OPEN_MODELS,
-  ROWS_IN_MODEL,
-  STOCK_ROWS,
-} from "@/constants/components/skeleton/holdings-skeleton"
 import { cn } from "@/lib/utils"
 
 import { Skeleton, SkeletonAvatar, SkeletonText } from "./Skeleton"
+
+const OPEN_MODELS = 2
+
+const FOLDED_MODELS = 3
+
+const ROWS_IN_MODEL = 3
+
+const STOCK_ROWS = 12
 
 function StockRowSkeleton({ className }: { className?: string }) {
   return (

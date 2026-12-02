@@ -1,8 +1,11 @@
 import { PageHeader } from "@/components/PageHeader/PageHeader"
 import { Card } from "@/components/ui/card"
 
-import { DAYS, FILTERS } from "@/constants/components/skeleton/activity-skeleton"
 import { Skeleton, SkeletonPill, SkeletonText } from "./Skeleton"
+
+const DAYS = [4, 3, 5]
+
+const FILTERS = ["w-[46px]", "w-[72px]", "w-[67px]", "w-[86px]", "w-[83px]"]
 
 function EventRow() {
   return (

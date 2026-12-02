@@ -1,13 +1,16 @@
 "use client"
 
-import { PiCircleNotch } from "react-icons/pi"
+import { PiCircleNotch , PiPencilSimple } from "react-icons/pi"
 
 import { AppLink } from "@/components/AppLink/AppLink"
 import { buttonVariants } from "@/components/Button/Button"
 import { useDraftFlow } from "@/components/Workspace/DraftFlow"
-import { ICONS, LINK_CLASSNAME } from "@/constants/components/agent/blocks/actions-block"
 import { cn } from "@/lib/utils"
 import type { AgentAction, AgentBlock } from "@/types/agent"
+
+const ICONS = { edit: PiPencilSimple } as const
+
+const LINK_CLASSNAME = "text-primary inline-flex h-8 items-center gap-1.5 px-1 text-sm font-medium hover:underline"
 
 function classNameOf({ intent }: AgentAction) {
   return intent === "link" ? LINK_CLASSNAME : cn(buttonVariants({ intent, size: "compact" }), "data-item gap-1.5")

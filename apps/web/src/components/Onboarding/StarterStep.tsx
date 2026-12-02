@@ -17,9 +17,9 @@ type StarterStepProps = {
 
 export function StarterStep({ starters, selected, onSelect, onContinue, onExplore, pending }: StarterStepProps) {
   return (
-    <div className="flex w-full max-w-[960px] flex-col items-center gap-3">
+    <div className="flex w-full max-w-[1180px] flex-col items-center gap-3">
       <StepHeading title="A place to start" support="Based on what you picked." />
-      <div className="mt-1 grid w-full gap-4 md:grid-cols-3">
+      <div className="mt-1 grid w-full gap-5 md:grid-cols-3">
         {starters.map((starter, i) => (
           <StarterCard
             key={starter.id}

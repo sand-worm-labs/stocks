@@ -3,10 +3,20 @@
 import { type ReactNode, useEffect, useRef, useState } from "react"
 import { PiCheck, PiCopy } from "react-icons/pi"
 
-import { COPIED_MS, EXPLORER, NOUN } from "@/constants/components/address/address"
 import { type AddressLength, formatAddress } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import type { AddressKind } from "@/types/ui"
+
+const NOUN: Record<AddressKind, string> = {
+  address: "address",
+  token: "contract address",
+  tx: "transaction hash",
+}
+
+const COPIED_MS = 1500
+
+const EXPLORER = "https://basescan.org"
+
 const explorerUrl = (kind: AddressKind, value: string) => `${EXPLORER}/${kind}/${value}`
 
 type AddressProps = {

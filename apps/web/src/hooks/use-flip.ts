@@ -1,7 +1,14 @@
 "use client"
 
 import { useLayoutEffect, useRef } from "react"
-import { EASE, ENTER_MS, MOVE_MS, STAGGER_MS } from "@/constants/hooks/use-flip"
+
+const EASE = "cubic-bezier(0.22, 1, 0.36, 1)"
+
+const MOVE_MS = 550
+
+const ENTER_MS = 600
+
+const STAGGER_MS = 45
 
 export function useFlip<T extends HTMLElement>(change: unknown) {
   const container = useRef<T>(null)

@@ -2,10 +2,38 @@
 
 import type { CSSProperties } from "react"
 
-import { CHIP, QUESTIONS } from "@/constants/components/brief/brief-feedback"
+import { BRIEF_BUDGETS, BRIEF_GOALS, BRIEF_HORIZONS } from "@/constants/brief"
 import { changedPart } from "@/lib/brief/changed-part"
-import { cn } from "@/lib/utils"
-import type { BriefAnalysis, BriefChange } from "@/types/brief"
+import type { BriefAnalysis, BriefQuestion , MissingField } from "@/types/brief"
+
+const QUESTIONS: Record<MissingField, BriefQuestion> = {
+  goal: {
+    text: "What is this for?",
+    hint: "Growth takes more risk than income.",
+    answers: BRIEF_GOALS.map((value) => ({ label: value, change: { field: "goal", value } })),
+  },
+  horizon: {
+    text: "How long will you hold?",
+    hint: "Short horizons get less risky mixes.",
+    answers: BRIEF_HORIZONS.map((value) => ({ label: value, change: { field: "horizon", value } })),
+  },
+  loss: {
+    text: "How big a fall could you sit through without selling?",
+    hint: "The backtest has to stay above this, or I'll flag it.",
+    answers: [10, 20, 35].map((value) => ({ label: `−${value}%`, change: { field: "loss", value } })),
+  },
+  budget: {
+    text: "How much do you want to put in?",
+    hint: "You have 0 USDC now; claim free test USDC to try it.",
+    answers: BRIEF_BUDGETS.map((value) => ({
+      label: `${value.toLocaleString("en-US")} USDC`,
+      change: { field: "budget", value },
+    })),
+  },
+}
+
+const CHIP =
+  "border-border hover:border-primary hover:bg-hover-bg dark:border-border-tertiary dark:hover:bg-sidebar-hover rounded-full border px-3.5 py-1.5 text-left text-sm transition-[background-color,border-color] duration-200 ease-out"
 
 type BriefFeedbackProps = {
   analysis: BriefAnalysis
@@ -13,18 +41,11 @@ type BriefFeedbackProps = {
   text: string
   examples: string[]
   onReplace: (text: string) => void
-  onChange: (change: BriefChange) => void
 }
 
 const stagger = (index: number) => ({ "--index": index }) as CSSProperties
 
-export function BriefFeedback({
-  analysis: { status, issues, missing },
-  text,
-  examples,
-  onReplace,
-  onChange,
-}: BriefFeedbackProps) {
+export function BriefFeedback({ analysis: { status, issues }, text, examples, onReplace }: BriefFeedbackProps) {
   if (status === "empty" || status === "unreadable") {
     return (
       <section className="flex flex-col gap-2" aria-live="polite">
@@ -78,42 +99,6 @@ export function BriefFeedback({
     )
   }
 
-  if (status === "needs-answers") {
-    return (
-      <section className="flex flex-col gap-4" aria-live="polite">
-        <p className="animate-fade-up text-sm font-medium">
-          Filled in from what you wrote. Before I research, I need{" "}
-          {missing.length === 1 ? "1 answer" : `${missing.length} answers`}. Tap one each, or type it above.
-        </p>
-        {missing.map((field, i) => {
-          const { text, hint, answers } = QUESTIONS[field]
-
-          return (
-            <div key={field} className="animate-fade-up flex flex-col gap-2" style={stagger(i + 1)}>
-              <p className="text-sm font-medium">{text}</p>
-              <div className="flex flex-wrap gap-2">
-                {answers.map(({ label, change }) => (
-                  <button
-                    key={label}
-                    type="button"
-                    onClick={() => onChange(change)}
-                    className={cn(CHIP, change.field === "loss" && "text-error")}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-              <p className="text-ink-400 text-xs">{hint}</p>
-            </div>
-          )
-        })}
-      </section>
-    )
-  }
-
-  return (
-    <p className="animate-fade-up text-sm font-medium" aria-live="polite">
-      Filled in from what you wrote. Check them.
-    </p>
-  )
+  // Anything still missing (goal, horizon, loss, budget) is asked after the idea is sent, in the strategy's chat, so the page takes only the prompt
+  return null
 }

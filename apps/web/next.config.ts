@@ -20,6 +20,8 @@ const config: NextConfig = {
       { protocol: "https", hostname: "financialmodelingprep.com", pathname: "/image-stock/**" },
       { protocol: "https", hostname: "coin-images.coingecko.com" },
       { protocol: "https", hostname: "assets.coingecko.com" },
+      // The icons of the makers of the models in the model picker
+      { protocol: "https", hostname: "www.google.com", pathname: "/s2/favicons" },
     ],
   },
   logging: {

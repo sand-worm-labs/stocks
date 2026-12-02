@@ -3,8 +3,13 @@
 import { gsap } from "gsap"
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react"
 
-import { IN_SECONDS, OUT_SECONDS, SHIFT } from "@/constants/components/onboarding/step-stage"
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion"
+
+const OUT_SECONDS = 0.14
+
+const IN_SECONDS = 0.4
+
+const SHIFT = 28
 
 export function StepStage({ step, children }: { step: number; children: (step: number) => ReactNode }) {
   const stage = useRef<HTMLDivElement>(null)

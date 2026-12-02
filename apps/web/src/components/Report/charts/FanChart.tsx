@@ -6,9 +6,10 @@ import { ChartFrame } from "@/components/Charts/ChartFrame"
 import { ChartTooltip } from "@/components/Charts/ChartTooltip"
 import { ResponsiveChart } from "@/components/Charts/ResponsiveChart"
 import { CHART_ANIMATION, CHART_COLORS } from "@/constants/chart"
-import { MONTH_TICKS } from "@/constants/components/report/charts/fan-chart"
 import { formatPercent } from "@/lib/format"
 import type { FanPoint } from "@/types/report"
+
+const MONTH_TICKS = [0, 3, 6, 9, 12]
 
 type Row = FanPoint & { range: [number, number] }
 

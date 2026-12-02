@@ -4,9 +4,11 @@ import type { ReactNode } from "react"
 
 import { Slider } from "@/components/ui/slider"
 import { UsdcMark } from "@/components/UsdcMark/UsdcMark"
-import { BUTTON } from "@/constants/components/money/amount-field"
 import type { AmountReading } from "@/lib/portfolios/amount"
 import { cn } from "@/lib/utils"
+
+const BUTTON =
+  "border-border-secondary text-ink-200 hover:text-ink-100 hover:bg-hover-bg dark:border-border-tertiary rounded-full border px-3 py-1 text-xs font-medium transition-colors"
 
 type AmountFieldProps = {
   id: string

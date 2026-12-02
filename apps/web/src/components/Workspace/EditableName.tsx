@@ -5,10 +5,11 @@ import { useRef, useState } from "react"
 import { PiPencilSimple } from "react-icons/pi"
 import { toast } from "sonner"
 
-import { TITLE } from "@/constants/components/workspace/editable-name"
 import { errorMessage, renameStrategy } from "@/lib/strategies/client"
 import { NAME_MAX_LENGTH } from "@/lib/strategies/service"
 import { cn } from "@/lib/utils"
+
+const TITLE = "text-2xl font-medium md:text-[32px] md:leading-10"
 
 export function EditableName({ id, name }: { id: string; name: string }) {
   const router = useRouter()

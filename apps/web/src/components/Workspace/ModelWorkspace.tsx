@@ -12,8 +12,9 @@ import { ReportSkeleton } from "@/components/Skeleton/ReportSkeleton"
 import { StrategyManage } from "@/components/Strategy/StrategyManage"
 import { Badge } from "@/components/ui/badge"
 
-import { STATUS, STEP } from "@/constants/components/workspace/model-workspace"
+import { type FlowStepId } from "@/constants/flow"
 import { RESEARCH_EVENT } from "@/constants/research"
+import { type Tone } from "@/constants/tone"
 import { TONE_DOT_CLASSNAME } from "@/constants/tone"
 import { useIdeaCoverage } from "@/hooks/use-idea-coverage"
 import { confirmRules, errorMessage, finishResearch } from "@/lib/strategies/client"
@@ -28,9 +29,24 @@ import { LeaveNotice } from "./LeaveNotice"
 import { ResearchProgress } from "./ResearchProgress"
 import { ResearchWaiting } from "./ResearchWaiting"
 
+const STATUS: Record<WorkspacePhase, { label: string; tone: Tone }> = {
+  rules: { label: "Draft", tone: "warning" },
+  researching: { label: "Researching", tone: "info" },
+  ready: { label: "Results ready", tone: "positive" },
+}
+
+const STEP: Record<WorkspacePhase, FlowStepId> = { rules: "rules", researching: "research", ready: "report" }
+
 type ModelWorkspaceProps = {
   id: string
-  research?: { startedAt: string; readyAt?: string; mode?: "timed" | "waiting"; runner?: "sandworm" | "agent"; error?: string; progress?: AgentStep[] }
+  research?: {
+    startedAt: string
+    readyAt?: string
+    mode?: "timed" | "waiting"
+    runner?: "sandworm" | "agent"
+    error?: string
+    progress?: AgentStep[]
+  }
   real: boolean
   // Whether the page has been given what the research found. After a real run finishes the page is asked for again, and this is false until
   // that answer is here, so the report shown is never the stand-in's.
@@ -127,7 +143,8 @@ export function ModelWorkspace({
     // Not on the first showing: a page that opens part way along starts at its top
     if (!shown.current) return void (shown.current = true)
     // A real run already has the report's place held on the page by its skeleton, so nothing is scrolled to when the report takes it
-    const target = phase === "researching" ? research.current : phase === "ready" && !real ? reportSection.current : null
+    const target =
+      phase === "researching" ? research.current : phase === "ready" && !real ? reportSection.current : null
     target?.scrollIntoView({ behavior: "smooth", block: "start" })
   }, [phase, real])
 
@@ -197,7 +214,11 @@ export function ModelWorkspace({
               <h2 className="text-lg font-medium">Rules</h2>
               <span className="text-ink-400 flex items-center gap-1.5 text-sm">
                 {phase === "rules" ? (
-                  hasBudget ? "Read them, then confirm. Once confirmed they are locked." : "Set a budget, then confirm. Once confirmed they are locked."
+                  hasBudget ? (
+                    "Read them, then confirm. Once confirmed they are locked."
+                  ) : (
+                    "Set a budget, then confirm. Once confirmed they are locked."
+                  )
                 ) : (
                   <>
                     <PiLockKey aria-hidden="true" /> Locked

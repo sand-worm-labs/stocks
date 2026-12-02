@@ -26,28 +26,20 @@ export function BriefWorkspace({ initialText, examples, shortcuts }: BriefWorksp
     []
   )
 
-  const { status, missing } = analysis
+  const { status } = analysis
   const canContinue = status === "ready" || status === "needs-answers"
 
   return (
     <>
       <div className="flex flex-col gap-2.5">
-        <BriefInput
-          value={text}
-          onChange={setText}
-          canContinue={canContinue}
-          actionLabel={status === "needs-answers" ? "Research with these answers" : "Continue"}
-        />
+        <BriefInput value={text} onChange={setText} canContinue={canContinue} actionLabel="Continue" />
         {/* What was read and what is wrong with it, close under the box and in from its rounded corners */}
         <div className="flex flex-col gap-2 px-2">
           {status !== "empty" && <BriefControls fields={analysis.fields} onChange={change} />}
-          <BriefFeedback analysis={analysis} text={text} examples={examples} onReplace={setText} onChange={change} />
+          <BriefFeedback analysis={analysis} text={text} examples={examples} onReplace={setText} />
         </div>
       </div>
       {status === "empty" && shortcuts}
-      <span className="sr-only" aria-live="polite">
-        {missing.length ? `${missing.length} to answer` : ""}
-      </span>
     </>
   )
 }

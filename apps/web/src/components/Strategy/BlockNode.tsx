@@ -3,7 +3,6 @@ import { createContext, type ReactNode, use, useState } from "react"
 import { PiCaretDown, PiCaretRight, PiTrash } from "react-icons/pi"
 
 import { StockAvatar } from "@/components/StockAvatar/StockAvatar"
-import { RAIL } from "@/constants/components/strategy/block-node"
 import { FIELD } from "@/constants/components/strategy/filter-fields"
 import { HANDLE } from "@/constants/components/strategy/shared"
 import type { FilterChange } from "@/lib/strategy/edit"
@@ -15,6 +14,8 @@ import { BLOCK_STYLE } from "./blocks"
 import { ConditionFields } from "./ConditionFields"
 import { FilterFields, FilterPool } from "./FilterFields"
 import { RebalanceFields } from "./RebalanceFields"
+
+const RAIL = 20
 
 // The block the pointer is over, told to every block so each can dim itself without the canvas making new nodes
 export const HoverContext = createContext<string | undefined>(undefined)

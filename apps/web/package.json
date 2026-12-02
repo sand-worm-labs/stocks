@@ -26,6 +26,7 @@
     "@dynamic-labs-sdk/evm": "1.53.0",
     "@dynamic-labs/ethereum": "^5.20.0",
     "@dynamic-labs/sdk-react-core": "^5.20.0",
+    "@headlessui/react": "^2.2.9",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "@next/bundle-analyzer": "^15.3.1",
     "@radix-ui/react-dialog": "^1.1.15",

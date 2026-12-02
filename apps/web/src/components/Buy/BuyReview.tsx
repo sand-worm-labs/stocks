@@ -16,7 +16,6 @@ import { DialogClose, DialogTitle } from "@/components/ui/dialog"
 import { UsdcBalance } from "@/components/Wallet/UsdcBalance"
 import { useWalletUsdc } from "@/components/Wallet/useWalletUsdc"
 import { routeHref } from "@/config/routes"
-import { CELL } from "@/constants/components/buy/buy-review"
 import {
   DEFAULT_SLIPPAGE,
   MIN_BUY_AMOUNT,
@@ -28,12 +27,14 @@ import {
 import { useTradeQuote } from "@/hooks/use-trade-quote"
 import { tradeError, useWalletTrade } from "@/hooks/use-wallet-trade"
 import { formatAmount, formatPercent, pluralize } from "@/lib/format"
+import { withFee } from "@/lib/money/fee"
 import { readAmount } from "@/lib/portfolios/amount"
 import type { ResearchResult } from "@/lib/research/result"
-import { withFee } from "@/lib/money/fee"
 import { cn } from "@/lib/utils"
 import type { Order, Report } from "@/types/report"
 import type { Session } from "@/types/session"
+
+const CELL = "border-border-secondary dark:border-border-tertiary border-t py-2.5 text-right tabular-nums"
 
 export type BuyReviewProps = {
   orders: Order[]

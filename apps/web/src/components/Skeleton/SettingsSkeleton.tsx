@@ -1,8 +1,9 @@
 import { PageHeader } from "@/components/PageHeader/PageHeader"
 import { Card } from "@/components/ui/card"
 
-import { SECTIONS } from "@/constants/components/skeleton/settings-skeleton"
 import { Skeleton, SkeletonText } from "./Skeleton"
+
+const SECTIONS = [2, 1, 1, 3, 3, 3, 3, 1]
 
 function SettingRowSkeleton() {
   return (

@@ -4,9 +4,10 @@ import { AppLink } from "@/components/AppLink/AppLink"
 import { PortfolioIcon } from "@/components/Portfolios/PortfolioIcon"
 import { SectionHeader } from "@/components/SectionHeader/SectionHeader"
 import { Card, CardRow } from "@/components/ui/card"
-import { SHOWN } from "@/constants/components/home/attention-list"
 import { pluralize } from "@/lib/format"
 import type { AttentionItem } from "@/types/home"
+
+const SHOWN = 5
 
 export function AttentionList({ items }: { items: AttentionItem[] }) {
   if (!items.length) return null

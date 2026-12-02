@@ -1,7 +1,8 @@
 "use client"
 
 import { useLayoutEffect } from "react"
-import { SETTLE_MS } from "@/constants/components/skeleton/skeleton-scope"
+
+const SETTLE_MS = 700
 
 // How many placeholders are on the page, so that one going while another stays doesn't end the scope
 let shown = 0

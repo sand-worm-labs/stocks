@@ -1,9 +1,14 @@
 import { FIELD } from "@/constants/components/strategy/filter-fields"
-import { EVERY } from "@/constants/components/strategy/rebalance-fields"
 import { cn } from "@/lib/utils"
 import type { Schedule } from "@/types/strategy"
 
 import { WholeField } from "./FilterFields"
+
+const EVERY: { value: Schedule; label: string }[] = [
+  { value: "daily", label: "daily" },
+  { value: "weekly", label: "weekly" },
+  { value: "monthly", label: "monthly" },
+]
 
 export function RebalanceFields({
   drift,

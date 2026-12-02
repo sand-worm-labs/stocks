@@ -1,24 +1,41 @@
 import { Injectable } from '@nestjs/common';
-import type { FastifyReply, FastifyRequest } from 'fastify';
+import { DataSource } from 'typeorm';
 
-import { SANDWORM_COOKIE } from '@/features/auth/core/auth.constants';
-import { isSecureRequest } from '@/features/auth/core/request';
-import type { SandwormLogin } from './sandworm-login';
-import { sandwormCookieOptions, sandwormTokenFrom } from './sandworm-token';
+import { SandwormLoginRow } from './sandworm-login.entity';
+import { type SandwormLogin, sandwormRefresh } from './sandworm-login';
+import { openSandwormLogin, sealSandwormLogin, works } from './sandworm-token';
 
-// The person's login on Sandworm, sealed in a cookie of theirs so research can be done there as them
+// The person's login on Sandworm, kept here (sealed) so research and their chat can be done there as them, and renewed when it runs out
 @Injectable()
 export class SandwormSession {
-  keep(sealed: string, login: SandwormLogin, request: FastifyRequest, reply: FastifyReply) {
-    const options = sandwormCookieOptions(login, isSecureRequest(request.headers));
-    void reply.setCookie(SANDWORM_COOKIE, sealed, options);
+  constructor(private readonly dataSource: DataSource) {}
+
+  async keep(userId: string, login: SandwormLogin) {
+    const sealed = await sealSandwormLogin(login);
+    await this.dataSource.getRepository(SandwormLoginRow).upsert({ userId, sealed, updatedAt: new Date() }, ['userId']);
   }
 
-  /// Their access token, renewed if it has run out, or nothing when they have to sign in again
-  tokenOf(request: FastifyRequest, reply: FastifyReply) {
-    return sandwormTokenFrom({
-      read: () => request.cookies[SANDWORM_COOKIE],
-      write: (sealed, login) => this.keep(sealed, login, request, reply),
+  async forget(userId: string) {
+    await this.dataSource.getRepository(SandwormLoginRow).delete({ userId });
+  }
+
+  /// Their access token, renewed if it has run out, or nothing when they have to connect Sandworm again. Sandworm replaces the refresh token
+  /// each time it is used, so two renewals at once would spend the same one twice and the second would fail, signing them out: the row is
+  /// locked while it is renewed, so the second waits and finds the new pair already there.
+  async tokenOf(userId: string) {
+    return this.dataSource.transaction(async (tx) => {
+      const row = await tx.getRepository(SandwormLoginRow).findOne({ where: { userId }, lock: { mode: 'pessimistic_write' } });
+      const login = await openSandwormLogin(row?.sealed);
+      if (!login) return undefined;
+      if (works(login.access)) return login.access?.value;
+      if (!login.refresh || !works(login.refresh)) return undefined;
+
+      const renewed = await sandwormRefresh(login.refresh.value);
+      if (!renewed?.access) return undefined;
+      const next = { access: renewed.access, refresh: renewed.refresh ?? login.refresh };
+      const sealed = await sealSandwormLogin(next);
+      await tx.getRepository(SandwormLoginRow).update({ userId }, { sealed });
+      return renewed.access.value;
     });
   }
 }

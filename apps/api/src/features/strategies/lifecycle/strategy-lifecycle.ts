@@ -556,9 +556,9 @@ export function createStrategyService({
 
     async confirmRules(ownerId: string, id: string, context: ProduceContext = {}) {
       const record = await owned(ownerId, id)
-      // Refused before the rules are locked, so signing in again and confirming works, rather than a locked strategy with no research
+      // Refused before the rules are locked, so connecting Sandworm and confirming works, rather than a locked strategy with no research
       if (producer?.needsSandworm && !context.sandwormToken && !context.submittedByAgent)
-        throw new StrategyError("Sign out and sign in again to connect your Sandworm account, then confirm", 401)
+        throw new StrategyError("Connect Sandworm again, then confirm", 401)
       if (record.status !== "draft" || record.stage !== "rules")
         throw new StrategyError("Its rules are already confirmed", 409)
       // Nothing is assumed for the person, so the one thing the research can't go without is theirs to set
@@ -638,7 +638,7 @@ export function createStrategyService({
     async retryResearch(ownerId: string, id: string, context: ProduceContext = {}) {
       const record = await owned(ownerId, id)
       if (producer?.needsSandworm && !context.sandwormToken && !context.submittedByAgent)
-        throw new StrategyError("Sign out and sign in again to connect your Sandworm account, then try again", 401)
+        throw new StrategyError("Connect Sandworm again, then try again", 401)
       if (!isResearching(record) || record.research?.mode !== "waiting" || !record.research.error)
         throw new StrategyError("There is no stopped research to try again", 409)
       return save({ ...record, research: { startedAt: now().toISOString(), mode: "waiting", runner: record.research.runner } })

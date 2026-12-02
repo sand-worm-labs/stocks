@@ -330,7 +330,7 @@ describe("the Sandworm client", () => {
 
   it("says to sign in again when Sandworm no longer knows the token, and gives up on a run that never ends", async () => {
     const expired = createSandwormClient({ baseUrl: "https://x/api", token: "old", fetch: async () => json({}, 401) })
-    await expect(expired.workspaceId()).rejects.toThrow(/Sign in again/)
+    await expect(expired.workspaceId()).rejects.toThrow(/Connect Sandworm again/)
 
     const stuck = createSandwormClient({ baseUrl: "https://x/api", token: "t", fetch: async () => json({ status: "running", cells: [] }) })
     await expect(stuck.run("ws", "doc", ["c"], 2)).rejects.toThrow(/too long/)

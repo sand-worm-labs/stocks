@@ -8,6 +8,7 @@ const forward = jest.fn()
 const as = jest.fn()
 const controller = new SandwormController({ as } as unknown as SandwormApi)
 
+const ME = { ownerId: "user-1", isAgent: false }
 const asked = (method: string, url: string) => ({ method, url }) as FastifyRequest
 const answerWith = () => {
   const status = jest.fn()
@@ -24,18 +25,19 @@ describe("the calls passed on to Sandworm", () => {
     forward.mockResolvedValue({ status: 200, body: [{ id: "ws" }] })
     const { reply, status } = answerWith()
 
-    const body = await controller.call(undefined, asked("GET", "/sandworm/api/workspaces/ws-1/documents?limit=5"), reply)
+    const body = await controller.call(ME, undefined, asked("GET", "/sandworm/api/workspaces/ws-1/documents?limit=5"), reply)
 
     expect(body).toEqual([{ id: "ws" }])
     expect(status).toHaveBeenCalledWith(200)
     expect(forward).toHaveBeenCalledWith("GET", "/workspaces/ws-1/documents?limit=5", undefined)
+    expect(as).toHaveBeenCalledWith("user-1")
   })
 
   it("sends a body with a call that has one, and says Sandworm's refusal as it was said", async () => {
     forward.mockResolvedValue({ status: 403, body: { message: "Not yours" } })
     const { reply, status } = answerWith()
 
-    const body = await controller.call({ title: "T" }, asked("PUT", "/sandworm/api/workspaces/ws/title"), reply)
+    const body = await controller.call(ME, { title: "T" }, asked("PUT", "/sandworm/api/workspaces/ws/title"), reply)
 
     expect(body).toEqual({ message: "Not yours" })
     expect(status).toHaveBeenCalledWith(403)
@@ -44,7 +46,7 @@ describe("the calls passed on to Sandworm", () => {
 
   it("sends no body with a GET or a DELETE, whatever it was given", async () => {
     const { reply } = answerWith()
-    await controller.call({ stray: true }, asked("DELETE", "/sandworm/api/workspaces/ws/files/f"), reply)
+    await controller.call(ME, { stray: true }, asked("DELETE", "/sandworm/api/workspaces/ws/files/f"), reply)
     expect(forward).toHaveBeenCalledWith("DELETE", "/workspaces/ws/files/f", undefined)
   })
 
@@ -53,19 +55,19 @@ describe("the calls passed on to Sandworm", () => {
     const { reply } = answerWith()
     const query = { query: "query { me { id } }", variables: { a: 1 } }
 
-    expect(await controller.graphql(query, asked("POST", "/sandworm/graphql"), reply)).toEqual({ errors: [{ message: "No access" }] })
+    expect(await controller.graphql(ME, query, reply)).toEqual({ errors: [{ message: "No access" }] })
     expect(forward).toHaveBeenCalledWith("POST", "/graphql", query)
   })
 
   it("refuses a path that leads out of Sandworm's API before asking Sandworm", async () => {
     const { reply } = answerWith()
-    await expect(controller.call(undefined, asked("GET", "/sandworm/api/..%2Fhealth"), reply)).rejects.toMatchObject({ status: 400 })
+    await expect(controller.call(ME, undefined, asked("GET", "/sandworm/api/..%2Fhealth"), reply)).rejects.toMatchObject({ status: 400 })
     expect(as).not.toHaveBeenCalled()
   })
 
   it("lets a person who Sandworm has signed out be told so", async () => {
-    as.mockRejectedValue(new SandwormError("Sandworm has signed you out. Sign in again", 401))
+    as.mockRejectedValue(new SandwormError("Sandworm has signed you out. Connect Sandworm again", 401))
     const { reply } = answerWith()
-    await expect(controller.call(undefined, asked("GET", "/sandworm/api/workspaces"), reply)).rejects.toMatchObject({ status: 401 })
+    await expect(controller.call(ME, undefined, asked("GET", "/sandworm/api/workspaces"), reply)).rejects.toMatchObject({ status: 401 })
   })
 })

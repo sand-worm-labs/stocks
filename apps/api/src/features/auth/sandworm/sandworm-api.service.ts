@@ -1,5 +1,4 @@
 import { Injectable } from '@nestjs/common';
-import type { FastifyReply, FastifyRequest } from 'fastify';
 
 import { settings } from '@/config/settings';
 import { createSandwormClient, SandwormError, type SandwormClient } from '@/infrastructure/sandworm/sandworm.client';
@@ -12,14 +11,14 @@ import { SandwormSession } from './sandworm-session.service';
 export class SandwormApi {
   constructor(private readonly session: SandwormSession) {}
 
-  /// The client for the person making this request. Their login is renewed if it has run out; if Sandworm no longer takes it, they have to
-  /// sign in again, which is said as a 401.
-  async as(request: FastifyRequest, reply: FastifyReply): Promise<SandwormClient> {
+  /// The client for this person. Their login is renewed if it has run out; if Sandworm no longer takes it, they have to connect Sandworm
+  /// again, which is said as a 401.
+  async as(userId: string): Promise<SandwormClient> {
     const baseUrl = settings().sandworm.apiUrl;
     if (!baseUrl) throw new SandwormError('Sandworm is not set up here (SANDWORM_API_URL)', 503);
 
-    const token = await this.session.tokenOf(request, reply);
-    if (!token) throw new SandwormError('Sandworm has signed you out. Sign in again', 401);
+    const token = await this.session.tokenOf(userId);
+    if (!token) throw new SandwormError('Sandworm has signed you out. Connect Sandworm again', 401);
 
     return createSandwormClient({ baseUrl, token });
   }

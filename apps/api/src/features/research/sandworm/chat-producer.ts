@@ -64,7 +64,7 @@ export function createSandwormChatProducer({
     runner: "sandworm",
     needsSandworm: true,
     async run(record, { sandwormToken, progress = async () => {}, chatLog = async () => {} }) {
-      if (!sandwormToken) throw new SandwormError("Sandworm has signed you out. Sign in again")
+      if (!sandwormToken) throw new SandwormError("Sandworm has signed you out. Connect Sandworm again")
       await progress(progressOf(1))
       const found = await inputsFor(record, getPrices, await market())
       const { inputs } = found

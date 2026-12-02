@@ -16,7 +16,7 @@ import { StepStage } from "./StepStage"
 
 type OnboardingFlowProps = {
   initial: { name?: string; interests: string[] }
-  region: string
+  region?: string
   chain: string
   starters: Starter[]
   offeredInterests: { id: string; label: string }[]

@@ -3,7 +3,18 @@ import { countryName, isRegionSupported } from "@/lib/region/countries"
 
 import { RegionPicker } from "./RegionPicker"
 
-export function RegionCheckRow({ region }: { region: string }) {
+export function RegionCheckRow({ region }: { region?: string }) {
+  if (!region) {
+    return (
+      <CheckRow
+        status="warn"
+        title="Where do you live?"
+        description="Tokenized stocks are offered outside the US. Tell me once."
+        action={<RegionPicker />}
+      />
+    )
+  }
+
   const supported = isRegionSupported(region)
   const name = countryName(region)
 

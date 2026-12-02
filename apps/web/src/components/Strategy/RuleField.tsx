@@ -2,9 +2,11 @@
 
 import { useState } from "react"
 
+import { UsdcMark } from "@/components/UsdcMark/UsdcMark"
 import { cn } from "@/lib/utils"
 
 const UNIT_FIRST = new Set(["$"])
+const COIN_UNIT = "USDC"
 const asNumber = (text: string) => Number(text.replaceAll(",", "").trim())
 
 // The number a rule is set by, in the rule's own place in the diagram. It counts when the person leaves the box or presses Enter, so a rule is
@@ -20,6 +22,7 @@ export function RuleField({ value, unit, label, onCommit }: { value: number; uni
 
   return (
     <label className="nodrag nopan bg-hover-bg focus-within:ring-mark flex flex-none items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[13px] font-medium tabular-nums focus-within:ring-1 dark:bg-white/10">
+      {unit === COIN_UNIT && <UsdcMark className="size-4" />}
       {UNIT_FIRST.has(unit) && <span className="text-ink-400">{unit}</span>}
       <input
         type="text"
@@ -37,7 +40,7 @@ export function RuleField({ value, unit, label, onCommit }: { value: number; uni
         }}
         className={cn("bg-transparent text-right outline-none", String(value).length > 5 ? "w-20" : "w-14")}
       />
-      {!UNIT_FIRST.has(unit) && <span className="text-ink-400">{unit}</span>}
+      {!UNIT_FIRST.has(unit) && unit !== COIN_UNIT && <span className="text-ink-400">{unit}</span>}
     </label>
   )
 }

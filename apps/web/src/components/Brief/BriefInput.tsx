@@ -2,6 +2,7 @@
 
 import { PiCircleNotch, PiPaperPlaneTilt } from "react-icons/pi"
 
+import { AgentModelSelect } from "@/components/Agent/AgentModelSelect"
 import { PromptBox } from "@/components/PromptBox/PromptBox"
 import { SEND_CLASSNAME } from "@/constants/components/brief/brief-input"
 import { BRIEF_PROMPTS } from "@/constants/flow"
@@ -30,6 +31,7 @@ export function BriefInput({ value, onChange, canContinue, actionLabel }: BriefI
         prompts={BRIEF_PROMPTS}
         controls={
           <>
+            <AgentModelSelect />
             <button
               type="button"
               disabled={!canContinue || busy}

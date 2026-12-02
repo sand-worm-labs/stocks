@@ -13,7 +13,11 @@ import { getStarter } from "@/lib/onboarding/source"
 
 export const metadata: Metadata = { title: "Idea" }
 
-export default async function BriefPage({ searchParams }: { searchParams: Promise<{ starter?: string; idea?: string }> }) {
+export default async function BriefPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ starter?: string; idea?: string }>
+}) {
   const [{ starter, idea }, draft, stocks, summary] = await Promise.all([
     searchParams,
     getBriefDraft(),
@@ -25,12 +29,21 @@ export default async function BriefPage({ searchParams }: { searchParams: Promis
   return (
     <div className="mx-auto w-full max-w-[820px]">
       <FlowLayout steps={<StepProgress current="brief" />}>
-        <h1 className="mt-4 text-center text-3xl font-medium md:text-[40px] md:leading-[48px]">
-          What should this strategy do?
-        </h1>
-        <BriefTabs current="brief" />
-        <BriefWorkspace key={idea ?? chosen?.id} initialText={idea?.slice(0, 2000) ?? chosen?.brief ?? draft.text} examples={draft.examples} />
-        <StockShortcuts stocks={stocks.filter(isBuyable).sort(byLiquidity).slice(0, 6)} total={summary.buyable} />
+        {/* One column with tight spacing, so the whole step fits a screen without scrolling */}
+        <div className="flex flex-col gap-4">
+          <h1 className="text-center text-2xl font-medium md:text-[32px] md:leading-10">
+            What should this strategy do?
+          </h1>
+          <BriefTabs current="brief" />
+          <BriefWorkspace
+            key={idea ?? chosen?.id}
+            initialText={idea?.slice(0, 2000) ?? chosen?.brief ?? draft.text}
+            examples={draft.examples}
+            shortcuts={
+              <StockShortcuts stocks={stocks.filter(isBuyable).sort(byLiquidity).slice(0, 5)} total={summary.buyable} />
+            }
+          />
+        </div>
       </FlowLayout>
     </div>
   )

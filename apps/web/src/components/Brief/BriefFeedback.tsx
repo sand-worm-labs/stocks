@@ -3,10 +3,13 @@
 import type { CSSProperties } from "react"
 
 import { CHIP, QUESTIONS } from "@/constants/components/brief/brief-feedback"
+import { changedPart } from "@/lib/brief/changed-part"
 import type { BriefAnalysis, BriefChange } from "@/types/brief"
 
 type BriefFeedbackProps = {
   analysis: BriefAnalysis
+  // What is written now, so a suggestion can say what it would change
+  text: string
   examples: string[]
   onReplace: (text: string) => void
   onChange: (change: BriefChange) => void
@@ -16,26 +19,27 @@ const stagger = (index: number) => ({ "--index": index }) as CSSProperties
 
 export function BriefFeedback({
   analysis: { status, issues, missing },
+  text,
   examples,
   onReplace,
   onChange,
 }: BriefFeedbackProps) {
   if (status === "empty" || status === "unreadable") {
     return (
-      <section className="flex flex-col gap-3" aria-live="polite">
-        <p className="animate-fade-up text-sm font-medium">
-          {status === "empty"
-            ? "Say what you want, or start from one of these."
-            : "I couldn't find an investing goal in that."}
+      <section className="flex flex-col gap-2" aria-live="polite">
+        <p className="animate-fade-up text-sm font-medium">I couldn&apos;t find an investing goal in that.</p>
+        <p className="animate-fade-up text-ink-400 text-sm" style={stagger(1)}>
+          Tell me how much, for how long and what you can stomach losing. Something like:
         </p>
-        {status === "unreadable" && (
-          <p className="animate-fade-up text-ink-400 text-sm" style={stagger(1)}>
-            Tell me how much, for how long and what you can stomach losing. Something like:
-          </p>
-        )}
-        <div className="animate-fade-up flex flex-col items-start gap-2" style={stagger(2)}>
-          {examples.map((example) => (
-            <button key={example} type="button" onClick={() => onReplace(example)} className={CHIP}>
+        <div className="animate-fade-up flex flex-col items-start gap-1.5" style={stagger(2)}>
+          {examples.slice(0, 2).map((example) => (
+            <button
+              key={example}
+              type="button"
+              title={example}
+              onClick={() => onReplace(example)}
+              className={`${CHIP} max-w-full truncate`}
+            >
               {example}
             </button>
           ))}
@@ -46,23 +50,26 @@ export function BriefFeedback({
 
   if (status === "unrealistic") {
     return (
-      <section className="flex flex-col gap-4" aria-live="polite">
-        <p className="animate-fade-up text-sm font-medium">I can&apos;t aim for that honestly.</p>
-        {issues.map(({ message, fixes }, i) => (
-          <div key={message} className="animate-fade-up flex flex-col gap-2" style={stagger(i + 1)}>
-            <p className="text-ink-400 text-sm">{message}</p>
-            <p className="text-sm font-medium">Want to try one of these instead?</p>
-            <div className="flex flex-col items-start gap-2">
-              {fixes.map((fix) => (
-                <button key={fix} type="button" onClick={() => onReplace(fix)} className={CHIP}>
-                  {fix}
+      <section className="animate-fade-up flex flex-col gap-1" aria-live="polite">
+        {issues.map(({ message, fixes }) => (
+          <p key={message} className="text-error text-[13px] leading-5">
+            {message}{" "}
+            {fixes.map((fix) => {
+              const change = changedPart(text, fix)
+              const isSmall = change.length > 0 && change.length <= 40
+              return (
+                <button
+                  key={fix}
+                  type="button"
+                  title={fix}
+                  onClick={() => onReplace(fix)}
+                  className="mr-2.5 font-medium underline underline-offset-2 hover:no-underline"
+                >
+                  {isSmall ? `Use ${change}` : fix}
                 </button>
-              ))}
-            </div>
-            <p className="text-ink-400 text-xs">
-              I&apos;ll show the worst drop next to every return, whichever you pick.
-            </p>
-          </div>
+              )
+            })}
+          </p>
         ))}
       </section>
     )

@@ -1,4 +1,5 @@
 import type { RuleSpec } from "@/lib/rules/spec"
+import { connectSandworm, needsConnect } from "@/lib/sandworm/connect"
 import type { AgentStep } from "@/types/agent"
 import type { IdeaCoverage } from "@/types/coverage"
 
@@ -21,7 +22,11 @@ export async function call<T>(path: string, method: "GET" | "POST" | "PUT" | "PA
     body: hasBody ? JSON.stringify(body) : undefined,
   })
   const data = (await response.json().catch(() => ({}))) as { error?: string }
-  if (!response.ok) throw new ApiError(data.error ?? "Something went wrong. Try again in a moment", response.status)
+  if (!response.ok) {
+    const message = data.error ?? "Something went wrong. Try again in a moment"
+    if (needsConnect(response.status, message)) connectSandworm()
+    throw new ApiError(message, response.status)
+  }
   return data as T
 }
 

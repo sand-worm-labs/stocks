@@ -12,7 +12,7 @@ import {
 } from "react-icons/pi"
 
 import type { BlockInfo } from "@/lib/strategy/catalog"
-import type { BlockKind } from "@/lib/strategy/flow/graph"
+import type { BlockKind } from "@/lib/strategy/flow/types"
 
 export const BLOCK_STYLE: Record<
   BlockKind,

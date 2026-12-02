@@ -1,4 +1,4 @@
-import { BLOCK_WIDTH, INDENT } from "@/lib/strategy/flow/graph"
+import { BLOCK_WIDTH, INDENT } from "@/lib/strategy/flow/layout"
 
 import { isExit, type RuleReading } from "./readings"
 import { fieldOf } from "./edit"

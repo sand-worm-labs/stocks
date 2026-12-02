@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 
-import { foldablePaths, INDENT, toGraph } from "@/lib/strategy/flow/graph"
+import { foldablePaths, toGraph } from "@/lib/strategy/flow/graph"
+import { INDENT } from "@/lib/strategy/flow/layout"
 import { getStrategy } from "@/lib/strategy/source"
 import type { Strategy } from "@/types/strategy"
 

@@ -34,11 +34,9 @@ type ModelQuickSelectProps = {
 // A small chat picker: the current model, a few quick choices, and a way into the whole list
 export function ModelQuickSelect({ models, selectedModelId, onSelect, onBrowseAll }: ModelQuickSelectProps) {
   const [isOpen, setIsOpen] = useState(false)
-  const [recentIds, setRecentIds] = useState<string[]>([])
+  // Only the open menu shows them, and the server never draws that, so reading the browser here can't disagree with it
+  const [recentIds, setRecentIds] = useState(readRecentModelIds)
   const containerRef = useRef<HTMLDivElement>(null)
-
-  // Read after mount: the server has no browser storage to read
-  useEffect(() => setRecentIds(readRecentModelIds()), [])
 
   useEffect(() => {
     if (!isOpen) return

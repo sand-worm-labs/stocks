@@ -1,9 +1,9 @@
-import React from "react";
+import React from "react"
 
 interface IconProps {
-  size?: number;
-  color?: string;
-  className?: string;
+  size?: number
+  color?: string
+  className?: string
 }
 
 export const AIChatIcon: React.FC<IconProps> = ({ size = 41, className }) => {
@@ -16,23 +16,9 @@ export const AIChatIcon: React.FC<IconProps> = ({ size = 41, className }) => {
       xmlns="http://www.w3.org/2000/svg"
       className={className}
     >
-      <rect
-        x="0.5"
-        y="0.5"
-        width="40"
-        height="40"
-        rx="12"
-        stroke="url(#paint0_linear_3224_40868)"
-      />
+      <rect x="0.5" y="0.5" width="40" height="40" rx="12" stroke="url(#paint0_linear_3224_40868)" />
       <g filter="url(#filter0_i_3224_40868)">
-        <rect
-          x="6.5"
-          y="6.5"
-          width="28"
-          height="28"
-          rx="8.4"
-          fill="url(#paint1_linear_3224_40868)"
-        />
+        <rect x="6.5" y="6.5" width="28" height="28" rx="8.4" fill="url(#paint1_linear_3224_40868)" />
         <rect
           x="6.5"
           y="6.5"
@@ -85,12 +71,7 @@ export const AIChatIcon: React.FC<IconProps> = ({ size = 41, className }) => {
           colorInterpolationFilters="sRGB"
         >
           <feFlood floodOpacity="0" result="BackgroundImageFix" />
-          <feBlend
-            mode="normal"
-            in="SourceGraphic"
-            in2="BackgroundImageFix"
-            result="shape"
-          />
+          <feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape" />
           <feColorMatrix
             in="SourceAlpha"
             type="matrix"
@@ -100,15 +81,8 @@ export const AIChatIcon: React.FC<IconProps> = ({ size = 41, className }) => {
           <feOffset dy="1" />
           <feGaussianBlur stdDeviation="1.5" />
           <feComposite in2="hardAlpha" operator="arithmetic" k2="-1" k3="1" />
-          <feColorMatrix
-            type="matrix"
-            values="0 0 0 0 0.0863131 0 0 0 0 0.0287251 0 0 0 0 0.0287251 0 0 0 0.55 0"
-          />
-          <feBlend
-            mode="normal"
-            in2="shape"
-            result="effect1_innerShadow_3224_40868"
-          />
+          <feColorMatrix type="matrix" values="0 0 0 0 0.0863131 0 0 0 0 0.0287251 0 0 0 0 0.0287251 0 0 0 0.55 0" />
+          <feBlend mode="normal" in2="shape" result="effect1_innerShadow_3224_40868" />
         </filter>
         <filter
           id="filter1_i_3224_40868"
@@ -120,12 +94,7 @@ export const AIChatIcon: React.FC<IconProps> = ({ size = 41, className }) => {
           colorInterpolationFilters="sRGB"
         >
           <feFlood floodOpacity="0" result="BackgroundImageFix" />
-          <feBlend
-            mode="normal"
-            in="SourceGraphic"
-            in2="BackgroundImageFix"
-            result="shape"
-          />
+          <feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape" />
           <feColorMatrix
             in="SourceAlpha"
             type="matrix"
@@ -135,15 +104,8 @@ export const AIChatIcon: React.FC<IconProps> = ({ size = 41, className }) => {
           <feOffset dy="2" />
           <feGaussianBlur stdDeviation="1" />
           <feComposite in2="hardAlpha" operator="arithmetic" k2="-1" k3="1" />
-          <feColorMatrix
-            type="matrix"
-            values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.25 0"
-          />
-          <feBlend
-            mode="normal"
-            in2="shape"
-            result="effect1_innerShadow_3224_40868"
-          />
+          <feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.25 0" />
+          <feBlend mode="normal" in2="shape" result="effect1_innerShadow_3224_40868" />
         </filter>
         <filter
           id="filter2_i_3224_40868"
@@ -155,12 +117,7 @@ export const AIChatIcon: React.FC<IconProps> = ({ size = 41, className }) => {
           colorInterpolationFilters="sRGB"
         >
           <feFlood floodOpacity="0" result="BackgroundImageFix" />
-          <feBlend
-            mode="normal"
-            in="SourceGraphic"
-            in2="BackgroundImageFix"
-            result="shape"
-          />
+          <feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape" />
           <feColorMatrix
             in="SourceAlpha"
             type="matrix"
@@ -170,15 +127,8 @@ export const AIChatIcon: React.FC<IconProps> = ({ size = 41, className }) => {
           <feOffset dy="2" />
           <feGaussianBlur stdDeviation="1" />
           <feComposite in2="hardAlpha" operator="arithmetic" k2="-1" k3="1" />
-          <feColorMatrix
-            type="matrix"
-            values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.25 0"
-          />
-          <feBlend
-            mode="normal"
-            in2="shape"
-            result="effect1_innerShadow_3224_40868"
-          />
+          <feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.25 0" />
+          <feBlend mode="normal" in2="shape" result="effect1_innerShadow_3224_40868" />
         </filter>
         <linearGradient
           id="paint0_linear_3224_40868"
@@ -220,5 +170,5 @@ export const AIChatIcon: React.FC<IconProps> = ({ size = 41, className }) => {
         </linearGradient>
       </defs>
     </svg>
-  );
-};
+  )
+}

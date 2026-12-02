@@ -55,7 +55,7 @@ function ModelPicker({
   const [isShowingAll, setIsShowingAll] = useState(false)
   const [pendingId, setPendingId] = useState<string | null>(selectedModelId)
   const [focusedIndex, setFocusedIndex] = useState(0)
-  const rowRefs = useRef(new Map<number, HTMLButtonElement>())
+  const rows = useRef(new Map<number, HTMLButtonElement>())
 
   const providers = useMemo(() => [...new Set(models.map((model) => model.provider))].sort(), [models])
 
@@ -84,7 +84,12 @@ function ModelPicker({
   function focusRow(index: number) {
     const next = Math.max(0, Math.min(index, walkable.length - 1))
     setFocusedIndex(next)
-    rowRefs.current.get(next)?.scrollIntoView({ block: "nearest", behavior: "smooth" })
+    rows.current.get(next)?.scrollIntoView({ block: "nearest", behavior: "smooth" })
+  }
+
+  function registerRow(index: number, element: HTMLButtonElement | null) {
+    if (element) rows.current.set(index, element)
+    else rows.current.delete(index)
   }
 
   function chooseProvider(next: string) {
@@ -189,7 +194,7 @@ function ModelPicker({
               setPendingId(model.id)
               setFocusedIndex(index)
             }}
-            rowRefs={rowRefs.current}
+            registerRow={registerRow}
           />
         )}
       </div>

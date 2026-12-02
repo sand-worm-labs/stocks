@@ -16,7 +16,19 @@ import type { Strategy } from "@/types/strategy"
 
 // Where a strategy's rules are set, before they are confirmed: in the rules diagram, one rule at a time. Nothing is set for the person. Each
 // change is kept as it is made, and the page is asked for again so the button that confirms knows whether there is a budget yet.
-export function RuleEditor({ id, portfolio, strategy, initial }: { id: string; portfolio: Portfolio; strategy: Strategy; initial: RuleSpec[] }) {
+export function RuleEditor({
+  id,
+  portfolio,
+  strategy,
+  initial,
+  note,
+}: {
+  id: string
+  portfolio: Portfolio
+  strategy: Strategy
+  initial: RuleSpec[]
+  note?: string
+}) {
   const router = useRouter()
   const [rules, setRules] = useState(initial)
   const [open, setOpen] = useState(false)
@@ -44,10 +56,15 @@ export function RuleEditor({ id, portfolio, strategy, initial }: { id: string; p
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-ink-400 text-sm">
-          {rules.length ? "Change a number where it sits in the diagram." : "No rules yet. Nothing is assumed for you: add the ones you want."}
-          {!hasBudget(rules) && <span className="text-ink-100"> Start with a budget.</span>}
-        </p>
+        <div className="flex flex-col gap-1">
+          <p className="text-ink-400 text-sm">
+            {rules.length
+              ? "Change a number where it sits in the diagram."
+              : "No rules yet. Nothing is assumed for you: add the ones you want."}
+            {!hasBudget(rules) && <span className="text-ink-100"> Start with a budget.</span>}
+          </p>
+          {note && <p className="text-ink-400 text-xs">{note}</p>}
+        </div>
         {choices.length > 0 && (
           <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger className="border-border-secondary hover:bg-hover-bg dark:border-border-tertiary flex h-9 items-center gap-1.5 rounded-lg border px-3 text-sm font-medium transition-colors">
@@ -78,7 +95,11 @@ export function RuleEditor({ id, portfolio, strategy, initial }: { id: string; p
         )}
       </div>
 
-      <StrategyCanvas strategy={strategy} readings={readings} onRule={{ change: set, remove: (type) => void change(withoutRule(rules, type)) }} />
+      <StrategyCanvas
+        strategy={strategy}
+        readings={readings}
+        onRule={{ change: set, remove: (type) => void change(withoutRule(rules, type)) }}
+      />
     </div>
   )
 }

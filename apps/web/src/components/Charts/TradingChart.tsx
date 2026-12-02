@@ -15,6 +15,7 @@ import {
 } from "lightweight-charts"
 import { useTheme } from "next-themes"
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
+import { PiChartLineDuotone } from "react-icons/pi"
 
 import { ChartLoader } from "@/components/Charts/ChartLoader"
 import { drawFund, type Fund, slideFund } from "@/components/Charts/fund-line"
@@ -304,9 +305,12 @@ export function TradingChart({ points, lines, label, name = "Strategy", events =
           className="absolute inset-0"
         />
         {points.length < 2 ? (
-          <p className="text-ink-400 absolute inset-0 flex items-center justify-center text-sm">
-            Not enough history to draw yet
-          </p>
+          <div className="text-ink-400 absolute inset-0 flex flex-col items-center justify-center gap-3 text-sm">
+            <span className="bg-ink-400/10 flex size-11 items-center justify-center rounded-full">
+              <PiChartLineDuotone aria-hidden="true" className="size-6" />
+            </span>
+            <p>Not enough history to draw yet</p>
+          </div>
         ) : (
           <ChartLoader visible={!wiped} />
         )}

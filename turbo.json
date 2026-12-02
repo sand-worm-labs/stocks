@@ -1,0 +1,10 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "ui": "tui",
+  "envMode": "loose",
+  "concurrency": "10",
+  "tasks": {
+    "dev": { "cache": false, "persistent": true },
+    "realtime": { "cache": false, "persistent": true }
+  }
+}

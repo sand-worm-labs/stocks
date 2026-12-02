@@ -5,6 +5,7 @@
   "packageManager": "pnpm@10.33.0",
   "description": "The API behind Sandworm Stocks: NestJS and TypeORM, with a database of its own",
   "scripts": {
+    "dev": "bash scripts/dev.sh",
     "build": "nest build",
     "start": "node dist/main.js",
     "start:dev": "nest start --watch",

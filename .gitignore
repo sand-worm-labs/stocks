@@ -37,3 +37,6 @@ docs/reference/dashboard/private/
 graph.svg
 *.tsbuildinfo
 .data/
+
+# turborepo
+.turbo

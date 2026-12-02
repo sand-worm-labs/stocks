@@ -19,7 +19,6 @@
     "@fastify/helmet": "^13.2.0",
     "@fastify/rate-limit": "^11.3.0",
     "@nestjs/common": "^11.1.18",
-    "@nestjs/config": "^4.0.2",
     "@nestjs/core": "^11.1.18",
     "@nestjs/platform-fastify": "^11.2.12",
     "@nestjs/swagger": "^11.4.8",

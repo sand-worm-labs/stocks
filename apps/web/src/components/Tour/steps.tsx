@@ -1,7 +1,6 @@
 import { env } from "env.mjs"
 import type { ReactNode } from "react"
 
-
 const EXAMPLE = "/strategies/steady-leaders"
 
 export type TourStep = {

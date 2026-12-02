@@ -57,7 +57,8 @@ export const NOT_FOR_AGENTS = {
   "POST /strategies/:id/agent/log": "The MCP server's own mirror of what an agent did, told to the chat after each tool call; an agent doesn't call it, it just uses the tools",
   "POST /strategies/:id/wallet-trade/plan": "Buying, selling and closing with real test USDC is signed by the person's own wallet in the app, which an agent can't do for them",
   "POST /strategies/:id/wallet-trade/confirm": "Records a transaction the person's wallet has just sent from the app",
-  "POST /sandworm/graphql": "Sandworm's own API for the app's screens, made with the person's login on Sandworm, which an agent doesn't hold; an agent is connected to Sandworm's own MCP for that",
-  "ALL /sandworm/api/*": "Any other call to Sandworm's API for the app's screens, made with the person's login on Sandworm, which an agent doesn't hold; an agent is connected to Sandworm's own MCP for that",
+  "GET /sandworm/mcp-access": "This server's own way of opening Sandworm's MCP server as the person, so an agent has every Sandworm tool here; a tool would only hand the agent their login",
+  "POST /sandworm/graphql": "Sandworm's own API for the app's screens, made with the person's login on Sandworm, which an agent doesn't hold; an agent has Sandworm's own MCP tools beside this server's for that",
+  "ALL /sandworm/api/*": "Any other call to Sandworm's API for the app's screens, made with the person's login on Sandworm, which an agent doesn't hold; an agent has Sandworm's own MCP tools beside this server's for that",
   "GET /chat/ticket": "A ticket for the browser's live chat connection, which is a screen and not an action",
 } as const

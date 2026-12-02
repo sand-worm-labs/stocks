@@ -32,6 +32,8 @@ const schema = z.object({
   // The main Sandworm app's API, with its /api prefix, and where its notebooks are opened
   SANDWORM_API_URL: url.optional(),
   SANDWORM_WEB_URL: url.default("https://app.sandwormlab.xyz"),
+  // Sandworm's own MCP server (its /mcp address). With it, an agent connected to the Stocks MCP has every Sandworm tool too, as the person.
+  SANDWORM_MCP_URL: url.optional(),
   // How Stocks is one of Sandworm's apps ("Sign in with Sandworm"): the id and secret Sandworm has for it (its OAUTH_APPS), and where people
   // reach the web app, which is where Sandworm sends them back to (APP_URL/api/auth/sandworm/callback must be one of its redirect URLs)
   SANDWORM_OAUTH_CLIENT_ID: z.string().optional(),
@@ -80,6 +82,7 @@ export function settings() {
     sandworm: {
       apiUrl: env.SANDWORM_API_URL,
       webUrl: env.SANDWORM_WEB_URL,
+      mcpUrl: env.SANDWORM_MCP_URL,
       oauth: { clientId: env.SANDWORM_OAUTH_CLIENT_ID, clientSecret: env.SANDWORM_OAUTH_CLIENT_SECRET },
     },
     appUrl: env.APP_URL,

@@ -1,6 +1,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
 
 import { watch } from "./mirror"
+import { addSandwormTools, type Connect } from "./sandworm"
 import { addMarketTools } from "./tools/markets"
 import { addStrategyTools } from "./tools/strategies"
 import { addTradingTools } from "./tools/trading"
@@ -12,6 +13,7 @@ import type { Api } from "./api"
 // What an agent is told once, when it connects, before it reads any tool. Short, because it is paid for in every conversation.
 const INSTRUCTIONS = [
   "Sandworm Stocks: strategies that hold tokenized stocks on Base. You act for one person, with their own strategies.",
+  "Sandworm's own tools (notebooks, queries, data sources and the rest) are here too, as the same person, once they have connected Sandworm in the app. A tool of Sandworm's that has the name of one of these starts with sandworm_.",
   "Begin with get_attention: it says which strategies need something and which tool does it. Use get_status to see how one is doing; get_report is the whole record and is large.",
   "Money: preview first (preview_rebalance, preview_switch). The preview gives an approval; applying needs it back, and is refused if the strategy has changed since. Show the person what the preview says, and apply only when they have said yes to that.",
   "Never sell or remove a stock because it has lost. If the person wants a stock out, use revise_strategy: it makes a new strategy and leaves the first as it was. Say that a change made after seeing results can't be shown to help by testing it on the same past.",
@@ -19,11 +21,13 @@ const INSTRUCTIONS = [
   "What you do on a strategy is shown in its chat in the app as you go, so the person can read the conversation there as well as here. Pass `request` on the first call you make for each new message from them: what they said, word for word. When you have finished the work they asked for, call save_reply with your closing reply, every time, even when the answer was only about stocks or the market: the chat in the app must hold the same conversation as this one.",
 ].join("\n")
 
-export function createServer(api: Api, who?: string) {
+export function createServer(api: Api, who?: string, connectSandworm?: Connect) {
   const server = new McpServer({ name: "sandworm-stocks", version: "0.1.0" }, { instructions: INSTRUCTIONS })
   watch(server, api, who)
   addStrategyTools(server, api)
   addTradingTools(server, api)
   addMarketTools(server, api)
+  // Last, as it is put beside the tools above
+  addSandwormTools(server, api, connectSandworm)
   return server
 }

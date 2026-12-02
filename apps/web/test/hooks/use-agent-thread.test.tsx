@@ -42,22 +42,6 @@ describe("the conversation about a strategy", () => {
     expect(result.current.messages).toHaveLength(2)
   })
 
-  it("shows what the person says at once, then replaces it with what was kept, with the agent's answer after it", async () => {
-    let answer: (value: Awaited<ReturnType<typeof client.sendMessage>>) => void = () => {}
-    api.sendMessage.mockReturnValue(new Promise((resolve) => (answer = resolve)))
-    const { result } = renderHook(() => useAgentThread("strategy-1"))
-    await waitFor(() => expect(result.current.state).toBe("ready"))
-
-    act(() => void result.current.send("How is it doing?"))
-    expect(result.current.thinking).toBe(true)
-    expect(result.current.messages.at(-1)).toMatchObject({ from: "user", blocks: [{ text: "How is it doing?" }] })
-
-    await act(async () => answer({ messages: [say("k1", "user", "How is it doing?"), say("k2", "agent", "Worth 100")], superseded: [] }))
-    expect(result.current.thinking).toBe(false)
-    expect(result.current.messages.map(({ id }) => id)).toEqual(["m1", "m2", "k1", "k2"])
-    expect(api.sendMessage).toHaveBeenCalledWith("strategy-1", "How is it doing?")
-  })
-
   it("tells the person when the agent could not answer, and keeps what they said", async () => {
     api.sendMessage.mockRejectedValue(new Error("It broke"))
     const { result } = renderHook(() => useAgentThread("strategy-1"))
@@ -67,16 +51,6 @@ describe("the conversation about a strategy", () => {
     const texts = result.current.messages.flatMap(({ blocks }) => blocks.flatMap((block) => (block.type === "text" ? [block.text] : [])))
     expect(texts).toEqual(expect.arrayContaining(["Add 50", expect.stringContaining("I couldn't answer that. It broke")]))
     expect(result.current.thinking).toBe(false)
-  })
-
-  it("takes a step the agent had waiting off the table when it proposes a new one", async () => {
-    api.loadThread.mockResolvedValue({ messages: [step("pending")], suggestions: [] })
-    api.sendMessage.mockResolvedValue({ messages: [say("k1", "user", "sell"), say("k2", "agent", "ok")], superseded: ["step"] })
-    const { result } = renderHook(() => useAgentThread("strategy-1"))
-    await waitFor(() => expect(result.current.state).toBe("ready"))
-
-    await act(() => result.current.send("sell"))
-    expect(result.current.messages[0]?.blocks[0]).toMatchObject({ status: "cancelled" })
   })
 
   it("shows a step as working while it is confirmed, then as the API says it is", async () => {

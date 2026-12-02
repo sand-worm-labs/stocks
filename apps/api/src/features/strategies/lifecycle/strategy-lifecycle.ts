@@ -20,7 +20,7 @@ import { compareRevision } from "./compare-revision"
 import { type Change, ReviseError, reviseOf } from "./revise"
 import { approvalFor, checkApproval } from "@/features/strategies/trading/preview-approval"
 import { planRebalance, rebalanceLines } from "@/features/strategies/trading/rebalance"
-import { alreadyHas, repeatedKinds, withRules } from "@/features/strategies/rules/rules-edit"
+import { alreadyHas, repeatedKinds, type RulesSetBy, withRules } from "@/features/strategies/rules/rules-edit"
 import { settings } from "@/config/settings"
 
 export const NAME_MAX_LENGTH = 60
@@ -182,12 +182,12 @@ export function createStrategyService({
 
   const isBeingLookedOver = (record: StrategyRecord) => record.status === "draft" && record.stage === "rules"
 
-  async function replaceRules(record: StrategyRecord, rules: RuleSpec[]) {
+  async function replaceRules(record: StrategyRecord, rules: RuleSpec[], setBy?: RulesSetBy) {
     if (!isBeingLookedOver(record))
       throw new StrategyError("Its rules are confirmed and the research was done on them. Make a new strategy to try other rules", 409)
     const repeated = repeatedKinds(rules)
     if (repeated.length) throw new StrategyError(`A strategy has one ${repeated.join(" and one ")} rule, not several`, 400)
-    return save(withRules(record, rules))
+    return save(withRules(record, rules, setBy))
   }
 
   // The one place a real run ends well. A result is checked in full here, whoever it comes from, and only taken while the strategy is
@@ -507,7 +507,9 @@ export function createStrategyService({
       return expired.length
     },
 
-    async create(ownerId: string, brief: string) {
+    // `rules` are the ones to start from, when the idea has been read already by whoever is making the strategy (an AI of the person's): they
+    // are held to what editRules asks, and are said to be that AI's. Without them the idea is read here.
+    async create(ownerId: string, brief: string, options: { rules?: RuleSpec[]; setBy?: RulesSetBy } = {}) {
       const text = brief.trim()
       if (!text) throw new StrategyError("Write what you want this strategy to do", 400)
       if (text.length > BRIEF_MAX_LENGTH)
@@ -517,9 +519,12 @@ export function createStrategyService({
         throw new StrategyError("I couldn't find an investment idea in that. Say what to invest in", 422)
       if (status === "unrealistic") throw new StrategyError(issues[0]?.message ?? "That can't be done as written", 422)
 
+      const repeated = repeatedKinds(options.rules ?? [])
+      if (repeated.length) throw new StrategyError(`A strategy has one ${repeated.join(" and one ")} rule, not several`, 400)
+
       const design = await pipeline.design(text, await market())
       const stamp = now().toISOString()
-      return save({
+      const record: StrategyRecord = {
         id: `${slug(design.name)}-${random()}`,
         ownerId,
         brief: text,
@@ -531,7 +536,8 @@ export function createStrategyService({
         createdAt: stamp,
         updatedAt: stamp,
         ...design,
-      })
+      }
+      return save(options.rules ? withRules(record, options.rules, options.setBy) : record)
     },
 
     async rename(ownerId: string, id: string, name: string) {
@@ -542,16 +548,16 @@ export function createStrategyService({
     },
 
     // New rules for a strategy still being looked over. Once they are confirmed the research is done on them, so they stay as they were.
-    async editRules(ownerId: string, id: string, rules: RuleSpec[]) {
-      return replaceRules(await owned(ownerId, id), rules)
+    async editRules(ownerId: string, id: string, rules: RuleSpec[], setBy?: RulesSetBy) {
+      return replaceRules(await owned(ownerId, id), rules, setBy)
     },
 
     // One more rule for a strategy still being looked over, the others left as they are. It is held to what editRules asks of the rules.
-    async addRule(ownerId: string, id: string, rule: RuleSpec) {
+    async addRule(ownerId: string, id: string, rule: RuleSpec, setBy?: RulesSetBy) {
       const record = await owned(ownerId, id)
       const kind = alreadyHas(record.rules, rule)
       if (kind && isBeingLookedOver(record)) throw new StrategyError(`It already has a ${kind} rule. A strategy has one: change it with edit_rules`, 409)
-      return replaceRules(record, [...record.rules, rule])
+      return replaceRules(record, [...record.rules, rule], setBy)
     },
 
     async confirmRules(ownerId: string, id: string, context: ProduceContext = {}) {

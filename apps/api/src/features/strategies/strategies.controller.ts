@@ -15,6 +15,7 @@ import { signReportShare } from '@/features/auth/core/token';
 import { packForIdea } from '@/features/research/idea-pack';
 import { isSandwormLink } from '@/features/research/sandworm-link';
 import { MOST_TEXT, MOST_THINKING } from '@/features/research/types/research-chat.types';
+import type { RulesSetBy } from '@/features/strategies/rules/rules-edit';
 import { ruleSchema, rulesSchema } from '@/features/strategies/rules/spec';
 import { rulesView } from '@/features/strategies/rules/rules-view';
 import { checkPrices } from '@/features/money/price-checks';
@@ -31,8 +32,11 @@ import { StrategyEngine } from './strategy-engine.service';
 
 const SWITCH_UNAVAILABLE = "Switching isn't available now that buys use real test USDC: close the old strategy, then buy the revision";
 
-const createSchema = z.object({ brief: z.string().min(1).max(BRIEF_MAX_LENGTH) });
+// `rules` are for an AI that has read the idea itself and starts the strategy from the rules it made
+const createSchema = z.object({ brief: z.string().min(1).max(BRIEF_MAX_LENGTH), rules: rulesSchema.optional() });
 const renameSchema = z.object({ name: z.string().min(1).max(200) });
+const setBy = (isAgent: boolean): RulesSetBy => (isAgent ? 'agent' : 'person');
+
 const editSchema = z.object({ rules: rulesSchema });
 const addSchema = z.object({ rule: ruleSchema });
 const reviseSchema = z.object({
@@ -87,8 +91,8 @@ export class StrategiesController {
   }
 
   @Post()
-  async create(@Asking() { ownerId }: Caller, @Body(new ZodPipe(createSchema)) body: z.infer<typeof createSchema>) {
-    const record = await this.engine.steps.create(ownerId, body.brief);
+  async create(@Asking() { ownerId, isAgent }: Caller, @Body(new ZodPipe(createSchema)) body: z.infer<typeof createSchema>) {
+    const record = await this.engine.steps.create(ownerId, body.brief, { rules: body.rules, setBy: setBy(isAgent) });
     // What the idea turned into, so an agent can tell the person at once if what they asked for isn't on Base
     const market = await this.stocks.market();
     return { id: record.id, name: record.name, coverage: coverageOf(record, market) };
@@ -248,16 +252,16 @@ export class StrategiesController {
 
   // Replaces the rules of a strategy that is still being looked over. Once they are confirmed they can't be changed.
   @Put(':id/rules')
-  async editRules(@Asking() { ownerId }: Caller, @Param('id') id: string, @Body(new ZodPipe(editSchema)) body: z.infer<typeof editSchema>) {
-    const record = await this.engine.steps.editRules(ownerId, id, body.rules);
+  async editRules(@Asking() { ownerId, isAgent }: Caller, @Param('id') id: string, @Body(new ZodPipe(editSchema)) body: z.infer<typeof editSchema>) {
+    const record = await this.engine.steps.editRules(ownerId, id, body.rules, setBy(isAgent));
     return rulesView(record, []);
   }
 
   // Adds one rule to a strategy that is still being looked over, the others left as they are
   @Post(':id/rules')
   @HttpCode(200)
-  async addRule(@Asking() { ownerId }: Caller, @Param('id') id: string, @Body(new ZodPipe(addSchema)) body: z.infer<typeof addSchema>) {
-    const record = await this.engine.steps.addRule(ownerId, id, body.rule);
+  async addRule(@Asking() { ownerId, isAgent }: Caller, @Param('id') id: string, @Body(new ZodPipe(addSchema)) body: z.infer<typeof addSchema>) {
+    const record = await this.engine.steps.addRule(ownerId, id, body.rule, setBy(isAgent));
     return rulesView(record, []);
   }
 

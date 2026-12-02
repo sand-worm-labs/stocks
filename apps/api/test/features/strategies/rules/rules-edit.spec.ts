@@ -105,3 +105,35 @@ describe("repeatedKinds", () => {
     expect(repeatedKinds([{ type: "approval" }, { type: "approval" }, { type: "stop-loss", limit: 0.1 }, { type: "stop-loss", limit: 0.2 }])).toEqual(["approval"])
   })
 })
+
+describe("an AI that sets the rules from the idea", () => {
+  it("starts the strategy from its rules, and says they are its own, so the person can tell them from what they set", async () => {
+    const draft = await service.create("u1", BRIEF, { rules: newRules, setBy: "agent" })
+
+    expect(draft.rules).toEqual(newRules)
+    expect(draft.budget).toBe(2_000)
+    expect(draft.stage).toBe("rules")
+    expect(draft.assumption).toMatch(/your AI set/)
+    expect((await service.owned("u1", draft.id)).rules).toEqual(newRules)
+  })
+
+  it("reads the idea itself when it is given no rules, as before", async () => {
+    const draft = await service.create("u1", BRIEF)
+    expect(draft.assumption).not.toMatch(/your AI set/)
+    expect(draft.rules.length).toBeGreaterThan(0)
+  })
+
+  it("holds its rules to the same limits as a person's: one of each kind, and an idea that can be read", async () => {
+    const twice: RuleSpec[] = [{ type: "budget", amount: 100 }, { type: "budget", amount: 200 }]
+    await expect(service.create("u1", BRIEF, { rules: twice, setBy: "agent" })).rejects.toMatchObject({ status: 400 })
+    await expect(service.create("u1", "hello", { rules: newRules, setBy: "agent" })).rejects.toMatchObject({ status: 422 })
+  })
+
+  it("says whose the rules are when they are changed afterwards, by it or by the person", async () => {
+    const draft = await service.create("u1", BRIEF)
+
+    expect((await service.editRules("u1", draft.id, newRules, "agent")).assumption).toMatch(/your AI set/)
+    expect((await service.addRule("u1", draft.id, { type: "stop-loss", limit: 0.1 }, "person")).assumption).toMatch(/as you set them/)
+    expect((await service.editRules("u1", draft.id, newRules)).assumption).toMatch(/as you set them/)
+  })
+})

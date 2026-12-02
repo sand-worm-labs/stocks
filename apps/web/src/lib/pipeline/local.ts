@@ -112,7 +112,7 @@ export function createLocalPipeline(template: Report): Pipeline {
           picked.map(({ symbol }) => symbol)
         ),
         summary: [
-          { label: "Goal", value: fields.goal?.value ?? "Growth" },
+          { label: "Goal", value: fields.goals.join(", ") || "Growth" },
           { label: "Horizon", value: fields.horizon?.value ?? "3+ years" },
           { label: "Loss you can live with", term: "Max drawdown limit", value: `−${loss}%` },
           { label: "Include", value: fields.include.items.join(", ") || "The most liquid stocks" },

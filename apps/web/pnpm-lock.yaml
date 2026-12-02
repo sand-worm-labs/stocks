@@ -4,9 +4,6 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
-overrides:
-  tmp@<=0.2.3: '>=0.2.4'
-
 importers:
 
   .:
@@ -1423,7 +1420,6 @@ packages:
   '@opentelemetry/sdk-trace-base@1.18.1':
     resolution: {integrity: sha512-tRHfDxN5dO+nop78EWJpzZwHsN1ewrZRVVwo03VJa3JQZxToRDH29/+MB24+yoa+IArerdr7INFJiX/iN4gjqg==}
     engines: {node: '>=14'}
-    deprecated: Use @opentelemetry/sdk-trace package
     peerDependencies:
       '@opentelemetry/api': '>=1.0.0 <1.8.0'
 
@@ -6582,7 +6578,7 @@ snapshots:
       - utf-8-validate
       - zod
 
-  '@dynamic-labs-connectors/metamask-evm@5.0.1(d0ce140f6a079f0f3bc4804f65e8d91a)':
+  '@dynamic-labs-connectors/metamask-evm@5.0.1(mhrfpkdefaiw75rjnszrikum4a)':
     dependencies:
       '@dynamic-labs/ethereum': 5.20.0(@dynamic-labs-wallet/forward-mpc-client@2.0.2(@dynamic-labs-wallet/primitives@1.1.79)(bufferutil@4.2.0)(utf-8-validate@6.1.0))(@dynamic-labs-wallet/primitives@1.1.79)(@types/react@19.2.14)(bufferutil@4.2.0)(fastestsmallesttextencoderdecoder@1.0.22)(immer@11.2.10)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(typescript@5.9.3)(use-sync-external-store@1.7.0(react@19.2.4))(utf-8-validate@6.1.0)(viem@2.58.4(bufferutil@4.2.0)(typescript@5.9.3)(utf-8-validate@6.1.0)(zod@3.25.76))(zod@3.25.76)
       '@dynamic-labs/ethereum-core': 5.20.0(@dynamic-labs-wallet/primitives@1.1.79)(bufferutil@4.2.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(utf-8-validate@6.1.0)(viem@2.58.4(bufferutil@4.2.0)(typescript@5.9.3)(utf-8-validate@6.1.0)(zod@3.25.76))
@@ -6707,7 +6703,7 @@ snapshots:
     dependencies:
       '@coinbase/wallet-sdk': 4.3.7(bufferutil@4.2.0)(typescript@5.9.3)(utf-8-validate@6.1.0)(zod@3.25.76)
       '@dynamic-labs-connectors/base-account-evm': 5.0.1(@dynamic-labs/ethereum-core@5.20.0(@dynamic-labs-wallet/primitives@1.1.79)(bufferutil@4.2.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(utf-8-validate@6.1.0)(viem@2.58.4(bufferutil@4.2.0)(typescript@5.9.3)(utf-8-validate@6.1.0)(zod@3.25.76)))(@dynamic-labs/wallet-connector-core@5.20.0(@dynamic-labs-wallet/primitives@1.1.79)(bufferutil@4.2.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(utf-8-validate@6.1.0))(@types/react@19.2.14)(bufferutil@4.2.0)(immer@11.2.10)(react@19.2.4)(typescript@5.9.3)(use-sync-external-store@1.7.0(react@19.2.4))(utf-8-validate@6.1.0)(viem@2.58.4(bufferutil@4.2.0)(typescript@5.9.3)(utf-8-validate@6.1.0)(zod@3.25.76))(zod@3.25.76)
-      '@dynamic-labs-connectors/metamask-evm': 5.0.1(d0ce140f6a079f0f3bc4804f65e8d91a)
+      '@dynamic-labs-connectors/metamask-evm': 5.0.1(mhrfpkdefaiw75rjnszrikum4a)
       '@dynamic-labs/assert-package-version': 5.20.0
       '@dynamic-labs/ethereum-core': 5.20.0(@dynamic-labs-wallet/primitives@1.1.79)(bufferutil@4.2.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(utf-8-validate@6.1.0)(viem@2.58.4(bufferutil@4.2.0)(typescript@5.9.3)(utf-8-validate@6.1.0)(zod@3.25.76))
       '@dynamic-labs/logger': 5.20.0

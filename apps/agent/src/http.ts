@@ -6,6 +6,7 @@ import { describeError, logger } from "./log";
 import { send } from "./request";
 import { handleChat } from "./routes/chat";
 import { handleDesign } from "./routes/design";
+import { handleTool } from "./routes/tool";
 
 const log = logger("http");
 
@@ -19,6 +20,7 @@ type Route = (
 const ROUTES: Record<string, Route> = {
   "/chat": handleChat,
   "/design": handleDesign,
+  "/tool": handleTool,
 };
 
 export function createHandler(config: Config) {

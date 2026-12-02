@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 
-import { call, confirmRules, createStrategy } from "@/lib/strategies/client"
+import { call, confirmRules, createStrategy, UNREACHABLE } from "@/lib/strategies/client"
 
 const answer = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
 
@@ -33,6 +33,17 @@ describe("what the browser sends to the API", () => {
 
   it("carries what the API refused with, in its words", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(answer({ error: "Its rules are already confirmed" }, 409)))
-    await expect(call("/api/strategies/s1/confirm", "POST")).rejects.toMatchObject({ message: "Its rules are already confirmed", status: 409 })
+    await expect(call("/api/strategies/s1/confirm", "POST")).rejects.toMatchObject({
+      message: "Its rules are already confirmed",
+      status: 409,
+    })
+  })
+
+  it("says in plain words when no answer came, not the browser's error", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("NetworkError when attempting to fetch resource.")))
+    await expect(call("/api/strategies/s1/agent/messages", "POST", { text: "hi" })).rejects.toMatchObject({
+      message: UNREACHABLE,
+      status: 0,
+    })
   })
 })

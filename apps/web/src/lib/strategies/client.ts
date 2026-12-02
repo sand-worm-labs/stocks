@@ -13,6 +13,19 @@ export class ApiError extends Error {
   }
 }
 
+// What the person is told when the request never got an answer: the connection dropped, or the app's server was busy or restarting.
+// The browser's own words for it ("NetworkError when attempting to fetch resource", "Failed to fetch") mean nothing to them.
+export const UNREACHABLE = "Couldn't reach Sandworm Stocks just now. Check your connection and try again."
+
+// The request, or an ApiError saying it never got an answer. The status is 0, as no answer came.
+async function reach(path: string, init: RequestInit) {
+  try {
+    return await fetch(path, init)
+  } catch {
+    throw new ApiError(UNREACHABLE, 0)
+  }
+}
+
 export async function call<T>(
   path: string,
   method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE",
@@ -21,7 +34,7 @@ export async function call<T>(
   // The content type goes only with a body: the API refuses a JSON content type with nothing in it, which is what Confirm, Retry and the
   // other buttons with nothing to send would otherwise be answered with
   const hasBody = body !== undefined
-  const response = await fetch(path, {
+  const response = await reach(path, {
     method,
     headers: hasBody ? { "Content-Type": "application/json" } : undefined,
     body: hasBody ? JSON.stringify(body) : undefined,

@@ -4,6 +4,11 @@
 // What one request may hold
 export const MAX_BODY_BYTES = 200_000;
 export const MAX_MESSAGE_CHARS = 4000;
+export const MAX_STRATEGY_ID_CHARS = 100;
+
+// A strategy's id is a word, then dashes and letters. It is put in the agent's instructions, so nothing else gets in.
+export const STRATEGY_ID_PATTERN = /^[\w-]+$/;
+export const STRATEGY_ID_HINT = "A strategy id is letters, digits and dashes";
 export const MAX_EARLIER_TURNS = 40;
 export const MAX_TURN_CHARS = 20_000;
 
@@ -29,6 +34,16 @@ export const OPENROUTER_PROVIDER = "openrouter";
 export const ANONYMOUS_ID_SALT = "stocks-agent";
 export const ANONYMOUS_ID_LENGTH = 24;
 
+// The MCP server's tools are named for the server they come from, so a tool is `stocks_sell` here and `sell` there
+export const MCP_SERVER_NAME = "stocks";
+export const TOOL_PREFIX = `${MCP_SERVER_NAME}_`;
+
+// A tool name as the MCP writes it, and the most a value is shown of on the card the person confirms
+export const TOOL_NAME_PATTERN = /^[a-z][a-z_]*$/;
+export const MAX_TOOL_NAME_CHARS = 60;
+export const CARD_VALUE_CHARS = 80;
+export const MAX_CARD_ROWS = 8;
+
 // How long to wait when asking the API who a token is for
 export const WHOAMI_TIMEOUT_MS = 10_000;
 
@@ -43,7 +58,12 @@ export const MESSAGES = {
   signIn: "Sign in to Sandworm Stocks",
   signInAgain: "That sign-in isn't valid any more",
   signedOutOfSandworm: "Sandworm has signed you out. Sign in again",
-  badRequest: "Send { message, model }",
+  badRequest: "Send { message, strategyId, model }",
+  badToolRequest: "Send { tool, args }",
+  notConfirmable: "That tool is not one that waits for a confirmation",
+  notAvailable: "That tool is not available",
+  waiting:
+    "Not done yet. This changes money or removes something, so the person has been asked to confirm it in the chat. Say plainly what you proposed and stop. Do not call it again and do not say it has been done.",
   badDesignRequest: "Send { idea, model }",
   tookTooLong:
     "That took too long, so it was stopped. Ask again, or in smaller steps.",

@@ -1,7 +1,8 @@
-import type { BRIEF_GOALS, BRIEF_HORIZONS } from "@/constants/brief"
+import type { BRIEF_GOALS, BRIEF_HORIZONS, HORIZON_UNITS } from "@/constants/brief"
 
 export type Goal = (typeof BRIEF_GOALS)[number]
 export type Horizon = (typeof BRIEF_HORIZONS)[number]
+export type HorizonUnit = (typeof HORIZON_UNITS)[number]
 
 // Where in the brief's text something was read, so that changing it can change those words and no others
 export type Span = { start: number; end: number }
@@ -15,8 +16,13 @@ export type NamedList = {
 }
 
 export type BriefFields = {
-  goal?: Found<Goal>
-  horizon?: Found<Horizon>
+  // The first goal, for what only needs one. A goal the presets don't cover is written as "Goal: buy the dip" and read back as `isCustom`.
+  goal?: Found<string> & { isCustom: boolean }
+  // Every goal, in order. More than one is written as one clause: "Goal: Growth, Income and buy the dip."
+  goals: string[]
+  goalClause?: { list: Span; whole: Span }
+  // `phrase` is the words as written, so a horizon that is not a preset ("2 weeks") can be shown as it is
+  horizon?: Found<Horizon> & { phrase: string }
   // The fall that would make the person sell, in percent: 20 is −20%
   loss?: Found<number>
   budget?: Found<number>
@@ -46,7 +52,9 @@ export type BriefAnalysis = {
 
 export type BriefChange =
   | { field: "goal"; value: Goal }
+  | { field: "goals"; items: string[] }
   | { field: "horizon"; value: Horizon }
+  | { field: "horizon-custom"; amount: number; unit: HorizonUnit }
   | { field: "loss"; value: number }
   | { field: "budget"; value: number }
   | { field: "include"; items: string[] }

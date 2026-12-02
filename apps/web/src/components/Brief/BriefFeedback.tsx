@@ -4,6 +4,7 @@ import type { CSSProperties } from "react"
 
 import { CHIP, QUESTIONS } from "@/constants/components/brief/brief-feedback"
 import { changedPart } from "@/lib/brief/changed-part"
+import { cn } from "@/lib/utils"
 import type { BriefAnalysis, BriefChange } from "@/types/brief"
 
 type BriefFeedbackProps = {
@@ -52,24 +53,26 @@ export function BriefFeedback({
     return (
       <section className="animate-fade-up flex flex-col gap-1" aria-live="polite">
         {issues.map(({ message, fixes }) => (
-          <p key={message} className="text-error text-[13px] leading-5">
-            {message}{" "}
-            {fixes.map((fix) => {
-              const change = changedPart(text, fix)
-              const isSmall = change.length > 0 && change.length <= 40
-              return (
-                <button
-                  key={fix}
-                  type="button"
-                  title={fix}
-                  onClick={() => onReplace(fix)}
-                  className="mr-2.5 font-medium underline underline-offset-2 hover:no-underline"
-                >
-                  {isSmall ? `Use ${change}` : fix}
-                </button>
-              )
-            })}
-          </p>
+          <div key={message} className="flex flex-col gap-2">
+            <p className="text-error text-[13px] leading-5">{message}</p>
+            <div className="flex flex-wrap gap-2">
+              {fixes.map((fix) => {
+                const change = changedPart(text, fix)
+                const isSmall = change.length > 0 && change.length <= 40
+                return (
+                  <button
+                    key={fix}
+                    type="button"
+                    title={fix}
+                    onClick={() => onReplace(fix)}
+                    className="border-error/40 text-error hover:bg-error/10 hover:border-error max-w-full truncate rounded-full border px-3.5 py-1 text-xs font-medium transition-colors"
+                  >
+                    {isSmall ? `Use ${change}` : fix}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
         ))}
       </section>
     )
@@ -90,7 +93,12 @@ export function BriefFeedback({
               <p className="text-sm font-medium">{text}</p>
               <div className="flex flex-wrap gap-2">
                 {answers.map(({ label, change }) => (
-                  <button key={label} type="button" onClick={() => onChange(change)} className={CHIP}>
+                  <button
+                    key={label}
+                    type="button"
+                    onClick={() => onChange(change)}
+                    className={cn(CHIP, change.field === "loss" && "text-error")}
+                  >
                     {label}
                   </button>
                 ))}

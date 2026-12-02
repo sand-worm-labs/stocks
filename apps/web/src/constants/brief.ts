@@ -2,12 +2,24 @@ export const BRIEF_GOALS = ["Growth", "Income", "Protect capital"] as const
 
 export const BRIEF_HORIZONS = ["Under 1 year", "1–3 years", "3+ years"] as const
 
+// What a preset horizon is written as in the brief. "Under 1 year" says 6 months because that is a plain, readable middle of it.
+export const HORIZON_PHRASE = {
+  "Under 1 year": "6 months",
+  "1–3 years": "1–3 years",
+  "3+ years": "3+ years",
+} as const
+
+// For a horizon the presets don't cover, like a week: the number and the unit are written straight into the brief
+export const HORIZON_UNITS = ["day", "week", "month", "year"] as const
+
+export const CUSTOM_HORIZON = "custom"
+
 export const BRIEF_BUDGETS = [100, 500, 1000] as const
 
 export const CUSTOM_BUDGET = "custom"
 
 // The deepest fall the slider offers, in percent
-export const MAX_LOSS = 50
+export const MAX_LOSS = 100
 
 export const BRIEF_THEMES = [
   "Robotics",

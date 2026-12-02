@@ -1,4 +1,5 @@
-import type { BriefChange, BriefFields, Goal, Horizon, NamedList, Span } from "@/types/brief"
+import { HORIZON_PHRASE } from "@/constants/brief"
+import type { BriefChange, BriefFields, Goal, NamedList, Span } from "@/types/brief"
 import { parseBrief } from "./parse"
 
 const splice = (text: string, { start, end }: Span, replacement: string) =>
@@ -16,11 +17,6 @@ const GOAL_WORDS: Record<Goal, { verb: string; noun: string }> = {
   Growth: { verb: "grow", noun: "growth" },
   Income: { verb: "earn income on", noun: "income" },
   "Protect capital": { verb: "protect", noun: "capital protection" },
-}
-const HORIZON_PHRASE: Record<Horizon, string> = {
-  "Under 1 year": "6 months",
-  "1–3 years": "1–3 years",
-  "3+ years": "3+ years",
 }
 const VERBS = ["grow", "protect", "preserve"]
 
@@ -64,6 +60,9 @@ export function applyChange(text: string, fields: BriefFields, change: BriefChan
       const { goal } = fields
       if (!goal) return append(text, `Goal: ${change.value}.`)
 
+      // A written-out list of goals is replaced whole by the one that was picked
+      if (fields.goalClause) return splice(text, fields.goalClause.list, change.value)
+
       const original = text.slice(goal.span.start, goal.span.end)
       const words = GOAL_WORDS[change.value]
       const written = splice(
@@ -74,8 +73,20 @@ export function applyChange(text: string, fields: BriefFields, change: BriefChan
 
       return parseBrief(written).goal?.value === change.value ? written : splice(text, goal.span, words.noun)
     }
+    case "goals": {
+      const { goalClause } = fields
+      if (!change.items.length) return goalClause ? remove(text, goalClause.whole) : text
+
+      // A goal found in the words ("Grow 500 USDC") can't be edited into a list, so the list goes after it, where it wins
+      const list = joinList(change.items)
+      return goalClause ? splice(text, goalClause.list, list) : append(text, `Goal: ${list}.`)
+    }
     case "horizon": {
       const phrase = HORIZON_PHRASE[change.value]
+      return fields.horizon ? splice(text, fields.horizon.span, phrase) : append(text, `Horizon: ${phrase}.`)
+    }
+    case "horizon-custom": {
+      const phrase = `${change.amount} ${change.unit}${change.amount === 1 ? "" : "s"}`
       return fields.horizon ? splice(text, fields.horizon.span, phrase) : append(text, `Horizon: ${phrase}.`)
     }
     case "loss": {

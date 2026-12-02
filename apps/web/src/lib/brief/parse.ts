@@ -1,4 +1,4 @@
-import { BRIEF_THEMES, NOT_AN_EXCLUSION } from "@/constants/brief"
+import { BRIEF_GOALS, BRIEF_THEMES, NOT_AN_EXCLUSION } from "@/constants/brief"
 
 import type { BriefFields, Found, Goal, Horizon, NamedList, Span } from "@/types/brief"
 
@@ -79,7 +79,7 @@ function readHorizon(text: string): Found<Horizon> | undefined {
 function readLoss(text: string): Found<number> | undefined {
   const match = first(
     new RegExp(
-      String.raw`(?:panic|bail|sell|stomach|lose|drop|fall|drawdown|loss|down)\D{0,25}?(${SIGN}\s?\d{1,3}\s?%)`,
+      String.raw`(?:panic|bail|sell|stomach|lose|drop|fall|drawdown|loss|down)\D{0,25}?\s*(${SIGN}\s?\d{1,3}\s?%)`,
       FLAGS
     ),
     text
@@ -96,12 +96,36 @@ const GOALS: { goal: Goal; pattern: RegExp }[] = [
   },
 ]
 
-function readGoal(text: string): Found<Goal> | undefined {
+const presetGoal = (name: string) => BRIEF_GOALS.find((goal) => goal.toLowerCase() === name.toLowerCase())
+
+type ReadGoals = Pick<BriefFields, "goal" | "goals" | "goalClause">
+
+// "Goal: Growth, Income and buy the dip" is the person's own list: presets by name, anything else as their own goal. Without one, a goal is
+// read from the words ("grow", "dividends"), and there is only ever one of those.
+function readGoals(text: string): ReadGoals {
+  const clause = first(/\bgoals?\s*:\s*([^.\n]+)/gi, text)
+  const written = clause?.[1]?.trim()
+  const items = splitList(written ?? "").map((item) => presetGoal(item) ?? item)
+
+  if (clause && written && items.length) {
+    const list = spanOf(clause, 1)
+    const listSpan = { start: list.start, end: list.start + written.length }
+    const whole = spanOf(clause)
+    const end = text[whole.end] === "." ? whole.end + 1 : whole.end
+    const [firstGoal = written] = items
+    return {
+      goal: { value: firstGoal, span: listSpan, isCustom: !presetGoal(firstGoal) },
+      goals: items,
+      goalClause: { list: listSpan, whole: { start: whole.start, end } },
+    }
+  }
+
   const found = GOALS.flatMap(({ goal, pattern }) => {
     const match = first(pattern, text)
-    return match ? [{ value: goal, span: spanOf(match, 1) }] : []
+    return match ? [{ value: goal as string, span: spanOf(match, 1), isCustom: false }] : []
   })
-  return found.sort((a, b) => a.span.start - b.span.start)[0]
+  const goal = found.sort((a, b) => a.span.start - b.span.start)[0]
+  return { goal, goals: goal ? [goal.value] : [] }
 }
 
 function readMaxPerStock(text: string): Found<number> | undefined {
@@ -179,10 +203,11 @@ function readInclude(text: string, avoid: NamedList): NamedList {
 
 export function parseBrief(text: string): BriefFields {
   const avoid = readAvoid(text)
+  const horizon = readHorizon(text)
 
   return {
-    goal: readGoal(text),
-    horizon: readHorizon(text),
+    ...readGoals(text),
+    horizon: horizon && { ...horizon, phrase: text.slice(horizon.span.start, horizon.span.end) },
     loss: readLoss(text),
     budget: readBudget(text),
     maxPerStock: readMaxPerStock(text),

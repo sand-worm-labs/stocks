@@ -7,8 +7,6 @@ import { toast } from "sonner"
 import { buttonVariants } from "@/components/Button/Button"
 import { GetTestUsdcButton } from "@/components/Faucet/GetTestUsdcButton"
 import { AmountField } from "@/components/Money/AmountField"
-import { VerdictPill } from "@/components/Report/VerdictPill"
-import { StockAvatar } from "@/components/StockAvatar/StockAvatar"
 import { WalletTradeButton } from "@/components/Trading/WalletTradeButton"
 import { Checkbox } from "@/components/ui/checkbox"
 import { ChoiceChips } from "@/components/ui/choice-chips"
@@ -16,25 +14,21 @@ import { DialogClose, DialogTitle } from "@/components/ui/dialog"
 import { UsdcBalance } from "@/components/Wallet/UsdcBalance"
 import { useWalletUsdc } from "@/components/Wallet/useWalletUsdc"
 import { routeHref } from "@/config/routes"
-import {
-  DEFAULT_SLIPPAGE,
-  MIN_BUY_AMOUNT,
-  QUICK_FRACTIONS,
-  SLIPPAGE_CHOICES,
-  SWAP_FEE_RATE,
-  TRADE_CHAIN,
-} from "@/constants/trade"
+import { DEFAULT_SLIPPAGE, MIN_BUY_AMOUNT, QUICK_FRACTIONS, SLIPPAGE_CHOICES, TRADE_CHAIN } from "@/constants/trade"
 import { useTradeQuote } from "@/hooks/use-trade-quote"
 import { tradeError, useWalletTrade } from "@/hooks/use-wallet-trade"
 import { formatAmount, formatPercent, pluralize } from "@/lib/format"
 import { withFee } from "@/lib/money/fee"
+import { costLines, reviewOrders } from "@/lib/money/review"
 import { readAmount } from "@/lib/portfolios/amount"
 import type { ResearchResult } from "@/lib/research/result"
 import { cn } from "@/lib/utils"
 import type { Order, Report } from "@/types/report"
 import type { Session } from "@/types/session"
 
-const CELL = "border-border-secondary dark:border-border-tertiary border-t py-2.5 text-right tabular-nums"
+import { CostLines } from "./CostLines"
+import { HonestyCheck } from "./HonestyCheck"
+import { OrdersTable } from "./OrdersTable"
 
 export type BuyReviewProps = {
   orders: Order[]
@@ -80,38 +74,11 @@ export function BuyReview({
     demo || reading.amount === undefined ? undefined : { action: "buy" as const, amount: reading.amount, slippageBps }
   const quote = useTradeQuote(portfolioId, request)
   const { trade, step, isTrading } = useWalletTrade(portfolioId)
-  // The pools' quote once there is one; until then, and for a made-up strategy, what the research worked out
-  const orders = quote.plan
-    ? quote.plan.legs.map(({ symbol, usdc, units, minimum, impact }) => ({
-        symbol,
-        spend: usdc,
-        receive: units,
-        minimum,
-        impact,
-      }))
-    : planned.map(({ symbol, spend, receive, impact }) => ({
-        symbol,
-        spend: spend * scale,
-        receive: receive * scale,
-        minimum: receive * scale * (1 - slippage),
-        impact,
-      }))
+  const orders = reviewOrders({ quote: quote.plan, planned, scale, slippage })
   // The pools take their fee out of what is spent, so a purchase from the wallet costs what is typed
   const total = demo ? withFee(spend) : spend
   const balance = typeof walletReading === "object" ? walletReading.balance : undefined
   const short = !demo && chain?.id === TRADE_CHAIN.id && balance !== undefined && balance < total
-  const { panic, fits } = report.tolerance
-  const costs = demo
-    ? [
-        { label: "Spend", value: `${formatAmount(spend)} USDC` },
-        { label: `Swap fees (${formatPercent(SWAP_FEE_RATE)})`, value: `${formatAmount(total - spend)} USDC` },
-        { label: "Network fee", value: "none for an example" },
-      ]
-    : [
-        { label: "Spend", value: `${formatAmount(spend)} USDC` },
-        { label: "Pool fee (0.05%)", value: "inside the price" },
-        { label: "Network fee", value: "a little test ETH" },
-      ]
 
   const portfolioHref = routeHref("portfolio", undefined, portfolioId)
   const done = () => {
@@ -177,38 +144,7 @@ export function BuyReview({
         </p>
       )}
 
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[460px] border-collapse text-[13px]">
-          <thead>
-            <tr className="text-ink-400 text-xs font-medium">
-              <th scope="col" className="pb-1.5 text-left font-medium">
-                Buy
-              </th>
-              {["Spend", "You get", "At least", "Price impact"].map((heading) => (
-                <th key={heading} scope="col" className="pb-1.5 text-right font-medium">
-                  {heading}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {orders.map(({ symbol, spend, receive, minimum, impact }) => (
-              <tr key={symbol}>
-                <td className="border-border-secondary dark:border-border-tertiary border-t py-2.5">
-                  <span className="flex items-center gap-2 text-xs">
-                    <StockAvatar symbol={symbol} className="size-[22px]" />
-                    {symbol}
-                  </span>
-                </td>
-                <td className={CELL}>{formatAmount(spend)} USDC</td>
-                <td className={CELL}>{receive.toFixed(4)}</td>
-                <td className={cn(CELL, "text-ink-200")}>{minimum.toFixed(4)}</td>
-                <td className={cn(CELL, "text-emerald-700 dark:text-emerald-400")}>{(impact * 100).toFixed(2)}%</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <OrdersTable orders={orders} />
 
       {!demo && quote.error && (
         <p role="alert" className="text-error text-[13px] leading-5">
@@ -228,51 +164,9 @@ export function BuyReview({
         />
       </div>
 
-      <dl className="flex flex-col gap-1.5 text-[13px]">
-        {costs.map(({ label, value }) => (
-          <div key={label} className="text-ink-200 flex justify-between gap-3">
-            <dt>{label}</dt>
-            <dd className="tabular-nums">{value}</dd>
-          </div>
-        ))}
-        <div className="border-border-secondary dark:border-border-tertiary flex justify-between gap-3 border-t pt-2 font-medium">
-          <dt>Total</dt>
-          <dd className="tabular-nums">{formatAmount(total)} USDC</dd>
-        </div>
-      </dl>
+      <CostLines lines={costLines({ isExample: !!demo, spend, total })} total={total} />
 
-      <div className="bg-hover-bg border-hover-border flex flex-col gap-2 rounded-xl border p-3.5 dark:bg-white/5">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-[13px] font-medium">Honesty check</span>
-          {research?.verdict ? (
-            <span className="text-[13px]">{research.verdict.label}</span>
-          ) : (
-            <VerdictPill verdict={report.verdict} plain />
-          )}
-        </div>
-        {research ? (
-          <ul className="flex flex-col gap-1.5 text-[13px] leading-5">
-            {research.checks
-              .filter(({ tone }) => tone !== "good")
-              .slice(0, 3)
-              .map(({ text }) => (
-                <li key={text}>{text}</li>
-              ))}
-          </ul>
-        ) : report.preview ? (
-          <p className="text-[13px] leading-5">
-            The research agent isn&apos;t connected yet, so these results are an example and there is no honesty check
-            to show. Buying spends real test USDC from your wallet on {network.chain}, which has no value off the test
-            network.
-          </p>
-        ) : (
-          <p className="text-[13px] leading-5">
-            Beats holding the S&amp;P 500 in the backtest,{" "}
-            {fits ? `fits your ${formatPercent(panic)}, but` : `is past your ${formatPercent(panic)}, and`} most of the
-            return is market risk, not skill.
-          </p>
-        )}
-      </div>
+      <HonestyCheck report={report} research={research} chain={network.chain} />
 
       <label className="flex cursor-pointer items-start gap-2.5 text-[13px] leading-5">
         <Checkbox

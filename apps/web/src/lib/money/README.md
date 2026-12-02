@@ -20,3 +20,4 @@ nobody made. So `markToMarket` (live market prices) leaves a wallet strategy alo
 | `history.ts` | Value over time, and returns that ignore money moved |
 | `ledger.ts` | Holdings and cash from what happened |
 | `buy.ts`, `sell.ts`, `deposit.ts`, `fee.ts` | Estimates for the made-up and simulated strategies |
+| `review.ts` | The orders and costs the buy review shows |

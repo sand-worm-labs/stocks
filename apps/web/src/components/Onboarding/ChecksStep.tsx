@@ -11,7 +11,7 @@ import { WalletCheckRow } from "@/components/Wallet/WalletCheckRow"
 import { ContinueButton } from "./ContinueButton"
 import { StepHeading } from "./StepHeading"
 
-type ChecksStepProps = { region: string; chain: string; onContinue: () => void }
+type ChecksStepProps = { region?: string; chain: string; onContinue: () => void }
 
 export function ChecksStep({ region, chain, onContinue }: ChecksStepProps) {
   return (
@@ -38,7 +38,7 @@ export function ChecksStep({ region, chain, onContinue }: ChecksStepProps) {
         <UsdcCheckRow />
       </Card>
       <div className="flex flex-col items-center gap-3">
-        <ContinueButton onClick={onContinue} />
+        <ContinueButton onClick={onContinue} disabled={!region} />
         <p className="text-ink-400 text-center text-sm">
           Buying uses test USDC from your wallet on Base Sepolia, a test network, so no real money is at risk.
         </p>

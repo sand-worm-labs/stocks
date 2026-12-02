@@ -11,7 +11,7 @@ import { Dialog, DialogClose, DialogContent, DialogTitle, DialogTrigger } from "
 import { EmptyResults } from "@/components/ui/empty-results"
 import { SearchField } from "@/components/ui/search-field"
 import { saveRegion } from "@/lib/region/actions"
-import { COUNTRIES, isRegionSupported } from "@/lib/region/countries"
+import { COUNTRIES, countryName, isRegionSupported } from "@/lib/region/countries"
 import { searchBy } from "@/lib/search"
 import { cn } from "@/lib/utils"
 
@@ -28,7 +28,7 @@ function RowTag({ children, tone = "info" }: { children: ReactNode; tone?: "info
 }
 
 type RegionPickerProps = {
-  region: string
+  region?: string
   children?: ReactNode
   className?: string
 }
@@ -59,7 +59,7 @@ export function RegionPicker({ region, children, className }: RegionPickerProps)
       <DialogTrigger
         className={className ?? buttonVariants({ intent: "outline", size: "sm", className: "min-h-9 min-w-0 px-3" })}
       >
-        {children ?? "Change"}
+        {children ?? (region ? "Change" : "Choose")}
       </DialogTrigger>
       <DialogContent
         aria-label="Where you live"
@@ -82,7 +82,7 @@ export function RegionPicker({ region, children, className }: RegionPickerProps)
           placeholder={`Search through ${COUNTRIES.length} countries…`}
           value={query}
           onChange={setQuery}
-          className="mx-6 mt-5"
+          className="mx-6 mt-3"
         />
 
         <ul

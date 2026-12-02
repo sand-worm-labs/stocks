@@ -7,7 +7,8 @@ export type Session = {
   onboarded: boolean
   welcomePending: boolean
   interests: string[]
-  region: string
+  // Where the person says they live. Not known until they choose it.
+  region?: string
   // The moment the page is rendered for. Mock data pins it so dates read the same on every load.
   now: string
 }

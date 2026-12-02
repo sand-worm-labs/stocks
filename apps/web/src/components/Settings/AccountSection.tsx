@@ -10,7 +10,7 @@ import { countryName, isRegionSupported } from "@/lib/region/countries"
 import { SettingRow } from "./SettingRow"
 import { SettingsSection } from "./SettingsSection"
 
-export function AccountSection({ name, region }: { name: string; region: string }) {
+export function AccountSection({ name, region }: { name: string; region?: string }) {
   return (
     <SettingsSection title="Account" description="Who you are.">
       <SettingRow title="Name" description={name}>
@@ -25,13 +25,17 @@ export function AccountSection({ name, region }: { name: string; region: string 
       <SettingRow
         title="Where you live"
         description={
-          <span className="flex items-center gap-2">
-            <CountryFlag code={region} className="size-4" />
-            {countryName(region)}
-            {!isRegionSupported(region) && (
-              <span className="text-amber-700 dark:text-amber-400">· not offered here</span>
-            )}
-          </span>
+          region ? (
+            <span className="flex items-center gap-2">
+              <CountryFlag code={region} className="size-4" />
+              {countryName(region)}
+              {!isRegionSupported(region) && (
+                <span className="text-amber-700 dark:text-amber-400">· not offered here</span>
+              )}
+            </span>
+          ) : (
+            "Not set"
+          )
         }
       >
         <RegionPicker region={region} />

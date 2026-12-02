@@ -37,7 +37,7 @@ export const getSession = cache(async (): Promise<Session> => {
     user: { firstName: profile.name ?? sessionMockData.user.firstName },
     userId: await getSignedInUserId(),
     network: { ...sessionMockData.network, mode: await savedMode() },
-    region: (await savedRegion()) ?? sessionMockData.region,
+    region: await savedRegion(),
     onboarded: done,
     welcomePending,
     interests: profile.interests,

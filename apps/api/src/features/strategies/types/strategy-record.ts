@@ -1,3 +1,4 @@
+import type { DesignFocus } from "@/features/strategies/design/pipeline.types"
 import type { DraftStage, PortfolioStatus } from "./strategy-status"
 import type { ResearchResult } from "@/features/research/research-result"
 import type { RuleSpec } from "@/features/strategies/rules/spec"
@@ -83,6 +84,8 @@ export type StrategyRecord = {
   strategy: Strategy
   summary: StrategyRow[]
   assumption: string
+  // What it was built around and who chose it. Missing on a strategy made before it was kept.
+  focus?: DesignFocus
   budget: number
   // Set when this strategy is a revision of another
   basedOn?: BasedOn

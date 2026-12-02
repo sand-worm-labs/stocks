@@ -11,7 +11,6 @@ const log = logger("server");
 createServer(createHandler(config)).listen(config.port, () => {
   log.info("Stocks agent is listening", {
     port: config.port,
-    mcpUrl: config.mcpUrl,
     apiUrl: config.apiUrl,
     sandwormApiUrl: config.sandwormApiUrl,
     logLevel: config.logLevel,

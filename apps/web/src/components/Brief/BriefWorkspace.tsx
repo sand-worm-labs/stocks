@@ -26,8 +26,10 @@ export function BriefWorkspace({ initialText, examples, shortcuts }: BriefWorksp
     []
   )
 
+  // Anything written can be sent: what the words leave out is asked in the strategy's chat. Only a goal no strategy can plan for is held back,
+  // and the page says why under the box.
   const { status } = analysis
-  const canContinue = status === "ready" || status === "needs-answers"
+  const canContinue = status !== "empty" && status !== "unrealistic"
 
   return (
     <>

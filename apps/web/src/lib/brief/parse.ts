@@ -32,7 +32,11 @@ const splitList = (list: string) =>
     .filter(Boolean)
 
 function readBudget(text: string): Found<number> | undefined {
-  const withUnit = first(new RegExp(String.raw`(${NUMBER})\s?(k|m)?\s?(?:usdc|usd|dollars|bucks)\b`, FLAGS), text)
+  // "500 USDC", "500 dollars" and "500$", which is how many people write it
+  const withUnit = first(
+    new RegExp(String.raw`(${NUMBER})\s?(k|m)?\s?(?:(?:usdc|usd|dollars|bucks)\b|\$)`, FLAGS),
+    text
+  )
   if (withUnit) return { value: toNumber(withUnit[1] ?? "", withUnit[2]), span: spanOf(withUnit) }
 
   const stated = first(new RegExp(String.raw`budget(?:\s+of)?[:\s]+\$?\s?(${NUMBER})\s?(k|m)?`, FLAGS), text)

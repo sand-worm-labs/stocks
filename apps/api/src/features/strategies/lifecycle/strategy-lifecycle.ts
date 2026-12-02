@@ -12,7 +12,8 @@ import { withFee } from "@/features/money/fee"
 import { depositLines, LedgerError, ledgerOf, positionsOf, saleLines, withdrawLine, withLines } from "@/features/money/ledger"
 import type { AgentStep } from "@/features/research/types/agent-step.types"
 import type { ResearchChatLog } from "@/features/research/types/research-chat.types"
-import type { Market, Pipeline } from "@/features/strategies/design/pipeline.types"
+import type { Design, Market, Pipeline } from "@/features/strategies/design/pipeline.types"
+import { blankDesign } from "@/features/strategies/design/blank-design"
 import type { Holding } from "@/features/strategies/types/holding.types"
 import type { Funding, LedgerLine, StrategyEvent, StrategyRecord, StrategyStore } from "@/features/strategies/types/strategy-record"
 import { toPortfolio } from "./to-portfolio"
@@ -55,6 +56,9 @@ async function afresh<T>(work: () => Promise<T>): Promise<T> {
 }
 
 const cleanName = (name: string) => name.trim().replace(/\s+/g, " ").slice(0, NAME_MAX_LENGTH)
+const ID_WORDS = 5
+const firstWords = (text: string) => text.split(/\s+/).slice(0, ID_WORDS).join(" ")
+
 const slug = (text: string) =>
   text
     .toLowerCase()
@@ -509,27 +513,31 @@ export function createStrategyService({
 
     // `rules` are the ones to start from, when the idea has been read already by whoever is making the strategy (an AI of the person's): they
     // are held to what editRules asks, and are said to be that AI's. Without them the idea is read here.
-    async create(ownerId: string, brief: string, options: { rules?: RuleSpec[]; setBy?: RulesSetBy } = {}) {
+    // `isDesignedLive` starts it blank, to be designed by the person's AI while they watch (features/design); otherwise it is designed here
+    // and now, from the idea's words.
+    async create(ownerId: string, brief: string, options: { rules?: RuleSpec[]; setBy?: RulesSetBy; isDesignedLive?: boolean } = {}) {
       const text = brief.trim()
       if (!text) throw new StrategyError("Write what you want this strategy to do", 400)
       if (text.length > BRIEF_MAX_LENGTH)
         throw new StrategyError(`Keep the idea under ${BRIEF_MAX_LENGTH} characters`, 400)
       const { status, issues } = analyzeBrief(text)
-      if (status === "unreadable")
+      // A model reads any idea and asks about what is missing; the fixed rules need words they can read
+      if (status === "unreadable" && !options.isDesignedLive)
         throw new StrategyError("I couldn't find an investment idea in that. Say what to invest in", 422)
       if (status === "unrealistic") throw new StrategyError(issues[0]?.message ?? "That can't be done as written", 422)
 
       const repeated = repeatedKinds(options.rules ?? [])
       if (repeated.length) throw new StrategyError(`A strategy has one ${repeated.join(" and one ")} rule, not several`, 400)
 
-      const design = await pipeline.design(text, await market())
+      const design = options.isDesignedLive ? blankDesign() : await pipeline.design(text, await market())
       const stamp = now().toISOString()
       const record: StrategyRecord = {
-        id: `${slug(design.name)}-${random()}`,
+        // A strategy designed live has no name yet, so its address is made from the first words of its idea
+        id: `${slug(options.isDesignedLive ? firstWords(text) : design.name)}-${random()}`,
         ownerId,
         brief: text,
         status: "draft",
-        stage: "rules",
+        stage: options.isDesignedLive ? "designing" : "rules",
         holdings: [],
         cash: 0,
         events: [{ kind: "created", at: stamp }],
@@ -538,6 +546,14 @@ export function createStrategyService({
         ...design,
       }
       return save(options.rules ? withRules(record, options.rules, options.setBy) : record)
+    },
+
+    // The design written for a strategy that was started blank, kept as what the person reads and confirms. Only one still being designed
+    // takes it, so a design that finishes late can't undo rules the person has already started changing.
+    async finishDesign(ownerId: string, id: string, design: Design) {
+      const record = await owned(ownerId, id)
+      if (record.stage !== "designing") throw new StrategyError("That strategy has already been designed", 409)
+      return save({ ...record, ...design, stage: "rules" })
     },
 
     async rename(ownerId: string, id: string, name: string) {

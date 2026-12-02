@@ -2,6 +2,7 @@ import { isBuyable } from "@/features/market/stock"
 import { findStocks } from "@/features/market/matching/find-stocks"
 import { SECTOR_WORDS, NOT_A_COMPANY, NOT_A_KIND } from "./brief.constants"
 import { parseBrief } from "./parse"
+import { aiCoverage, hasMarket, unavailableCoverage } from "./ai-coverage"
 import { formatPercent } from "@/common/utils/format"
 import { symbolsOf } from "@/features/strategies/language/evaluate"
 import type { Market } from "@/features/strategies/design/pipeline.types"
@@ -12,8 +13,9 @@ import type { StrategyRecord } from "@/features/strategies/types/strategy-record
 //   partly    some of it is there, and some is not
 //   fallback  nothing it named is there, so the strategy tests something else (the most liquid stocks)
 //   open      it named nothing in particular, so the most liquid stocks were picked as asked
+//   unavailable  the stocks on Base couldn't be read just now, so nothing can be said about what is there
 export type IdeaCoverage = {
-  basis: "named" | "partly" | "fallback" | "open"
+  basis: "named" | "partly" | "fallback" | "open" | "unavailable"
   // What the idea named that has nothing buyable on Base
   couldntMatch: string[]
   // What the idea named that is listed on Base but has no pool to trade in yet: it exists, it just can't be bought
@@ -76,6 +78,8 @@ function isFound(item: string, market: Market) {
 type Input = { brief: string; symbols: string[]; market: Market; maxShare?: number }
 
 export function ideaCoverage({ brief, symbols, market, maxShare }: Input): IdeaCoverage {
+  // With no stocks to look in, every name would look missing: that is said as it is, not as "nothing matches"
+  if (!hasMarket(market)) return unavailableCoverage()
   const named = namedBy(brief)
   const couldntMatch = named.filter((item) => !isFound(item, market))
   const listedOnly = [...new Set(named.flatMap((item) => findStocks(item, market).filter((stock) => !isBuyable(stock)).map(({ symbol }) => symbol)))]
@@ -113,5 +117,8 @@ export function ideaCoverage({ brief, symbols, market, maxShare }: Input): IdeaC
 /// The coverage of a strategy that is made: what its idea named against what is on Base now, and what its rules will actually test
 export function coverageOf(record: StrategyRecord, market: Market): IdeaCoverage {
   const maxShare = record.rules.find((rule) => rule.type === "max-weight")?.limit
-  return ideaCoverage({ brief: record.brief, symbols: symbolsOf(record.strategy.root), market, maxShare })
+  const symbols = symbolsOf(record.strategy.root)
+  // A strategy the person's AI designed is judged on the stocks it chose; one read by fixed rules, on what its idea's words named
+  if (record.focus?.by === "ai") return aiCoverage({ focus: record.focus, symbols, market, maxShare })
+  return ideaCoverage({ brief: record.brief, symbols, market, maxShare })
 }

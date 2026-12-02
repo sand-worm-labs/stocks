@@ -9,12 +9,15 @@ import { AppModule } from './app.module';
 import { StrategyEngine } from '@/features/strategies/strategy-engine.service';
 import { createAdapter, setUp } from '@/core/setup';
 import { checkSettings, settings } from '@/config/settings';
+import { lookUpHostsWithFallback } from '@/infrastructure/network/public-dns';
 
 // The market feeds are reached over IPv4 first: a container or home network that has IPv6 addresses for a host but no route to them would
 // otherwise wait for each one to time out, and the feed would look down. A connection is given ten seconds before the other family is tried,
 // as these feeds are slow to answer the first time.
 setDefaultResultOrder('ipv4first');
 setDefaultAutoSelectFamilyAttemptTimeout(10_000);
+// A host the machine's own resolver can't find is asked of public ones, as some home routers fail on the market feeds' hosts
+lookUpHostsWithFallback();
 
 async function bootstrap() {
   checkSettings();

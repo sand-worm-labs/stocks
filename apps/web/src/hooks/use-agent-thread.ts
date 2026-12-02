@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 
 import { decideStep, loadThread, sendMessage } from "@/lib/agent/client"
-import { takeIdeaToAnswer } from "@/lib/agent/idea"
 import { useAgentModel } from "@/lib/agent/model"
 import { hasRunningWork, LOCAL_PREFIX, mergeThread, withMessage, withProposalStatus } from "@/lib/agent/thread"
 import { errorMessage } from "@/lib/strategies/client"
@@ -60,16 +59,15 @@ export function useAgentThread(strategyId: string) {
     return () => clearInterval(timer)
   }, [isAgentWorking, load])
 
-  // The idea is already in the chat as the person's first message, so it is answered without being shown or kept a second time
   const send = useCallback(
-    async (text: string, isIdea = false) => {
+    async (text: string) => {
       const id = String(++count.current)
       const asked = said(`you-${id}`, "user", text)
       isBusy.current = true
-      if (!isIdea) setMessages((shown) => [...shown, asked])
+      setMessages((shown) => [...shown, asked])
       setThinking(true)
       try {
-        const { messages: kept, superseded } = await sendMessage(strategyId, text, model, isIdea)
+        const { messages: kept, superseded } = await sendMessage(strategyId, text, model)
         setMessages((shown) => {
           const withoutAsked = shown.filter(({ id: each }) => each !== asked.id)
           const older = superseded.reduce((all, each) => withProposalStatus(all, each, "cancelled"), withoutAsked)
@@ -78,7 +76,10 @@ export function useAgentThread(strategyId: string) {
         // The agent's steps are kept in the conversation as it works, so they are read back with its answer
         void load()
       } catch (error) {
-        setMessages((shown) => [...shown, said(`error-${id}`, "agent", `I couldn't answer that. ${errorMessage(error)}`)])
+        setMessages((shown) => [
+          ...shown,
+          said(`error-${id}`, "agent", `I couldn't answer that. ${errorMessage(error)}`),
+        ])
       } finally {
         isBusy.current = false
         setThinking(false)
@@ -86,12 +87,6 @@ export function useAgentThread(strategyId: string) {
     },
     [strategyId, model, load]
   )
-
-  // Once the kept chat is in, the idea the strategy was just made from is answered, if it is still waiting
-  const isLoaded = state === "ready"
-  useEffect(() => {
-    if (isLoaded && takeIdeaToAnswer(strategyId)) void send("", true)
-  }, [isLoaded, strategyId, send])
 
   const decide = useCallback(
     async (messageId: string, decision: "confirm" | "cancel") => {
@@ -101,7 +96,10 @@ export function useAgentThread(strategyId: string) {
         const { messages: kept } = await decideStep(strategyId, messageId, decision)
         setMessages((shown) => kept.reduce(withMessage, shown))
       } catch (error) {
-        setMessages((shown) => [...withProposalStatus(shown, messageId, "failed"), said(`error-${++count.current}`, "agent", errorMessage(error))])
+        setMessages((shown) => [
+          ...withProposalStatus(shown, messageId, "failed"),
+          said(`error-${++count.current}`, "agent", errorMessage(error)),
+        ])
       } finally {
         isBusy.current = false
       }

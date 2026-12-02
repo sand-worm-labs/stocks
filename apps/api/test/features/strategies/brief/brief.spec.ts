@@ -24,6 +24,10 @@ describe("reading a brief", () => {
     expect(parseBrief("Only stocks with $100K+ liquidity").budget).toBeUndefined()
   })
 
+  it("takes an amount written with the dollar sign after it", () => {
+    expect(parseBrief("invest in food stock around 500$").budget?.value).toBe(500)
+  })
+
   it("reads what to leave out, and not 'no more than'", () => {
     expect(parseBrief("No oil, no Tesla. No more than 25% in one company.").avoid.items).toEqual(["oil", "Tesla"])
     expect(parseBrief("Avoid oil and Tesla").avoid.items).toEqual(["oil", "Tesla"])

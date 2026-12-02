@@ -25,6 +25,7 @@ export type StrategyRecord = {
   strategy: Json;
   summary: Json[];
   assumption: string;
+  focus?: Json;
   budget: number;
   // Set when the strategy is a revision of another; it never changes once set
   basedOn?: Json;

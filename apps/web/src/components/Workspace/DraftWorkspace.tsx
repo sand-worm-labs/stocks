@@ -57,7 +57,8 @@ export async function DraftWorkspace({ portfolio }: { portfolio: Portfolio }) {
       real={real}
       hasResult={Boolean(result)}
       research={own?.research}
-      stage={portfolio.stage}
+      // A strategy still being designed is drawn by the page as the design studio, never here
+      stage={portfolio.stage === "designing" ? "rules" : portfolio.stage}
       agents={{
         rules: <AgentWorkspace script={rulesScript} strategyId={strategyId} />,
         researching: <AgentWorkspace script={researchScript} strategyId={strategyId} />,
@@ -72,7 +73,14 @@ export async function DraftWorkspace({ portfolio }: { portfolio: Portfolio }) {
         own && portfolio.stage === "rules" ? (
           <Card className="p-4">
             <RulesWatcher id={portfolio.id} rules={own.rules} />
-            <RuleEditor key={JSON.stringify(own.rules)} id={portfolio.id} portfolio={portfolio} strategy={own.strategy} initial={own.rules} note={own.assumption} />
+            <RuleEditor
+              key={JSON.stringify(own.rules)}
+              id={portfolio.id}
+              portfolio={portfolio}
+              strategy={own.strategy}
+              initial={own.rules}
+              note={own.assumption}
+            />
           </Card>
         ) : (
           <Card>

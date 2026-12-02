@@ -1,0 +1,66 @@
+import { assembleDesign } from '@/features/strategies/design/assemble';
+import { draftFromIdea } from '@/features/strategies/design/draft-from-idea';
+import type { Design, Market } from '@/features/strategies/design/pipeline.types';
+
+import { FALLBACK_REASON } from './design.constants';
+import { applyStep, changesDraft, emptyDraft, filledFrom, stepFromAgent, type PartialDraft } from './design-steps';
+import type { DesignStep } from './types/design-step.types';
+
+// What a design is made with. Each is a function, so the design can be made without a model or a database (test/features/design).
+export type DesignDeps = {
+  brief: string;
+  // The AI's raw steps, or nothing when it can't be asked, with why for the person
+  agentSteps?: () => AsyncIterable<unknown>;
+  whyNoAgent?: string;
+  market: () => Promise<Market>;
+  // Keeps the finished design as the strategy's rules to confirm
+  finish: (design: Design) => Promise<void>;
+  // Keeps what the AI said, as its message in the strategy's chat
+  keepReply: (text: string) => Promise<void>;
+  // Says why the AI's part ended early, for the log
+  warn: (message: string) => void;
+};
+
+// The AI's steps, each passed on as it is taken, with the draft they make. A failure part way through keeps what came before it.
+async function fromAgent(deps: DesignDeps, publish: (step: DesignStep) => void) {
+  let draft = emptyDraft();
+  if (!deps.agentSteps) return { draft, fallback: deps.whyNoAgent ?? FALLBACK_REASON.notSetUp };
+
+  try {
+    for await (const raw of deps.agentSteps()) {
+      const step = stepFromAgent(raw);
+      if (!step || step.type === 'done') continue;
+      if (step.type === 'error') return { draft, fallback: FALLBACK_REASON.failed, why: step.message };
+      if (!changesDraft(draft, step)) continue;
+      draft = applyStep(draft, step);
+      publish(step);
+    }
+    return { draft };
+  } catch (error) {
+    return { draft, fallback: FALLBACK_REASON.failed, why: error instanceof Error ? error.message : String(error) };
+  }
+}
+
+// Whether the AI left something only the idea's own words can fill in
+const isIncomplete = (draft: PartialDraft) => !draft.name || !draft.include || !draft.rules.length;
+
+/// Designs a strategy in front of the person, publishing each step as it is made, and keeps the result. The AI writes what it can; whatever
+/// it leaves out, or everything when it can't be asked, is read from the idea by fixed rules and told the same way. Ends with `done`.
+export async function produceDesign(deps: DesignDeps, publish: (step: DesignStep) => void) {
+  const fromAi = await fromAgent(deps, publish);
+  if (fromAi.why) deps.warn(fromAi.why);
+
+  const fallback = draftFromIdea(deps.brief);
+  const { missing, draft } = filledFrom(fromAi.draft, fallback);
+  // The person is told the AI didn't write it all only when part of what they see came from the fixed rules
+  if (missing.length && (fromAi.fallback || isIncomplete(fromAi.draft))) {
+    publish({ type: 'fallback', reason: fromAi.fallback ?? FALLBACK_REASON.failed });
+  }
+  missing.forEach(publish);
+
+  const design = assembleDesign(deps.brief, draft, await deps.market());
+  await deps.finish(design);
+  const said = fromAi.draft.said.trim();
+  if (said) await deps.keepReply(said);
+  publish({ type: 'done' });
+}

@@ -4,6 +4,7 @@
 export type PortfolioStatus = "live" | "draft" | "unbuildable" | "closed"
 
 export const DRAFT_STAGE = {
+  designing: { label: "Designing", detail: "Your AI is writing its rules" },
   rules: { label: "Rules to confirm", detail: "Read the rules, then confirm them" },
   researching: { label: "Researching", detail: "The agent is working on it" },
   ready: { label: "Results ready", detail: "Research is done. Review the results, then trade." },

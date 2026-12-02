@@ -67,8 +67,10 @@ function normalizeModel(raw: RawModel): NormalizedModel {
 }
 
 const MODELS_QUERY = "query { openRouterModels { id name details } }"
-const WORKSPACE_MODEL_QUERY = "query ($workspaceId: String!) { getWorkspace(workspaceId: $workspaceId) { assistantModel } }"
-const SET_MODEL_MUTATION = "mutation ($workspaceId: String!, $model: String!) { setWorkspaceDefaultAiModel(workspaceId: $workspaceId, model: $model) }"
+const WORKSPACE_MODEL_QUERY =
+  "query ($workspaceId: String!) { getWorkspace(workspaceId: $workspaceId) { assistantModel } }"
+const SET_MODEL_MUTATION =
+  "mutation ($workspaceId: String!, $model: String!) { setWorkspaceDefaultAiModel(workspaceId: $workspaceId, model: $model) }"
 
 // The list is the same for everyone, so every picker on a page shares one read of it
 let modelsRead: Promise<NormalizedModel[]> | undefined
@@ -80,7 +82,9 @@ export function useAgentModels() {
 
   useEffect(() => {
     let isCurrent = true
-    modelsRead ??= sandwormGraphql<{ openRouterModels: RawModel[] }>(MODELS_QUERY).then(({ openRouterModels }) => openRouterModels.map(normalizeModel))
+    modelsRead ??= sandwormGraphql<{ openRouterModels: RawModel[] }>(MODELS_QUERY).then(({ openRouterModels }) =>
+      openRouterModels.map(normalizeModel)
+    )
     modelsRead
       .then((loaded) => isCurrent && setModels(loaded))
       .catch((failure: Error) => {
@@ -100,11 +104,15 @@ export function useAgentModels() {
 // last had open is the nearest to it (the same as the API's `workspaceId`).
 async function readWorkspaceId() {
   try {
-    const { getPersonalWorkspace } = await sandwormGraphql<{ getPersonalWorkspace: { id: string } }>("query { getPersonalWorkspace { id } }")
+    const { getPersonalWorkspace } = await sandwormGraphql<{ getPersonalWorkspace: { id: string } }>(
+      "query { getPersonalWorkspace { id } }"
+    )
     return getPersonalWorkspace.id
   } catch (error) {
     if (!(error instanceof Error) || !error.message.includes("getPersonalWorkspace")) throw error
-    const { getUserWorkspaceInfo } = await sandwormGraphql<{ getUserWorkspaceInfo: { id: string } }>("query { getUserWorkspaceInfo { id } }")
+    const { getUserWorkspaceInfo } = await sandwormGraphql<{ getUserWorkspaceInfo: { id: string } }>(
+      "query { getUserWorkspaceInfo { id } }"
+    )
     return getUserWorkspaceInfo.id
   }
 }
@@ -114,7 +122,10 @@ let workspaceRead: Promise<{ id: string; model: string }> | undefined
 function loadWorkspace() {
   workspaceRead ??= readWorkspaceId()
     .then(async (workspaceId) => {
-      const { getWorkspace } = await sandwormGraphql<{ getWorkspace: { assistantModel: string } }>(WORKSPACE_MODEL_QUERY, { workspaceId })
+      const { getWorkspace } = await sandwormGraphql<{ getWorkspace: { assistantModel: string } }>(
+        WORKSPACE_MODEL_QUERY,
+        { workspaceId }
+      )
       return { id: workspaceId, model: getWorkspace.assistantModel }
     })
     .catch((failure: unknown) => {
@@ -130,9 +141,25 @@ const listeners = new Set<() => void>()
 const subscribe = (listener: () => void) => (listeners.add(listener), () => void listeners.delete(listener))
 const tell = () => listeners.forEach((listener) => listener())
 
+/// The model the person chats with, once it is known: their pick here, else their workspace's default. Waits for the workspace, so work
+/// started as the page opens runs on their model and not on the stand-in shown until it loads. Unreadable, OpenRouter picks.
+export async function readAgentModel() {
+  if (chosen !== null) return chosen
+  try {
+    const { model } = await loadWorkspace()
+    return chosen ?? (model || AUTO_MODEL_ID)
+  } catch {
+    return AUTO_MODEL_ID
+  }
+}
+
 // The model is the Sandworm workspace's default, as in Sandworm's own chat: picking one here picks it there, and the other way round
 export function useAgentModel() {
-  const modelId = useSyncExternalStore(subscribe, () => chosen ?? AUTO_MODEL_ID, () => AUTO_MODEL_ID)
+  const modelId = useSyncExternalStore(
+    subscribe,
+    () => chosen ?? AUTO_MODEL_ID,
+    () => AUTO_MODEL_ID
+  )
 
   useEffect(() => {
     loadWorkspace().then(

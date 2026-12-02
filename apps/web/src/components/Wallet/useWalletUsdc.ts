@@ -35,8 +35,12 @@ export function useWalletUsdc() {
 
   const onUnsupportedNetwork = Boolean(address) && network !== undefined && !chain
 
+  // Dynamic can keep a wallet's address after a reload while the wallet itself hasn't reconnected, and then it knows no
+  // network. That wallet can't pay, so it counts as not connected, not as one on the wrong network.
+  const isConnected = Boolean(address) && network !== undefined
+
   return {
-    connected: Boolean(address),
+    connected: isConnected,
     chain,
     onUnsupportedNetwork,
     reading,

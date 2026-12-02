@@ -1,7 +1,8 @@
+import { env } from "env.mjs"
 import type { ReactNode } from "react"
 
-import { EXAMPLE } from "@/constants/components/tour/steps"
-import { env } from "env.mjs"
+
+const EXAMPLE = "/strategies/steady-leaders"
 
 export type TourStep = {
   id: string

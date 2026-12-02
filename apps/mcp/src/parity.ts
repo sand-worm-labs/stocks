@@ -49,7 +49,6 @@ export const NOT_FOR_AGENTS = {
   "GET /health": "The API's own health check",
   "POST /auth/session": "Signing in is a person's wallet signature in a browser; an agent comes in with its token",
   "POST /auth/logout": "Ends a browser's sign-in; an agent has none",
-  "GET /agent/models": "The models the in-app chat can be run on, for its picker; an agent is already running on its own model",
   "GET /strategies/:id/agent": "The conversation with the app's own agent is a screen; an agent has a tool for each thing that agent can do (rules, activity, funds, sell)",
   "POST /strategies/:id/agent/messages": "Talking to the app's own agent; an agent calls the tools it answers with (get_report, get_rules, change_funds, sell)",
   "POST /strategies/:id/agent/messages/:messageId": "A person's confirm or cancel of a step the app's agent proposed; an agent makes that call itself with change_funds or sell",

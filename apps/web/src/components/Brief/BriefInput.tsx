@@ -3,12 +3,18 @@
 import { PiCircleNotch, PiPaperPlaneTilt } from "react-icons/pi"
 
 import { AgentModelSelect } from "@/components/Agent/AgentModelSelect"
+import { buttonVariants } from "@/components/Button/Button"
 import { PromptBox } from "@/components/PromptBox/PromptBox"
-import { SEND_CLASSNAME } from "@/constants/components/brief/brief-input"
 import { BRIEF_PROMPTS } from "@/constants/flow"
 import { cn } from "@/lib/utils"
 
 import { useStartStrategy } from "./useStartStrategy"
+
+const SEND_CLASSNAME = buttonVariants({
+  intent: "create",
+  size: "compact",
+  className: "min-h-0 rounded-full p-2.5",
+})
 
 type BriefInputProps = {
   value: string

@@ -1,9 +1,10 @@
-import { PiExclamationMark } from "react-icons/pi"
+import { PiCheck , PiExclamationMark, PiX } from "react-icons/pi"
 
-import { ICON } from "@/constants/components/report/check-list"
 import { TONE_TEXT_CLASSNAME } from "@/constants/tone"
 import { cn } from "@/lib/utils"
 import type { Check } from "@/types/report"
+
+const ICON = { positive: PiCheck, negative: PiX } as const
 
 export function CheckList({ checks }: { checks: Check[] }) {
   return (

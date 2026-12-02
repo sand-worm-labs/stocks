@@ -1,7 +1,8 @@
 import { type ReactNode, useEffect, useState } from "react"
 
-import { EASE } from "@/constants/components/charts/chip-slot"
 import { CHIP_MS } from "@/lib/charts/trading"
+
+const EASE = "cubic-bezier(0.22, 1, 0.36, 1)"
 
 type ChipSlotProps = {
   open: boolean

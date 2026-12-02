@@ -1,11 +1,12 @@
 import { AppLink } from "@/components/AppLink/AppLink"
 import { buttonVariants } from "@/components/Button/Button"
-import { HEADROOM } from "@/constants/components/report/sections/tolerance-section"
 import { formatPercent } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import type { Report } from "@/types/report"
 
 import { ReportSection, SectionIntro } from "../ReportSection"
+
+const HEADROOM = 1.17
 
 type ToleranceSectionProps = { report: Report; portfolioId: string }
 

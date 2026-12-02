@@ -3,15 +3,16 @@
 import { type ReactNode, useEffect, useState } from "react"
 
 import { useLivePortfolios } from "@/components/Portfolios/useLivePortfolios"
-import { CLOCK_MS } from "@/constants/components/home/home-summary-live"
 import { buildAllocation } from "@/lib/home/allocation"
 import { buildKpis } from "@/lib/home/kpis"
-import type { ChartData } from "@/lib/portfolios/chart"
 import { totalValueOverWeek } from "@/lib/money/performance"
+import type { ChartData } from "@/lib/portfolios/chart"
 import type { Benchmark } from "@/types/benchmarks"
 import type { Portfolio } from "@/types/portfolios"
 
 import { HomeSummary } from "./HomeSummary"
+
+const CLOCK_MS = 30_000
 
 type HomeSummaryLiveProps = {
   portfolios: Portfolio[]

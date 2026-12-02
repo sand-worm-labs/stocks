@@ -1,7 +1,8 @@
 "use client"
 
 import { useSyncExternalStore } from "react"
-import { QUERY } from "@/constants/hooks/use-prefers-reduced-motion"
+
+const QUERY = "(prefers-reduced-motion: reduce)"
 
 const subscribe = (notify: () => void) => {
   const media = window.matchMedia(QUERY)

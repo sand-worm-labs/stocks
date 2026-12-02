@@ -4,12 +4,14 @@ import { PiCaretDown } from "react-icons/pi"
 
 import { BaseMark } from "@/components/BaseMark/BaseMark"
 
-import { CONNECT } from "@/constants/components/wallet/wallet-menu"
+import { buttonVariants } from "@/components/Button/Button"
 import { SIGN_IN_PATH } from "@/lib/auth/config"
 import { shortenAddress } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
 import { type PreloadWhen, useWallet } from "./WalletContext"
+
+const CONNECT = cn(buttonVariants({ intent: "dark", size: "compact" }), "hidden lg:inline-flex")
 
 export function WalletMenu({ preload }: { preload?: PreloadWhen }) {
   const { status, isSignedIn, address, openSignIn, linkWallet, openProfile, preload: fetchSdk } = useWallet(preload)

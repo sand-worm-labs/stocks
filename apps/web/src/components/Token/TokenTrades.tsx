@@ -1,17 +1,35 @@
 "use client"
 
 import { useState } from "react"
-import { PiCircleNotch } from "react-icons/pi"
+import { PiArrowDownRight , PiArrowUpRight, PiCircleNotch } from "react-icons/pi"
 
 import { Flash } from "@/components/Markets/Flash"
 import { useLiveMarketContext } from "@/components/Markets/LiveMarket"
 import { Money } from "@/components/Money/Money"
 import { Card } from "@/components/ui/card"
-import { COLUMNS, ROW, SHOWN, SIDE } from "@/constants/components/token/token-trades"
 import { useSecondsSince } from "@/hooks/use-seconds-since"
 import { useTween } from "@/hooks/use-tween"
 import type { Swap } from "@/lib/markets/swaps"
 import { cn } from "@/lib/utils"
+
+// How many of the latest trades the tape shows, and how tall a row is. The list is always exactly this tall, whether it holds ten trades or
+// none, so a trade landing never moves anything else on the page.
+const SHOWN = 10
+
+const ROW = 45
+
+const COLUMNS = "grid grid-cols-[4.5rem_1fr_auto] items-center gap-x-3 px-4 sm:grid-cols-[5.5rem_1fr_1fr_3rem] md:px-5"
+
+const SIDE = {
+  buy: {
+    label: "Bought",
+    verb: "Buy",
+    Icon: PiArrowUpRight,
+    text: "text-emerald-700 dark:text-emerald-400",
+    dot: "bg-emerald-500",
+  },
+  sell: { label: "Sold", verb: "Sell", Icon: PiArrowDownRight, text: "text-error", dot: "bg-error" },
+} as const
 
 function Ago({ at }: { at: number }) {
   const seconds = useSecondsSince(at)

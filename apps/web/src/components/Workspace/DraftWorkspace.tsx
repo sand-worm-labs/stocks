@@ -11,8 +11,13 @@ import { RuleEditor } from "@/components/Rules/RuleEditor"
 import { RulesList } from "@/components/Rules/RulesList"
 import { RevisionNotice } from "@/components/Strategy/RevisionNotice"
 import { Card } from "@/components/ui/card"
-import { RESEARCH_DONE } from "@/constants/components/workspace/draft-workspace"
-import { getLiveResearchScript, getReportScript, getResearchScript, getResultScript, getRulesScript } from "@/lib/agent/source"
+import {
+  getLiveResearchScript,
+  getReportScript,
+  getResearchScript,
+  getResultScript,
+  getRulesScript,
+} from "@/lib/agent/source"
 import { getOrders, getReport } from "@/lib/report/source"
 import { hasBudget } from "@/lib/rules/edit"
 import { getRules } from "@/lib/rules/source"
@@ -21,6 +26,8 @@ import { getOwnStrategy } from "@/lib/strategies/source"
 import type { Portfolio } from "@/types/portfolios"
 
 import { ModelWorkspace } from "./ModelWorkspace"
+
+const RESEARCH_DONE = 2
 
 export async function DraftWorkspace({ portfolio }: { portfolio: Portfolio }) {
   const [rulesData, report, orders, session, own] = await Promise.all([
@@ -72,7 +79,13 @@ export async function DraftWorkspace({ portfolio }: { portfolio: Portfolio }) {
         )
       }
       plan={report.plan}
-      verdict={result?.verdict ? <span className="text-sm font-medium">{result.verdict.label}</span> : <VerdictPill verdict={report.verdict} />}
+      verdict={
+        result?.verdict ? (
+          <span className="text-sm font-medium">{result.verdict.label}</span>
+        ) : (
+          <VerdictPill verdict={report.verdict} />
+        )
+      }
       report={
         result && own ? (
           <ReportDocument

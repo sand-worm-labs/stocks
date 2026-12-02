@@ -1,7 +1,8 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import { RESET_AFTER_MS } from "@/constants/hooks/use-copy-to-clipboard"
+
+const RESET_AFTER_MS = 2000
 
 export function useCopyToClipboard() {
   const [copied, setCopied] = useState(false)

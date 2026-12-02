@@ -1,22 +1,28 @@
 import { Fragment, type ReactNode } from "react"
 
+import { PiChartLineUp, PiPiggyBank, PiWallet } from "react-icons/pi"
 import { TradingChart } from "@/components/Charts/TradingChart"
 import { ProfitLine } from "@/components/Money/ProfitLine"
 import { Card } from "@/components/ui/card"
 import { UsdcMark } from "@/components/UsdcMark/UsdcMark"
 import { SUMMARY_CARD_SURFACE } from "@/constants/cards"
-import { STATS } from "@/constants/components/home/home-summary"
 import { benchmarkLines } from "@/lib/benchmarks/compare"
 import { formatDay, formatTime } from "@/lib/dates"
 import type { AllocationSlice } from "@/lib/home/allocation"
 import type { PricePoint } from "@/lib/markets/history"
-import type { ChartEvent } from "@/lib/portfolios/chart"
 import type { ValuePoint } from "@/lib/money/performance"
+import type { ChartEvent } from "@/lib/portfolios/chart"
 import type { Benchmark } from "@/types/benchmarks"
 import type { Kpi } from "@/types/home"
 
 import { AllocationBar } from "./AllocationBar"
 import { CountUp } from "./CountUp"
+
+const STATS = [
+  { id: "deposited", icon: PiPiggyBank },
+  { id: "inStocks", icon: PiChartLineUp },
+  { id: "cash", icon: PiWallet },
+]
 
 type HomeSummaryProps = {
   kpis: Kpi[]

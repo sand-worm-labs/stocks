@@ -24,6 +24,7 @@ export function UsdcCheckRow() {
   } else if (!connected) {
     row = { status: "warn", title: "USDC to spend: —", description: "Connect a wallet to see what you have to spend." }
   } else if (onUnsupportedNetwork || !chain) {
+    // `connected` means the wallet knows its network, so reaching here is a network we don't support
     row = {
       status: "warn",
       title: "USDC to spend: —",

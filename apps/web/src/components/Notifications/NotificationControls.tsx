@@ -5,11 +5,17 @@ import type { IconType } from "react-icons"
 import { PiArchive, PiChecks } from "react-icons/pi"
 
 import { SegmentedControl } from "@/components/ui/segmented-control"
-import { PILL, TABS } from "@/constants/components/notifications/notification-controls"
 import { cn } from "@/lib/utils"
-
 import type { NotificationTab } from "@/types/ui"
+
 import { useNotifications } from "./NotificationsProvider"
+
+const TABS: { value: NotificationTab; label: string }[] = [
+  { value: "inbox", label: "Inbox" },
+  { value: "archived", label: "Archived" },
+]
+
+const PILL = "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[13px] font-medium"
 
 export function NotificationTabs({
   value,

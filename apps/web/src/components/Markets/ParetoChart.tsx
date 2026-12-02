@@ -1,7 +1,8 @@
 import { Card } from "@/components/ui/card"
-import { HEIGHT } from "@/constants/components/markets/pareto-chart"
 import { formatCompactUsd, formatPercent } from "@/lib/format"
 import type { BaseToken } from "@/lib/markets/tokens"
+
+const HEIGHT = 160
 
 type Entry = { token: BaseToken; value: number; cumulative: number }
 

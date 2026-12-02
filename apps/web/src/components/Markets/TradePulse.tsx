@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from "react"
 
-import { SHOWN_MS } from "@/constants/components/markets/trade-pulse"
 import { cn } from "@/lib/utils"
+
+const SHOWN_MS = 2500
 
 export function TradePulse({ at, side }: { at?: number; side?: "buy" | "sell" }) {
   const [over, setOver] = useState<number>()

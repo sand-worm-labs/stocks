@@ -2,11 +2,12 @@
 
 import { useEffect, useMemo, useState } from "react"
 
-import { TRADES_KEPT } from "@/constants/hooks/use-live-market"
 import { RECONNECT_MS } from "@/constants/realtime"
 import type { MarketEvent } from "@/lib/markets/live"
 import type { PoolQuote } from "@/lib/markets/pools"
 import type { Swap } from "@/lib/markets/swaps"
+
+const TRADES_KEPT = 100
 
 const byAddress = (pools: PoolQuote[]) => Object.fromEntries(pools.map((pool) => [pool.address, pool]))
 

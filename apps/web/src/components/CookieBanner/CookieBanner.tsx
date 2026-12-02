@@ -1,16 +1,26 @@
 "use client"
 
+import { env } from "env.mjs"
 import { useEffect, useState } from "react"
 
-import {
-  ACCEPT,
-  CONSENT_KEY,
-  DECLINE,
-  LEAVE_MS,
-  SHOW_AFTER_MS,
-} from "@/constants/components/cookie-banner/cookie-banner"
+import { buttonVariants } from "@/components/Button/Button"
 import { cn } from "@/lib/utils"
-import { env } from "env.mjs"
+
+// The same key as the main app's, so a browser that has answered there has answered here too, where they share a site
+const CONSENT_KEY = "sandworm_cookie_consent"
+
+const SHOW_AFTER_MS = 600
+
+// As long as the exit animation
+const LEAVE_MS = 300
+
+const ACCEPT = buttonVariants({ intent: "dark", size: "compact", className: "w-full text-[13px] font-medium" })
+
+const DECLINE = buttonVariants({
+  intent: "outline",
+  size: "compact",
+  className: "w-full text-[13px] font-medium",
+})
 
 type Choice = "accepted" | "declined"
 

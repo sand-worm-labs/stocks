@@ -3,7 +3,17 @@
 import Image from "next/image"
 import { useEffect, useState } from "react"
 
-import { AGENT_VERB_INTERVAL_MS, AGENT_VERBS } from "@/constants/agent"
+const AGENT_VERBS = [
+  "Reading your rules",
+  "Pulling live prices",
+  "Checking liquidity on Base",
+  "Weighing the stocks",
+  "Comparing with the S&P 500",
+  "Testing the worst drop",
+  "Checking the caps",
+]
+
+const AGENT_VERB_INTERVAL_MS = 2200
 
 export function AgentThinking() {
   const [index, setIndex] = useState(0)

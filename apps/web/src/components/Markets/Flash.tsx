@@ -2,8 +2,9 @@
 
 import { type ReactNode, useEffect, useRef, useState } from "react"
 
-import { FLASH_MS } from "@/constants/components/markets/flash"
 import { cn } from "@/lib/utils"
+
+const FLASH_MS = 1200
 
 export function Flash({ value, children }: { value?: number; children: ReactNode }) {
   const previous = useRef(value)

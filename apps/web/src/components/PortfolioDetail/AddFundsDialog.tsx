@@ -23,21 +23,25 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { UsdcMark } from "@/components/UsdcMark/UsdcMark"
 import { UsdcBalance } from "@/components/Wallet/UsdcBalance"
 import { useWalletUsdc } from "@/components/Wallet/useWalletUsdc"
-import { DIRECTIONS } from "@/constants/components/portfolio-detail/add-funds-dialog"
 import {
   ADD_FUNDS_CHOICES,
   DEFAULT_ADD_FUNDS,
   MIN_BUY_AMOUNT,
-  TESTNET_DEPOSIT_MAX,
   QUICK_FRACTIONS,
+  TESTNET_DEPOSIT_MAX,
 } from "@/constants/trade"
 import { formatAmount, formatPercent, pluralize } from "@/lib/format"
-import { readAmount } from "@/lib/portfolios/amount"
 import { splitDeposit } from "@/lib/money/deposit"
+import { readAmount } from "@/lib/portfolios/amount"
 import { errorMessage, moveFunds } from "@/lib/strategies/client"
 import { cn } from "@/lib/utils"
 import type { Portfolio } from "@/types/portfolios"
 import type { FundsDirection } from "@/types/ui"
+
+const DIRECTIONS: { value: FundsDirection; label: string }[] = [
+  { value: "add", label: "Add" },
+  { value: "remove", label: "Remove" },
+]
 
 type AddFundsDialogProps = { portfolios: Portfolio[]; cap: number }
 

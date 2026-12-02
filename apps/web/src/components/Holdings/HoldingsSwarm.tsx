@@ -6,13 +6,20 @@ import { type PointerEvent, useEffect, useRef } from "react"
 import { StockAvatar } from "@/components/StockAvatar/StockAvatar"
 import { Card } from "@/components/ui/card"
 import { routeHref } from "@/config/routes"
-import { CLICK_DISTANCE, HEIGHT, SETTLE_FRAMES, SHOW_NAME_AT } from "@/constants/components/holdings/holdings-swarm"
 import { TONE_TEXT_CLASSNAME } from "@/constants/tone"
 import { formatAmount, formatPercent } from "@/lib/format"
 import type { StockRow } from "@/lib/holdings/groups"
 import { type Body, gainTint, radii, type Size, startAt, step } from "@/lib/holdings/swarm"
 import { changeTone } from "@/lib/tone"
 import { cn } from "@/lib/utils"
+
+const HEIGHT = 480
+
+const SHOW_NAME_AT = 38
+
+const CLICK_DISTANCE = 5
+
+const SETTLE_FRAMES = 240
 
 type Hold = { symbol: string; moved: number; lastX: number; lastY: number }
 

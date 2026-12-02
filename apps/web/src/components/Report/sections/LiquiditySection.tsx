@@ -1,10 +1,11 @@
 import { Money } from "@/components/Money/Money"
 import { StockAvatar } from "@/components/StockAvatar/StockAvatar"
-import { CELL } from "@/constants/components/report/sections/liquidity-section"
 import { formatPercent } from "@/lib/format"
 import type { Report } from "@/types/report"
 
 import { ReportSection, SectionIntro } from "../ReportSection"
+
+const CELL = "border-border-secondary dark:border-border-tertiary border-t py-[9px]"
 
 type LiquiditySectionProps = { liquidity: Report["liquidity"]; venue: Report["venue"] }
 

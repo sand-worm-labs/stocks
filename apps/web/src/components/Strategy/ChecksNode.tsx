@@ -2,12 +2,13 @@ import { Handle, type Node, type NodeProps, Position } from "@xyflow/react"
 import { use } from "react"
 import { PiListChecks, PiSignOut } from "react-icons/pi"
 
-import { RAIL } from "@/constants/components/strategy/checks-node"
 import { HANDLE } from "@/constants/components/strategy/shared"
 import { CHECK_WIDTH, type CheckData } from "@/lib/rules/flow"
 import { cn } from "@/lib/utils"
 
 import { HoverContext, isLit } from "./BlockNode"
+
+const RAIL = 20
 
 export function ChecksNode({ id, data }: NodeProps<Node<CheckData, "checks">>) {
   const hovered = use(HoverContext)

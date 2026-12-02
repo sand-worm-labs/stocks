@@ -3,10 +3,17 @@
 import { useEffect, useRef, useState } from "react"
 import { PiCaretDownFill, PiCaretUpFill } from "react-icons/pi"
 
-import { DURATION_MS, LIT_MS, MIN_MOVE, STARTS_AT } from "@/constants/components/home/count-up"
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion"
 import { formatAmount } from "@/lib/format"
 import { cn } from "@/lib/utils"
+
+const DURATION_MS = 700
+
+const STARTS_AT = 0.96
+
+const LIT_MS = 1100
+
+const MIN_MOVE = 0.005
 
 type CountUpProps = {
   value: number

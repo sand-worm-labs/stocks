@@ -1,12 +1,14 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import {
-  DELETING_SPEED_MS,
-  HOLD_MS,
-  PAUSE_BEFORE_NEXT_MS,
-  TYPING_SPEED_MS,
-} from "@/constants/hooks/use-typewriter-placeholder"
+
+const TYPING_SPEED_MS = 35
+
+const DELETING_SPEED_MS = 20
+
+const HOLD_MS = 1400
+
+const PAUSE_BEFORE_NEXT_MS = 400
 
 export function useTypewriterPlaceholder(prompts: readonly string[], active: boolean) {
   const [promptIndex, setPromptIndex] = useState(0)

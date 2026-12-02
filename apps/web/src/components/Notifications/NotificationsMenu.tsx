@@ -9,7 +9,6 @@ import { IconTile } from "@/components/ui/icon-tile"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { routeHref } from "@/config/routes"
 import { ACTIVITY_KIND } from "@/constants/activity"
-import { ALL } from "@/constants/components/notifications/notifications-menu"
 import { formatActivityTime } from "@/lib/dates"
 import { NOTIFICATIONS_SHOWN } from "@/lib/notifications/notifications"
 import { cn } from "@/lib/utils"
@@ -18,6 +17,8 @@ import { headerIconButtonClassName, listItemHoverClassName } from "@/styles/inte
 import type { NotificationTab } from "@/types/ui"
 import { NotificationsEmpty, NotificationTabs, NotificationToolbar } from "./NotificationControls"
 import { useNotifications } from "./NotificationsProvider"
+
+const ALL = routeHref("activity", { filter: "alerts" }) ?? "/activity"
 
 export function NotificationsMenu() {
   const { inbox, archived, unread, now, isUnread, read } = useNotifications()

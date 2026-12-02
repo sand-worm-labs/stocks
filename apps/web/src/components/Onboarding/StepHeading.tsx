@@ -1,17 +1,26 @@
 import type { ReactNode } from "react"
 
+import { displayFont } from "@/config/fonts"
+import { cn } from "@/lib/utils"
+
 type StepHeadingProps = { eyebrow?: string; title: ReactNode; support?: ReactNode }
 
-// What a step asks: a small line above, the question large, and a smaller line saying why or how. Both lines are dark enough to read on the
-// aurora behind them.
+// The serif only comes in regular, so a thin outline of its own colour makes it heavier without a fake bold smearing it.
+// What a step asks: a large plain line above, the question large in the display serif, and a lighter line saying why or how.
+// The small lines are dark enough to read on the aurora behind them.
 export function StepHeading({ eyebrow, title, support }: StepHeadingProps) {
   return (
-    <div className="flex max-w-4xl flex-col items-center gap-2 text-center">
-      {eyebrow && <p className="text-ink-200 text-[15px]">{eyebrow}</p>}
-      <h1 className="text-[30px] leading-[36px] font-[300] tracking-tight text-balance md:text-[41px] md:leading-[48px]">
+    <div className="flex max-w-4xl flex-col items-center gap-4 text-center">
+      {eyebrow && <p className="text-ink-100 text-xl font-bold tracking-tight md:text-2xl">{eyebrow}</p>}
+      <h1
+        className={cn(
+          displayFont.className,
+          "text-[40px] leading-[44px] font-normal tracking-tight [-webkit-text-stroke:1px_currentColor] md:[-webkit-text-stroke:1.5px_currentColor] text-balance md:text-[56px] md:leading-[60px]"
+        )}
+      >
         {title}
       </h1>
-      {support && <p className="text-ink-200 max-w-md text-[15px]">{support}</p>}
+      {support && <p className="text-ink-200 mt-1 max-w-lg text-lg leading-7 font-medium md:text-xl md:leading-8">{support}</p>}
     </div>
   )
 }

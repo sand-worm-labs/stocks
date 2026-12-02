@@ -1,8 +1,9 @@
 import { PiCheckBold } from "react-icons/pi"
 
-import { RING } from "@/constants/components/agent/blocks/steps-block"
 import { cn } from "@/lib/utils"
 import type { AgentBlock } from "@/types/agent"
+
+const RING = "size-4 rounded-full border-2 border-border-secondary dark:border-border-tertiary border-t-primary"
 
 type StepsBlockProps = { block: Extract<AgentBlock, { type: "steps" }> }
 

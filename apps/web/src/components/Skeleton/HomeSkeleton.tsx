@@ -4,10 +4,21 @@ import { SectionHeader } from "@/components/SectionHeader/SectionHeader"
 import { Card } from "@/components/ui/card"
 import { displayFont } from "@/config/fonts"
 import { SUMMARY_CARD_SURFACE } from "@/constants/cards"
-import { ACTIVITY, BOXES, DRAFTS, LEGEND_ROWS, STOCKS, TILES } from "@/constants/components/skeleton/home-skeleton"
 import { cn } from "@/lib/utils"
 
 import { Skeleton, SkeletonAvatar, SkeletonPill, SkeletonText } from "./Skeleton"
+
+const TILES = ["w-28", "w-24", "w-24"]
+
+const LEGEND_ROWS = 7
+
+const BOXES = 6
+
+const DRAFTS = 4
+
+const STOCKS = 6
+
+const ACTIVITY = 4
 
 function StatTile({ width }: { width: string }) {
   return (

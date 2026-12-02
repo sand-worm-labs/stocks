@@ -3,7 +3,6 @@
 import { PiArrowDownRight, PiArrowUpRight } from "react-icons/pi"
 import { Money } from "@/components/Money/Money"
 
-import { SHOWN } from "@/constants/components/markets/trade-tape"
 import { useFlip } from "@/hooks/use-flip"
 import { useSecondsSince } from "@/hooks/use-seconds-since"
 
@@ -12,6 +11,8 @@ import { cn } from "@/lib/utils"
 
 import { useLiveMarketContext } from "./LiveMarket"
 import { TokenAvatar } from "./TokenAvatar"
+
+const SHOWN = 8
 
 function Ago({ at }: { at: number }) {
   const seconds = useSecondsSince(at)

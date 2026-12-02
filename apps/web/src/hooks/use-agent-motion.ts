@@ -1,7 +1,8 @@
 "use client"
 
 import { type RefObject, useEffect, useRef } from "react"
-import { THINKING_MS } from "@/constants/hooks/use-agent-motion"
+
+const THINKING_MS = 1.1
 
 // Started when this file is first loaded in the browser, so the library is usually there by the time it is needed
 const gsapReady = typeof window === "undefined" ? undefined : import("gsap")

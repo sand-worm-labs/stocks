@@ -28,13 +28,13 @@ export function InterestStep({ name, interests, value, onChange, onContinue }: I
   }
 
   return (
-    <div className="flex flex-col items-center gap-3">
+    <div className="flex flex-col items-center gap-10">
       <StepHeading
         eyebrow={name ? `Welcome, ${name}` : undefined}
         title="What do you want to invest in?"
         support="Pick as many as you like."
       />
-      <ul className="flex max-w-3xl flex-wrap justify-center gap-2">
+      <ul className="flex max-w-3xl flex-wrap justify-center gap-x-3 gap-y-4">
         {options.map(({ id, label, icon: Icon }, i) => {
           const selected = value.includes(id)
           return (
@@ -44,22 +44,20 @@ export function InterestStep({ name, interests, value, onChange, onContinue }: I
                 aria-pressed={selected}
                 onClick={() => toggle(id)}
                 className={cn(
-                  "flex h-10 items-center gap-2.5 rounded-full border px-4 text-[15px] font-light transition-[background-color,border-color,color] duration-200 ease-out",
+                  "flex h-12 items-center gap-3 rounded-full border px-6 text-base font-light transition-[background-color,border-color,color] duration-200 ease-out",
                   selected
                     ? "bg-base-400 border-transparent text-white dark:bg-white dark:text-black"
                     : "border-border bg-block-surface/70 hover:border-ink-300 dark:border-border-tertiary"
                 )}
               >
-                <Icon aria-hidden="true" size={16} />
+                <Icon aria-hidden="true" size={18} />
                 {label}
               </button>
             </li>
           )
         })}
       </ul>
-      <div className="mt-3">
-        <ContinueButton disabled={!value.length} onClick={onContinue} />
-      </div>
+      <ContinueButton disabled={!value.length} onClick={onContinue} />
     </div>
   )
 }

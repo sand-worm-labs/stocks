@@ -1,5 +1,6 @@
-import { HEIGHT } from "@/constants/components/sparkline/sparkline"
 import { cn } from "@/lib/utils"
+
+const HEIGHT = 24
 
 type SparklineProps = { series: number[]; className?: string }
 

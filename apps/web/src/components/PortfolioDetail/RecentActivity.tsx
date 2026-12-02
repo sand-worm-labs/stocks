@@ -6,11 +6,12 @@ import { Card } from "@/components/ui/card"
 import { EmptyResults } from "@/components/ui/empty-results"
 import { IconTile } from "@/components/ui/icon-tile"
 import { ACTIVITY_KIND } from "@/constants/activity"
-import { SHOWN } from "@/constants/components/portfolio-detail/recent-activity"
 import { formatActivityTime } from "@/lib/dates"
 import { cn } from "@/lib/utils"
 import { listItemHoverClassName } from "@/styles/interactive"
 import type { Activity } from "@/types/activity"
+
+const SHOWN = 4
 
 type RecentActivityProps = { portfolioId: string; activity: Activity[]; now: string }
 

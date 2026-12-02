@@ -2,14 +2,41 @@ import { Handle, type Node, type NodeProps, Position } from "@xyflow/react"
 import { use } from "react"
 import { PiPaperPlaneTilt, PiShieldCheck, PiShieldWarning, PiTrash } from "react-icons/pi"
 
-import { EXIT_TONE, TONE } from "@/constants/components/strategy/check-node"
 import { HANDLE } from "@/constants/components/strategy/shared"
-import { CHECK_WIDTH, type CheckData } from "@/lib/rules/flow"
+import { CHECK_WIDTH , type CheckData, type CheckState } from "@/lib/rules/flow"
 import { cn } from "@/lib/utils"
 
 import { HoverContext, isLit } from "./BlockNode"
 import { LEADS } from "./leads"
 import { RuleField } from "./RuleField"
+
+const TONE: Record<CheckState, { tint: string; bar: string; word: string; card: string }> = {
+  holds: {
+    tint: "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
+    bar: "bg-emerald-600",
+    word: "Holds",
+    card: "border-emerald-500/40 bg-emerald-50 dark:bg-emerald-950/30",
+  },
+  watch: {
+    tint: "border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400",
+    bar: "bg-amber-500",
+    word: "Watch",
+    card: "border-amber-500/40 bg-amber-50 dark:bg-amber-950/30",
+  },
+  broken: {
+    tint: "border-red-500/30 bg-red-500/10 text-red-600 dark:text-red-400",
+    bar: "bg-red-600",
+    word: "Broken",
+    card: "border-red-500/40 bg-red-50 dark:bg-red-950/40",
+  },
+}
+
+const EXIT_TONE = {
+  tint: "border-red-500/30 bg-red-500/10 text-red-600 dark:text-red-400",
+  bar: "bg-red-500",
+  word: "Watching",
+  card: "border-red-500/40 bg-red-50 dark:bg-red-950/40",
+}
 
 export function CheckNode({ id, data }: NodeProps<Node<CheckData, "check">>) {
   const hovered = use(HoverContext)
@@ -51,7 +78,15 @@ export function CheckNode({ id, data }: NodeProps<Node<CheckData, "check">>) {
           <span className="text-sm font-medium">{title}</span>
           {detail && <span className="text-ink-400 text-[13px]">{detail}</span>}
         </div>
-        {field && onField && <RuleField key={field.value} value={field.value} unit={field.unit} label={`${title}, set by`} onCommit={onField} />}
+        {field && onField && (
+          <RuleField
+            key={field.value}
+            value={field.value}
+            unit={field.unit}
+            label={`${title}, set by`}
+            onCommit={onField}
+          />
+        )}
         {word && (
           <span
             className={cn(

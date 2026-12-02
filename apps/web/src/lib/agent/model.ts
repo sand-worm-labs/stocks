@@ -1,43 +1,162 @@
 "use client"
 
-import { useSyncExternalStore } from "react"
+import { useEffect, useState, useSyncExternalStore } from "react"
 
-import { call } from "@/lib/strategies/client"
+import { sandwormGraphql } from "@/lib/sandworm/browser"
 
-export type AgentModel = {
+// A model as Sandworm's model picker takes it, made from what OpenRouter says (the same as `useOpenRouterModel` in sandworm-web)
+export interface NormalizedModel {
   id: string
   name: string
   provider: string
   contextLength: number | null
+  isFree: boolean
   promptPricePerM: number | null
   outputPricePerM: number | null
-  isFree: boolean
+  inputModalities: string[]
+  outputModalities: string[]
+  supportsTools: boolean
+  isReasoning: boolean
+  description: string | null
+}
+
+type RawModel = {
+  id: string
+  name: string
+  details: {
+    contextLength?: number | null
+    topProvider?: { contextLength?: number | null } | null
+    pricing?: { prompt?: string | null; completion?: string | null } | null
+    details?: { architecture?: { inputModalities?: string[] | null; outputModalities?: string[] | null } | null } | null
+    supportedParameters?: string[] | null
+    description?: string | null
+  } | null
 }
 
 // OpenRouter picks the model when none is chosen
 export const AUTO_MODEL_ID = "openrouter/auto"
-// The ones offered first, before the long list
-export const SUGGESTED_MODEL_IDS = ["anthropic/claude-sonnet-4.5", "openai/gpt-4.1-mini", "google/gemini-2.5-flash", "deepseek/deepseek-v3.2"]
 
-const KEY = "stocks:agent-model"
+const REASONING_KEYWORDS = ["r1", "thinking", "o1", "o3", "o4", "qwq", "reasoning"]
+
+const parsePricePerM = (raw: string | null | undefined) => {
+  if (!raw) return null
+  const parsed = parseFloat(raw)
+  return Number.isNaN(parsed) ? null : parsed * 1_000_000
+}
+
+const isReasoningId = (id: string) => REASONING_KEYWORDS.some((keyword) => id.toLowerCase().includes(keyword))
+
+function normalizeModel(raw: RawModel): NormalizedModel {
+  const details = raw.details
+  const promptRaw = details?.pricing?.prompt ? parseFloat(details.pricing.prompt) : null
+
+  return {
+    id: raw.id,
+    name: raw.name,
+    provider: raw.id.split("/")[0] ?? "unknown",
+    contextLength: details?.contextLength ?? details?.topProvider?.contextLength ?? null,
+    isFree: promptRaw === 0 || raw.id.endsWith(":free"),
+    promptPricePerM: parsePricePerM(details?.pricing?.prompt),
+    outputPricePerM: parsePricePerM(details?.pricing?.completion),
+    inputModalities: details?.details?.architecture?.inputModalities ?? ["text"],
+    outputModalities: details?.details?.architecture?.outputModalities ?? ["text"],
+    supportsTools: (details?.supportedParameters ?? []).includes("tools"),
+    isReasoning: isReasoningId(raw.id),
+    description: details?.description ?? null,
+  }
+}
+
+const MODELS_QUERY = "query { openRouterModels { id name details } }"
+const WORKSPACE_MODEL_QUERY = "query ($workspaceId: String!) { getWorkspace(workspaceId: $workspaceId) { assistantModel } }"
+const SET_MODEL_MUTATION = "mutation ($workspaceId: String!, $model: String!) { setWorkspaceDefaultAiModel(workspaceId: $workspaceId, model: $model) }"
+
+// The list is the same for everyone, so every picker on a page shares one read of it
+let modelsRead: Promise<NormalizedModel[]> | undefined
+
+export function useAgentModels() {
+  const [models, setModels] = useState<NormalizedModel[]>([])
+  const [isLoading, setIsLoading] = useState(true)
+  const [error, setError] = useState<Error | null>(null)
+
+  useEffect(() => {
+    let isCurrent = true
+    modelsRead ??= sandwormGraphql<{ openRouterModels: RawModel[] }>(MODELS_QUERY).then(({ openRouterModels }) => openRouterModels.map(normalizeModel))
+    modelsRead
+      .then((loaded) => isCurrent && setModels(loaded))
+      .catch((failure: Error) => {
+        modelsRead = undefined
+        if (isCurrent) setError(failure)
+      })
+      .finally(() => isCurrent && setIsLoading(false))
+    return () => {
+      isCurrent = false
+    }
+  }, [])
+
+  return { models, isLoading, error }
+}
+
+// Their personal workspace, where anything done for them from here is done. A Sandworm not yet updated has none to ask for, and the one they
+// last had open is the nearest to it (the same as the API's `workspaceId`).
+async function readWorkspaceId() {
+  try {
+    const { getPersonalWorkspace } = await sandwormGraphql<{ getPersonalWorkspace: { id: string } }>("query { getPersonalWorkspace { id } }")
+    return getPersonalWorkspace.id
+  } catch (error) {
+    if (!(error instanceof Error) || !error.message.includes("getPersonalWorkspace")) throw error
+    const { getUserWorkspaceInfo } = await sandwormGraphql<{ getUserWorkspaceInfo: { id: string } }>("query { getUserWorkspaceInfo { id } }")
+    return getUserWorkspaceInfo.id
+  }
+}
+
+let workspaceRead: Promise<{ id: string; model: string }> | undefined
+
+function loadWorkspace() {
+  workspaceRead ??= readWorkspaceId()
+    .then(async (workspaceId) => {
+      const { getWorkspace } = await sandwormGraphql<{ getWorkspace: { assistantModel: string } }>(WORKSPACE_MODEL_QUERY, { workspaceId })
+      return { id: workspaceId, model: getWorkspace.assistantModel }
+    })
+    .catch((failure: unknown) => {
+      workspaceRead = undefined
+      throw failure
+    })
+  return workspaceRead
+}
+
+// Which model the workspace chats with, shared by every picker and by the chat that sends it
+let chosen: string | null = null
 const listeners = new Set<() => void>()
 const subscribe = (listener: () => void) => (listeners.add(listener), () => void listeners.delete(listener))
+const tell = () => listeners.forEach((listener) => listener())
 
-// The model is kept in this browser until the chat is run on a model of the person's choosing; reading it is reading the browser
-const read = () => window.localStorage.getItem(KEY) ?? AUTO_MODEL_ID
-
+// The model is the Sandworm workspace's default, as in Sandworm's own chat: picking one here picks it there, and the other way round
 export function useAgentModel() {
-  const modelId = useSyncExternalStore(subscribe, read, () => AUTO_MODEL_ID)
-  const choose = (id: string) => {
-    window.localStorage.setItem(KEY, id)
-    listeners.forEach((listener) => listener())
+  const modelId = useSyncExternalStore(subscribe, () => chosen ?? AUTO_MODEL_ID, () => AUTO_MODEL_ID)
+
+  useEffect(() => {
+    loadWorkspace().then(
+      ({ model }) => {
+        if (chosen !== null) return
+        chosen = model || AUTO_MODEL_ID
+        tell()
+      },
+      () => undefined
+    )
+  }, [])
+
+  const choose = async (id: string) => {
+    const before = chosen
+    chosen = id
+    tell()
+    try {
+      const { id: workspaceId } = await loadWorkspace()
+      await sandwormGraphql(SET_MODEL_MUTATION, { workspaceId, model: id })
+    } catch (error) {
+      chosen = before
+      tell()
+      throw error
+    }
   }
   return [modelId, choose] as const
 }
-
-export const loadModels = () => call<AgentModel[]>("/api/agent/models", "GET")
-
-const priceText = (value: number | null) => (value === null ? "?" : value < 1 ? value.toFixed(2) : value.toFixed(value < 10 ? 1 : 0))
-
-export const priceOf = ({ isFree, promptPricePerM, outputPricePerM }: AgentModel) =>
-  isFree ? "Free" : `$${priceText(promptPricePerM)} in · $${priceText(outputPricePerM)} out per 1M`

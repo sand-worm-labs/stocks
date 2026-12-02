@@ -2,13 +2,14 @@
 
 import { useRef, useSyncExternalStore } from "react"
 
-import { MAX_AGE_SECONDS } from "@/constants/hooks/use-notification-state"
 import {
   NOTIFICATIONS_COOKIE,
   type NotificationState,
   parseNotificationState,
   serializeNotificationState,
 } from "@/lib/notifications/notifications"
+
+const MAX_AGE_SECONDS = 60 * 60 * 24 * 365
 
 const listeners = new Set<() => void>()
 // What the cookie last held, and the state made of it, so that the same text is the same object and nothing draws again

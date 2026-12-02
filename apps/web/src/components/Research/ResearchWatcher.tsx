@@ -4,8 +4,9 @@ import { usePathname, useRouter } from "next/navigation"
 import { useEffect, useLayoutEffect, useRef } from "react"
 import { toast } from "sonner"
 
-import { POLL_MS } from "@/constants/components/research/research-watcher"
 import { RESEARCH_EVENT } from "@/constants/research"
+
+const POLL_MS = 5000
 
 type Strategy = { id: string; name: string; stage: "researching" | "ready" }
 

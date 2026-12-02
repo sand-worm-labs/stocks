@@ -7,12 +7,15 @@ import { AppLink } from "@/components/AppLink/AppLink"
 import { Money } from "@/components/Money/Money"
 import type { RouteId } from "@/config/routes"
 import { ALLOCATION_FILLS, CASH_FILL, OTHER_FILL } from "@/constants/cards"
-import { CASH_ID, FLAT_BELOW } from "@/constants/components/home/allocation-bar"
 import { TONE_TEXT_CLASSNAME } from "@/constants/tone"
 import { formatPercent } from "@/lib/format"
 import { type AllocationSlice, OTHER_MODELS_ID } from "@/lib/home/allocation"
 import { changeTone } from "@/lib/tone"
 import { cn } from "@/lib/utils"
+
+const CASH_ID = "cash"
+
+const FLAT_BELOW = 0.0005
 
 const fillOf = ({ id, index }: AllocationSlice) =>
   index === undefined

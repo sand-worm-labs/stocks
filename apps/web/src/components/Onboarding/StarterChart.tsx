@@ -1,5 +1,10 @@
 import { useId } from "react"
-import { HEIGHT, PAD, WIDTH } from "@/constants/components/onboarding/starter-chart"
+
+const WIDTH = 300
+
+const HEIGHT = 90
+
+const PAD = 6
 
 export function StarterChart({ series }: { series: number[] }) {
   const id = useId()

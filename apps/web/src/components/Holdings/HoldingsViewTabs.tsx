@@ -1,7 +1,11 @@
 import { AppLink } from "@/components/AppLink/AppLink"
-import { VIEWS } from "@/constants/components/holdings/holdings-view-tabs"
 import { cn } from "@/lib/utils"
 import type { HoldingsView } from "@/types/ui"
+
+const VIEWS: { id: HoldingsView; label: string }[] = [
+  { id: "models", label: "By strategy" },
+  { id: "stocks", label: "All stocks" },
+]
 
 export function HoldingsViewTabs({ view, query }: { view: HoldingsView; query: string }) {
   return (

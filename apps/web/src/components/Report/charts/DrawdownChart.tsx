@@ -6,9 +6,10 @@ import { ChartFrame } from "@/components/Charts/ChartFrame"
 import { ChartTooltip } from "@/components/Charts/ChartTooltip"
 import { ResponsiveChart } from "@/components/Charts/ResponsiveChart"
 import { CHART_ANIMATION, CHART_COLORS } from "@/constants/chart"
-import { GRADIENT_ID } from "@/constants/components/report/charts/drawdown-chart"
 import { formatPercent } from "@/lib/format"
 import type { DrawdownRow } from "@/lib/report/performance"
+
+const GRADIENT_ID = "drawdown-fill"
 
 type DrawdownChartProps = { rows: DrawdownRow[]; panic: number }
 

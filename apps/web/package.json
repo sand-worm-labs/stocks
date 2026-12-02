@@ -3,9 +3,9 @@
   "version": "0.0.0",
   "private": true,
   "scripts": {
-    "dev": "cross-env FORCE_COLOR=1 next dev --turbo --port 3001",
+    "dev": "bash ../../scripts/wait-for-api.sh && cross-env FORCE_COLOR=1 next dev --turbo --port 3001",
     "dev:clean": "rm -rf .next && pnpm dev",
-    "realtime": "tsx --env-file=.env.local src/server/run-realtime.ts",
+    "realtime": "bash ../../scripts/wait-for-api.sh && tsx --env-file=.env.local src/server/run-realtime.ts",
     "build": "cross-env NODE_OPTIONS=--max-old-space-size=4096 next build",
     "start": "next start",
     "lint": "next lint",
@@ -94,10 +94,5 @@
   "engines": {
     "node": ">=22.0.0"
   },
-  "packageManager": "pnpm@10.0.0",
-  "pnpm": {
-    "overrides": {
-      "tmp@<=0.2.3": ">=0.2.4"
-    }
-  }
+  "packageManager": "pnpm@10.0.0"
 }

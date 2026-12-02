@@ -1,0 +1,11 @@
+# One workspace so Turborepo can run the apps together, as sandworm-web does. Each app keeps its own lockfile (see .npmrc), so nothing is
+# resolved again and each app can still be installed and deployed on its own (Vercel builds apps/web, Docker builds apps/api).
+packages:
+  - apps/web
+  - apps/api
+  - apps/mcp
+  - apps/agent
+
+# pnpm reads overrides only here in a workspace; they were in apps/web/package.json
+overrides:
+  "tmp@<=0.2.3": ">=0.2.4"

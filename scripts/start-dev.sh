@@ -71,8 +71,9 @@ fi
 
 # ─── DEPENDENCIES ────────────────────────────────────────────────────────────
 echo "▶ Checking node_modules..."
+# The apps are one pnpm workspace (pnpm-workspace.yaml), so one install at the top gives every app its packages
 for dir in . apps/web apps/api apps/mcp apps/agent; do
-  [ -d "$dir/node_modules" ] || { echo "  Installing $dir..."; pnpm --dir "$dir" install; }
+  [ -d "$dir/node_modules" ] || { echo "  Installing..."; pnpm install; break; }
 done
 
 # ─── DATABASE ────────────────────────────────────────────────────────────────
@@ -93,23 +94,7 @@ if lsof -iTCP:"$API_PORT" -sTCP:LISTEN -n -P > /dev/null 2>&1; then
 fi
 
 # ─── THE APPS ────────────────────────────────────────────────────────────────
-# The API is given what the container was: the web app's settings (above all the same AUTH_SECRET: both read the sign-in cookie), then these,
-# which win over them. It makes the tables itself when it starts.
-API_COMMAND='set -a; [ -f .env ] && . ./.env; . apps/web/.env.local; set +a
-export DATABASE_URL=postgresql://stocks:stocks@localhost:5433/stocks
-export STOCKS_API_KEY="${STOCKS_API_KEY:-local-development-key}"
-export REALTIME_WS_URL="${REALTIME_WS_URL:-ws://localhost:3002}"
-export AGENT_APP_URL="${AGENT_APP_URL:-http://localhost:4200}"
-pnpm --dir apps/api start:dev'
-
+# Turborepo runs each app's `dev` (the API, web, MCP server and agent) and the realtime server, in one terminal with a list of what is running.
+# What the API is given is set in apps/api/scripts/dev.sh.
 echo "▶ Starting the API (:$API_PORT), web (:$WEB_PORT), MCP, agent and realtime... (Ctrl+C stops them; 'pnpm stop' stops the database)"
-exec pnpm exec concurrently \
-  --names api,web,mcp,agent,realtime \
-  --prefix-colors blue,cyan,magenta,green,yellow \
-  --kill-signal SIGTERM \
-  --kill-others \
-  "$API_COMMAND" \
-  "pnpm --dir apps/web dev" \
-  "pnpm --dir apps/mcp dev" \
-  "while true; do pnpm --dir apps/agent dev; echo 'The agent stopped; starting it again'; sleep 2; done" \
-  "pnpm --dir apps/web realtime"
+exec pnpm exec turbo run dev realtime

@@ -7,10 +7,13 @@ import type { Config } from "../config";
 import {
   MAX_EARLIER_TURNS,
   MAX_MESSAGE_CHARS,
+  MAX_STRATEGY_ID_CHARS,
   MAX_TURN_CHARS,
   MESSAGES,
   MODEL_PATTERN,
   MODEL_PATTERN_HINT,
+  STRATEGY_ID_HINT,
+  STRATEGY_ID_PATTERN,
 } from "../constants";
 import { NotSignedIn, whoOwns } from "../identity";
 import { describeError, logger } from "../log";
@@ -18,10 +21,16 @@ import { credentialsOf, readJson, send, stopWhenGone } from "../request";
 
 const log = logger("chat-route");
 
-// What the chat sends with every message: the message, the model the person
-// chose and the conversation so far
+// What the chat sends with every message: the message, the strategy whose chat it is in, the model the person chose and the
+// conversation so far
 export const chatSchema = z.object({
   message: z.string().trim().min(1).max(MAX_MESSAGE_CHARS),
+  strategyId: z
+    .string()
+    .trim()
+    .min(1)
+    .max(MAX_STRATEGY_ID_CHARS)
+    .regex(STRATEGY_ID_PATTERN, STRATEGY_ID_HINT),
   model: z.string().trim().regex(MODEL_PATTERN, MODEL_PATTERN_HINT),
   earlier: z
     .array(
@@ -63,11 +72,12 @@ export async function handleChat(
     const run = {
       requestId,
       ownerId,
+      token: credentials.token,
       sandwormToken: credentials.sandwormToken,
       ...parsed.data,
     };
-    const { text } = await answer(config, run, signal);
-    send(response, 200, { text });
+    const { text, proposals } = await answer(config, run, signal);
+    send(response, 200, { text, proposals });
   } catch (error) {
     if (error instanceof NotSignedIn) {
       return send(response, 401, { error: MESSAGES.signInAgain });

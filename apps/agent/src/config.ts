@@ -3,8 +3,10 @@ import type { Level } from "./log";
 // What this app is told by its environment. Read once, so a missing setting is found when it starts, not on someone's first message.
 export type Config = {
   port: number;
-  // The API, asked only who a token belongs to
+  // The API, asked who a token belongs to and, as the person, for the stocks on Base
   apiUrl: string;
+  // The Stocks MCP server: every action a person can take in the app, as the chat's tools
+  mcpUrl: string;
   // Sandworm's API, which the model is run through: it holds the person's key, their spending limit and the model their workspace
   // uses. The model itself is not here: the person sends it with every message. A test points `modelUrl` at a stand-in instead.
   sandwormApiUrl: string;
@@ -37,6 +39,7 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): Config {
   return {
     port: number(env.PORT, 4200),
     apiUrl: (env.STOCKS_API_URL ?? "http://localhost:4000").replace(/\/$/, ""),
+    mcpUrl: env.STOCKS_MCP_URL ?? "http://localhost:4100/mcp",
     sandwormApiUrl: (env.SANDWORM_API_URL ?? "").replace(/\/$/, ""),
     modelUrl: env.MODEL_URL || undefined,
     openrouterApiKey: env.OPENROUTER_API_KEY || undefined,

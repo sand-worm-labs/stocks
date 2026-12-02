@@ -2,63 +2,45 @@
 
 import {
   AreaSeries,
-  ColorType,
   createChart,
   createSeriesMarkers,
-  CrosshairMode,
   type IChartApi,
   type ISeriesApi,
   type ISeriesMarkersPluginApi,
   LineSeries,
   LineStyle,
   type MouseEventParams,
-  TickMarkType,
   type Time,
   type UTCTimestamp,
 } from "lightweight-charts"
 import { useTheme } from "next-themes"
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 
-import { BenchmarkPicker } from "@/components/Charts/BenchmarkPicker"
 import { ChartLoader } from "@/components/Charts/ChartLoader"
-import { ChartTooltip, type TooltipRow } from "@/components/Charts/ChartTooltip"
-import { ChipSlot } from "@/components/Charts/ChipSlot"
-import { drawFund, type Fund } from "@/components/Charts/fund-line"
-import { Pill } from "@/components/ui/pill"
-import { SegmentedControl } from "@/components/ui/segmented-control"
+import { drawFund, type Fund, slideFund } from "@/components/Charts/fund-line"
+import { TradingChartLegend } from "@/components/Charts/TradingChartLegend"
+import { EndDot, FloatingTooltip, type Tip } from "@/components/Charts/TradingChartOverlays"
 import { useComparedFunds } from "@/hooks/use-compared-funds"
 import { useInView } from "@/hooks/use-in-view"
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion"
 import type { BenchmarkLine } from "@/lib/benchmarks/compare"
-import { cssVar } from "@/lib/charts/css-var"
+import { tradingChartOptions } from "@/lib/charts/options"
+import { type ComparedFund, tooltipAt } from "@/lib/charts/tooltip"
 import {
   ACCENT,
   formats,
-  formatSignedPercentPoints,
-  FUND_MS,
-  isoOf,
   LINE_COLORS,
   markerTimes,
-  MAX_COMPARED,
   ownLine,
-  percent,
-  plotted,
   REVEAL_MS,
   risingTimes,
   type View,
-  VIEWS,
   withAlpha,
 } from "@/lib/charts/trading"
-import { formatDay, formatTime } from "@/lib/dates"
-import { formatAmount, formatPercent, formatSignedAmount } from "@/lib/format"
 import { changeOver, type ValuePoint } from "@/lib/money/performance"
 import type { ChartEvent } from "@/lib/portfolios/chart"
 
 const HEIGHT = 280
-
-const TOOLTIP_WIDTH = 224
-
-type Tip = { x: number; y: number; width: number; title: string; rows: TooltipRow[]; footer?: string }
 
 type TradingChartProps = {
   points: ValuePoint[]
@@ -125,13 +107,11 @@ export function TradingChart({ points, lines, label, name = "Strategy", events =
     const { view: shown } = latest.current
     const y = area.current?.priceToCoordinate(ownLine(all, shown).at(-1) ?? 0)
     // The same place again is no change, so it doesn't set the chart going round again
-    setDot((current) =>
-      x == null || y == null
-        ? undefined
-        : current && Math.abs(current.x - x) < 0.5 && Math.abs(current.y - y) < 0.5
-          ? current
-          : { x, y }
-    )
+    setDot((current) => {
+      if (x == null || y == null) return undefined
+      const isSamePlace = current && Math.abs(current.x - x) < 0.5 && Math.abs(current.y - y) < 0.5
+      return isSamePlace ? current : { x, y }
+    })
   }
   const placeDotRef = useRef(placeDot)
 
@@ -152,43 +132,7 @@ export function TradingChart({ points, lines, label, name = "Strategy", events =
     accentColor.current = accent.line
     const biggest = Math.max(...latest.current.points.map(({ value }) => value))
     const shape = formats(latest.current.view, biggest)
-    const api = createChart(host, {
-      autoSize: true,
-      handleScroll: false,
-      handleScale: false,
-      layout: {
-        background: { type: ColorType.Solid, color: "transparent" },
-        textColor: cssVar("--ink-400"),
-        fontFamily: "inherit",
-        fontSize: 11,
-        attributionLogo: true,
-      },
-      grid: {
-        vertLines: { visible: false },
-        horzLines: { color: dark ? "rgba(255,255,255,0.07)" : "rgba(15,23,42,0.07)", style: LineStyle.Dashed },
-      },
-      rightPriceScale: { borderVisible: false, scaleMargins: { top: 0.12, bottom: 0.1 } },
-      timeScale: {
-        borderVisible: false,
-        timeVisible: true,
-        secondsVisible: false,
-        fixLeftEdge: true,
-        fixRightEdge: true,
-        tickMarkFormatter: (time: Time, type: TickMarkType) =>
-          type === TickMarkType.Time || type === TickMarkType.TimeWithSeconds
-            ? formatTime(isoOf(time))
-            : formatDay(isoOf(time)),
-      },
-      crosshair: {
-        mode: CrosshairMode.Normal,
-        vertLine: { color: accent.line, style: LineStyle.Dashed, width: 1, labelBackgroundColor: accent.label },
-        horzLine: { visible: false, labelVisible: false },
-      },
-      localization: {
-        priceFormatter: shape.axis,
-        timeFormatter: (time: Time) => `${formatDay(isoOf(time))}, ${formatTime(isoOf(time))}`,
-      },
-    })
+    const api = createChart(host, tradingChartOptions(dark, accent, shape.axis))
     const portfolio = api.addSeries(AreaSeries, {
       lineColor: accent.line,
       lineWidth: 3,
@@ -208,45 +152,19 @@ export function TradingChart({ points, lines, label, name = "Strategy", events =
     api.timeScale().fitContent()
 
     const onMove = (param: MouseEventParams<Time>) => {
-      const index = param.time === undefined ? -1 : latest.current.times.indexOf(param.time as UTCTimestamp)
-      const point = latest.current.points[index]
-      if (!param.point || !point) return setTip(undefined)
-
-      const { view: shown, points: all } = latest.current
-      const base = all[0]?.value ?? 0
-      const say = (value: number) =>
-        shown === "return" ? percent(plotted(value, base, "return")) : `${formatAmount(value)} USDC`
-
-      const mine = ownLine(all, shown)[index] ?? 0
-      const own = shown === "return" ? percent(mine) : say(point.value)
-      const rows: TooltipRow[] = [{ label: latest.current.name, value: own, color: accent.line }]
-      // Once money has been moved in or out, the fund's line holds a different sum, so the two aren't compared in USDC
-      const hasFlows = all.some(({ flow }) => flow)
-      let against: { name: string; value: number } | undefined
+      const { times: at, points: all, view: shown, name: ownName, lines: known } = latest.current
+      const index = param.time === undefined ? -1 : at.indexOf(param.time as UTCTimestamp)
+      const compared: ComparedFund[] = []
       funds.current.forEach(({ wanted }, id) => {
-        const fund = latest.current.lines.find((line) => line.id === id)
+        const fund = known.find((line) => line.id === id)
         const value = fund?.values[index]
         if (!wanted || !fund || value === undefined) return
-        rows.push({ label: fund.name, value: say(value), color: colorOfRef.current(id), dashed: true })
-        against ??= { name: fund.name, value }
+        compared.push({ name: fund.name, value, color: colorOfRef.current(id) })
       })
 
-      const gap = against
-        ? shown === "return"
-          ? `${formatSignedPercentPoints(mine - plotted(against.value, base, "return"))} against ${against.name}`
-          : hasFlows
-            ? undefined
-            : `${formatSignedAmount(point.value - against.value)} USDC against ${against.name}`
-        : undefined
-
-      setTip({
-        x: param.point.x,
-        y: param.point.y,
-        width: host.clientWidth,
-        title: point.label,
-        rows,
-        footer: gap,
-      })
+      const tooltip = tooltipAt({ index, points: all, view: shown, name: ownName, color: accent.line, funds: compared })
+      if (!param.point || !tooltip) return setTip(undefined)
+      setTip({ x: param.point.x, y: param.point.y, width: host.clientWidth, ...tooltip })
     }
     api.subscribeCrosshairMove(onMove)
 
@@ -275,46 +193,26 @@ export function TradingChart({ points, lines, label, name = "Strategy", events =
     }
   }, [inView, resolvedTheme, ready, reduced])
 
-  const slideFund = (id: string, to: 0 | 1, instant: boolean) => {
+  const slide = (id: string, to: 0 | 1, instant: boolean) => {
     const api = chart.current
     const fund = funds.current.get(id)
     if (!api || !fund) return
-    if (fund.frame) cancelAnimationFrame(fund.frame)
 
-    const render = () =>
-      drawFund(
-        fund,
-        latest.current.lines.find((line) => line.id === id)?.values,
-        latest.current.times,
-        latest.current.view,
-        latest.current.points[0]?.value ?? 0
-      )
-    const finish = () => {
-      fund.frame = undefined
-      if (to === 0 && funds.current.get(id) === fund) {
-        if (chart.current === api) api.removeSeries(fund.series)
-        funds.current.delete(id)
-      }
-      placeDotRef.current()
-    }
-
-    if (instant) {
-      fund.progress = to
-      render()
-      return finish()
-    }
-
-    const from = fund.progress
-    const started = performance.now()
-    const tick = (now: number) => {
-      const t = Math.min((now - started) / FUND_MS, 1)
-      fund.progress = from + (to - from) * (1 - (1 - t) ** 3)
-      render()
-      placeDotRef.current()
-      if (t < 1) fund.frame = requestAnimationFrame(tick)
-      else finish()
-    }
-    fund.frame = requestAnimationFrame(tick)
+    slideFund(fund, to, {
+      instant,
+      render: () => {
+        const { lines: known, times: at, view: shown, points: all } = latest.current
+        drawFund(fund, known.find((line) => line.id === id)?.values, at, shown, all[0]?.value ?? 0)
+      },
+      onTick: () => placeDotRef.current(),
+      onDone: () => {
+        if (to === 0 && funds.current.get(id) === fund) {
+          if (chart.current === api) api.removeSeries(fund.series)
+          funds.current.delete(id)
+        }
+        placeDotRef.current()
+      },
+    })
   }
 
   useEffect(() => {
@@ -344,12 +242,12 @@ export function TradingChart({ points, lines, label, name = "Strategy", events =
       const settled = fund.wanted && fund.progress === 1
       fund.wanted = true
       fund.color = color
-      if (!settled) slideFund(id, 1, instant)
+      if (!settled) slide(id, 1, instant)
     }
     funds.current.forEach((fund, id) => {
       if (fund.wanted && !picked.some((slot) => slot.id === id)) {
         fund.wanted = false
-        slideFund(id, 0, instant)
+        slide(id, 0, instant)
       }
     })
     requestAnimationFrame(() => placeDotRef.current())
@@ -378,35 +276,17 @@ export function TradingChart({ points, lines, label, name = "Strategy", events =
 
   return (
     <div className="flex flex-col gap-3">
-      <div role="group" aria-label="Compare the strategy with" className="flex flex-wrap items-center gap-2">
-        <Pill dot="var(--color-primary)" detail={formatPercent(own, { signed: true })}>
-          {name}
-        </Pill>
-        <span className="text-ink-400 text-xs">vs</span>
-        <div className="flex flex-wrap items-center">
-          {chips.map(({ id, color, open, immediate }) => {
-            const line = lines.find((other) => other.id === id)
-            if (!line) return null
-
-            return (
-              <ChipSlot key={id} open={open} immediate={immediate} reduced={reduced}>
-                <Pill
-                  dot={color}
-                  title={line.fund}
-                  detail={formatPercent(line.change, { signed: true })}
-                  onRemove={() => toggle(id)}
-                >
-                  {line.name}
-                </Pill>
-              </ChipSlot>
-            )
-          })}
-        </div>
-        <BenchmarkPicker lines={lines} picked={picked} max={MAX_COMPARED} onToggle={toggle} />
-        <div className="ml-auto">
-          <SegmentedControl label="What the chart shows" options={[...VIEWS]} value={view} onChange={setView} />
-        </div>
-      </div>
+      <TradingChartLegend
+        name={name}
+        change={own}
+        lines={lines}
+        picked={picked}
+        chips={chips}
+        isReducedMotion={reduced}
+        view={view}
+        onView={setView}
+        onToggle={toggle}
+      />
 
       <div
         ref={frame}
@@ -430,24 +310,8 @@ export function TradingChart({ points, lines, label, name = "Strategy", events =
         ) : (
           <ChartLoader visible={!wiped} />
         )}
-        {landed && dot && (
-          <span
-            aria-hidden="true"
-            style={{ left: dot.x - 7, top: dot.y - 7 }}
-            className="pointer-events-none absolute flex size-3.5 items-center justify-center"
-          >
-            <span className="bg-mark absolute inline-flex size-full animate-ping rounded-full opacity-50" />
-            <span className="bg-mark dark:border-primary-tint-50 relative block size-3 rounded-full border-2 border-white" />
-          </span>
-        )}
-        {tip && (
-          <div
-            style={{ left: Math.max(0, Math.min(tip.x + 16, tip.width - TOOLTIP_WIDTH)), top: Math.max(tip.y - 24, 0) }}
-            className="pointer-events-none absolute z-10"
-          >
-            <ChartTooltip title={tip.title} rows={tip.rows} footer={tip.footer} />
-          </div>
-        )}
+        {landed && dot && <EndDot x={dot.x} y={dot.y} />}
+        {tip && <FloatingTooltip tip={tip} />}
       </div>
     </div>
   )

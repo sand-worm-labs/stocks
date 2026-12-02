@@ -1,4 +1,4 @@
-import { All, Body, Controller, HttpCode, Post, Req, Res } from '@nestjs/common';
+import { All, Body, Controller, Get, HttpCode, Post, Req, Res } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
@@ -24,6 +24,13 @@ const graphqlSchema = z.object({
 @Controller('sandworm')
 export class SandwormController {
   constructor(private readonly sandworm: SandwormApi) {}
+
+  // For the Stocks MCP server: how to open Sandworm's own MCP server as this person, so an agent has every Sandworm tool beside the Stocks ones
+  // with no second sign-in
+  @Get('mcp-access')
+  mcpAccess(@Asking() { ownerId }: Caller) {
+    return this.sandworm.mcpAccess(ownerId);
+  }
 
   // GraphQL answers 200 with its errors inside, so that is passed on as it is
   @Post('graphql')

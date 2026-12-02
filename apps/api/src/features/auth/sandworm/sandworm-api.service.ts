@@ -22,4 +22,16 @@ export class SandwormApi {
 
     return createSandwormClient({ baseUrl, token });
   }
+
+  /// What the Stocks MCP server needs to open Sandworm's own MCP server as this person: where it is, and their login there, renewed if it has
+  /// run out. Handed only to the MCP server, which is ours, and never put in a tool's answer.
+  async mcpAccess(userId: string) {
+    const url = settings().sandworm.mcpUrl;
+    if (!url) throw new SandwormError("Sandworm's tools aren't set up here (SANDWORM_MCP_URL)", 503);
+
+    const token = await this.session.tokenOf(userId);
+    if (!token) throw new SandwormError('Sandworm has signed you out. Connect Sandworm again', 401);
+
+    return { url, token };
+  }
 }

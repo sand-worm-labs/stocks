@@ -3,6 +3,7 @@ import type { IncomingMessage, ServerResponse } from "node:http"
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js"
 
 import { createServer } from "./server"
+import type { Connect } from "./sandworm"
 import { createApi, ApiError } from "./api"
 
 const MAX_BODY = 1_000_000
@@ -16,6 +17,8 @@ export type HttpConfig = {
   // Where a person's browser reaches the web app, which is the sign-in
   webPublicUrl: string
   fetchImpl?: typeof fetch
+  // How Sandworm's own MCP server is opened, for a test to stand in for it
+  connectSandworm?: Connect
 }
 
 const send = (response: ServerResponse, status: number, body: unknown, headers: Record<string, string> = {}) => {
@@ -65,7 +68,7 @@ async function handleMcp(request: IncomingMessage, response: ServerResponse, con
 
   const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true })
   response.on("close", () => void transport.close())
-  await createServer(api, token).connect(transport)
+  await createServer(api, token, config.connectSandworm).connect(transport)
   await transport.handleRequest(request, response, body)
 }
 

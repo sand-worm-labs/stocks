@@ -22,3 +22,11 @@ while it is renewed: two things asking at once renew it once. Signing out remove
 
 Accounts: the Stocks account id is the Sandworm account id. Connect refuses a login for any other Sandworm account than the one signed in
 here, so approving as someone else can't attach their login to this account.
+
+## One MCP server for an agent
+
+An agent connected to the Stocks MCP also has every tool of Sandworm's own MCP server, as the same person, with no second sign-in. The Stocks
+MCP asks the API for `GET /sandworm/mcp-access` (their login on Sandworm, renewed if it ran out) and opens Sandworm's server with it, only when
+a tool list or call needs it. A Sandworm tool with the name of a Stocks one has `sandworm_` before it. Without a connection (or with no
+`SANDWORM_MCP_URL`) the agent has the Stocks tools alone, and is told to connect Sandworm in the app if it asks for one of Sandworm's. Set
+`SANDWORM_MCP_URL` on the Stocks API to Sandworm's `/mcp` address (the same as its `MCP_OAUTH_RESOURCE`).

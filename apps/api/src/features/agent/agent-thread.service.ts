@@ -62,15 +62,32 @@ export class AgentThread {
   /// One thing the person says, and the agent's answer to it. The model chosen for this message answers everything, and asks for a step
   /// that moves money as a card the person confirms; the rules answer in its place when the model can't be reached, none was chosen, or the
   /// person is signed out of Sandworm, which is what the model is run through.
-  async say(ownerId: string, strategyId: string, text: string, ask: { model?: string; sandwormToken?: string } = {}) {
+  /// The idea a strategy was made from is answered once, in its own words as the strategy holds them, and is not kept again: the chat
+  /// already has it as the person's first message.
+  async say(
+    ownerId: string,
+    strategyId: string,
+    said: string,
+    ask: { model?: string; sandwormToken?: string; isIdea?: boolean } = {},
+  ) {
     const agentUrl = settings().agentApp.url;
-    const { model, sandwormToken } = ask;
+    const { model, sandwormToken, isIdea = false } = ask;
+    const text = isIdea ? await this.ideaToAnswer(ownerId, strategyId) : said;
     const rules = () => this.rulesAnswer(ownerId, strategyId, text);
 
     if (agentUrl && model && sandwormToken) {
-      return this.modelChat.say({ agentUrl, ownerId, sandwormToken, strategyId, text, model }, rules);
+      return this.modelChat.say({ agentUrl, ownerId, sandwormToken, strategyId, text, model, isAlreadyKept: isIdea }, rules);
     }
-    return this.sayFromRules(ownerId, strategyId, text, await rules());
+    return this.sayFromRules(ownerId, strategyId, text, await rules(), isIdea);
+  }
+
+  // Only a chat nobody has answered yet takes the idea, so opening the strategy twice can't make it answer twice
+  private async ideaToAnswer(ownerId: string, strategyId: string) {
+    const record = await this.strategyOf(ownerId, strategyId);
+    await this.noteMilestones(record);
+    const hasAgentSpoken = await this.messages.exists({ where: { strategyId, author: 'agent' } });
+    if (hasAgentSpoken) throw new StrategyError('The idea has been answered already', 409);
+    return record.brief;
   }
 
   // What the app's own rules say to it, from the strategy as it stands
@@ -81,17 +98,18 @@ export class AgentThread {
     return answer(intent, context);
   }
 
-  private sayFromRules(ownerId: string, strategyId: string, text: string, said: Reply) {
+  private sayFromRules(ownerId: string, strategyId: string, text: string, said: Reply, isAlreadyKept = false) {
     const askedAt = new Date();
     const answeredAt = new Date(askedAt.getTime() + 1);
     return this.dataSource.transaction(async (tx) => {
       const rows = tx.getRepository(AgentMessageRow);
       const superseded = said.proposal ? await supersedePending(tx, strategyId) : [];
-      const asked = await rows.save(
-        rows.create({ strategyId, ownerId, author: 'user', blocks: [say(text)], createdAt: askedAt }),
-      );
+      const asked = isAlreadyKept
+        ? undefined
+        : await rows.save(rows.create({ strategyId, ownerId, author: 'user', blocks: [say(text)], createdAt: askedAt }));
       const answered = await rows.save(rows.create(rowOf(ownerId, strategyId, said, answeredAt)));
-      return { messages: [toMessage(asked), toMessage(answered)], superseded };
+      const kept = asked ? [asked, answered] : [answered];
+      return { messages: kept.map(toMessage), superseded };
     });
   }
 

@@ -19,10 +19,14 @@ import {
 } from './agent.constants';
 
 // The model is the one the person chose in the chat, sent with every message: provider/name, as OpenRouter writes it
-const sayingSchema = z.object({
-  text: z.string().trim().min(1).max(MESSAGE_MAX_LENGTH),
-  model: z.string().trim().max(MODEL_NAME_MAX_LENGTH).optional(),
-});
+const sayingSchema = z
+  .object({
+    text: z.string().trim().max(MESSAGE_MAX_LENGTH).default(''),
+    model: z.string().trim().max(MODEL_NAME_MAX_LENGTH).optional(),
+    // Set to have the idea the strategy was made from answered. The strategy holds its words, so none are sent.
+    isIdea: z.boolean().optional(),
+  })
+  .refine(({ text, isIdea }) => isIdea || text.length > 0);
 const decisionSchema = z.object({ decision: z.enum(['confirm', 'cancel']) });
 // What an agent from outside did, and when its work began, which is what makes its steps one message
 const tellingSchema = z.object({
@@ -66,7 +70,7 @@ export class AgentController {
   ) {
     // The person's login on Sandworm, renewed if it has run out, as for research: the model is run through it, on their own workspace
     const sandwormToken = await this.sandworm.tokenOf(ownerId);
-    return this.thread.say(ownerId, id, saying.text, { model: saying.model, sandwormToken });
+    return this.thread.say(ownerId, id, saying.text, { model: saying.model, sandwormToken, isIdea: saying.isIdea });
   }
 
   // What an agent from outside (Claude, through the Stocks MCP) did on the strategy, told as it goes so the person can read it here

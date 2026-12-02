@@ -10,8 +10,9 @@ export const loadThread = (strategyId: string) => call<AgentThread>(addressOf(st
 // The person's message as it was kept, and the agent's answer to it. `superseded` are steps it had asked to confirm that this answer takes
 // off the table.
 // The model the person chose goes with every message, as it is kept on this device
-export const sendMessage = (strategyId: string, text: string, model: string) =>
-  call<{ messages: AgentMessage[]; superseded: string[] }>(`${addressOf(strategyId)}/messages`, "POST", { text, model })
+// `isIdea` is for the idea the strategy was made from, which the chat holds already: the agent answers it, and it is not added again
+export const sendMessage = (strategyId: string, text: string, model: string, isIdea = false) =>
+  call<{ messages: AgentMessage[]; superseded: string[] }>(`${addressOf(strategyId)}/messages`, "POST", { text, model, isIdea })
 
 // The step's own message as it stands now, and the agent's answer when there is one
 export const decideStep = (strategyId: string, messageId: string, decision: "confirm" | "cancel") =>

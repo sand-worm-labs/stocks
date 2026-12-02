@@ -4,9 +4,9 @@ import type { Stock } from "@/types/markets"
 
 export function StockShortcuts({ stocks, total }: { stocks: Stock[]; total: number }) {
   return (
-    <section className="flex flex-col gap-3">
-      <h2 className="text-ink-400 text-sm font-medium">Or build around a stock</h2>
-      <div className="flex flex-wrap gap-2">
+    <section className="flex flex-wrap items-center gap-2">
+      <h2 className="text-ink-400 mr-1 text-sm font-medium">Or build around a stock</h2>
+      <div className="contents">
         {stocks.map(({ symbol }) => (
           <AppLink
             key={symbol}

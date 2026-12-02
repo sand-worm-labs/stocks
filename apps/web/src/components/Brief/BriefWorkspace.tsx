@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useMemo, useState } from "react"
+import { type ReactNode, useCallback, useMemo, useState } from "react"
 
 import { analyzeBrief } from "@/lib/brief/analyze"
 import { parseBrief } from "@/lib/brief/parse"
@@ -11,11 +11,12 @@ import { BriefControls } from "./BriefControls"
 import { BriefFeedback } from "./BriefFeedback"
 import { BriefInput } from "./BriefInput"
 
-type BriefWorkspaceProps = { initialText: string; examples: string[] }
+// `shortcuts` is another way in, so it is shown only until there is something written to carry on with
+type BriefWorkspaceProps = { initialText: string; examples: string[]; shortcuts: ReactNode }
 
 // The brief, and what the agent makes of it. The words are the one source of truth: everything else is read from them,
 // and a change to a control is written back into them, so what you typed and what the controls say can't disagree.
-export function BriefWorkspace({ initialText, examples }: BriefWorkspaceProps) {
+export function BriefWorkspace({ initialText, examples, shortcuts }: BriefWorkspaceProps) {
   const [text, setText] = useState(initialText)
   const analysis = useMemo(() => analyzeBrief(text), [text])
 
@@ -30,16 +31,20 @@ export function BriefWorkspace({ initialText, examples }: BriefWorkspaceProps) {
 
   return (
     <>
-      <BriefInput
-        value={text}
-        onChange={setText}
-        canContinue={canContinue}
-        actionLabel={status === "needs-answers" ? "Research with these answers" : "Continue"}
-      />
-      <section className="flex flex-col gap-4">
-        <BriefFeedback analysis={analysis} examples={examples} onReplace={setText} onChange={change} />
-        {status !== "empty" && <BriefControls fields={analysis.fields} onChange={change} />}
-      </section>
+      <div className="flex flex-col gap-2.5">
+        <BriefInput
+          value={text}
+          onChange={setText}
+          canContinue={canContinue}
+          actionLabel={status === "needs-answers" ? "Research with these answers" : "Continue"}
+        />
+        {/* What was read and what is wrong with it, close under the box and in from its rounded corners */}
+        <div className="flex flex-col gap-2 px-2">
+          {status !== "empty" && <BriefControls fields={analysis.fields} onChange={change} />}
+          <BriefFeedback analysis={analysis} text={text} examples={examples} onReplace={setText} onChange={change} />
+        </div>
+      </div>
+      {status === "empty" && shortcuts}
       <span className="sr-only" aria-live="polite">
         {missing.length ? `${missing.length} to answer` : ""}
       </span>

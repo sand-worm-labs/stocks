@@ -14,7 +14,7 @@ type ModelListProps = {
   pendingId: string | null
   focusedIndex: number
   onChoose: (model: NormalizedModel, index: number) => void
-  rowRefs: Map<number, HTMLButtonElement>
+  registerRow: (index: number, element: HTMLButtonElement | null) => void
 }
 
 function Heading({ children }: { children: string }) {
@@ -77,7 +77,7 @@ function Rows({
   pendingId,
   focusedIndex,
   onChoose,
-  rowRefs,
+  registerRow,
 }: ModelListProps & { models: NormalizedModel[]; offset: number }) {
   return models.map((model, position) => {
     const index = offset + position
@@ -88,10 +88,7 @@ function Rows({
         isSelected={model.id === pendingId}
         isFocused={index === focusedIndex}
         onChoose={() => onChoose(model, index)}
-        rowRef={(element) => {
-          if (element) rowRefs.set(index, element)
-          else rowRefs.delete(index)
-        }}
+        rowRef={(element) => registerRow(index, element)}
       />
     )
   })

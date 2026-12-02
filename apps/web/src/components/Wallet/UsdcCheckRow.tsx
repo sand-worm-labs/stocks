@@ -4,9 +4,16 @@ import { CheckRow } from "@/components/Check/CheckRow"
 import { GetTestUsdcButton } from "@/components/Faucet/GetTestUsdcButton"
 import { formatAmount } from "@/lib/format"
 
+import { SwitchNetworkButton } from "./SwitchNetworkButton"
 import { useWalletUsdc } from "./useWalletUsdc"
 
-type Row = { status: "pass" | "warn"; title: string; description: string; faucet?: boolean }
+type Row = {
+  status: "pass" | "warn"
+  title: string
+  description: string
+  faucet?: boolean
+  needsNetworkSwitch?: boolean
+}
 
 export function UsdcCheckRow() {
   const { connected, chain, onUnsupportedNetwork, reading, isWaiting } = useWalletUsdc()
@@ -17,7 +24,12 @@ export function UsdcCheckRow() {
   } else if (!connected) {
     row = { status: "warn", title: "USDC to spend: —", description: "Connect a wallet to see what you have to spend." }
   } else if (onUnsupportedNetwork || !chain) {
-    row = { status: "warn", title: "USDC to spend: —", description: "Switch your wallet to Base or Base Sepolia." }
+    row = {
+      status: "warn",
+      title: "USDC to spend: —",
+      description: "Switch your wallet to Base or Base Sepolia.",
+      needsNetworkSwitch: true,
+    }
   } else if (reading === "loading") {
     row = { status: "warn", title: "USDC to spend: …", description: `Checking your wallet on ${chain.name}.` }
   } else if (reading === "failed") {
@@ -48,7 +60,7 @@ export function UsdcCheckRow() {
       status={row.status}
       title={row.title}
       description={row.description}
-      action={row.faucet ? <GetTestUsdcButton /> : null}
+      action={row.faucet ? <GetTestUsdcButton /> : row.needsNetworkSwitch ? <SwitchNetworkButton /> : null}
     />
   )
 }

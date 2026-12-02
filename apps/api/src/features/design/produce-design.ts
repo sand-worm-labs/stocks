@@ -2,9 +2,14 @@ import { assembleDesign } from '@/features/strategies/design/assemble';
 import { draftFromIdea } from '@/features/strategies/design/draft-from-idea';
 import type { Design, Market } from '@/features/strategies/design/pipeline.types';
 
+import type { ToolStep } from '@/features/agent/types/agent-message.types';
+
+import { activityOf } from './design-activity';
 import { FALLBACK_REASON } from './design.constants';
 import { applyStep, changesDraft, emptyDraft, filledFrom, stepFromAgent, type PartialDraft } from './design-steps';
 import type { DesignStep } from './types/design-step.types';
+
+export type DesignReply = { said: string; steps: ToolStep[] };
 
 // What a design is made with. Each is a function, so the design can be made without a model or a database (test/features/design).
 export type DesignDeps = {
@@ -15,8 +20,8 @@ export type DesignDeps = {
   market: () => Promise<Market>;
   // Keeps the finished design as the strategy's rules to confirm
   finish: (design: Design) => Promise<void>;
-  // Keeps what the AI said, as its message in the strategy's chat
-  keepReply: (text: string) => Promise<void>;
+  // Keeps the design in the strategy's chat: what the AI said, and each thing it did, so they stay once the page shows the rules
+  keepReply: (reply: DesignReply) => Promise<void>;
   // Says why the AI's part ended early, for the log
   warn: (message: string) => void;
 };
@@ -46,7 +51,14 @@ const isIncomplete = (draft: PartialDraft) => !draft.name || !draft.include || !
 
 /// Designs a strategy in front of the person, publishing each step as it is made, and keeps the result. The AI writes what it can; whatever
 /// it leaves out, or everything when it can't be asked, is read from the idea by fixed rules and told the same way. Ends with `done`.
-export async function produceDesign(deps: DesignDeps, publish: (step: DesignStep) => void) {
+export async function produceDesign(deps: DesignDeps, publishStep: (step: DesignStep) => void) {
+  const activity: ToolStep[] = [];
+  const publish = (step: DesignStep) => {
+    const line = activityOf(step);
+    if (line) activity.push(line);
+    publishStep(step);
+  };
+
   const fromAi = await fromAgent(deps, publish);
   if (fromAi.why) deps.warn(fromAi.why);
 
@@ -60,7 +72,6 @@ export async function produceDesign(deps: DesignDeps, publish: (step: DesignStep
 
   const design = assembleDesign(deps.brief, draft, await deps.market());
   await deps.finish(design);
-  const said = fromAi.draft.said.trim();
-  if (said) await deps.keepReply(said);
+  await deps.keepReply({ said: fromAi.draft.said.trim(), steps: activity });
   publish({ type: 'done' });
 }

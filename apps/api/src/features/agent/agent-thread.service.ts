@@ -24,7 +24,7 @@ import { understand } from './conversation/understand';
 import { MOST_MESSAGES, PROPOSAL_LIFETIME_MS } from './agent.constants';
 import { AgentMessageRow } from './entities/agent-message.entity';
 import { ModelChat } from './model-chat.service';
-import type { AgentMessage, ProposalStatus, ProposedStep, Reply, ToolStep } from './types/agent-message.types';
+import type { AgentBlock, AgentMessage, ProposalStatus, ProposedStep, Reply, ToolStep } from './types/agent-message.types';
 
 export type Thread = { messages: AgentMessage[]; suggestions: string[] };
 
@@ -137,6 +137,18 @@ export class AgentThread {
     await this.messages.save(
       this.messages.create({ strategyId, ownerId, author: 'agent', blocks: [say(said.message)], createdAt: answeredAt }),
     );
+  }
+
+  /// A strategy's design, kept as the AI's answer to the idea (which the thread shows as the person's first message): what it said, then
+  /// each thing it did
+  async keepDesign(ownerId: string, strategyId: string, design: { said: string; steps: ToolStep[] }) {
+    await this.strategyOf(ownerId, strategyId);
+    const blocks: AgentBlock[] = [
+      ...(design.said ? [say(design.said)] : []),
+      ...(design.steps.length ? [{ type: 'tool-run' as const, steps: design.steps }] : []),
+    ];
+    if (!blocks.length) return;
+    await this.messages.save(this.messages.create({ strategyId, ownerId, author: 'agent', blocks, createdAt: new Date() }));
   }
 
   // What the person said to an agent, kept as their message. Agents pass it on several calls, not always letter for letter, so what was just

@@ -17,6 +17,8 @@ export const SANDWORM_TOKEN_HEADER = "x-sandworm-token";
 
 // Where Sandworm's proxy to the model is, under its API
 export const MODEL_PROXY_PATH = "/model-proxy";
+// OpenRouter itself, for when this app has its own key
+export const OPENROUTER_URL = "https://openrouter.ai/api/v1";
 
 // How this app is named to OpenRouter, which shows it beside the usage on the workspace's key
 export const APP_TITLE = "Sandworm Stocks";

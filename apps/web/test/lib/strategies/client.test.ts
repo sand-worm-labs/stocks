@@ -28,7 +28,7 @@ describe("what the browser sends to the API", () => {
 
     const [, init] = fetchMock.mock.calls[0] as [string, RequestInit]
     expect(init.headers).toEqual({ "Content-Type": "application/json" })
-    expect(init.body).toBe(JSON.stringify({ brief: "Grow 500 USDC" }))
+    expect(init.body).toBe(JSON.stringify({ brief: "Grow 500 USDC", isDesignedLive: true }))
   })
 
   it("carries what the API refused with, in its words", async () => {

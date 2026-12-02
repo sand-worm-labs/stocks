@@ -169,6 +169,7 @@ export class StrategiesService {
         strategy: version.spec,
         summary: version.summary,
         assumption: version.assumption,
+        focus: version.focus ?? undefined,
         budget: version.budget,
         basedOn: row.basedOn ?? undefined,
         report: run?.report ?? undefined,
@@ -257,6 +258,8 @@ async function saveStrategy(tx: EntityManager, record: StrategyRecord, revision:
       spec: record.strategy,
       summary: record.summary,
       assumption: record.assumption,
+      // Only a record that carries it sets it, so a save from a copy without the field (the web app's) keeps what is there
+      ...(record.focus && { focus: record.focus }),
       budget: record.budget,
     },
     ['strategyId', 'version'],

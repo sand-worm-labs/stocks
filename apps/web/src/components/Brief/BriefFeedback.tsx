@@ -19,14 +19,16 @@ type BriefFeedbackProps = {
 const stagger = (index: number) => ({ "--index": index }) as CSSProperties
 
 export function BriefFeedback({ analysis: { status, issues }, text, examples, onReplace }: BriefFeedbackProps) {
+  // A hint, never a wall: the idea can be sent as it is, and what it leaves out is asked in the chat
   if (status === "empty" || status === "unreadable") {
+    const hint =
+      status === "empty"
+        ? "Say what you want to invest in, and how much if you know. Something like:"
+        : "Send it as it is and I'll ask what's missing, or add how much, for how long and what you'd stomach losing. Something like:"
     return (
       <section className="flex flex-col gap-2" aria-live="polite">
-        <p className="animate-fade-up text-sm font-medium">I couldn&apos;t find an investing goal in that.</p>
-        <p className="animate-fade-up text-ink-400 text-sm" style={stagger(1)}>
-          Tell me how much, for how long and what you can stomach losing. Something like:
-        </p>
-        <div className="animate-fade-up flex flex-col items-start gap-1.5" style={stagger(2)}>
+        <p className="animate-fade-up text-ink-400 text-sm">{hint}</p>
+        <div className="animate-fade-up flex flex-col items-start gap-1.5" style={stagger(1)}>
           {examples.slice(0, 2).map((example) => (
             <button
               key={example}

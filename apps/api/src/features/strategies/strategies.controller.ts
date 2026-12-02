@@ -33,7 +33,13 @@ import { StrategyEngine } from './strategy-engine.service';
 const SWITCH_UNAVAILABLE = "Switching isn't available now that buys use real test USDC: close the old strategy, then buy the revision";
 
 // `rules` are for an AI that has read the idea itself and starts the strategy from the rules it made
-const createSchema = z.object({ brief: z.string().min(1).max(BRIEF_MAX_LENGTH), rules: rulesSchema.optional() });
+// `isDesignedLive` starts it blank, for the person's AI to design while they watch (POST /strategies/:id/design). An agent that sends its own
+// rules, or none, gets it designed at once.
+const createSchema = z.object({
+  brief: z.string().min(1).max(BRIEF_MAX_LENGTH),
+  rules: rulesSchema.optional(),
+  isDesignedLive: z.boolean().optional(),
+});
 const renameSchema = z.object({ name: z.string().min(1).max(200) });
 const setBy = (isAgent: boolean): RulesSetBy => (isAgent ? 'agent' : 'person');
 
@@ -92,7 +98,8 @@ export class StrategiesController {
 
   @Post()
   async create(@Asking() { ownerId, isAgent }: Caller, @Body(new ZodPipe(createSchema)) body: z.infer<typeof createSchema>) {
-    const record = await this.engine.steps.create(ownerId, body.brief, { rules: body.rules, setBy: setBy(isAgent) });
+    const { brief, rules, isDesignedLive } = body;
+    const record = await this.engine.steps.create(ownerId, brief, { rules, setBy: setBy(isAgent), isDesignedLive: isDesignedLive && !rules });
     // What the idea turned into, so an agent can tell the person at once if what they asked for isn't on Base
     const market = await this.stocks.market();
     return { id: record.id, name: record.name, coverage: coverageOf(record, market) };

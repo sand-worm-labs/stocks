@@ -13,7 +13,11 @@ export class ApiError extends Error {
   }
 }
 
-export async function call<T>(path: string, method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE", body?: unknown): Promise<T> {
+export async function call<T>(
+  path: string,
+  method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE",
+  body?: unknown
+): Promise<T> {
   // The content type goes only with a body: the API refuses a JSON content type with nothing in it, which is what Confirm, Retry and the
   // other buttons with nothing to send would otherwise be answered with
   const hasBody = body !== undefined
@@ -31,7 +35,9 @@ export async function call<T>(path: string, method: "GET" | "POST" | "PUT" | "PA
   return data as T
 }
 
-export const createStrategy = (brief: string) => call<{ id: string }>("/api/strategies", "POST", { brief })
+// It starts blank and is designed by the person's AI on its page, while they watch (lib/design)
+export const createStrategy = (brief: string) =>
+  call<{ id: string }>("/api/strategies", "POST", { brief, isDesignedLive: true })
 export const renameStrategy = (id: string, name: string) =>
   call<{ name: string }>(`/api/strategies/${id}`, "PATCH", { name })
 export async function saveRules(id: string, rules: RuleSpec[]) {
@@ -61,10 +67,12 @@ export type RebalancePreview = {
   }
   approval?: string
 }
-export const previewRebalance = (id: string) => call<RebalancePreview>(`/api/strategies/${id}/rebalance/preview`, "POST")
+export const previewRebalance = (id: string) =>
+  call<RebalancePreview>(`/api/strategies/${id}/rebalance/preview`, "POST")
 export const applyRebalance = (id: string, approval: string) =>
   call<{ traded: number }>(`/api/strategies/${id}/rebalance`, "POST", { approval })
-export const finishResearch = (id: string) => call<{ stage: string; error?: string; progress?: AgentStep[] }>(`/api/strategies/${id}/ready`, "POST")
+export const finishResearch = (id: string) =>
+  call<{ stage: string; error?: string; progress?: AgentStep[] }>(`/api/strategies/${id}/ready`, "POST")
 
 // A trade from the person's wallet: what to buy or sell, planned by the API against the pools, and recorded by it from the chain afterwards
 export type WalletTradeRequest = { slippageBps?: number } & (
@@ -72,7 +80,15 @@ export type WalletTradeRequest = { slippageBps?: number } & (
   | { action: "sell"; symbols?: string[]; share?: number; amount?: number }
   | { action: "close" }
 )
-export type WalletTradeLeg = { symbol: string; side: "buy" | "sell"; usdc: number; units: number; price: number; minimum: number; impact: number }
+export type WalletTradeLeg = {
+  symbol: string
+  side: "buy" | "sell"
+  usdc: number
+  units: number
+  price: number
+  minimum: number
+  impact: number
+}
 export type WalletTradePlan = {
   chainId: number
   // The transactions the wallet sends, in order: any leave the trading contract needs, then the trade itself
@@ -86,15 +102,27 @@ export const confirmWalletTrade = (id: string, trade: { hash: string; isClosing?
   call<{ status: string }>(`/api/strategies/${encodeURIComponent(id)}/wallet-trade/confirm`, "POST", trade)
 
 // What the idea named that isn't on Base, and what the strategy tests instead. It comes with the rules, which is the call the page already has.
-export const loadCoverage = async (id: string) => (await call<{ coverage: IdeaCoverage }>(`/api/strategies/${encodeURIComponent(id)}/rules`, "GET")).coverage
+export const loadCoverage = async (id: string) =>
+  (await call<{ coverage: IdeaCoverage }>(`/api/strategies/${encodeURIComponent(id)}/rules`, "GET")).coverage
 
 // Managing a strategy: closing one that is trading, putting it in the trash and back, and deleting it for good (which needs its name)
-export const closeStrategy = (id: string) => call<{ status: string; takenOut: number }>(`/api/strategies/${encodeURIComponent(id)}/close`, "POST")
-export const deleteStrategy = (id: string) => call<{ deletedAt: string }>(`/api/strategies/${encodeURIComponent(id)}`, "DELETE")
-export const restoreStrategy = (id: string) => call<{ ok: boolean }>(`/api/strategies/${encodeURIComponent(id)}/restore`, "POST")
-export const purgeStrategy = (id: string, confirmName: string) => call<{ ok: boolean }>(`/api/strategies/${encodeURIComponent(id)}/purge`, "POST", { confirmName })
+export const closeStrategy = (id: string) =>
+  call<{ status: string; takenOut: number }>(`/api/strategies/${encodeURIComponent(id)}/close`, "POST")
+export const deleteStrategy = (id: string) =>
+  call<{ deletedAt: string }>(`/api/strategies/${encodeURIComponent(id)}`, "DELETE")
+export const restoreStrategy = (id: string) =>
+  call<{ ok: boolean }>(`/api/strategies/${encodeURIComponent(id)}/restore`, "POST")
+export const purgeStrategy = (id: string, confirmName: string) =>
+  call<{ ok: boolean }>(`/api/strategies/${encodeURIComponent(id)}/purge`, "POST", { confirmName })
 
-export type TrashedStrategy = { id: string; name: string; brief: string; status: string; deletedAt: string; purgesAt: string }
+export type TrashedStrategy = {
+  id: string
+  name: string
+  brief: string
+  status: string
+  deletedAt: string
+  purgesAt: string
+}
 export const loadTrash = () => call<TrashedStrategy[]>("/api/strategies/trash", "GET")
 
 export const errorMessage = (error: unknown) =>

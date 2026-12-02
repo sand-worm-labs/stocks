@@ -1,0 +1,40 @@
+import type { RuleSpec } from "@/lib/rules/spec"
+
+// One step of a strategy being designed by the person's AI, as the API streams it (apps/api/src/features/design/types). The page draws each
+// as it comes.
+export type DesignStep =
+  | { type: "text"; text: string }
+  | { type: "name"; name: string }
+  | { type: "focus"; goal: string; horizon: string; include: string[]; avoid: string[] }
+  | { type: "rule"; rule: RuleSpec; label: string }
+  | { type: "note"; text: string }
+  // The AI searched the stocks on Base, and how many it found
+  | { type: "search"; query: string; found: number }
+  // The stocks it chose on Base, by ticker, and why
+  | { type: "stocks"; symbols: string[]; reason: string }
+  // The AI couldn't design it, so what follows was read from the idea by fixed rules
+  | { type: "fallback"; reason: string }
+  | { type: "done" }
+  | { type: "error"; message: string }
+
+export type DesignFocus = Omit<Extract<DesignStep, { type: "focus" }>, "type">
+
+// What the AI has done so far, one entry for each thing it made, in order: the list the panel shows beside its words
+export type DesignAction = { id: number; text: string }
+
+export type DesignPhase = "starting" | "designing" | "done" | "failed"
+
+// The design as the page draws it: built up one step at a time, from nothing
+export type DesignState = {
+  phase: DesignPhase
+  said: string
+  name?: string
+  focus?: DesignFocus
+  // Missing until the AI has chosen; an empty list when it found nothing on Base that fits
+  stocks?: { symbols: string[]; reason: string }
+  rules: { rule: RuleSpec; label: string }[]
+  note?: string
+  fallback?: string
+  error?: string
+  actions: DesignAction[]
+}

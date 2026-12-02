@@ -52,6 +52,7 @@ export const NOT_FOR_AGENTS = {
   "GET /auth/sandworm/connect": "Sends a person's browser to Sandworm to say yes to Stocks; an agent has no browser, and comes in with its own token",
   "GET /auth/sandworm/callback": "Where Sandworm sends that browser back to, with the code Stocks swaps for the person's login",
   "GET /strategies/:id/agent": "The conversation with the app's own agent is a screen; an agent has a tool for each thing that agent can do (rules, activity, funds, sell)",
+  "POST /strategies/:id/design": "The app's own AI designing a new strategy while the person watches; an agent designs one itself and passes the rules it wrote to create_strategy",
   "POST /strategies/:id/agent/messages": "Talking to the app's own agent; an agent calls the tools it answers with (get_report, get_rules, change_funds, sell)",
   "POST /strategies/:id/agent/messages/:messageId": "A person's confirm or cancel of a step the app's agent proposed; an agent makes that call itself with change_funds or sell",
   "POST /strategies/:id/agent/log": "The MCP server's own mirror of what an agent did, told to the chat after each tool call; an agent doesn't call it, it just uses the tools",

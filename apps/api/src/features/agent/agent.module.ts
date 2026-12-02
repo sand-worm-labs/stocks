@@ -12,5 +12,6 @@ import { ModelChat } from './model-chat.service';
   imports: [AuthModule, StrategiesModule, MarketModule],
   controllers: [AgentController],
   providers: [AgentThread, ModelChat],
+  exports: [AgentThread],
 })
 export class AgentModule {}

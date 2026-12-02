@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 
+import { DesignStudio } from "@/components/Design/DesignStudio"
 import { CantMeetView } from "@/components/Flow/CantMeetView"
 import { ExitsCard } from "@/components/PortfolioDetail/ExitsCard"
 import { HoldingsTable } from "@/components/PortfolioDetail/HoldingsTable"
@@ -31,6 +32,9 @@ export default async function PortfolioPage({ params }: { params: Promise<{ id: 
   const { id } = await params
   const portfolio = await getPortfolio(id)
   if (!portfolio) notFound()
+  // A new strategy is designed by the person's AI on this page while they watch, then becomes the draft to confirm
+  if (portfolio.status === "draft" && portfolio.stage === "designing")
+    return <DesignStudio id={portfolio.id} brief={portfolio.brief} />
   if (portfolio.status === "draft") return <DraftWorkspace portfolio={portfolio} />
 
   const [{ rules }, stocks, summary, categories] = await Promise.all([

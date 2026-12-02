@@ -47,9 +47,11 @@ export function addStrategyTools(server: McpServer, api: Api) {
     [
       "Make a strategy from an idea in plain words, such as 'big tech, no more than 25% in one stock'. It comes back with its id and `coverage`: how much of what the idea named can be bought on Base.",
       "Read `coverage` before anything else. basis 'fallback' means NOTHING the idea named is on Base, so the strategy would test the most liquid stocks instead; 'partly' means some of it isn't. Tell the person what couldn't be matched (`couldntMatch`) and what would be tested (`tests`), and let them choose: go ahead, or make a new strategy with a different idea. Never force the missing names into the rules.",
-      "Then read the rules with get_strategy, and lock them with confirm_rules.",
+      "Read the idea yourself and pass the rules you take from it as `rules`: what the person said, as settings (a budget, a most in any one stock, how much loss they can live with as a portfolio-stop, and so on), never more than they said and never a number they didn't give. The app then starts from your rules, shows the person they are yours, and they read them and change what they want. Without `rules` the app reads the idea itself, which is less exact.",
+      "A rule is {type, ...}: budget {amount}, max-weight {limit: 0 to 1}, min-liquidity {amount}, approval, stop-loss {limit}, take-profit {limit}, portfolio-stop {limit, pause?}, condition {mode: never|only, condition}. A strategy has one each of budget, max-weight, min-liquidity, approval and portfolio-stop.",
+      "Then read the rules with get_strategy, and lock them with confirm_rules once the person has seen them.",
     ].join(" "),
-    { brief: z.string().min(1).max(2000) },
+    { brief: z.string().min(1).max(2000), rules: z.array(ruleSetting).max(20).optional() },
     (input) => api.post("/strategies", input)
   )
 

@@ -10,6 +10,26 @@ describe("the strategy tools", () => {
     expect(api.patch).toHaveBeenCalledWith("/strategies/a", { name: "Steady" })
   })
 
+  it("makes a strategy from the idea and the rules the agent took from it, and takes the person's `request` off first", async () => {
+    const api = fakeApi()
+    const client = await connect(api)
+    const rules = [{ type: "budget", amount: 500 }, { type: "max-weight", limit: 0.25 }, { type: "portfolio-stop", limit: 0.15 }]
+    await client.callTool({ name: "create_strategy", arguments: { brief: "Big tech, no more than 25% in one stock", rules, request: "make me a big tech strategy" } })
+    expect(api.post).toHaveBeenCalledWith("/strategies", { brief: "Big tech, no more than 25% in one stock", rules })
+  })
+
+  it("makes a strategy from the idea alone, as before, and refuses a rule the app has no kind for", async () => {
+    const api = fakeApi()
+    const client = await connect(api)
+    await client.callTool({ name: "create_strategy", arguments: { brief: "Robotics over 3 years" } })
+    expect(api.post).toHaveBeenCalledWith("/strategies", { brief: "Robotics over 3 years" })
+
+    api.post.mockClear()
+    const refused = await client.callTool({ name: "create_strategy", arguments: { brief: "x", rules: [{ type: "yolo" }] } })
+    expect(refused.isError).toBe(true)
+    expect(api.post).not.toHaveBeenCalled()
+  })
+
   it("reads a strategy's rules", async () => {
     const api = fakeApi()
     const client = await connect(api)

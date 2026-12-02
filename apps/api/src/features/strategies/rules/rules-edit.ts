@@ -25,15 +25,24 @@ function summaryFor(summary: StrategyRow[], rules: RuleSpec[]): StrategyRow[] {
   return [...others.slice(0, 2), row, ...others.slice(2)]
 }
 
+// Who set the rules, which the strategy says beside them: the person's own, or an AI's of theirs (an agent through the MCP), so a person can tell
+// what they chose from what was chosen for them before they confirm it
+export type RulesSetBy = "person" | "agent"
+
+const ASSUMPTION: Record<RulesSetBy, string> = {
+  person: "These are the rules as you set them, not as first read from your idea.",
+  agent: "These are the rules your AI set from your idea, not as first read by the app. Read them, change what you want, then confirm.",
+}
+
 // The strategy with these rules in place of the ones it had. What follows from them (the budget, the loss row) follows here too. The research
 // is done afterwards, in a notebook, on the rules as they stand when they are confirmed, so nothing else has to be worked out again.
-export function withRules(record: StrategyRecord, rules: RuleSpec[]): StrategyRecord {
+export function withRules(record: StrategyRecord, rules: RuleSpec[], setBy: RulesSetBy = "person"): StrategyRecord {
   const budget = rules.find((rule) => rule.type === "budget")?.amount ?? record.budget
   return {
     ...record,
     rules,
     budget,
     summary: summaryFor(record.summary, rules),
-    assumption: "These are the rules as you set them, not as first read from your idea.",
+    assumption: ASSUMPTION[setBy],
   }
 }

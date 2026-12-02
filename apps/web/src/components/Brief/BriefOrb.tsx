@@ -1,5 +1,7 @@
 import type { CSSProperties } from "react"
 
+import { cn } from "@/lib/utils"
+
 // The orb above the idea box, drawn in code, so it has no picture, no background to hide and stays sharp at any size. From the outside in:
 // a glow that breathes and shifts colour, a glass sphere with colour swirling in it (a slow conic turn, and three blobs on their own loops),
 // the light on its glass, and a shadow that shrinks as it floats up.
@@ -24,11 +26,14 @@ const SHINE: CSSProperties = {
   background: "radial-gradient(ellipse at 50% 50%, rgba(255,255,255,0.95), rgba(255,255,255,0) 70%)",
 }
 
-export function BriefOrb() {
+// A hero on the idea page, smaller on a phone so the idea box still shows without scrolling. The agent at work uses it smaller still.
+const HERO_SIZE = "size-16 md:size-[clamp(80px,13vh,130px)]"
+
+export function BriefOrb({ className = HERO_SIZE }: { className?: string }) {
   return (
     <div
       aria-hidden="true"
-      className="animate-hero-orb-in relative hidden size-[clamp(80px,13vh,130px)] transition-transform duration-500 ease-out hover:scale-110 md:block"
+      className={cn("animate-hero-orb-in relative transition-transform duration-500 ease-out hover:scale-110", className)}
     >
       <div className="animate-hero-orb-glow absolute -inset-[14%] rounded-full" style={GLOW} />
       <div

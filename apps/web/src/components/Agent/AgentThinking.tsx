@@ -1,7 +1,8 @@
 "use client"
 
-import Image from "next/image"
 import { useEffect, useState } from "react"
+
+import { BriefOrb } from "@/components/Brief/BriefOrb"
 
 const AGENT_VERBS = [
   "Reading your rules",
@@ -24,9 +25,9 @@ export function AgentThinking() {
   }, [])
 
   return (
-    <div role="status" aria-live="polite" className="flex h-6 items-center gap-2">
-      <Image src="/img/agent-ring.svg" alt="" width={20} height={20} className="size-5 flex-none animate-spin" />
-      <span className="text-ink-400 overflow-hidden text-[13px] font-medium">
+    <div role="status" aria-live="polite" className="flex min-h-8 items-center gap-3">
+      <BriefOrb className="block size-8 flex-none" />
+      <span className="text-ink-400 min-w-0 truncate text-[13px] font-medium">
         <span key={index} className="animate-fade-up inline-block">
           {AGENT_VERBS[index]}…
         </span>

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Starts everything Sandworm Stocks needs in one go: the database and API (Docker), then the web app, the MCP server, the agent and the realtime server.
+# Starts everything Sandworm Stocks needs in one go: the database (Docker, nothing else), then the API, the web app, the MCP server, the agent and the
+# realtime server, all run on this machine. The API used to run in Docker too; that built an image and kept a second Node in a VM.
 # Run it from anywhere: ./scripts/start-dev.sh   (or: pnpm dev)
 set -euo pipefail
 
@@ -16,9 +17,9 @@ usage() {
   cat <<USAGE
 Usage: $0 [--only] [--clean-volumes] [--clean-cache]
 
-Starts the database and API (Docker), then the web app, MCP server, agent and realtime server.
+Starts the database (Docker), then the API, web app, MCP server, agent and realtime server on this machine.
 
-  --only           skip Docker: the database and API are already running
+  --only           skip Docker: the database is already running on :5433
   --clean-volumes  throw the local database away first (alias --nuke); the API makes the tables again when it starts
   --clean-cache    delete the web app's build cache (apps/web/.next) first. Use it when Next's Turbopack panics with
                    "inner_of_uppers_lost_follower ... don't exist as upper or follower edges": its saved task graph is corrupt
@@ -70,37 +71,44 @@ fi
 
 # ─── DEPENDENCIES ────────────────────────────────────────────────────────────
 echo "▶ Checking node_modules..."
-for dir in . apps/web apps/mcp apps/agent; do
+for dir in . apps/web apps/api apps/mcp apps/agent; do
   [ -d "$dir/node_modules" ] || { echo "  Installing $dir..."; pnpm --dir "$dir" install; }
 done
 
-# ─── DATABASE AND API ────────────────────────────────────────────────────────
+# ─── DATABASE ────────────────────────────────────────────────────────────────
 if [ "$ONLY_APPS" = false ]; then
   if [ "$CLEAN_VOLUMES" = true ]; then
     echo "▶ Throwing the local database away..."
     docker compose down -v
   fi
 
-  echo "▶ Starting the database and API (Docker)..."
-  # --wait returns once their health checks pass; the API migrates the database before it answers.
-  docker compose up -d --build --wait
+  echo "▶ Starting the database (Docker)..."
+  # An API container left from before would hold the API's port, so it is stopped. --wait returns once the database answers.
+  docker compose stop api > /dev/null 2>&1 || true
+  docker compose up -d --wait db
 fi
 
-echo "▶ Waiting for the API on :$API_PORT..."
-for _ in $(seq 1 60); do
-  curl -fsS "http://localhost:$API_PORT/health" > /dev/null 2>&1 && break
-  sleep 1
-done
-curl -fsS "http://localhost:$API_PORT/health" > /dev/null 2>&1 || fail "The API did not answer on :$API_PORT. See: docker compose logs api"
-echo "  API is up ✅"
+if lsof -iTCP:"$API_PORT" -sTCP:LISTEN -n -P > /dev/null 2>&1; then
+  fail "Port $API_PORT is taken. Stop what is on it (lsof -iTCP:$API_PORT -sTCP:LISTEN) and run this again"
+fi
 
 # ─── THE APPS ────────────────────────────────────────────────────────────────
-echo "▶ Starting web (:$WEB_PORT), MCP, agent and realtime... (Ctrl+C stops them; 'pnpm stop' stops Docker)"
+# The API is given what the container was: the web app's settings (above all the same AUTH_SECRET: both read the sign-in cookie), then these,
+# which win over them. It makes the tables itself when it starts.
+API_COMMAND='set -a; [ -f .env ] && . ./.env; . apps/web/.env.local; set +a
+export DATABASE_URL=postgresql://stocks:stocks@localhost:5433/stocks
+export STOCKS_API_KEY="${STOCKS_API_KEY:-local-development-key}"
+export REALTIME_WS_URL="${REALTIME_WS_URL:-ws://localhost:3002}"
+export AGENT_APP_URL="${AGENT_APP_URL:-http://localhost:4200}"
+pnpm --dir apps/api start:dev'
+
+echo "▶ Starting the API (:$API_PORT), web (:$WEB_PORT), MCP, agent and realtime... (Ctrl+C stops them; 'pnpm stop' stops the database)"
 exec pnpm exec concurrently \
-  --names web,mcp,agent,realtime \
-  --prefix-colors cyan,magenta,green,yellow \
+  --names api,web,mcp,agent,realtime \
+  --prefix-colors blue,cyan,magenta,green,yellow \
   --kill-signal SIGTERM \
   --kill-others \
+  "$API_COMMAND" \
   "pnpm --dir apps/web dev" \
   "pnpm --dir apps/mcp dev" \
   "while true; do pnpm --dir apps/agent dev; echo 'The agent stopped; starting it again'; sleep 2; done" \

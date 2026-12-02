@@ -545,37 +545,22 @@ html[data-skeleton] .animate-grow-x {
 }
 
 /* A number that has just moved: a tint that fades back to nothing */
-@keyframes flash-up {
+/* A price that just moved glows and fades. Only the glow's opacity changes, so the browser blends it and repaints nothing under it. */
+@keyframes flash {
   from {
-    background-color: rgb(16 185 129 / 0.35);
+    opacity: 1;
   }
   to {
-    background-color: transparent;
+    opacity: 0;
   }
 }
 
-@keyframes flash-down {
-  from {
-    background-color: rgb(239 68 68 / 0.35);
-  }
-  to {
-    background-color: transparent;
-  }
-}
-
-@utility animate-flash-up {
-  animation: flash-up 1.2s ease-out;
+@utility animate-flash {
+  animation: flash 1.2s ease-out forwards;
 
   @media (prefers-reduced-motion: reduce) {
     animation: none;
-  }
-}
-
-@utility animate-flash-down {
-  animation: flash-down 1.2s ease-out;
-
-  @media (prefers-reduced-motion: reduce) {
-    animation: none;
+    opacity: 0;
   }
 }
 
@@ -781,9 +766,9 @@ html[data-skeleton] .animate-grow-x {
 
 @utility animate-marquee {
   animation: marquee var(--marquee-duration, 90s) linear infinite;
-  /* Its own layer, so moving it is the browser's job and the page's scripts can't hold it up */
+  /* Its own layer, so moving it is the browser's job and the page's scripts can't hold it up. No backface-visibility trick: Firefox
+     draws the text on such a layer blurred and shaking. */
   will-change: transform;
-  backface-visibility: hidden;
 
   @media (prefers-reduced-motion: reduce) {
     animation: none;

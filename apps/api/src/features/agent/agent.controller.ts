@@ -1,6 +1,5 @@
-import { Body, Controller, Get, HttpCode, Param, Post, Req, Res } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, Post } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 
 import { Asking, Caller } from '@/core/decorators/asking.decorator';
@@ -64,11 +63,9 @@ export class AgentController {
     @Asking() { ownerId }: Caller,
     @Param('id') id: string,
     @Body(new ZodPipe(sayingSchema)) saying: z.infer<typeof sayingSchema>,
-    @Req() request: FastifyRequest,
-    @Res({ passthrough: true }) reply: FastifyReply,
   ) {
     // The person's login on Sandworm, renewed if it has run out, as for research: the model is run through it, on their own workspace
-    const sandwormToken = await this.sandworm.tokenOf(request, reply);
+    const sandwormToken = await this.sandworm.tokenOf(ownerId);
     return this.thread.say(ownerId, id, saying.text, { model: saying.model, sandwormToken });
   }
 

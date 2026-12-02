@@ -13,8 +13,7 @@ import { DynamicTokenError } from '@/features/auth/dynamic/dynamic-token';
 import { identify, ProviderUnavailableError } from '@/features/auth/dynamic/identity';
 import { isSecureRequest } from './request';
 import { SandwormAccountError } from '@/features/auth/sandworm/sandworm-login';
-import { sealSandwormLogin } from '@/features/auth/sandworm/sandworm-token';
-import { signSession } from './token';
+import { readSession, signSession } from './token';
 import { onboardedMarker } from './onboarding-marker';
 
 import { SandwormSession } from '@/features/auth/sandworm/sandworm-session.service';
@@ -58,11 +57,10 @@ export class SessionController {
       path: '/',
       maxAge: SESSION_TTL_SECONDS,
     });
-    // Their login on Sandworm, sealed, for research done there as them. Without it a run that needs it asks them to sign in again.
-    if (identity.sandworm) {
-      const sealed = await sealSandwormLogin(identity.sandworm);
-      this.sandworm.keep(sealed, identity.sandworm, request, reply);
-    }
+    // Their login on Sandworm, kept for research done there as them. Without it a run that needs it asks them to connect Sandworm.
+    if (identity.sandworm) await this.sandworm.keep(identity.id, identity.sandworm);
+    // The cookie it was kept in before it was kept here
+    void reply.clearCookie(SANDWORM_COOKIE, { path: '/' });
 
     const onboarded = request.cookies[ONBOARDING_COOKIES.done] === onboardedMarker(identity.id);
     return { ok: true, onboarded };
@@ -70,7 +68,10 @@ export class SessionController {
 
   @Post('logout')
   @HttpCode(200)
-  signOut(@Res({ passthrough: true }) reply: FastifyReply) {
+  async signOut(@Req() request: FastifyRequest, @Res({ passthrough: true }) reply: FastifyReply) {
+    // Signing out ends their login on Sandworm here too
+    const userId = await readSession(request.cookies[SESSION_COOKIE]);
+    if (userId) await this.sandworm.forget(userId);
     void reply.clearCookie(SESSION_COOKIE, { path: '/' });
     void reply.clearCookie(SANDWORM_COOKIE, { path: '/' });
     return { ok: true };

@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Put, Req, Res } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Put, Req } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
@@ -263,15 +263,15 @@ export class StrategiesController {
 
   @Post(':id/confirm')
   @HttpCode(200)
-  async confirm(@Asking() caller: Caller, @Param('id') id: string, @Req() request: FastifyRequest, @Res({ passthrough: true }) reply: FastifyReply) {
-    return this.beginResearch('confirmRules', caller, id, request, reply);
+  async confirm(@Asking() caller: Caller, @Param('id') id: string) {
+    return this.beginResearch('confirmRules', caller, id);
   }
 
   // Starts research that has stopped over again
   @Post(':id/retry')
   @HttpCode(200)
-  async retry(@Asking() caller: Caller, @Param('id') id: string, @Req() request: FastifyRequest, @Res({ passthrough: true }) reply: FastifyReply) {
-    return this.beginResearch('retryResearch', caller, id, request, reply);
+  async retry(@Asking() caller: Caller, @Param('id') id: string) {
+    return this.beginResearch('retryResearch', caller, id);
   }
 
   @Post(':id/ready')
@@ -343,13 +343,13 @@ export class StrategiesController {
     return sellStocks(this.engine.steps, ownerId, id, body);
   }
 
-  private async beginResearch(step: 'confirmRules' | 'retryResearch', { ownerId, isAgent }: Caller, id: string, request: FastifyRequest, reply: FastifyReply) {
+  private async beginResearch(step: 'confirmRules' | 'retryResearch', { ownerId, isAgent }: Caller, id: string) {
     // An agent does the research itself and hands it back, so there is no Sandworm login of the person's to use and nothing to start here
     if (isAgent) {
       const { stage } = await this.engine.steps[step](ownerId, id, { submittedByAgent: true });
       return { stage };
     }
-    const sandwormToken = await this.sandworm.tokenOf(request, reply);
+    const sandwormToken = await this.sandworm.tokenOf(ownerId);
     const { stage } = await this.engine.steps[step](ownerId, id, { sandwormToken });
     this.engine.startResearch(ownerId, id, { sandwormToken });
     return { stage };

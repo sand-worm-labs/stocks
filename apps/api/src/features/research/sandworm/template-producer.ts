@@ -164,7 +164,7 @@ export function createSandwormProducer({
     runner: "sandworm",
     needsSandworm: true,
     async run(record, { sandwormToken, progress = async () => {} }) {
-      if (!sandwormToken) throw new SandwormError("Sandworm has signed you out. Sign in again")
+      if (!sandwormToken) throw new SandwormError("Sandworm has signed you out. Connect Sandworm again")
       await progress(progressOf(1))
       const { inputs, panic, maxShare, asOf, skipped, stocks } = await inputsFor(record, getPrices, await market())
       await progress(progressOf(2))

@@ -3,6 +3,7 @@ import { ApiTags } from '@nestjs/swagger';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 
+import { Asking, Caller } from '@/core/decorators/asking.decorator';
 import { ForPeople } from '@/core/decorators/for-people.decorator';
 import { ZodPipe } from '@/core/pipes/zod.pipe';
 import { SandwormApi } from '@/features/auth/sandworm/sandworm-api.service';
@@ -28,23 +29,28 @@ export class SandwormController {
   @Post('graphql')
   @HttpCode(200)
   async graphql(
+    @Asking() { ownerId }: Caller,
     @Body(new ZodPipe(graphqlSchema)) body: z.infer<typeof graphqlSchema>,
-    @Req() request: FastifyRequest,
     @Res({ passthrough: true }) reply: FastifyReply,
   ) {
-    return this.pass('POST', '/graphql', body, request, reply);
+    return this.pass('POST', '/graphql', body, ownerId, reply);
   }
 
   // Every other call: `/sandworm/api/workspaces?x=1` is `/workspaces?x=1` on Sandworm
   @All('api/*')
-  async call(@Body() body: unknown, @Req() request: FastifyRequest, @Res({ passthrough: true }) reply: FastifyReply) {
+  async call(
+    @Asking() { ownerId }: Caller,
+    @Body() body: unknown,
+    @Req() request: FastifyRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
     const path = sandwormPathOf(request.url);
     if (!path) throw new SandwormError('That is not a call Sandworm has', 400);
-    return this.pass(request.method, path, body, request, reply);
+    return this.pass(request.method, path, body, ownerId, reply);
   }
 
-  private async pass(method: string, path: string, body: unknown, request: FastifyRequest, reply: FastifyReply) {
-    const client = await this.sandworm.as(request, reply);
+  private async pass(method: string, path: string, body: unknown, ownerId: string, reply: FastifyReply) {
+    const client = await this.sandworm.as(ownerId);
     const sent = await client.forward(method, path, hasBody(method) ? body : undefined);
     void reply.status(sent.status);
     return sent.body;

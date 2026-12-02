@@ -6,7 +6,7 @@ import { type ChatEvent, readStream } from "./sandworm-chat"
 export class SandwormError extends ResearchFailure {
   constructor(
     message: string,
-    // What Sandworm answered, when it did: 401 means the person has to sign in again
+    // What Sandworm answered, when it did: 401 means the person has to connect Sandworm again
     readonly status?: number
   ) {
     super(message)
@@ -48,7 +48,7 @@ export function createSandwormClient({ baseUrl, token, fetch: send = fetch }: Op
       cache: "no-store",
       signal: AbortSignal.timeout(timeoutMs),
     })
-    if (reply.status === 401) throw new SandwormError("Sandworm has signed you out. Sign in again", 401)
+    if (reply.status === 401) throw new SandwormError("Sandworm has signed you out. Connect Sandworm again", 401)
     const json = (await reply.json().catch(() => null)) as T | null
     if (!reply.ok || json === null) throw new SandwormError(`Sandworm answered ${reply.status} to ${method} ${path}${detailOf(json)}`, reply.status)
     return json
@@ -65,7 +65,7 @@ export function createSandwormClient({ baseUrl, token, fetch: send = fetch }: Op
       cache: "no-store",
       signal: AbortSignal.timeout(timeoutMs),
     })
-    if (reply.status === 401) throw new SandwormError("Sandworm has signed you out. Sign in again", 401)
+    if (reply.status === 401) throw new SandwormError("Sandworm has signed you out. Connect Sandworm again", 401)
     const text = await reply.text()
     return { status: reply.status, body: parsed(text) }
   }
@@ -176,7 +176,7 @@ export function createSandwormClient({ baseUrl, token, fetch: send = fetch }: Op
             headers: { Cookie: `access_token=${token}`, Accept: "text/event-stream", "Cache-Control": "no-cache" },
             signal,
           })
-          if (reply.status === 401) throw new SandwormError("Sandworm has signed you out. Sign in again")
+          if (reply.status === 401) throw new SandwormError("Sandworm has signed you out. Connect Sandworm again")
           if (reply.status < 500 && !reply.ok) throw new SandwormError(`Sandworm's chat answered ${reply.status}`)
           if (reply.ok && reply.body) {
             const read = await readStream(reply.body, onEvent)

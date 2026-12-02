@@ -10,5 +10,5 @@ export const authRequired = () => settings().auth.isRequired
 // strategies under, so working locally goes through the same code as everyone else.
 export const LOCAL_USER_ID = "00000000-0000-4000-8000-000000000000"
 
-// The person's own access token on Sandworm, sealed, so research can be done there as them. It lasts as long as Sandworm says it does.
+// The cookie the person's login on Sandworm used to be kept in. It is kept in the database now; the cookie is only cleared where it is found.
 export const SANDWORM_COOKIE = "sw_sandworm"

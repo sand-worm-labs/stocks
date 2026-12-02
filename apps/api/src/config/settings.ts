@@ -32,6 +32,11 @@ const schema = z.object({
   // The main Sandworm app's API, with its /api prefix, and where its notebooks are opened
   SANDWORM_API_URL: url.optional(),
   SANDWORM_WEB_URL: url.default("https://app.sandwormlab.xyz"),
+  // How Stocks is one of Sandworm's apps ("Sign in with Sandworm"): the id and secret Sandworm has for it (its OAUTH_APPS), and where people
+  // reach the web app, which is where Sandworm sends them back to (APP_URL/api/auth/sandworm/callback must be one of its redirect URLs)
+  SANDWORM_OAUTH_CLIENT_ID: z.string().optional(),
+  SANDWORM_OAUTH_CLIENT_SECRET: z.string().optional(),
+  APP_URL: url.optional(),
   RESEARCH_PRODUCER: z.enum(RESEARCH_PRODUCERS).optional(),
 
   // The agent in the app's chat (apps/agent). Without it the chat answers from its rules alone.
@@ -72,7 +77,12 @@ export function settings() {
     serviceKey: env.STOCKS_API_KEY,
     agent: { token: env.STOCKS_AGENT_TOKEN, ownerId: env.STOCKS_AGENT_OWNER_ID },
     agentApp: { url: env.AGENT_APP_URL },
-    sandworm: { apiUrl: env.SANDWORM_API_URL, webUrl: env.SANDWORM_WEB_URL },
+    sandworm: {
+      apiUrl: env.SANDWORM_API_URL,
+      webUrl: env.SANDWORM_WEB_URL,
+      oauth: { clientId: env.SANDWORM_OAUTH_CLIENT_ID, clientSecret: env.SANDWORM_OAUTH_CLIENT_SECRET },
+    },
+    appUrl: env.APP_URL,
     researchProducer: env.RESEARCH_PRODUCER ?? defaultProducer,
     // Locally the realtime server runs on its own port; anywhere else it has to be said
     realtimeUrl: env.REALTIME_WS_URL ?? (isProduction ? undefined : "ws://localhost:3002"),

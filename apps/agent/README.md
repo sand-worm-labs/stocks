@@ -43,3 +43,7 @@ Every message gets a `requestId`, and each step writes one line of JSON with it 
 ## Code
 
 `src/http.ts` takes the request, `src/chat.ts` answers it, `src/identity.ts` says who it is for, `src/tools.ts` connects the MCP and leaves out the tools that move money, `src/constants.ts` holds the limits and wording, `src/log.ts` writes the log. Formatting is Sandworm's own (`pnpm format`; `pnpm format:check` in CI).
+
+## Tools that move money
+
+The model has every tool the MCP offers. The seven that move money or remove something (`sell`, `change_funds`, `rebalance`, `switch_to_revision`, `close_strategy`, `delete_strategy`, `purge_strategy`, found by the server's `destructiveHint`) do not run when it calls them: `/chat` returns each as a `proposals` entry with its arguments spelled out, and the API shows it as the confirm card. Only when the person confirms does the API call `POST /tool`, which runs that one tool through the MCP as them. `/tool` refuses any tool that isn't one of those seven. The MCP and API check every call too (a rebalance still needs the approval its preview gave).

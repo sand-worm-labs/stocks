@@ -1,19 +1,40 @@
 "use client";
 
 import Link from "next/link";
-import { PiSparkle, PiX } from "react-icons/pi";
+import {
+  PiArrowSquareOut,
+  PiSidebarSimple,
+  PiSparkle,
+  PiX,
+} from "react-icons/pi";
 
+import { cn } from "@/lib/utils";
 import type { AgentScript } from "@/types/agent";
 
 import { useAgentPanel } from "./AgentPanelContext";
+import { useAgentWindow } from "./window/AgentWindowContext";
+
+const HEADER_BUTTON =
+  "text-ink-400 hover:text-ink-100 hover:bg-hover-bg size-7 flex-none items-center justify-center rounded-lg transition-colors";
 
 export function AgentHeader({
   activityHref,
 }: Pick<AgentScript, "activityHref">) {
   const { close } = useAgentPanel();
+  const frame = useAgentWindow();
+  const FrameIcon = frame?.isFloating ? PiSidebarSimple : PiArrowSquareOut;
+  const frameAction = frame?.isFloating
+    ? "Dock the agent to the side"
+    : "Pop the agent out";
 
   return (
-    <header className="flex items-center gap-2 px-4 py-3">
+    <header
+      onPointerDown={frame?.startDrag}
+      className={cn(
+        "flex items-center gap-2 px-4 py-3",
+        frame && "lg:cursor-grab lg:touch-none lg:active:cursor-grabbing"
+      )}
+    >
       <PiSparkle
         size={18}
         aria-hidden="true"
@@ -36,12 +57,24 @@ export function AgentHeader({
         )}
         <h2 className="truncate">Sandworm agent</h2>
       </div>
+      {/* Dragging is for a mouse; this does the same from the keyboard. Only where the panel can move. */}
+      {frame && (
+        <button
+          type="button"
+          aria-label={frameAction}
+          title={frameAction}
+          onClick={frame.toggle}
+          className={cn(HEADER_BUTTON, "hidden lg:flex")}
+        >
+          <FrameIcon size={15} aria-hidden="true" />
+        </button>
+      )}
       {close && (
         <button
           type="button"
           aria-label="Close the agent"
           onClick={close}
-          className="text-ink-400 hover:text-ink-100 hover:bg-hover-bg flex size-7 flex-none items-center justify-center rounded-lg transition-colors"
+          className={cn(HEADER_BUTTON, "flex")}
         >
           <PiX size={15} aria-hidden="true" />
         </button>

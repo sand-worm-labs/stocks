@@ -25,10 +25,13 @@ import {
   idsChangedBy,
   rowOf,
   supersedePending,
+  supersedeQuestions,
   timeAfter,
   toMessage,
 } from "./conversation/message-rows";
 import { note, offer, reply, say } from "./conversation/replies";
+import { asNow } from "./questions/questions-now";
+import type { Question } from "./types/question.types";
 import { standingOf } from "@/features/money/standing";
 import { suggestionsOf } from "./conversation/suggestions";
 import { isReadyForResearch, summaryReply } from "./conversation/summary-reply";
@@ -76,7 +79,7 @@ export class AgentThread {
       take: MOST_MESSAGES,
     });
     return {
-      messages: rows.reverse().map(toMessage),
+      messages: rows.reverse().map(row => asNow(toMessage(row), record)),
       suggestions: suggestionsOf(record),
     };
   }
@@ -277,12 +280,12 @@ export class AgentThread {
     );
   }
 
-  /// A strategy's design, kept as the AI's answer to the idea (which the thread shows as the person's first message): what it said, then
-  /// each thing it did
+  /// A strategy's design, kept as the AI's answer to the idea (which the thread shows as the person's first message): what it said, each
+  /// thing it did, then the questions about what the idea didn't say
   async keepDesign(
     ownerId: string,
     strategyId: string,
-    design: { said: string; steps: ToolStep[]; question?: string }
+    design: { said: string; steps: ToolStep[]; questions?: Question[] }
   ) {
     const record = await this.strategyOf(ownerId, strategyId);
     const blocks: AgentBlock[] = [
@@ -290,17 +293,20 @@ export class AgentThread {
       ...(design.steps.length
         ? [{ type: "tool-run" as const, steps: design.steps }]
         : []),
-      ...(design.question ? [say(design.question)] : []),
       // An idea that said everything gets its summary straight away
       ...(isReadyForResearch(record) ? summaryReply(record).blocks : []),
     ];
-    if (!blocks.length) return;
+    const items = design.questions ?? [];
+    if (!blocks.length && !items.length) return;
+    if (items.length)
+      await supersedeQuestions(this.dataSource.manager, strategyId);
     await this.messages.save(
       this.messages.create({
         strategyId,
         ownerId,
         author: "agent",
         blocks,
+        questions: items.length ? { items, status: "open" } : null,
         createdAt: new Date(),
       })
     );

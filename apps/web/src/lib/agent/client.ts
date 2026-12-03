@@ -1,5 +1,5 @@
 import { call } from "@/lib/strategies/client";
-import type { AgentMessage, AgentThread } from "@/types/agent";
+import type { AgentMessage, AgentThread, Answer } from "@/types/agent";
 
 // The conversation with the agent about one strategy, kept by the API for the signed-in person. The browser calls it as them, with the
 // session cookie, on this origin.
@@ -31,4 +31,16 @@ export const decideStep = (
     {
       decision,
     }
+  );
+
+// What the person picked on a card of questions; none closes it with nothing set
+export const answerQuestions = (
+  strategyId: string,
+  messageId: string,
+  answers: Answer[]
+) =>
+  call<{ messages: AgentMessage[] }>(
+    `${addressOf(strategyId)}/questions/${encodeURIComponent(messageId)}`,
+    "POST",
+    { answers }
   );

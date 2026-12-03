@@ -1,15 +1,20 @@
 import type { ReactNode } from "react";
-import { PiArrowRight, PiCircleNotch } from "react-icons/pi";
+import { PiCircleNotch } from "react-icons/pi";
 
+import { buttonVariants } from "@/components/Button/Button";
 import { StrategyManage } from "@/components/Strategy/StrategyManage";
-import { buttonClassName } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { type Tone, TONE_DOT_CLASSNAME } from "@/constants/tone";
 import { cn } from "@/lib/utils";
 import type { WorkspacePhase } from "@/types/ui";
 
 import { EditableName } from "./EditableName";
 
-const MAIN_BUTTON = buttonClassName({ variant: "brand", size: "lg" });
+const MAIN_BUTTON = buttonVariants({
+  intent: "dark",
+  size: "compact",
+  className: "h-11 gap-2 px-5 disabled:opacity-70",
+});
 
 type DraftHeaderProps = {
   id: string;
@@ -41,9 +46,9 @@ export function DraftHeader({
   actions,
 }: DraftHeaderProps) {
   return (
-    <header className="from-sandworm/15 via-sandworm/5 flex flex-wrap items-start justify-between gap-4 rounded-2xl bg-linear-to-br to-transparent p-5">
+    <header className="flex flex-wrap items-start justify-between gap-4">
       <div className="flex max-w-2xl min-w-0 flex-col gap-2">
-        <span className="bg-block-surface flex w-fit items-center gap-2 rounded-full px-3 py-1 text-xs font-medium shadow-sm">
+        <Badge className="w-fit gap-2 px-3 py-1">
           <span
             aria-hidden="true"
             className={cn(
@@ -52,7 +57,7 @@ export function DraftHeader({
             )}
           />
           {status.label}
-        </span>
+        </Badge>
         {isReal ? (
           <EditableName id={id} name={name} />
         ) : (
@@ -66,7 +71,7 @@ export function DraftHeader({
       {/* The page's actions kept together, the main one last */}
       <div className="flex flex-none items-center gap-2">
         {isReal && phase !== "researching" && (
-          <StrategyManage id={id} name={name} status="draft" isIconOnly />
+          <StrategyManage id={id} name={name} status="draft" />
         )}
         {phase === "rules" && (
           <button
@@ -79,7 +84,6 @@ export function DraftHeader({
               <PiCircleNotch aria-hidden="true" className="animate-spin" />
             )}
             {confirm.label}
-            {!confirm.isBusy && <PiArrowRight aria-hidden="true" />}
           </button>
         )}
         {phase === "researching" && (

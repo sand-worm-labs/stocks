@@ -7,7 +7,8 @@ export const initialDesign: DesignState = {
   actions: [],
 };
 
-// What the panel lists for a step: what the AI made, in a few words. Words and the end aren't listed.
+// What the panel lists for a step: what the AI made, in a few words. Words and the end aren't listed. The API keeps the same lines in the
+// strategy's chat (apps/api/src/features/design/design-activity.ts), so the two are kept alike.
 function actionText(step: DesignStep) {
   switch (step.type) {
     case "name":
@@ -26,6 +27,8 @@ function actionText(step: DesignStep) {
       return `Added a rule: ${step.label}`;
     case "note":
       return "Left you a note";
+    case "fallback":
+      return step.reason;
     default:
       return undefined;
   }
@@ -33,9 +36,15 @@ function actionText(step: DesignStep) {
 
 function withAction(state: DesignState, step: DesignStep): DesignAction[] {
   const text = actionText(step);
-  return text
-    ? [...state.actions, { id: state.actions.length + 1, text }]
-    : state.actions;
+  if (!text) return state.actions;
+  const action: DesignAction = {
+    id: state.actions.length + 1,
+    tool: step.type,
+    kind: step.type === "search" ? "read" : "write",
+    text,
+    isError: step.type === "fallback",
+  };
+  return [...state.actions, action];
 }
 
 /// The design with one more step in. Every step is drawn where it belongs; a step that comes after the end changes nothing.

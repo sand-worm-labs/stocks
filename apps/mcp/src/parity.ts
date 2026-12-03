@@ -26,6 +26,8 @@ export const TOOL_FOR = {
   "PUT /strategies/:id/rules": "edit_rules",
   "POST /strategies/:id/rules": "add_rule",
   "PUT /strategies/:id/focus": "set_focus",
+  "GET /strategies/:id/agent/questions": "get_questions",
+  "POST /strategies/:id/agent/questions/:messageId": "answer_questions",
   "POST /strategies/:id/confirm": "confirm_rules",
   "POST /strategies/:id/ready": "check_research",
   "POST /strategies/:id/retry": "retry_research",

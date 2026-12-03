@@ -8,6 +8,14 @@ import { ZodPipe } from "@/core/pipes/zod.pipe";
 import { SandwormSession } from "@/features/auth/sandworm/sandworm-session.service";
 
 import { AgentThread } from "./agent-thread.service";
+import { AgentQuestions } from "./questions/agent-questions.service";
+import {
+  MOST_ANSWERS,
+  MOST_STOCKS_PICKED,
+  OTHER_MAX_LENGTH,
+  QUESTION_ID_MAX_LENGTH,
+  SYMBOL_MAX_LENGTH,
+} from "./questions/question.constants";
 import {
   CLIENT_NAME_MAX_LENGTH,
   MESSAGE_MAX_LENGTH,
@@ -28,6 +36,24 @@ const sayingSchema = z
   })
   .refine(({ text, isIdea }) => isIdea || text.length > 0);
 const decisionSchema = z.object({ decision: z.enum(["confirm", "cancel"]) });
+// What the person picked on a card of questions; none closes it with nothing set
+const symbols = z
+  .array(z.string().max(SYMBOL_MAX_LENGTH))
+  .max(MOST_STOCKS_PICKED);
+const answersSchema = z.object({
+  answers: z
+    .array(
+      z.object({
+        questionId: z.string().max(QUESTION_ID_MAX_LENGTH),
+        value: z.union([
+          z.string().max(OTHER_MAX_LENGTH),
+          z.number().finite(),
+          symbols,
+        ]),
+      })
+    )
+    .max(MOST_ANSWERS),
+});
 // What an agent from outside did, and when its work began, which is what makes its steps one message
 const tellingSchema = z.object({
   session: z.string().datetime(),
@@ -53,12 +79,30 @@ const replySchema = z.object({
 export class AgentController {
   constructor(
     private readonly thread: AgentThread,
-    private readonly sandworm: SandwormSession
+    private readonly sandworm: SandwormSession,
+    private readonly questions: AgentQuestions
   ) {}
 
   @Get()
   open(@Asking() { ownerId }: Caller, @Param("id") id: string) {
     return this.thread.open(ownerId, id);
+  }
+
+  // The card of questions still waiting, if there is one
+  @Get("questions")
+  openQuestions(@Asking() { ownerId }: Caller, @Param("id") id: string) {
+    return this.questions.open(ownerId, id);
+  }
+
+  @Post("questions/:messageId")
+  @HttpCode(200)
+  answerQuestions(
+    @Asking() { ownerId }: Caller,
+    @Param("id") id: string,
+    @Param("messageId") messageId: string,
+    @Body(new ZodPipe(answersSchema)) body: z.infer<typeof answersSchema>
+  ) {
+    return this.questions.answer(ownerId, id, messageId, body.answers);
   }
 
   @Post("messages")

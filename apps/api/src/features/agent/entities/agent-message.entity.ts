@@ -4,6 +4,7 @@ import type {
   AgentBlock,
   Proposal,
 } from "@/features/agent/types/agent-message.types";
+import type { QuestionSet } from "@/features/agent/types/question.types";
 
 // One message of the conversation about a strategy, from the person or from the agent
 @Entity("agent_messages")
@@ -14,6 +15,7 @@ export class AgentMessageRow {
   @Column("text") author: "user" | "agent";
   @Column("jsonb") blocks: AgentBlock[];
   @Column("jsonb", { nullable: true }) proposal: Proposal | null;
+  @Column("jsonb", { nullable: true }) questions: QuestionSet | null;
   @Column("text", { nullable: true }) milestone: string | null;
   @Column("timestamptz", { name: "created_at", default: () => "now()" })
   createdAt: Date;

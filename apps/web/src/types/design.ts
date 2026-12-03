@@ -1,4 +1,5 @@
 import type { RuleSpec } from "@/lib/rules/spec";
+import type { ToolStep } from "@/types/agent";
 
 // One step of a strategy being designed by the person's AI, as the API streams it (apps/api/src/features/design/types). The page draws each
 // as it comes.
@@ -25,8 +26,9 @@ export type DesignStep =
 
 export type DesignFocus = Omit<Extract<DesignStep, { type: "focus" }>, "type">;
 
-// What the AI has done so far, one entry for each thing it made, in order: the list the panel shows beside its words
-export type DesignAction = { id: number; text: string };
+// What the AI has done so far, one entry for each thing it made, in order. Each is a step as the strategy's chat keeps it, so the panel
+// draws the same card while designing as the chat does afterwards.
+export type DesignAction = ToolStep & { id: number };
 
 export type DesignPhase = "starting" | "designing" | "done" | "failed";
 

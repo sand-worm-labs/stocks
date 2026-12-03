@@ -93,3 +93,41 @@ describe("what the person is shown to confirm", () => {
     expect(rows[2]?.value.length).toBeLessThan(100);
   });
 });
+
+describe("Sandworm's tools", () => {
+  const tools = () => ({
+    stocks_get_notebook: { execute: async () => "read" },
+    stocks_delete_notebook: {
+      execute: async (_input?: Record<string, unknown>) => "deleted",
+    },
+    stocks_set_env_vars: {
+      execute: async (_input?: Record<string, unknown>) => "set",
+    },
+  });
+
+  it("are all there, and the ones that can't be taken back wait", async () => {
+    const proposals: Proposal[] = [];
+    const given = gateDestructive(tools(), "s1", proposals);
+
+    expect(Object.keys(given)).toHaveLength(3);
+    expect(await given.stocks_get_notebook!.execute()).toBe("read");
+    await given.stocks_delete_notebook!.execute({ notebookId: "n1" });
+    // Not a Stocks tool, so no strategy is added to what it is asked to do
+    expect(proposals).toMatchObject([
+      { tool: "delete_notebook", args: { notebookId: "n1" } },
+    ]);
+    expect(proposals[0]!.args).not.toHaveProperty("strategyId");
+  });
+
+  it("never show a secret's value on the card", async () => {
+    const proposals: Proposal[] = [];
+    const given = gateDestructive(tools(), "s1", proposals);
+
+    await given.stocks_set_env_vars!.execute({
+      variables: [{ name: "API_KEY", value: "very-secret" }],
+    });
+
+    expect(JSON.stringify(proposals[0]!.rows)).toContain("API_KEY");
+    expect(JSON.stringify(proposals[0]!.rows)).not.toContain("very-secret");
+  });
+});

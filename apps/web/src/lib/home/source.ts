@@ -21,10 +21,6 @@ import type { Stock } from "@/types/markets";
 import type { Portfolio } from "@/types/portfolios";
 
 const POPULAR_COUNT = 5;
-const HELD_COUNT = 6;
-
-const heldValue = (portfolios: Portfolio[], symbol: string) =>
-  exposureTo(portfolios, symbol).reduce((sum, { value }) => sum + value, 0);
 
 export async function getHome() {
   const [portfolios, stocks, activity, starters, benchmarks, tokens] =
@@ -78,14 +74,6 @@ export async function getHome() {
     portfolios,
     chart,
     activity: portfolios.length ? activity.slice(0, 4) : [],
-    heldStocks: stocks
-      .filter(({ symbol }) => held.has(symbol))
-      .sort(
-        (a, b) =>
-          heldValue(portfolios, b.symbol) - heldValue(portfolios, a.symbol)
-      )
-      .slice(0, HELD_COUNT)
-      .map(withAddress),
     addresses: Object.fromEntries(
       [...held].flatMap(symbol => {
         const address = addressOf.get(symbol);

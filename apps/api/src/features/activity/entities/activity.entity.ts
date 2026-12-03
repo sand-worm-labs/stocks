@@ -1,4 +1,9 @@
-import { Column, Entity, PrimaryGeneratedColumn } from "typeorm";
+import {
+  Column,
+  CreateDateColumn,
+  Entity,
+  PrimaryGeneratedColumn,
+} from "typeorm";
 
 import { Json } from "@/common/types/json";
 import { numeric } from "@/common/utils/transformers/numeric.transformer";
@@ -12,8 +17,8 @@ export class Activity {
   @Column("text") kind: string;
   @Column("text") title: string;
   @Column("text", { default: "" }) detail: string;
-  @Column("jsonb", { default: () => `'{}'` }) data: Record<string, Json>;
+  @Column("jsonb", { default: {} }) data: Record<string, Json>;
   @Column("bigint", { name: "ledger_id", nullable: true, transformer: numeric })
   ledgerId: number | null;
-  @Column("timestamptz", { default: () => "now()" }) at: Date;
+  @CreateDateColumn({ type: "timestamptz" }) at: Date;
 }

@@ -8,6 +8,7 @@ import { ResearchChatLogService } from "@/features/strategies/research-chat-log.
 import { StrategiesService } from "@/features/strategies/strategies.service";
 import { StrategyRecord } from "@/features/strategies/types/kept-record";
 import { ownDatabase } from "../../support/own-database";
+import { emptyTables } from "../../support/empty-tables";
 
 const ME = "11111111-1111-4111-8111-111111111111";
 const STARTED = "2026-11-26T10:00:00.000Z";
@@ -61,9 +62,7 @@ const url = process.env.TEST_DATABASE_URL;
     });
     afterAll(() => dataSource.destroy());
     beforeEach(async () => {
-      await dataSource.query(
-        "truncate profiles, strategies, activity, ledger cascade"
-      );
+      await emptyTables(dataSource);
       await strategies.save(researching("a"));
       service = new ResearchChatLogService(dataSource);
     });
@@ -204,11 +203,10 @@ const url = process.env.TEST_DATABASE_URL;
       });
     });
 
-    it("does not keep the thinking or the setting up, which the person isn't shown", async () => {
+    it("does not keep the thinking, which the person isn't shown", async () => {
       await service.append(ME, "a", STARTED, {
         parts: [
           { type: "thinking", text: "Let me see." },
-          { type: "action", state: "ran", title: "Setup: prices" },
           { type: "text", text: "It fell 20%." },
         ],
       });

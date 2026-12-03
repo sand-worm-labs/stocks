@@ -8,11 +8,13 @@ import { buttonVariants } from "@/components/Button/Button";
 import { PromptBox } from "@/components/PromptBox/PromptBox";
 import { AGENT_PROMPTS } from "@/constants/flow";
 import { cn } from "@/lib/utils";
+import type { ComposerAction } from "@/types/agent";
 
 type AgentComposerProps = {
   onSend?: (message: string) => void;
   // What the box hints at while it is empty. For a strategy's own conversation these are things the agent really does.
   prompts?: readonly string[];
+  actions?: readonly ComposerAction[];
   isDisabled?: boolean;
   className?: string;
 };
@@ -20,6 +22,7 @@ type AgentComposerProps = {
 export function AgentComposer({
   onSend,
   prompts = AGENT_PROMPTS,
+  actions = [],
   isDisabled = false,
   className,
 }: AgentComposerProps) {
@@ -42,6 +45,25 @@ export function AgentComposer({
       prompts={prompts.length ? prompts : AGENT_PROMPTS}
       className={className}
       isChat
+      actions={
+        actions.length > 0 &&
+        actions.map(action => (
+          <button
+            key={action.label}
+            type="button"
+            disabled={isDisabled}
+            // What is half typed stays in the box: the button asks its own question
+            onClick={() => onSend?.(action.message)}
+            className={buttonVariants({
+              intent: "outline",
+              size: "compact",
+              className: "min-h-0 rounded-full px-3 py-1.5 text-xs",
+            })}
+          >
+            {action.label}
+          </button>
+        ))
+      }
       controls={
         <>
           <AgentModelSelect />

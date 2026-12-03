@@ -63,6 +63,8 @@ const tellingSchema = z.object({
   isError: z.boolean(),
   request: z.string().trim().min(1).max(REQUEST_MAX_LENGTH).optional(),
   client: z.string().trim().min(1).max(CLIENT_NAME_MAX_LENGTH).optional(),
+  // The Sandworm notebook the step worked in
+  notebookUrl: z.string().url().max(500).optional(),
 });
 // What the person asked an agent, in their words, and its closing reply. The reply is long, as it is written by a model.
 const replySchema = z.object({

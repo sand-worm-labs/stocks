@@ -1,10 +1,10 @@
-import { HoldingsSkeleton } from "@/components/Skeleton/HoldingsSkeleton";
+import { HomeSkeleton } from "@/components/Skeleton/HomeSkeleton";
 import { SkeletonShell } from "@/components/Skeleton/SkeletonShell";
 
 export default function Loading() {
   return (
     <SkeletonShell>
-      <HoldingsSkeleton />
+      <HomeSkeleton />
     </SkeletonShell>
   );
 }

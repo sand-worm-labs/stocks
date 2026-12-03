@@ -17,6 +17,10 @@ vi.mock("@/lib/strategies/client", () => ({
   retryResearch: vi.fn(),
   errorMessage: (error: unknown) => String(error),
 }));
+// The notebook reads the strategy's conversation; it has a test of its own
+vi.mock("@/components/Notebook/StrategyNotebook", () => ({
+  StrategyNotebook: () => null,
+}));
 vi.mock("@/components/Strategy/StrategyManage", () => ({
   StrategyManage: () => null,
 }));

@@ -1,10 +1,10 @@
-import { HomeSkeleton } from "@/components/Skeleton/HomeSkeleton";
+import { PageSkeleton } from "@/components/Skeleton/PageSkeleton";
 import { SkeletonShell } from "@/components/Skeleton/SkeletonShell";
 
 export default function Loading() {
   return (
     <SkeletonShell>
-      <HomeSkeleton />
+      <PageSkeleton />
     </SkeletonShell>
   );
 }

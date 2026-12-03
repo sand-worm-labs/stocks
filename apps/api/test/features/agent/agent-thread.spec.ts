@@ -15,6 +15,7 @@ import type { StrategyEngine } from "@/features/strategies/strategy-engine.servi
 import { StrategyRecord } from "@/features/strategies/types/kept-record";
 import { dataSourceOptions } from "@/infrastructure/database/data-source";
 import { ownDatabase } from "../../support/own-database";
+import { emptyTables } from "../../support/empty-tables";
 
 const ME = "11111111-1111-4111-8111-111111111111";
 const SOMEONE_ELSE = "22222222-2222-4222-8222-222222222222";
@@ -59,9 +60,7 @@ const url = process.env.TEST_DATABASE_URL;
     beforeEach(async () => {
       given = [];
       current = { ...strategy };
-      await dataSource.query(
-        "truncate profiles, strategies, activity, ledger cascade"
-      );
+      await emptyTables(dataSource);
       await new StrategiesService(dataSource).save(strategy);
       // Only what these two steps use is stood in for: who the strategy belongs to. The thread itself is the real one.
       const steps = {

@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { PiPlus } from "react-icons/pi";
 import { toast } from "sonner";
 
+import { ModelRules } from "@/components/Strategy/ModelRules";
 import { StrategyCanvas } from "@/components/Strategy/StrategyCanvas";
 import { buttonClassName } from "@/components/ui/button";
 import {
@@ -12,6 +13,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { addable, ruleWith, withoutRule, withRule } from "@/lib/rules/edit";
 import { exitsFirst } from "@/lib/rules/readings";
 import { checkRules, type RuleSpec } from "@/lib/rules/spec";
@@ -19,8 +21,8 @@ import { errorMessage, saveRules } from "@/lib/strategies/client";
 import type { Portfolio } from "@/types/portfolios";
 import type { Strategy } from "@/types/strategy";
 
-// Where a strategy's rules are set, until it trades: in the rules diagram, one rule at a time. Nothing is set for the person. Each
-// change is kept as it is made, and the page is asked for again so the button that confirms knows whether there is a budget yet.
+// Where a strategy's rules are set, until it trades: in words or in the rules diagram, one rule at a time. Nothing is set for the
+// person. Each change is kept as it is made, and the page is asked for again so the button that confirms knows whether there is a budget yet.
 export function RuleEditor({
   id,
   portfolio,
@@ -38,6 +40,7 @@ export function RuleEditor({
   const router = useRouter();
   const [rules, setRules] = useState(initial);
   const [open, setOpen] = useState(false);
+  const [view, setView] = useState<"words" | "diagram">("words");
   // Rules changed from somewhere else are taken up in place: building the editor again would redraw the whole diagram. What this editor
   // saved itself comes back too, perhaps after a later change, so it is told apart and left alone.
   const kept = JSON.stringify(initial);
@@ -78,9 +81,24 @@ export function RuleEditor({
     return change(withRule(rules, rule));
   };
 
+  const editing = {
+    change: set,
+    remove: (ruleId: number) => void change(withoutRule(rules, ruleId - 1)),
+    replace: (rule: RuleSpec) => void change(withRule(rules, rule)),
+  };
+
   return (
-    <div className="relative">
-      <div className="absolute top-3 right-3 z-10">
+    <div className="flex flex-col gap-3">
+      <div className="flex items-center justify-between gap-3">
+        <SegmentedControl
+          label="How to show the rules"
+          value={view}
+          onChange={setView}
+          options={[
+            { value: "words", label: "In words" },
+            { value: "diagram", label: "Diagram" },
+          ]}
+        />
         {choices.length > 0 && (
           <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger
@@ -119,15 +137,15 @@ export function RuleEditor({
         )}
       </div>
 
-      <StrategyCanvas
-        strategy={strategy}
-        readings={readings}
-        onRule={{
-          change: set,
-          remove: ruleId => void change(withoutRule(rules, ruleId - 1)),
-          replace: rule => void change(withRule(rules, rule)),
-        }}
-      />
+      {view === "words" ? (
+        <ModelRules strategy={strategy} readings={readings} onRule={editing} />
+      ) : (
+        <StrategyCanvas
+          strategy={strategy}
+          readings={readings}
+          onRule={editing}
+        />
+      )}
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import { DataSource } from "typeorm";
 
 import { sandwormRefresh } from "@/features/auth/sandworm/sandworm-login";
+import { SandwormLoginRow } from "@/features/auth/sandworm/sandworm-login.entity";
 import { SandwormSession } from "@/features/auth/sandworm/sandworm-session.service";
 import { dataSourceOptions } from "@/infrastructure/database/data-source";
 import { stubEnv, unstubAllEnvs } from "../../../support/env";
@@ -34,7 +35,7 @@ const url = process.env.TEST_DATABASE_URL;
       unstubAllEnvs();
     });
     beforeEach(async () => {
-      await dataSource.query("truncate sandworm_logins");
+      await dataSource.getRepository(SandwormLoginRow).clear();
       jest.mocked(sandwormRefresh).mockReset();
     });
 
@@ -45,7 +46,7 @@ const url = process.env.TEST_DATABASE_URL;
 
       expect(await session.tokenOf(ME)).toBe("live-token");
       expect(
-        JSON.stringify(await dataSource.query("select * from sandworm_logins"))
+        JSON.stringify(await dataSource.getRepository(SandwormLoginRow).find())
       ).not.toContain("live-token");
       expect(sandwormRefresh).not.toHaveBeenCalled();
     });

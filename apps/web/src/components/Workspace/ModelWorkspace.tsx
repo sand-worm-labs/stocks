@@ -12,6 +12,7 @@ import {
 import { toast } from "sonner";
 
 import { FlowLayout } from "@/components/Flow/FlowLayout";
+import { StrategyNotebook } from "@/components/Notebook/StrategyNotebook";
 
 import { RESEARCH_EVENT } from "@/constants/research";
 import { type Tone } from "@/constants/tone";
@@ -22,6 +23,7 @@ import {
   finishResearch,
   skipResearch,
 } from "@/lib/strategies/client";
+import { cn } from "@/lib/utils";
 
 import type { AgentStep } from "@/types/agent";
 import type { WorkspacePhase } from "@/types/ui";
@@ -205,15 +207,11 @@ export function ModelWorkspace({
             phase={phase}
             status={STATUS[phase]}
             confirm={{
-              label:
-                hasStocks && coverage?.basis === "fallback"
-                  ? "Backtest these stocks"
-                  : "Run a full backtest",
+              label: "Continue to research",
               onConfirm: confirm,
               isBusy: confirming,
               isBlocked: !hasStocks || !hasBudget,
             }}
-            onSkip={real ? buyNow : undefined}
             actions={isReportShown && buy}
           />
 
@@ -223,7 +221,17 @@ export function ModelWorkspace({
             <CoverageNotice coverage={coverage} brief={brief} />
           )}
 
-          <section aria-label="Rules" className="flex flex-col gap-3">
+          {/* Research asked for before the rules are confirmed is read first, then the rules */}
+          {phase === "rules" && real && <StrategyNotebook strategyId={id} />}
+
+          {/* While the research runs, what it finds takes this place and the rules move under it */}
+          <section
+            aria-label="Rules"
+            className={cn(
+              "flex flex-col gap-3",
+              phase === "researching" && "order-last"
+            )}
+          >
             {phase === "rules" ? (
               <>
                 <div className="flex min-h-9 items-center gap-3">
@@ -234,6 +242,17 @@ export function ModelWorkspace({
                       ? "Say what to invest in first."
                       : !hasBudget && "Set a budget to go on."}
                   </span>
+                  {/* Research is optional, so there is a way past it that isn't one of the header's buttons */}
+                  {real && (
+                    <button
+                      type="button"
+                      onClick={buyNow}
+                      disabled={confirming || !hasStocks || !hasBudget}
+                      className="text-ink-400 hover:text-ink-100 ml-auto text-sm underline underline-offset-4 disabled:opacity-50"
+                    >
+                      Buy without research
+                    </button>
+                  )}
                 </div>
                 {rules}
               </>
@@ -247,6 +266,12 @@ export function ModelWorkspace({
               ref={research}
               className="animate-fade-up flex scroll-mt-[calc(var(--shell-top)+1rem)] flex-col gap-4"
             >
+              {real && (
+                <StrategyNotebook
+                  strategyId={id}
+                  isResearching={phase === "researching"}
+                />
+              )}
               <CoverageStrip coverage={coverage} />
               {real && run?.mode === "waiting" ? (
                 <ResearchWaiting

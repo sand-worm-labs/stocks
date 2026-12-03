@@ -142,23 +142,26 @@ export class ResearchChatLogService implements OnApplicationShutdown {
     const blocks: AgentBlock[] = [
       { type: "sandworm-run", status, notebookUrl, runner, parts: shown },
     ];
+    const milestone = milestoneOf(runStartedAt);
     try {
-      await this.messages
-        .createQueryBuilder()
-        .insert()
-        .values({
-          strategyId,
-          ownerId,
-          author: "agent",
-          blocks,
-          milestone: milestoneOf(runStartedAt),
-          createdAt: new Date(runStartedAt),
-        })
-        // A run already kept has only what it says replaced. The condition is that of the index that makes a milestone one per strategy.
-        .orUpdate(["blocks"], ["strategy_id", "milestone"], {
-          indexPredicate: '"milestone" IS NOT NULL',
-        })
-        .execute();
+      await this.messages.manager.transaction(async tx => {
+        const rows = tx.getRepository(AgentMessageRow);
+        await rows
+          .createQueryBuilder()
+          .insert()
+          .values({
+            strategyId,
+            ownerId,
+            author: "agent",
+            blocks,
+            milestone,
+            createdAt: new Date(runStartedAt),
+          })
+          .orIgnore()
+          .execute();
+        // A run already kept has only what it says replaced
+        await rows.update({ strategyId, milestone }, { blocks });
+      });
     } catch (error) {
       // The log is only for looking at: a strategy deleted while it runs, or a hiccup, must never stop the research
       this.logger.warn(

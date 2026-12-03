@@ -17,6 +17,10 @@ const url = z
   .transform(value => value.replace(/\/$/, ""));
 const flag = z.enum(["true", "false"]).transform(value => value === "true");
 
+// https://app.example/api is edited over wss://app.example/yjs
+const socketBeside = (apiUrl?: string) =>
+  apiUrl?.replace(/^http/, "ws").replace(/(\/api)?$/, "/yjs");
+
 const schema = z.object({
   NODE_ENV: z.string().optional(),
   LOG_LEVEL: z
@@ -44,6 +48,8 @@ const schema = z.object({
   SANDWORM_WEB_URL: url.default("https://app.sandwormlab.xyz"),
   // Sandworm's own MCP server (its /mcp address). With it, an agent connected to the Stocks MCP has every Sandworm tool too, as the person.
   SANDWORM_MCP_URL: url.optional(),
+  // Sandworm's editing socket, which a notebook's dashboard is read from. Left unset it is /yjs beside SANDWORM_API_URL.
+  SANDWORM_WS_URL: url.optional(),
   // How Stocks is one of Sandworm's apps ("Sign in with Sandworm"): the id and secret Sandworm has for it (its OAUTH_APPS), and where people
   // reach the web app, which is where Sandworm sends them back to (APP_URL/api/auth/sandworm/callback must be one of its redirect URLs)
   SANDWORM_OAUTH_CLIENT_ID: z.string().optional(),
@@ -107,6 +113,7 @@ export function settings() {
       apiUrl: env.SANDWORM_API_URL,
       webUrl: env.SANDWORM_WEB_URL,
       mcpUrl: env.SANDWORM_MCP_URL,
+      wsUrl: env.SANDWORM_WS_URL ?? socketBeside(env.SANDWORM_API_URL),
       oauth: {
         clientId: env.SANDWORM_OAUTH_CLIENT_ID,
         clientSecret: env.SANDWORM_OAUTH_CLIENT_SECRET,

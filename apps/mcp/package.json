@@ -7,6 +7,7 @@
   "description": "The Stocks MCP server: everything the Sandworm Stocks app lets a person do, for an agent such as Claude to do for them. It calls the app's own API.",
   "scripts": {
     "start": "tsx src/index.ts",
+    "serve": "bash ../../scripts/wait-for-api.sh && tsx src/index.ts",
     "dev": "bash ../../scripts/wait-for-api.sh && tsx watch src/index.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",

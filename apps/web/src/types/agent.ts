@@ -112,7 +112,13 @@ export type AgentBlock =
       parts: RunPart[];
     }
   // What an agent from outside (Claude, through the Stocks MCP) did on the strategy in one turn, a step at a time as it went
-  | { type: "tool-run"; client?: string; steps: ToolStep[] }
+  // `notebookUrl` is the notebook the agent worked in, which is drawn in the chat
+  | {
+      type: "tool-run";
+      client?: string;
+      notebookUrl?: string;
+      steps: ToolStep[];
+    }
   | {
       type: "proposal";
       id: string;
@@ -140,3 +146,6 @@ export type AgentScript = {
   activityHref?: string;
   messages: AgentMessage[];
 };
+
+// A button in the agent's text box, and what pressing it says for the person
+export type ComposerAction = { label: string; message: string };

@@ -6,6 +6,8 @@
   "scripts": {
     "setup": "git submodule update --init --recursive && pnpm install",
     "dev": "./scripts/start-dev.sh",
+    "build": "turbo run build",
+    "start": "./scripts/start-dev.sh --built",
     "stop": "docker compose down"
   },
   "devDependencies": {

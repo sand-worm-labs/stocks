@@ -1,6 +1,7 @@
-import { PiCheck, PiX } from "react-icons/pi";
+import { PiCheck, PiTrash, PiX } from "react-icons/pi";
 
 import { TONE_TILE_CLASSNAME } from "@/constants/tone";
+import { fieldOf } from "@/lib/rules/edit";
 import { isExitRule } from "@/lib/rules/readings";
 import { explainRule, specOf } from "@/lib/rules/spec";
 import type { Step } from "@/lib/strategy/explain";
@@ -8,7 +9,10 @@ import { cn } from "@/lib/utils";
 import type { Rule } from "@/types/rules";
 
 import { LEADS } from "./leads";
-import { RULE_STATE } from "@/constants/rules";
+import { RuleField } from "./RuleField";
+import { ScheduleField } from "./ScheduleField";
+import type { RuleEditing } from "./StrategyCanvas";
+import { RULE_STATE, RULE_TYPE } from "@/constants/rules";
 
 const LEAD =
   "flex-none rounded-md px-1.5 py-0.5 text-[11px] font-medium tracking-wide uppercase";
@@ -32,7 +36,14 @@ const ROW = "flex items-baseline gap-2.5 py-1.5 text-[15px] leading-6";
 
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
-export function RuleLine({ rule }: { rule: Rule }) {
+// Given `onRule`, the rule is set on its own line, with the same controls the diagram has
+export function RuleLine({
+  rule,
+  onRule,
+}: {
+  rule: Rule;
+  onRule?: RuleEditing;
+}) {
   const spec = specOf(rule);
   const { lead, text } = spec
     ? explainRule(spec)
@@ -40,11 +51,25 @@ export function RuleLine({ rule }: { rule: Rule }) {
   const holds = rule.state === RULE_STATE.holds;
   // An exit is watched, and past its line it sells; it is not held to a line the way a limit is
   const exit = isExitRule(rule);
+  const field = spec && fieldOf(spec);
+  const schedule = spec?.type === RULE_TYPE.schedule ? spec : undefined;
 
   return (
-    <li className={cn(RULE, ROW, "py-3")}>
+    <li className={cn(RULE, ROW, "flex-wrap py-3")}>
       <span className={cn(WORD, LEADS[lead].className)}>{lead}</span>
       <span className="flex-1">{capital(text)}</span>
+      {spec && field && onRule && (
+        <RuleField
+          key={field.value}
+          value={field.value}
+          unit={field.unit}
+          label={`${rule.label}, set by`}
+          onCommit={value => onRule.change(spec.type, value)}
+        />
+      )}
+      {schedule && onRule && (
+        <ScheduleField rule={schedule} onCommit={onRule.replace} />
+      )}
       <span
         className={cn(
           "inline-flex flex-none items-center gap-1 text-xs font-medium",
@@ -62,6 +87,16 @@ export function RuleLine({ rule }: { rule: Rule }) {
         </span>
         {exit ? (holds ? "Watching" : "Sell now") : holds ? "Holds" : "Broken"}
       </span>
+      {onRule && (
+        <button
+          type="button"
+          aria-label={`Remove ${rule.label}`}
+          onClick={() => onRule.remove(rule.id)}
+          className="text-ink-400 flex size-6 flex-none items-center justify-center self-center rounded-md transition hover:bg-red-500/10 hover:text-red-600"
+        >
+          <PiTrash aria-hidden="true" size={14} />
+        </button>
+      )}
     </li>
   );
 }

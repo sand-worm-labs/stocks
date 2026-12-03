@@ -75,6 +75,20 @@ export function useAgentThread(strategyId: string) {
     return () => clearInterval(timer);
   }, [isAgentWorking, load]);
 
+  // While the app's agent works on an answer, the steps it has taken so far are read, so its research is followed as it happens. Only the
+  // agent's own messages are taken, as the person's is already on screen.
+  useEffect(() => {
+    if (!thinking) return;
+    const timer = setInterval(async () => {
+      const thread = await loadThread(strategyId).catch(() => undefined);
+      const work = thread?.messages.filter(({ blocks }) =>
+        blocks.some(({ type }) => type === "tool-run")
+      );
+      if (work) setMessages(shown => work.reduce(withMessage, shown));
+    }, FOLLOW_MS);
+    return () => clearInterval(timer);
+  }, [thinking, strategyId]);
+
   const send = useCallback(
     async (text: string) => {
       const id = String(++count.current);

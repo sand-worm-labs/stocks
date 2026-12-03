@@ -13,6 +13,7 @@ import { RulesWatcher } from "@/components/Rules/RulesWatcher";
 import { RulesList } from "@/components/Rules/RulesList";
 import { RevisionNotice } from "@/components/Strategy/RevisionNotice";
 import { Card } from "@/components/ui/card";
+import { RESEARCH_ACTIONS, RULES_ACTIONS } from "@/constants/research";
 import {
   getLiveResearchScript,
   getReportScript,
@@ -76,9 +77,19 @@ export async function DraftWorkspace({ portfolio }: { portfolio: Portfolio }) {
       // A strategy still being designed is drawn by the page as the design studio, never here
       stage={portfolio.stage === "designing" ? "rules" : portfolio.stage}
       agents={{
-        rules: <AgentWorkspace script={rulesScript} strategyId={strategyId} />,
+        rules: (
+          <AgentWorkspace
+            script={rulesScript}
+            strategyId={strategyId}
+            actions={RULES_ACTIONS}
+          />
+        ),
         researching: (
-          <AgentWorkspace script={researchScript} strategyId={strategyId} />
+          <AgentWorkspace
+            script={researchScript}
+            strategyId={strategyId}
+            actions={RESEARCH_ACTIONS}
+          />
         ),
         ready: <AgentWorkspace script={reportScript} strategyId={strategyId} />,
       }}

@@ -1,3 +1,4 @@
+import { isSandwormLink } from "@/features/research/sandworm-link";
 import { Injectable } from "@nestjs/common";
 import { isDeepStrictEqual } from "node:util";
 import { DataSource } from "typeorm";
@@ -52,7 +53,11 @@ export type Thread = { messages: AgentMessage[]; suggestions: string[] };
 
 // A step an agent from outside took, as the MCP server tells it: what to say of it, what kind of step it was, and, when they came with it, what
 // the person asked and which agent it is
-export type ToolTold = ToolStep & { request?: string; client?: string };
+export type ToolTold = ToolStep & {
+  request?: string;
+  client?: string;
+  notebookUrl?: string;
+};
 
 // The conversation a person has with the agent about one of their strategies. It is kept, so it is the same whenever and wherever they open
 // the strategy, and everything the agent says comes from that strategy as it stands: its rules, what it holds, what it has done.
@@ -245,7 +250,7 @@ export class AgentThread {
     told: ToolTold
   ) {
     await this.strategyOf(ownerId, strategyId);
-    const { request, client, ...step } = told;
+    const { request, client, notebookUrl, ...step } = told;
     if (request)
       await this.keepAsked(
         ownerId,
@@ -253,7 +258,13 @@ export class AgentThread {
         request,
         new Date(Date.parse(session) - 1)
       );
-    await this.addStep(ownerId, strategyId, session, step, client);
+    // A link that doesn't lead to Sandworm is not one the app may draw from
+    const notebook =
+      notebookUrl && isSandwormLink(notebookUrl) ? notebookUrl : undefined;
+    await this.addStep(ownerId, strategyId, session, step, {
+      client,
+      notebookUrl: notebook,
+    });
 
     const intent = INTENT_OF_TOOL[step.tool];
     if (intent && !step.isError)
@@ -359,7 +370,7 @@ export class AgentThread {
     strategyId: string,
     session: string,
     step: ToolStep,
-    client?: string
+    { client, notebookUrl }: { client?: string; notebookUrl?: string }
   ) {
     const milestone = `mcp-session:${session}`;
     await this.dataSource.transaction(async tx => {
@@ -386,6 +397,7 @@ export class AgentThread {
       const [run] = row.blocks;
       if (run?.type !== "tool-run") return;
       run.steps.push(step);
+      run.notebookUrl = notebookUrl ?? run.notebookUrl;
       await rows.save(row);
     });
   }

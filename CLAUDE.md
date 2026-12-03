@@ -20,6 +20,7 @@ Code here is written to be read. The same rules everywhere, so any file reads li
 - **Small functions, one job.** A function that does two things is two functions. A file that needs a table of contents is too long.
 - **Types are checked.** `tsc --noEmit`, `eslint` and the tests (`vitest run` in web and mcp, `pnpm test` in api, with `TEST_DATABASE_URL` set for the database ones) pass before a commit. No `any`; a cast needs a reason beside it.
 - **The database is changed only by a migration**, and only the API (`apps/api`) has one: TypeORM migrations in `apps/api/src/infrastructure/database/migrations`, run when the API boots. The web app (`apps/web`) has no database.
+- **No SQL outside the migrations.** Entities, repositories, find operators and the query builder, in the app and in its tests; no `.query()`, no condition or default written as a string of SQL. `apps/api`'s `architecture.spec.ts` fails when there is one.
 - **Whatever a person can do in the app, an agent can do through `apps/mcp`.** The MCP server only calls the API's routes for people (with the agent's token, which `@ForPeople()` accepts), so a new
   action is a new route first, then a tool in `apps/mcp/src/tools`, listed in `apps/mcp/src/parity.ts`. `apps/mcp`'s `parity.test.ts` fails when a route has no tool.
 - **Market data is fetched by the API, never by the web app.** Yahoo, CoinGecko and DexScreener are called only from `apps/api/src/infrastructure/datasource`, which keeps the answers (and the CoinGecko key). The web app asks it

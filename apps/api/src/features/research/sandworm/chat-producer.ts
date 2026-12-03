@@ -1,5 +1,4 @@
 import { getDailyPrices } from "@/features/research/prices";
-import { isSetupTitle } from "@/features/research/shown-parts";
 import type { Producer } from "@/features/strategies/lifecycle/strategy-lifecycle";
 import type { AgentStep } from "@/features/research/types/agent-step.types";
 import type {
@@ -36,6 +35,7 @@ export type ChatClient = Pick<
   | "assistantModel"
   | "createNotebook"
   | "addCells"
+  | "run"
   | "startChat"
   | "sendMessage"
   | "streamAnswer"
@@ -64,7 +64,7 @@ function progressOf(done: number, said = "", url?: string): AgentStep[] {
 
 // What the agent is doing, in a line: the cell it is making or has run, or else the last thing it said
 function doing(answer: Answer) {
-  const action = answer.actions.findLast(({ title }) => !isSetupTitle(title));
+  const action = answer.actions.at(-1);
   if (action)
     return action.state === "making"
       ? `Writing “${action.title}”`
@@ -131,12 +131,15 @@ export function createSandwormChatProducer({
           type: "markdown",
           title: "Brief",
           content: briefMarkdown(record, inputs, pack),
+          isHidden: true,
         },
-        pricesCell(inputs),
+        { ...pricesCell(inputs), isHidden: true },
       ]);
-      const brief = cells[1];
-      if (!brief)
+      const [, brief, prices] = cells;
+      if (!brief || !prices)
         throw new SandwormError("Sandworm didn't keep the notebook's cells");
+      // Run first, so DATA is there for the cells the agent writes. The research goes on if it fails: the agent can run it too
+      await sandworm.run(workspaceId, id, [prices.id]).catch(() => undefined);
 
       // What the agent does, kept in the strategy's chat as it goes: the rounds before this one, then what it is doing now
       const runStartedAt =

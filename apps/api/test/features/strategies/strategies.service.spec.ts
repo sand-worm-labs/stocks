@@ -1,10 +1,17 @@
 import { ConflictException } from "@nestjs/common";
-import { DataSource } from "typeorm";
+import { DataSource, EntityTarget } from "typeorm";
 
 import { dataSourceOptions } from "@/infrastructure/database/data-source";
 
+import { AgentMessageRow } from "@/features/agent/entities/agent-message.entity";
+import { Activity } from "@/features/activity/entities/activity.entity";
+import { LedgerEntry } from "@/features/strategies/entities/ledger-entry.entity";
+import { ResearchRun } from "@/features/strategies/entities/research-run.entity";
+import { StrategyVersion } from "@/features/strategies/entities/strategy-version.entity";
+import { Strategy } from "@/features/strategies/entities/strategy.entity";
 import { StrategiesService } from "@/features/strategies/strategies.service";
 import { StrategyRecord } from "@/features/strategies/types/kept-record";
+import { emptyTables } from "../../support/empty-tables";
 
 const ME = "11111111-1111-4111-8111-111111111111";
 const THEM = "22222222-2222-4222-8222-222222222222";
@@ -74,9 +81,7 @@ const url = process.env.TEST_DATABASE_URL;
     strategies = new StrategiesService(dataSource);
   });
   afterAll(() => dataSource.destroy());
-  beforeEach(() =>
-    dataSource.query("truncate profiles, strategies, activity, ledger cascade")
-  );
+  beforeEach(() => emptyTables(dataSource));
 
   it("keeps what is saved, whole, and gives it back by id", async () => {
     const saved = record("a", ME, { startedAt: "2026-11-24T11:00:00.000Z" });
@@ -287,9 +292,7 @@ const url = process.env.TEST_DATABASE_URL;
 
     it("treats a strategy kept before revisions existed as revision 0", async () => {
       await strategies.save(record("a"));
-      await dataSource.query(
-        `update strategies set revision = 0 where id = 'a'`
-      );
+      await dataSource.getRepository(Strategy).update("a", { revision: 0 });
       expect((await strategies.get("a"))?.revision).toBe(0);
       expect(await strategies.save(record("a", ME, { revision: 0 }))).toBe(1);
     });
@@ -350,28 +353,26 @@ const url = process.env.TEST_DATABASE_URL;
       await strategies.save(
         live("a", { deletedAt: "2026-11-20T00:00:00.000Z" })
       );
-      await dataSource.query(
-        `insert into agent_messages (strategy_id, owner_id, author, blocks) values ('a', $1, 'user', '[]')`,
-        [ME]
-      );
-      const count = (table: string) =>
-        dataSource
-          .query(
-            `select count(*)::int as n from ${table} where strategy_id = 'a'`
-          )
-          .then(([row]: { n: number }[]) => row!.n);
-      expect(await count("activity")).toBeGreaterThan(0);
+      await dataSource.getRepository(AgentMessageRow).insert({
+        strategyId: "a",
+        ownerId: ME,
+        author: "user",
+        blocks: [],
+      });
+      const count = (entity: EntityTarget<{ strategyId: string }>) =>
+        dataSource.getRepository(entity).countBy({ strategyId: "a" });
+      expect(await count(Activity)).toBeGreaterThan(0);
 
       await strategies.purge("a");
       expect(await strategies.get("a")).toBeUndefined();
-      for (const table of [
-        "activity",
-        "ledger",
-        "research_runs",
-        "strategy_versions",
-        "agent_messages",
+      for (const entity of [
+        Activity,
+        LedgerEntry,
+        ResearchRun,
+        StrategyVersion,
+        AgentMessageRow,
       ])
-        expect(await count(table)).toBe(0);
+        expect(await count(entity)).toBe(0);
     });
 
     it("leaves other strategies alone when one is deleted for good", async () => {

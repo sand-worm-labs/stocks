@@ -57,7 +57,13 @@ export type AgentBlock =
       parts: RunPart[];
     }
   // What an agent from outside (Claude, through the Stocks MCP) did on the strategy in one turn, a step at a time as it went
-  | { type: "tool-run"; client?: string; steps: ToolStep[] }
+  // `notebookUrl` is the notebook whose dashboard the agent has put cells on, which the app draws
+  | {
+      type: "tool-run";
+      client?: string;
+      notebookUrl?: string;
+      steps: ToolStep[];
+    }
   // Questions with their answers offered. Stored on the message, apart from its blocks; `id` is the message's own. `locked` is a card
   // whose strategy can no longer be changed.
   | {

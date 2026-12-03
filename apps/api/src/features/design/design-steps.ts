@@ -174,14 +174,31 @@ export function applyStep(draft: PartialDraft, step: DesignStep): PartialDraft {
 export const changesDraft = (draft: PartialDraft, step: DesignStep) =>
   step.type !== "rule" || isNewTo(draft.rules, step.rule);
 
+// An amount the idea says to put in is never asked for again, even when the AI added other rules and not that one. A number the AI gave
+// another rule is not it: "buy Apple under $200" is a price.
+function budgetLeftOut(kept: RuleSpec[], read: RuleSpec[]) {
+  const budget = read.find(rule => rule.type === RULE_TYPE.budget);
+  if (!budget || !isNewTo(kept, budget)) return [];
+  const isOtherNumber = kept.some(rule =>
+    Object.values(rule).includes(budget.amount)
+  );
+  return isOtherNumber ? [] : [budget];
+}
+
+// The goal or horizon as said, or nothing when the AI marked it as not set
+const stated = (value?: string) => (value === NOT_SET ? undefined : value);
+
 /// What the AI left out, from the draft read by fixed rules: the steps to tell for it, and the whole draft with them in
 export function filledFrom(draft: PartialDraft, fallback: DesignDraft) {
+  const missingRules = draft.rules.length
+    ? budgetLeftOut(draft.rules, fallback.rules)
+    : fallback.rules;
   const missing: DesignStep[] = [
     ...(draft.name ? [] : [{ type: "name" as const, name: fallback.name }]),
     ...(draft.include
       ? []
       : stepsOfDraft(fallback).filter(({ type }) => type === "focus")),
-    ...(draft.rules.length ? [] : fallback.rules.map(ruleStep)),
+    ...missingRules.map(ruleStep),
     ...(draft.note || !fallback.note
       ? []
       : [{ type: "note" as const, text: fallback.note }]),
@@ -202,8 +219,8 @@ function completeDraft(
   return {
     name: draft.name ?? fallback.name,
     rules: draft.rules,
-    goal: draft.goal,
-    horizon: draft.horizon,
+    goal: stated(draft.goal) ?? fallback.goal,
+    horizon: stated(draft.horizon) ?? fallback.horizon,
     include: draft.include ?? fallback.include,
     avoid: draft.avoid ?? fallback.avoid,
     symbols: draft.symbols,

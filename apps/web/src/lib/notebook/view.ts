@@ -1,0 +1,33 @@
+// A research notebook as the API gives it to be drawn: its cells in order, and what the agent put on its dashboard, if anything
+
+export type NotebookOutput =
+  | { type: "markdown"; text: string }
+  | { type: "text"; text: string }
+  | { type: "html"; html: string }
+  | { type: "image"; data: string }
+  | { type: "chart"; data: unknown[]; layout: Record<string, unknown> }
+  | { type: "table"; columns: string[]; rows: unknown[][]; rowCount: number }
+  | { type: "unshown"; why: string };
+
+export type NotebookTile =
+  | { id: string; kind: "heading"; text: string }
+  | { id: string; kind: "cell"; title: string; outputs: NotebookOutput[] };
+
+export type NotebookView = {
+  notebook: NotebookTile[];
+  dashboard: NotebookTile[];
+};
+
+export type NotebookRef = { workspaceId: string; documentId: string };
+
+export async function loadNotebookView({
+  workspaceId,
+  documentId,
+}: NotebookRef): Promise<NotebookView> {
+  const response = await fetch(
+    `/api/sandworm/notebooks/${workspaceId}/${documentId}/view`
+  );
+  if (!response.ok)
+    throw new Error(`The notebook could not be read (${response.status})`);
+  return (await response.json()) as NotebookView;
+}

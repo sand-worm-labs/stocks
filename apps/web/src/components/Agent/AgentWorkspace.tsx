@@ -8,10 +8,17 @@ import { AgentComposer } from "@/components/Flow/AgentComposer";
 import { useAgentConversation } from "@/hooks/use-agent-conversation";
 import { useAgentMotion } from "@/hooks/use-agent-motion";
 import { type ThreadState, useAgentThread } from "@/hooks/use-agent-thread";
+import { useRefreshWhenDone } from "@/hooks/use-refresh-when-done";
 import { ASK_AGENT_EVENT } from "@/lib/agent/ask";
 import { openCard } from "@/lib/agent/questions";
+import { hasRunningWork } from "@/lib/agent/thread";
 import { pluralize } from "@/lib/format";
-import type { AgentMessage, AgentScript, Answer } from "@/types/agent";
+import type {
+  AgentMessage,
+  AgentScript,
+  Answer,
+  ComposerAction,
+} from "@/types/agent";
 
 import { AgentContext } from "./AgentContext";
 import { AgentHeader } from "./AgentHeader";
@@ -42,23 +49,33 @@ type Conversation = {
 export function AgentWorkspace({
   script,
   strategyId,
+  actions,
 }: {
   script: AgentScript;
   strategyId?: string;
+  // Buttons in the text box for what this step of the strategy can ask for
+  actions?: readonly ComposerAction[];
 }) {
   return strategyId ? (
-    <StoredAgent script={script} strategyId={strategyId} />
+    <StoredAgent script={script} strategyId={strategyId} actions={actions} />
   ) : (
-    <ScriptedAgent script={script} />
+    <ScriptedAgent script={script} actions={actions} />
   );
 }
 
-function ScriptedAgent({ script }: { script: AgentScript }) {
+function ScriptedAgent({
+  script,
+  actions,
+}: {
+  script: AgentScript;
+  actions?: readonly ComposerAction[];
+}) {
   const { messages, thinking, send } = useAgentConversation(script.messages);
   return (
     <AgentPanel
       script={script}
       conversation={{ messages, thinking, send }}
+      actions={actions}
       isScripted
     />
   );
@@ -67,13 +84,16 @@ function ScriptedAgent({ script }: { script: AgentScript }) {
 function StoredAgent({
   script,
   strategyId,
+  actions,
 }: {
   script: AgentScript;
   strategyId: string;
+  actions?: readonly ComposerAction[];
 }) {
   const thread = useAgentThread(strategyId);
   const router = useRouter();
   const { send } = thread;
+  useRefreshWhenDone(thread.thinking || hasRunningWork(thread.messages));
   useEffect(() => {
     const onAsk = (event: Event) => send((event as CustomEvent<string>).detail);
     window.addEventListener(ASK_AGENT_EVENT, onAsk);
@@ -84,11 +104,16 @@ function StoredAgent({
     await thread.answer(messageId, answers);
     router.refresh();
   };
+  const decide = async (messageId: string, decision: "confirm" | "cancel") => {
+    await thread.decide(messageId, decision);
+    router.refresh();
+  };
   return (
     <AgentPanel
       script={{ ...script, messages: [] }}
       intro={script.messages}
-      conversation={{ ...thread, answer }}
+      conversation={{ ...thread, answer, decide }}
+      actions={actions}
     />
   );
 }
@@ -98,6 +123,7 @@ type AgentPanelProps = {
   conversation: Conversation;
   // What the page says first, before the conversation that is kept: where the strategy is and what to do next
   intro?: AgentMessage[];
+  actions?: readonly ComposerAction[];
   isScripted?: boolean;
 };
 
@@ -105,6 +131,7 @@ function AgentPanel({
   script,
   conversation,
   intro = [],
+  actions,
   isScripted = false,
 }: AgentPanelProps) {
   const {
@@ -130,7 +157,7 @@ function AgentPanel({
 
   const hints = suggestions.length || isScripted ? suggestions : OPEN_HINTS;
 
-  // The questions still waiting take the message box's place, until the person would rather type
+  // The questions still waiting open over the page, until the person would rather type
   const card = openCard(messages);
   const [closedCard, setClosedCard] = useState<string>();
   const isAsking = Boolean(card) && card?.id !== closedCard && !thinking;
@@ -224,32 +251,29 @@ function AgentPanel({
             <WalletQuestionCard
               key={card.id}
               questions={card.items}
-              isHidden={!isAsking}
+              isOpen={isAsking}
               onApply={answers => answer(card.id, answers)}
               onClose={() => setClosedCard(card.id)}
             />
           )}
-          {!isAsking && (
-            <>
-              {card && card.id === closedCard && (
-                <button
-                  type="button"
-                  onClick={() => setClosedCard(undefined)}
-                  className="border-border hover:bg-hover-bg dark:border-border-tertiary self-start rounded-full border px-3 py-1 text-xs font-medium"
-                >
-                  Answer {pluralize(card.items.length, "question")}
-                </button>
-              )}
-              {state === "ready" && !thinking && (
-                <AgentSuggestions suggestions={suggestions} onPick={send} />
-              )}
-              <AgentComposer
-                onSend={send}
-                prompts={hints}
-                isDisabled={thinking || state === "loading"}
-              />
-            </>
+          {card && card.id === closedCard && (
+            <button
+              type="button"
+              onClick={() => setClosedCard(undefined)}
+              className="border-border hover:bg-hover-bg dark:border-border-tertiary self-start rounded-full border px-3 py-1 text-xs font-medium"
+            >
+              Answer {pluralize(card.items.length, "question")}
+            </button>
           )}
+          {state === "ready" && !thinking && !isAsking && (
+            <AgentSuggestions suggestions={suggestions} onPick={send} />
+          )}
+          <AgentComposer
+            onSend={send}
+            prompts={hints}
+            actions={actions}
+            isDisabled={thinking || state === "loading"}
+          />
         </div>
       </aside>
     </AgentContext>

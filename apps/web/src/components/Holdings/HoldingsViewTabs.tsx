@@ -22,7 +22,7 @@ export function HoldingsViewTabs({
       {VIEWS.map(({ id, label }) => (
         <AppLink
           key={id}
-          route="holdings"
+          route="myPortfolio"
           query={{
             ...(id === "stocks" && { view: id }),
             ...(query && { q: query }),

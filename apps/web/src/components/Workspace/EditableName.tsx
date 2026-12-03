@@ -16,6 +16,12 @@ export function EditableName({ id, name }: { id: string; name: string }) {
   const [shown, setShown] = useState(name);
   const [draft, setDraft] = useState<string>();
   const saving = useRef(false);
+  const [given, setGiven] = useState(name);
+  // A name changed from somewhere else (the agent, the Manage menu) arrives with the page and takes over what is shown
+  if (name !== given) {
+    setGiven(name);
+    setShown(name);
+  }
 
   const save = async () => {
     if (draft === undefined || saving.current) return;

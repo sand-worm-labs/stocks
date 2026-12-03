@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 
 import { ApiError } from "../src/api";
+import { notebookUrlIn, SHOWS_IN_CHAT } from "../src/notebook-calls";
 import { createServer } from "../src/server";
 import { fakeApi, textOf } from "./testing/connect";
 
@@ -180,5 +181,20 @@ describe("Sandworm's tools beside the Stocks ones", () => {
     await client.close();
 
     await vi.waitFor(() => expect(closed).toHaveBeenCalled());
+  });
+});
+
+describe("the notebook an agent is working in", () => {
+  const url =
+    "https://app.test/workspace/11111111-1111-1111-1111-111111111111/documents/22222222-2222-2222-2222-222222222222/notebook/edit";
+
+  it("is read from what Sandworm answers, so the chat can draw it", () => {
+    expect(notebookUrlIn(JSON.stringify({ notebookId: "n", url }))).toBe(url);
+    expect(notebookUrlIn("ran n")).toBeUndefined();
+  });
+
+  it("is told after a change to it, not after only reading it", () => {
+    expect(SHOWS_IN_CHAT.has("add_cell")).toBe(true);
+    expect(SHOWS_IN_CHAT.has("get_notebook")).toBe(false);
   });
 });

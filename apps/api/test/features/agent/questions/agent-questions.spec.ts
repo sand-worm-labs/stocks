@@ -12,6 +12,7 @@ import { StrategyRecord } from "@/features/strategies/types/kept-record";
 import { dataSourceOptions } from "@/infrastructure/database/data-source";
 
 import { ownDatabase } from "../../../support/own-database";
+import { emptyTables } from "../../../support/empty-tables";
 
 const ME = "11111111-1111-4111-8111-111111111111";
 
@@ -62,9 +63,7 @@ const url = process.env.TEST_DATABASE_URL;
     given = [];
     current = { ...draft };
     isSaveBroken = false;
-    await dataSource.query(
-      "truncate profiles, strategies, activity, ledger, agent_messages cascade"
-    );
+    await emptyTables(dataSource);
     await new StrategiesService(dataSource).save(draft);
     // Only what the card uses is stood in for
     const steps = {

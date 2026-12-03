@@ -33,6 +33,8 @@ const config: NextConfig = {
   redirects: async () => [
     { source: "/portfolios", destination: "/strategies", permanent: true },
     { source: "/portfolios/:path*", destination: "/strategies/:path*", permanent: true },
+    // Holdings is part of Portfolio now
+    { source: "/holdings", destination: "/portfolio", permanent: false },
   ],
   // This app has no API of its own: `/api/*` is the Stocks API, passed through so the browser stays on one origin and its cookie with it
   rewrites: async () => [

@@ -1,7 +1,13 @@
 import { MCPClient } from "@mastra/mcp";
 
 import { NotSignedIn } from "../../lib/identity";
-import { MCP_SERVER_NAME, MESSAGES, TOOL_PREFIX } from "../../constants";
+import {
+  MCP_SERVER_NAME,
+  MESSAGES,
+  SANDWORM_ASKS_FIRST,
+  SANDWORM_PREFIX,
+  TOOL_PREFIX,
+} from "../../constants";
 import { logger } from "../../lib/log";
 
 const log = logger("tools");
@@ -15,6 +21,18 @@ type Annotated = {
 // and the server checks every one too, with an approval its preview gives.
 export const isDestructive = (tool: Annotated) =>
   tool.mcp?.annotations?.destructiveHint === true;
+
+/** Whether a tool is one of Sandworm's that waits for the person */
+export function isSandwormRisk(toolKey: string) {
+  const name = toolKey.slice(TOOL_PREFIX.length);
+  const plain = name.startsWith(SANDWORM_PREFIX)
+    ? name.slice(SANDWORM_PREFIX.length)
+    : name;
+  return SANDWORM_ASKS_FIRST.has(plain);
+}
+
+export const waitsForConfirm = (toolKey: string, tool: Annotated) =>
+  isDestructive(tool) || isSandwormRisk(toolKey);
 
 const isRefused = (error: unknown) => {
   const message = error instanceof Error ? error.message : String(error);
@@ -43,7 +61,9 @@ export async function connectTools(
   try {
     const tools = await client.listTools();
     const names = Object.keys(tools);
-    const gated = Object.values(tools).filter(isDestructive);
+    const gated = Object.entries(tools).filter(([key, tool]) =>
+      waitsForConfirm(key, tool)
+    );
     log.info("Connected to the Stocks MCP", {
       requestId,
       tools: names.length,
@@ -76,10 +96,12 @@ export async function runConfirmedTool(
 ) {
   const connected = await connectTools(mcpUrl, token, requestId);
   try {
-    const tool = connected.tools[`${TOOL_PREFIX}${name}`] as
+    const key = `${TOOL_PREFIX}${name}`;
+    const tool = connected.tools[key] as
       (Runnable & Parameters<typeof isDestructive>[0]) | undefined;
     if (!tool?.execute) throw new ToolRefused(MESSAGES.notAvailable);
-    if (!isDestructive(tool)) throw new ToolRefused(MESSAGES.notConfirmable);
+    if (!waitsForConfirm(key, tool))
+      throw new ToolRefused(MESSAGES.notConfirmable);
 
     log.info("Running a confirmed step", { requestId, tool: name });
     const answer = await tool.execute(args as never, {} as never);

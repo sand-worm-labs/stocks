@@ -49,7 +49,7 @@ export function TokenOverview({ token, supply, ethUsd }: TokenOverviewProps) {
   const ticker = shareTicker(token);
 
   return (
-    <Card className="grid gap-8 p-4 md:p-6 lg:grid-cols-3">
+    <Card className="grid grid-cols-1 gap-8 p-4 md:p-6 lg:grid-cols-3">
       <Section title="Overview">
         {supply && (
           <Row label="Max total supply">

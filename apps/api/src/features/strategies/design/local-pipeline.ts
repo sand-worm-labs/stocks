@@ -1,3 +1,5 @@
+import { symbolsOf } from "@/features/strategies/language/evaluate";
+
 import { assembleDesign } from "./assemble";
 import { draftFromIdea } from "./draft-from-idea";
 import type { Pipeline, Research } from "./pipeline.types";
@@ -35,11 +37,7 @@ export function createLocalPipeline(template: Report): Pipeline {
           rules.find(rule => rule.type === RULE_TYPE.portfolioStop) as
             { limit: number } | undefined
         )?.limit ?? NO_LIMIT;
-      const symbols =
-        strategy.root.type === "rebalance" &&
-        strategy.root.child.type === "filter"
-          ? strategy.root.child.from
-          : [];
+      const symbols = symbolsOf(strategy.root);
       const chosen = symbols.flatMap(
         symbol =>
           market.stocks.find(stock => stock.symbol === symbol && stock.price) ??

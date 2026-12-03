@@ -74,7 +74,7 @@ export function MarketHighlights({ tokens }: { tokens: BaseToken[] }) {
   const { gainers, losers, mostTraded } = marketHighlights(tokens);
 
   return (
-    <div className="grid gap-3 md:grid-cols-3">
+    <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
       <Highlight
         title="Top gainers, 24h"
         icon={PiTrendUp}

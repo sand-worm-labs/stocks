@@ -11,6 +11,7 @@ import {
   setAgentWindow,
   useAgentWindowState,
 } from "@/hooks/use-agent-window-state";
+import { useKeyboardArea } from "@/hooks/use-keyboard-area";
 import { usePointerDrag } from "@/hooks/use-pointer-drag";
 import { useViewport } from "@/hooks/use-viewport";
 import {
@@ -35,6 +36,8 @@ const PULL_TO_FLOAT = 8;
 type AgentWindowProps = {
   // False for a drawer that is shut: out of sight and reach, its conversation kept
   isOpen?: boolean;
+  // Whether a narrow screen is on its chat tab. There the panel takes the whole screen, whatever the drawer is doing.
+  isOnPhone?: boolean;
   // A panel that slides in and out of its dock when asked for
   isDrawer?: boolean;
   children: ReactNode;
@@ -44,6 +47,7 @@ type AgentWindowProps = {
 // its header into a window that moves and resizes. It is one element either way, so nothing in the chat is lost as it moves.
 export function AgentWindow({
   isOpen = true,
+  isOnPhone = false,
   isDrawer,
   children,
 }: AgentWindowProps) {
@@ -51,10 +55,14 @@ export function AgentWindow({
   const viewport = useViewport();
   const drag = usePointerDrag();
   const panel = useRef<HTMLDivElement>(null);
+  const keyboard = useKeyboardArea();
 
   const isDesktop = viewport.width >= DESKTOP_WIDTH;
   const isFloating = isDesktop && mode === "floating";
   const rect = clampRect(kept ?? firstRect(width, viewport), viewport);
+
+  // With the keyboard up on a phone, the chat takes all that is left to see, over the header too
+  const isTypingOnPhone = !isDesktop && isOnPhone && Boolean(keyboard);
 
   const float = (next: Rect) =>
     setAgentWindow({ mode: "floating", rect: next });
@@ -120,8 +128,9 @@ export function AgentWindow({
     <AgentWindowContext value={{ isFloating, toggle, startDrag }}>
       <div
         ref={panel}
-        inert={!isOpen}
+        inert={isDesktop && !isOpen}
         data-agent-window={isFloating ? "floating" : "docked"}
+        data-phone-chat={isOnPhone || undefined}
         style={
           isFloating
             ? {
@@ -130,12 +139,17 @@ export function AgentWindow({
                 width: rect.width,
                 height: rect.height,
               }
-            : undefined
+            : isTypingOnPhone
+              ? keyboard
+              : undefined
         }
         className={cn(
-          "max-lg:h-[36rem]",
-          !isOpen && "max-lg:hidden lg:invisible",
-          isOpen && isDrawer && "max-lg:animate-panel",
+          // Under the header alone: the price strip is put away while the chat is open, to give the words its room
+          "max-lg:fixed max-lg:inset-x-0 max-lg:top-16 max-lg:bottom-[calc(4rem+env(safe-area-inset-bottom))] max-lg:z-20",
+          isTypingOnPhone && "max-lg:z-50",
+          // Invisible rather than gone, so the conversation is already scrolled to its end when the tab is opened
+          !isOnPhone && "max-lg:invisible",
+          !isOpen && "lg:invisible",
           isFloating
             ? "border-border-secondary dark:border-border-tertiary bg-block-surface fixed z-40 overflow-hidden rounded-2xl border shadow-[0_16px_48px_rgba(15,15,15,0.22)] [&_aside]:border-0"
             : "lg:fixed lg:inset-y-0 lg:top-[var(--shell-top)] lg:right-0 lg:z-30 lg:w-[var(--panel)]",

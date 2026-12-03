@@ -4,27 +4,17 @@ import { useEffect, useState } from "react";
 
 import { BriefOrb } from "@/components/Brief/BriefOrb";
 
-const AGENT_VERBS = [
-  "Reading your rules",
-  "Pulling live prices",
-  "Checking liquidity on Base",
-  "Weighing the stocks",
-  "Comparing with the S&P 500",
-  "Testing the worst drop",
-  "Checking the caps",
-];
+// Past this, a person wonders whether it has stopped
+const LONG_WAIT_MS = 15_000;
 
-const AGENT_VERB_INTERVAL_MS = 2200;
-
+// Only what is known while an answer is awaited: that it is being worked on. What the agent really does is told in the chat as
+// its own steps, so nothing is guessed at here.
 export function AgentThinking() {
-  const [index, setIndex] = useState(0);
+  const [isLong, setLong] = useState(false);
 
   useEffect(() => {
-    const timer = setInterval(
-      () => setIndex(current => (current + 1) % AGENT_VERBS.length),
-      AGENT_VERB_INTERVAL_MS
-    );
-    return () => clearInterval(timer);
+    const timer = setTimeout(() => setLong(true), LONG_WAIT_MS);
+    return () => clearTimeout(timer);
   }, []);
 
   return (
@@ -34,10 +24,11 @@ export function AgentThinking() {
       className="flex min-h-8 items-center gap-3"
     >
       <BriefOrb className="block size-8 flex-none" />
-      <span className="text-ink-400 min-w-0 truncate text-[13px] font-medium">
-        <span key={index} className="animate-fade-up inline-block">
-          {AGENT_VERBS[index]}…
-        </span>
+      <span
+        key={String(isLong)}
+        className="animate-fade-up text-ink-400 min-w-0 text-[13px] font-medium"
+      >
+        {isLong ? "Still working on it. This can take a while…" : "Thinking…"}
       </span>
     </div>
   );

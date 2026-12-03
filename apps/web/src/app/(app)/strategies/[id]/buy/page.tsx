@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 
 import { AppLink } from "@/components/AppLink/AppLink";
 import { buttonVariants } from "@/components/Button/Button";
@@ -7,7 +7,6 @@ import { ReviewAndBuy } from "@/components/Buy/ReviewAndBuy";
 import { AdaptColumn } from "@/components/Flow/AdaptColumn";
 import { FlowLayout } from "@/components/Flow/FlowLayout";
 import { PortfolioBreadcrumb } from "@/components/Flow/PortfolioBreadcrumb";
-import { StepProgress } from "@/components/Flow/StepProgress";
 import { MetricTiles } from "@/components/Report/MetricTiles";
 import { ReportActionBar } from "@/components/Report/ReportActionBar";
 import { ReportHeader } from "@/components/Report/ReportHeader";
@@ -15,7 +14,10 @@ import { routeHref } from "@/config/routes";
 import { getPortfolio } from "@/lib/portfolios/source";
 import { getOrders, getReport } from "@/lib/report/source";
 import { getSession } from "@/lib/session/source";
-import { getOwnStrategy } from "@/lib/strategies/source";
+import {
+  getOwnStrategy,
+  isUnresearchedPurchase,
+} from "@/lib/strategies/source";
 
 export const metadata: Metadata = { title: "Trade" };
 
@@ -32,13 +34,14 @@ export default async function BuyPage({
     getSession(),
   ]);
   if (!portfolio) notFound();
+  const own = await getOwnStrategy(id);
+  if (isUnresearchedPurchase(own))
+    redirect(routeHref("portfolio", undefined, id) ?? "/strategies");
 
   return (
     <div className="flex flex-col gap-4">
       <PortfolioBreadcrumb name={portfolio.name} />
-      <FlowLayout
-        steps={<StepProgress current="buy" portfolioId={portfolio.id} />}
-      >
+      <FlowLayout>
         <ReportActionBar plan={report.plan} verdict={report.verdict}>
           <AppLink
             route="adapt"

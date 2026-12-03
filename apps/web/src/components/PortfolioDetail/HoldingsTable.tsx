@@ -18,8 +18,12 @@ import { TONE_TEXT_CLASSNAME } from "@/constants/tone";
 import { formatPercent } from "@/lib/format";
 import { portfolioValue } from "@/lib/portfolios/portfolio";
 import { changeTone } from "@/lib/tone";
+import { cn } from "@/lib/utils";
 import type { Portfolio } from "@/types/portfolios";
 import type { Session } from "@/types/session";
+
+// Left out on a phone, where only what is held, what it is worth and the buttons fit
+const WIDE_ONLY = "max-md:hidden";
 
 type HoldingsTableProps = {
   portfolio: Portfolio;
@@ -45,17 +49,20 @@ export function HoldingsTable({
         <TableHeader>
           <TableRow>
             <TableHead>Token</TableHead>
-            <TableHead>
+            <TableHead className={WIDE_ONLY}>
               Share{" "}
               <span className="font-normal">· cap {formatPercent(cap)}</span>
             </TableHead>
-            <TableHead>Bought at</TableHead>
-            <TableHead>Price now</TableHead>
+            <TableHead className={WIDE_ONLY}>Bought at</TableHead>
+            <TableHead className={WIDE_ONLY}>Price now</TableHead>
             <TableHead>Value</TableHead>
-            <TableHead>Profit / loss</TableHead>
+            <TableHead className={WIDE_ONLY}>Profit / loss</TableHead>
             <TableHead className="text-right">
               <span className="inline-flex items-center justify-end gap-2">
-                Trade <TradingModeBadge mode={mode} />
+                Trade{" "}
+                <span className="max-md:hidden">
+                  <TradingModeBadge mode={mode} />
+                </span>
               </span>
             </TableHead>
           </TableRow>
@@ -78,19 +85,23 @@ export function HoldingsTable({
                     {symbol}
                   </span>
                 </TableCell>
-                <TableCell className="min-w-48">
+                <TableCell className={cn("min-w-48", WIDE_ONLY)}>
                   <ShareBar share={weight} cap={cap} />
                 </TableCell>
-                <TableCell className="text-ink-400">
+                <TableCell className={cn("text-ink-400", WIDE_ONLY)}>
                   <Money value={entryPrice} />
                 </TableCell>
                 {isUnpriced ? (
-                  <TableCell colSpan={3} className="text-ink-400">
-                    Price unavailable
-                  </TableCell>
+                  <>
+                    <TableCell className={WIDE_ONLY} />
+                    <TableCell className="text-ink-400">
+                      Price unavailable
+                    </TableCell>
+                    <TableCell className={WIDE_ONLY} />
+                  </>
                 ) : (
                   <>
-                    <TableCell>
+                    <TableCell className={WIDE_ONLY}>
                       <Flash value={price}>
                         <Money value={price} />
                       </Flash>
@@ -99,9 +110,21 @@ export function HoldingsTable({
                       <Flash value={value}>
                         <Money value={value} />
                       </Flash>
+                      {/* The gain's own column is dropped on a phone, so it is said under the value */}
+                      <span
+                        className={cn(
+                          "block text-xs md:hidden",
+                          TONE_TEXT_CLASSNAME[changeTone(gain)]
+                        )}
+                      >
+                        {formatPercent(value / cost - 1, { signed: true })}
+                      </span>
                     </TableCell>
                     <TableCell
-                      className={TONE_TEXT_CLASSNAME[changeTone(gain)]}
+                      className={cn(
+                        TONE_TEXT_CLASSNAME[changeTone(gain)],
+                        WIDE_ONLY
+                      )}
                     >
                       <Money value={gain} signed /> ·{" "}
                       {formatPercent(value / cost - 1, { signed: true })}
@@ -133,15 +156,15 @@ export function HoldingsTable({
                 USDC cash
               </span>
             </TableCell>
-            <TableCell>
+            <TableCell className={WIDE_ONLY}>
               <ShareBar share={cash / total} />
             </TableCell>
-            <TableCell />
-            <TableCell />
+            <TableCell className={WIDE_ONLY} />
+            <TableCell className={WIDE_ONLY} />
             <TableCell>
               <Money value={cash} />
             </TableCell>
-            <TableCell />
+            <TableCell className={WIDE_ONLY} />
             <TableCell />
           </TableRow>
         </tbody>

@@ -1,3 +1,4 @@
+import type { TradeRule } from "@/features/strategies/rules/trade-rules";
 import type { TradingDays } from "@/features/strategies/rules/trading-days";
 import type { Condition } from "./strategy.types";
 import {
@@ -19,7 +20,9 @@ export type Rule = {
     | typeof RULE_TYPE.stopLoss
     | typeof RULE_TYPE.takeProfit
     | typeof RULE_TYPE.portfolioStop
-    | typeof RULE_TYPE.schedule;
+    | typeof RULE_TYPE.schedule
+    | TradeRule["type"];
+  trade?: TradeRule;
   limit?: number;
   pause?: number;
   mode?: typeof CONDITION_MODE.never | typeof CONDITION_MODE.only;

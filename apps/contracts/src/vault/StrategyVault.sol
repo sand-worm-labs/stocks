@@ -91,6 +91,7 @@ contract StrategyVault is AbstractCallback {
     error PriceOutOfLine(address stock);
     error ConditionNotMet();
     error NothingToSell();
+    error MoreThanTheWhole(uint256 part, uint256 whole);
     error StockCountOutOfRange(uint256 count, uint256 most);
     error BudgetOutOfRange(uint256 budget, uint256 ceiling);
     error MaxWeightOutOfRange(uint256 weightBps);
@@ -219,6 +220,18 @@ contract StrategyVault is AbstractCallback {
         emit Deposited(amount);
     }
 
+    /// @notice A deposit that leaves the stops reading as they did: the high rises by the same part as the value, for pooled money.
+    /// @dev `deposit` adds the amount to the high, which after a fall makes the fall look smaller. That is the owner's own choice with their own
+    /// money, and not something a newcomer to a fund may do to those already in it.
+    function depositInProportion(uint256 amount) external onlyOwner nonReentrant {
+        uint256 value = totalValue();
+        if (value + amount > rules.budget) revert OverBudget(value + amount, rules.budget);
+        uint256 high = _max(highWatermark, value);
+        highWatermark = value == 0 ? amount : high + (high * amount) / value;
+        usdc.safeTransferFrom(msg.sender, address(this), amount);
+        emit Deposited(amount);
+    }
+
     /// @notice Takes USDC out. Always allowed, and it needs no price.
     function withdrawUsdc(uint256 amount) external onlyOwner nonReentrant {
         highWatermark -= _min(highWatermark, amount);
@@ -235,6 +248,28 @@ contract StrategyVault is AbstractCallback {
         highWatermark -= _min(highWatermark, costLeaving);
         stock.token.safeTransfer(owner, amount);
         emit Withdrawn(token, amount);
+    }
+
+    /// @notice Sends `part` of `whole` of everything, USDC and each stock, to `to`. Needs no price.
+    /// @dev The costs and the high go down by the same part, so the stops read what is left as they read the whole. Taking stocks out one at a
+    /// time lowers the high by what they cost, which after a gain would make a fund's leaver look like a fall to those who stay.
+    function withdrawPart(uint256 part, uint256 whole, address to) external onlyOwner nonReentrant {
+        if (part > whole) revert MoreThanTheWhole(part, whole);
+        highWatermark -= (highWatermark * part) / whole;
+        _send(usdc, (usdc.balanceOf(address(this)) * part) / whole, to);
+
+        for (uint256 i = 0; i < stockList.length; i++) {
+            address token = stockList[i];
+            costBasis[token] -= (costBasis[token] * part) / whole;
+            IERC20Minimal stock = IERC20Minimal(token);
+            _send(stock, (stock.balanceOf(address(this)) * part) / whole, to);
+        }
+    }
+
+    function _send(IERC20Minimal token, uint256 amount, address to) private {
+        if (amount == 0) return;
+        token.safeTransfer(to, amount);
+        emit Withdrawn(address(token), amount);
     }
 
     /// @notice Gets back any other token sent here by mistake. USDC and the listed stocks go through the withdrawals above.

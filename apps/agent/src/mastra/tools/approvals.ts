@@ -1,0 +1,89 @@
+import {
+  CARD_VALUE_CHARS,
+  MAX_CARD_ROWS,
+  MESSAGES,
+  TOOL_PREFIX,
+} from "../../constants";
+import { logger } from "../../lib/log";
+import { isDestructive } from "../mcp/stocks-mcp";
+
+const log = logger("approvals");
+
+// One step the model asked for that moves money or removes something. It is
+// not done: the person is shown it as a card and confirms it, and only then is
+// the tool run, by /tool, as the person.
+export type Proposal = {
+  tool: string;
+  args: Record<string, unknown>;
+  title: string;
+  rows: { label: string; value: string }[];
+};
+
+type Gated = { execute?: (input: never, context: never) => Promise<unknown> };
+
+const nameOf = (toolKey: string) => toolKey.slice(TOOL_PREFIX.length);
+
+const humanize = (words: string) => {
+  const spaced = words.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/_/g, " ");
+  return spaced.charAt(0).toUpperCase() + spaced.slice(1).toLowerCase();
+};
+
+const shown = (value: unknown) => {
+  const text = typeof value === "string" ? value : JSON.stringify(value);
+  return text.length > CARD_VALUE_CHARS
+    ? `${text.slice(0, CARD_VALUE_CHARS)}…`
+    : text;
+};
+
+/// What the person is asked to confirm, spelled out from the call itself and
+/// never from what the model says about it, so the card can't differ from what
+/// would be done
+export function summarize(tool: string, args: Record<string, unknown>) {
+  const rows = Object.entries(args)
+    .filter(([, value]) => value !== undefined && value !== null)
+    .slice(0, MAX_CARD_ROWS)
+    .map(([label, value]) => ({ label: humanize(label), value: shown(value) }));
+  return { title: humanize(tool), rows };
+}
+
+const sameCall = (a: Proposal, b: Proposal) =>
+  a.tool === b.tool && JSON.stringify(a.args) === JSON.stringify(b.args);
+
+/// The tools as the model gets them: every one, but a tool that moves money or
+/// removes something only records what it was asked to do. `proposals` fills
+/// as the model works. A call that names no strategy is for the one the chat
+/// is about.
+export function gateDestructive<Tool extends object>(
+  tools: Record<string, Tool>,
+  strategyId: string,
+  proposals: Proposal[]
+) {
+  const entries = Object.entries(tools).map(([key, tool]) => {
+    if (!isDestructive(tool)) return [key, tool] as const;
+
+    const propose = async (input: Record<string, unknown>) => {
+      const args = { strategyId, ...input };
+      const proposal: Proposal = {
+        tool: nameOf(key),
+        args,
+        ...summarize(nameOf(key), args),
+      };
+      const isRepeat = proposals.some(each => sameCall(each, proposal));
+      if (!isRepeat) proposals.push(proposal);
+      log.info("A step is waiting for the person", {
+        tool: proposal.tool,
+        isRepeat,
+      });
+      return MESSAGES.waiting;
+    };
+
+    // The same tool, with only what it does changed
+    const gated: Gated = Object.assign(
+      Object.create(Object.getPrototypeOf(tool) as object | null) as object,
+      tool,
+      { execute: propose }
+    );
+    return [key, gated as Tool] as const;
+  });
+  return Object.fromEntries(entries);
+}

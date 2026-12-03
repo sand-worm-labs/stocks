@@ -22,6 +22,11 @@ import {
   type StrategyService,
 } from "@/features/strategies/lifecycle/strategy-lifecycle";
 import { offScheduleReason } from "@/features/strategies/rules/off-schedule";
+import {
+  buyRefusal,
+  needsHistory,
+} from "@/features/strategies/rules/buy-guards";
+import type { Series } from "@/features/strategies/rules/price-series";
 import { positionsOf } from "@/features/money/ledger";
 import {
   DEFAULT_SLIPPAGE_BPS,
@@ -259,7 +264,9 @@ export async function planTrade(
   ownerId: string,
   id: string,
   request: PlanRequest,
-  now = new Date()
+  now = new Date(),
+  // Each stock's daily prices, asked for only when a rule reads them
+  history: () => Promise<Series[]> = async () => []
 ) {
   const record = await service.owned(ownerId, id);
   if (record.status === "closed") refuse("This strategy is closed", 409);
@@ -284,6 +291,20 @@ export async function planTrade(
       ? await buyLegs(chain, record, request)
       : await sellLegs(chain, record, from, request);
   if (!wanted.length) refuse("There is nothing to trade");
+  if (request.action === TRADE_SIDE.buy) {
+    const stocks = needsHistory(record.rules) ? await history() : [];
+    const { holdings } = positionsOf(record.ledger ?? []);
+    const purchase = {
+      amount: request.amount,
+      invested: holdings.reduce((sum, { cost }) => sum + cost, 0),
+      legs: wanted.map(({ symbol, pool }) => ({
+        symbol,
+        price: poolPriceOf(pool),
+      })),
+    };
+    const refusal = buyRefusal(record.rules, purchase, stocks);
+    if (refusal) refuse(refusal, 409);
+  }
   if (side === TRADE_SIDE.buy) {
     const market = await marketPrices().catch(() =>
       refuse(

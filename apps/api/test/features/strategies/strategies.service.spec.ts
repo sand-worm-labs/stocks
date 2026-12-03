@@ -466,4 +466,25 @@ const url = process.env.TEST_DATABASE_URL;
       ]);
     });
   });
+
+  it("deletes the research of a strategy sent back to its rules", async () => {
+    const researched = record("s-reopened", ME, {
+      stage: "ready",
+      report: { verdict: "ok" } as StrategyRecord["report"],
+      research: { startedAt: "2026-11-24T10:01:00.000Z" },
+    });
+    const revision = await strategies.save(researched);
+
+    await strategies.save({
+      ...researched,
+      revision,
+      stage: "rules",
+      report: undefined,
+      research: undefined,
+    });
+
+    const kept = await strategies.get("s-reopened");
+    expect(kept?.research).toBeUndefined();
+    expect(kept?.report).toBeUndefined();
+  });
 });

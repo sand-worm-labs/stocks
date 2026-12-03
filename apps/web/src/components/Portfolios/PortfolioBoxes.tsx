@@ -25,7 +25,7 @@ export function PortfolioBoxes({
 
   return (
     <div className="flex flex-col items-center gap-5">
-      <div className="grid w-full gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-1 w-full gap-4 md:grid-cols-2 xl:grid-cols-3">
         {portfolios.slice(0, shown).map((portfolio, index) => (
           <PortfolioPreviewCard
             key={portfolio.id}

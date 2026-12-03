@@ -3,9 +3,17 @@ import { isDeepStrictEqual } from "node:util";
 import { describeRule, type RuleSpec } from "./spec";
 import { RULE_TYPE } from "@/features/strategies/rules/rules.constants";
 
-// A strategy has one of each rule but a condition, so those are told apart by what they say
+// Rules a strategy can have several of, told apart by what they say
+const REPEATABLE: RuleSpec["type"][] = [
+  RULE_TYPE.condition,
+  RULE_TYPE.limitBuy,
+  RULE_TYPE.limitSell,
+  RULE_TYPE.buyWhen,
+  RULE_TYPE.sellWhen,
+];
+
 const keyOf = (spec: RuleSpec) =>
-  spec.type === RULE_TYPE.condition ? describeRule(spec) : spec.type;
+  REPEATABLE.includes(spec.type) ? describeRule(spec) : spec.type;
 
 /// What saving the rules changed, one short line each. The chat says this instead of listing every rule, and it is worked out from what was
 /// saved, so it holds even when an agent's own words do not.

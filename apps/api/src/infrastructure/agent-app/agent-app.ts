@@ -34,9 +34,15 @@ export type ProposedCall = z.infer<typeof proposalSchema>;
 const answerSchema = z.object({
   text: z.string(),
   proposals: z.array(proposalSchema).default([]),
+  suggestions: z.array(z.string()).default([]),
 });
 
-export type AgentAnswer = { text: string; proposals: ProposedCall[] };
+export type AgentAnswer = {
+  text: string;
+  proposals: ProposedCall[];
+  // What the person could say next, as the model offers it. Empty when it offers nothing.
+  suggestions: string[];
+};
 
 export class AgentAppError extends Error {
   constructor(
@@ -89,11 +95,11 @@ export async function askAgentApp(
     );
 
   const text = parsed.data.text.trim();
-  const { proposals } = parsed.data;
+  const { proposals, suggestions } = parsed.data;
   // A step with nothing said about it is still shown, so the answer is only empty when there is neither
   if (!text && !proposals.length)
     throw new AgentAppError("The agent had nothing to say");
-  return { text, proposals };
+  return { text, proposals, suggestions };
 }
 
 /// Runs one step the person confirmed, through the agent, as them. What the tool refused with comes back as an AgentAppError, so the

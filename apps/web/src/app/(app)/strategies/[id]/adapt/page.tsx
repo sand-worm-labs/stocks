@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 
 import { AgentWorkspace } from "@/components/Agent/AgentWorkspace";
 import { AppLink } from "@/components/AppLink/AppLink";
@@ -8,15 +8,18 @@ import { ReviewAndBuy } from "@/components/Buy/ReviewAndBuy";
 import { AdaptColumn } from "@/components/Flow/AdaptColumn";
 import { FlowLayout } from "@/components/Flow/FlowLayout";
 import { PortfolioBreadcrumb } from "@/components/Flow/PortfolioBreadcrumb";
-import { StepProgress } from "@/components/Flow/StepProgress";
 import { MetricTiles } from "@/components/Report/MetricTiles";
 import { ReportActionBar } from "@/components/Report/ReportActionBar";
 import { ReportHeader } from "@/components/Report/ReportHeader";
 import { getAdaptScript } from "@/lib/agent/source";
+import { routeHref } from "@/config/routes";
 import { getPortfolio } from "@/lib/portfolios/source";
 import { getOrders, getReport } from "@/lib/report/source";
 import { getSession } from "@/lib/session/source";
-import { getOwnStrategy } from "@/lib/strategies/source";
+import {
+  getOwnStrategy,
+  isUnresearchedPurchase,
+} from "@/lib/strategies/source";
 
 export const metadata: Metadata = { title: "Refine" };
 
@@ -33,6 +36,9 @@ export default async function AdaptPage({
     getSession(),
   ]);
   if (!portfolio) notFound();
+  const own = await getOwnStrategy(id);
+  if (isUnresearchedPurchase(own))
+    redirect(routeHref("portfolio", undefined, id) ?? "/strategies");
 
   const script = await getAdaptScript(portfolio);
 
@@ -40,7 +46,6 @@ export default async function AdaptPage({
     <div className="flex flex-col gap-4">
       <PortfolioBreadcrumb name={portfolio.name} />
       <FlowLayout
-        steps={<StepProgress current="report" portfolioId={portfolio.id} />}
         aside={
           <AgentWorkspace
             script={script}

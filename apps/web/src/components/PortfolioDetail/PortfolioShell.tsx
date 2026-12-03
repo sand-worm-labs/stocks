@@ -35,51 +35,53 @@ export async function PortfolioShell({
   const { mode, chain } = session.network;
 
   return (
-    <div className="flex flex-col gap-4">
-      <PortfolioBreadcrumb name={portfolio.name} />
-      {portfolio.own && <RecordPendingTrade strategyId={portfolio.id} />}
-      <FlowLayout
-        aside={
-          <AgentWorkspace
-            script={script}
-            strategyId={portfolio.own ? portfolio.id : undefined}
-          />
-        }
-        agent="on-demand"
-      >
-        <PortfolioHeader
-          portfolio={portfolio}
-          current={current}
-          mode={mode}
-          chain={chain}
-          actions={
-            <>
-              {portfolio.status === "live" && (
-                <>
-                  <AddFundsDialog
-                    portfolios={[portfolio]}
-                    cap={maxWeightOf(rules) ?? 1}
-                  />
-                  <SellDialog portfolio={portfolio} pickable mode={mode} />
-                </>
-              )}
-              {portfolio.own && (
-                <StrategyManage
-                  id={portfolio.id}
-                  name={portfolio.name}
-                  status={portfolio.status}
-                  stocks={portfolio.holdings.length}
-                  value={(portfolioValue(portfolio) ?? 0) - portfolio.cash}
-                  cash={portfolio.cash}
-                  isWallet={portfolio.trading === "wallet"}
-                />
-              )}
-            </>
-          }
+    <FlowLayout
+      steps={
+        <>
+          <PortfolioBreadcrumb name={portfolio.name} />
+          {portfolio.own && <RecordPendingTrade strategyId={portfolio.id} />}
+        </>
+      }
+      aside={
+        <AgentWorkspace
+          script={script}
+          strategyId={portfolio.own ? portfolio.id : undefined}
         />
-        <PriceWarnings portfolios={[portfolio]} />
-        {children}
-      </FlowLayout>
-    </div>
+      }
+      agent="on-demand"
+    >
+      <PortfolioHeader
+        portfolio={portfolio}
+        current={current}
+        mode={mode}
+        chain={chain}
+        actions={
+          <>
+            {portfolio.status === "live" && (
+              <>
+                <AddFundsDialog
+                  portfolios={[portfolio]}
+                  cap={maxWeightOf(rules) ?? 1}
+                />
+                <SellDialog portfolio={portfolio} pickable mode={mode} />
+              </>
+            )}
+            {portfolio.own && (
+              <StrategyManage
+                id={portfolio.id}
+                name={portfolio.name}
+                status={portfolio.status}
+                stocks={portfolio.holdings.length}
+                value={(portfolioValue(portfolio) ?? 0) - portfolio.cash}
+                cash={portfolio.cash}
+                isWallet={portfolio.trading === "wallet"}
+              />
+            )}
+          </>
+        }
+      />
+      <PriceWarnings portfolios={[portfolio]} />
+      {children}
+    </FlowLayout>
   );
 }

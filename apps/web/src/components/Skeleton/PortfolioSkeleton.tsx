@@ -62,7 +62,7 @@ export function PortfolioSkeleton() {
             <BlockSkeleton height={248} />
             <BlockSkeleton height={412} />
             <BlockSkeleton height={329} />
-            <div className="grid items-start gap-4 md:grid-cols-2">
+            <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2">
               <BlockSkeleton height={308} />
               <BlockSkeleton height={308} />
             </div>

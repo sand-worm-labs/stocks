@@ -114,7 +114,7 @@ export default async function PortfolioPage({
         mode={session.network.mode}
       />
       {own?.funding?.mode === "testnet" && <RebalanceCard id={id} />}
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <ExitsCard portfolio={portfolio} rules={rules} strategy={strategy} />
         <RecentActivity
           portfolioId={id}

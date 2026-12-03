@@ -6,6 +6,7 @@ import {
 } from "@/infrastructure/agent-app/agent-app";
 
 import { HISTORY_TURN_CHARS, HISTORY_TURNS } from "./agent.constants";
+import { usableSuggestions } from "./conversation/suggestions";
 import { NOTHING_MOVES, TEXT } from "./conversation/conversation.constants";
 import { reply, say } from "./conversation/replies";
 import type { AgentMessageRow } from "./entities/agent-message.entity";
@@ -48,7 +49,12 @@ export type ModelAsk = {
 };
 
 // What the model came back with: what it said, and the one step it asked for that moves money, as a card to confirm
-export type ModelReply = { said?: Reply; proposal?: Reply; dropped: number };
+export type ModelReply = {
+  said?: Reply;
+  proposal?: Reply;
+  dropped: number;
+  suggestions: string[];
+};
 
 // The card the person confirms. It is spelled out from the call (by the agent app), not from what the model said about it.
 function cardFor(call: ProposedCall): Reply {
@@ -72,7 +78,7 @@ export async function modelReply(
   ask: ModelAsk
 ): Promise<ModelReply> {
   const token = await issueAppAgentToken(ask.ownerId);
-  const { text, proposals } = await askAgentApp(agentUrl, {
+  const { text, proposals, suggestions } = await askAgentApp(agentUrl, {
     token,
     sandwormToken: ask.sandwormToken,
     strategyId: ask.strategyId,
@@ -86,5 +92,6 @@ export async function modelReply(
     said: text ? reply(say(text)) : undefined,
     proposal: first ? cardFor(first) : undefined,
     dropped: Math.max(proposals.length - 1, 0),
+    suggestions: usableSuggestions(suggestions),
   };
 }

@@ -8,7 +8,11 @@ import type { Context } from "@/features/agent/conversation/context";
 import { milestonesOf } from "@/features/agent/conversation/milestones";
 import { standingOf } from "@/features/money/standing";
 import { INTENT_OF_TOOL } from "@/features/agent/conversation/tool-intents";
-import { suggestionsOf } from "@/features/agent/conversation/suggestions";
+import {
+  stageOf,
+  suggestionsOf,
+  usableSuggestions,
+} from "@/features/agent/conversation/suggestions";
 import { understand } from "@/features/agent/conversation/understand";
 import type { AgentBlock } from "@/features/agent/types/agent-message.types";
 import { coverageOf } from "@/features/strategies/brief/idea-coverage";
@@ -435,12 +439,31 @@ describe("a strategy that is not trading yet", () => {
     expect(text).toMatch(/aren't locked yet/);
   });
 
-  it("suggests only what it can do at that point", async () => {
-    expect(suggestionsOf(await draft())).toEqual(["What are my rules?"]);
+  it("suggests nothing of its own while the rules are on the screen", async () => {
+    expect(suggestionsOf(await draft())).toEqual([]);
   });
 });
 
 describe("what is suggested", () => {
+  it("is what the model offered under the last message, even when that is nothing", async () => {
+    const record = await live("testnet");
+    const stage = stageOf(record);
+    const items = ["Why did NVDA drop?"];
+    expect(suggestionsOf(record, { items, stage })).toEqual(items);
+    expect(suggestionsOf(record, { items: [], stage })).toEqual([]);
+  });
+
+  it("drops what the model offered once the strategy has moved on", async () => {
+    const record = await live("testnet");
+    const offered = { items: ["Raise my budget"], stage: "draft:rules" };
+    expect(suggestionsOf(record, offered)).toEqual(suggestionsOf(record));
+  });
+
+  it("is at most four buttons, each said once and none a paragraph", () => {
+    const written = [" a ", "a", "", "b", "x".repeat(121), "c", "d", "e"];
+    expect(usableSuggestions(written)).toEqual(["a", "b", "c", "d"]);
+  });
+
   it.each(["testnet", "live"] as const)(
     "never suggests adding funds to a %s strategy, which the chat cannot do",
     async mode => {

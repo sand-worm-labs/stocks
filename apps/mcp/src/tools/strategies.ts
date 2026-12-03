@@ -21,6 +21,16 @@ const ruleSetting = z.object({
     RULE_TYPE.portfolioStop,
     RULE_TYPE.condition,
     RULE_TYPE.schedule,
+    RULE_TYPE.maxPerBuy,
+    RULE_TYPE.maxInvested,
+    RULE_TYPE.limitBuy,
+    RULE_TYPE.buyDip,
+    RULE_TYPE.buyWhen,
+    RULE_TYPE.trailingStop,
+    RULE_TYPE.limitSell,
+    RULE_TYPE.minHold,
+    RULE_TYPE.sellBy,
+    RULE_TYPE.sellWhen,
   ]),
   amount: z.number().optional(),
   limit: z.number().optional(),
@@ -33,7 +43,15 @@ const ruleSetting = z.object({
   day: z.number().optional(),
   month: z.number().optional(),
   from: z.string().optional(),
+  symbol: z.string().optional(),
+  price: z.number().optional(),
+  fall: z.number().optional(),
+  days: z.number().optional(),
+  date: z.string().optional(),
 });
+
+const TRADE_RULES_HELP =
+  "Rules for one side of a trade: max-per-buy {amount}, max-invested {amount}, limit-buy {symbol, price}, buy-dip {fall: 0 to 1, days}, buy-when {condition}, trailing-stop {limit}, limit-sell {symbol, price}, min-hold {days}, sell-by {date: YYYY-MM-DD}, sell-when {condition}. A price is of one token in USDC. The buy rules refuse a buy. The sell rules, like stop-loss, take-profit and portfolio-stop, never sell by themselves: they say when to, and the person signs the sale. Tell the person that when you set one.";
 
 // What a person does with their strategies in the app, from making one to getting its research back and sharing the report. Each tool is one
 // of the app's own API calls (the same ones its pages make), so what is allowed and what is refused is the same in both.
@@ -69,8 +87,9 @@ export function addStrategyTools(server: McpServer, api: Api) {
       "Make a strategy from an idea in plain words, such as 'big tech, no more than 25% in one stock'. It comes back with its id and `coverage`: how much of what the idea named can be bought on Base.",
       "Read `coverage` before anything else. basis 'fallback' means NOTHING the idea named is on Base, so the strategy would test the most liquid stocks instead; 'partly' means some of it isn't. Tell the person what couldn't be matched (`couldntMatch`) and what would be tested (`tests`), and let them choose: go ahead, or make a new strategy with a different idea. Never force the missing names into the rules.",
       "Read the idea yourself and pass the rules you take from it as `rules`: what the person said, as settings (a budget, a most in any one stock, how much loss they can live with as a portfolio-stop, and so on), never more than they said and never a number they didn't give. The app then starts from your rules, shows the person they are yours, and they read them and change what they want. Without `rules` the app reads the idea itself, which is less exact.",
-      "A rule is {type, ...}: budget {amount}, max-weight {limit: 0 to 1}, min-liquidity {amount}, approval, stop-loss {limit}, take-profit {limit}, portfolio-stop {limit, pause?},  condition {mode: never|only, condition}, schedule {every: day|week|month|quarter|year, weekdays? (1 Monday to 7 Sunday, for week), day? (of the month, for month, quarter, year; 31 is the last), month? (for year), interval?, from? (YYYY-MM-DD, needed when interval is over 1)}: the days it may buy, New York time; buying is refused on other days, selling never is. A strategy has one each of budget, max-weight, min-liquidity, approval, portfolio-stop and schedule.",
-      "Then read the rules with get_strategy, and lock them with confirm_rules once the person has seen them.",
+      "A rule is {type, ...}: budget {amount}, max-weight {limit: 0 to 1}, min-liquidity {amount}, approval, stop-loss {limit}, take-profit {limit}, portfolio-stop {limit, pause?},  condition {mode: never|only, condition}, schedule {every: day|week|month|quarter|year, weekdays? (1 Monday to 7 Sunday, for week), day? (of the month, for month, quarter, year; 31 is the last), month? (for year), interval?, from? (YYYY-MM-DD, needed when interval is over 1)}: the days it may buy, New York time; buying is refused on other days, selling never is. A strategy has one each of budget, max-weight, min-liquidity, approval, portfolio-stop, schedule, max-per-buy, max-invested, buy-dip, trailing-stop, min-hold and sell-by.",
+      TRADE_RULES_HELP,
+      "A brief that only says to buy named stocks, such as 'buy $100 of Nvidia and Apple', needs no rules: pass it without `rules`, and with an amount in it the strategy comes back ready to buy. Otherwise read the rules with get_strategy, and once the person has seen them use buy_without_research, or confirm_rules only if they asked for a backtest.",
     ].join(" "),
     {
       brief: z.string().min(1).max(2000),
@@ -111,9 +130,10 @@ export function addStrategyTools(server: McpServer, api: Api) {
     server,
     "edit_rules",
     [
-      "Replace the rules of a strategy that is still being looked over (before confirm_rules). Pass the whole list: start from get_rules, whose `setting` of each rule is what to send back, changed as needed.",
+      "Replace the rules of a strategy that hasn't traded yet. Pass the whole list: start from get_rules, whose `setting` of each rule is what to send back, changed as needed.",
       "A rule is {type, ...}: budget {amount}, max-weight {limit: 0 to 1}, min-liquidity {amount}, approval, stop-loss {limit}, take-profit {limit}, portfolio-stop {limit, pause?},  condition {mode: never|only, condition}, schedule {every: day|week|month|quarter|year, weekdays? (1 Monday to 7 Sunday, for week), day? (of the month, for month, quarter, year; 31 is the last), month? (for year), interval?, from? (YYYY-MM-DD, needed when interval is over 1)}: the days it may buy, New York time; buying is refused on other days, selling never is.",
-      "A strategy has one each of budget, max-weight, min-liquidity, approval, portfolio-stop and schedule. Once rules are confirmed the research is done on them and they can't be changed: to change a strategy that has results, use revise_strategy.",
+      TRADE_RULES_HELP,
+      "A strategy has one each of budget, max-weight, min-liquidity, approval, portfolio-stop, schedule, max-per-buy, max-invested, buy-dip, trailing-stop, min-hold and sell-by. If the rules were already confirmed, changing them discards the research and its results, and the rules have to be confirmed again with confirm_rules: tell the person this before you do it. A strategy that has traded can't be changed: use revise_strategy.",
     ].join(" "),
     { strategyId, rules: z.array(ruleSetting).max(20) },
     ({ strategyId: id, rules }) =>
@@ -124,7 +144,7 @@ export function addStrategyTools(server: McpServer, api: Api) {
     server,
     "set_focus",
     [
-      "Set what a strategy that is still being looked over is for and what it invests in: goal, horizon, include, avoid. Only from the person's own words, never your own choice. Pass only what they said.",
+      "Set what a strategy that hasn't traded yet is for and what it invests in: goal, horizon, include, avoid. Only from the person's own words, never your own choice. Pass only what they said. If its rules were confirmed, changing its stocks discards the research: tell the person this before you do it.",
       "include is companies, tickers or themes (big tech, food); it replaces the stocks with the ones on Base that match, and is refused when none do. The loss limit is a rule (portfolio-stop), set with add_rule or edit_rules.",
     ].join(" "),
     {
@@ -175,9 +195,10 @@ export function addStrategyTools(server: McpServer, api: Api) {
     server,
     "add_rule",
     [
-      "Add one rule to a strategy that is still being looked over (before confirm_rules), the others left as they are.",
+      "Add one rule to a strategy that hasn't traded yet, the others left as they are.",
       "A rule is {type, ...}: budget {amount}, max-weight {limit: 0 to 1}, min-liquidity {amount}, approval, stop-loss {limit}, take-profit {limit}, portfolio-stop {limit, pause?},  condition {mode: never|only, condition}, schedule {every: day|week|month|quarter|year, weekdays? (1 Monday to 7 Sunday, for week), day? (of the month, for month, quarter, year; 31 is the last), month? (for year), interval?, from? (YYYY-MM-DD, needed when interval is over 1)}: the days it may buy, New York time; buying is refused on other days, selling never is.",
-      "A strategy has one each of budget, max-weight, min-liquidity, approval, portfolio-stop and schedule: adding one it already has is refused, so change it with edit_rules. Once rules are confirmed they can't be changed: use revise_strategy.",
+      TRADE_RULES_HELP,
+      "A strategy has one each of budget, max-weight, min-liquidity, approval, portfolio-stop, schedule, max-per-buy, max-invested, buy-dip, trailing-stop, min-hold and sell-by: adding one it already has is refused, so change it with edit_rules. If the rules were already confirmed, this discards the research and its results, and they have to be confirmed again: tell the person this before you do it. A strategy that has traded can't be changed: use revise_strategy.",
     ].join(" "),
     { strategyId, rule: ruleSetting },
     ({ strategyId: id, rule }) =>
@@ -230,9 +251,18 @@ export function addStrategyTools(server: McpServer, api: Api) {
   addTool(
     server,
     "confirm_rules",
-    "Lock a strategy's rules and start its research. If `coverage.basis` is 'fallback' or 'partly', make sure the person has been told what isn't on Base and has said to go ahead with what is tested. After this the strategy waits for research: do it on Sandworm, then give the result back with submit_research.",
+    "Lock a strategy's rules and start its research, which backtests it. Call it only when the person has asked for a backtest or full research by name; otherwise use buy_without_research. If `coverage.basis` is 'fallback' or 'partly', make sure the person has been told what isn't on Base and has said to go ahead with what is tested. After this the strategy waits for research: do it on Sandworm, then give the result back with submit_research.",
     { strategyId },
     input => api.post(`/strategies/${path(input.strategyId)}/confirm`)
+  );
+
+  addTool(
+    server,
+    "buy_without_research",
+    "Make a strategy ready to buy with no research and no backtest: its stocks in equal parts. This is the normal way for someone who just wants to buy and hold. `amount` is the USDC to put in, only as the person said it. Nothing is bought: the person presses Buy in the app and signs with their wallet.",
+    { strategyId, amount: z.number().positive().optional() },
+    ({ strategyId: id, amount }) =>
+      api.post(`/strategies/${path(id)}/skip-research`, { amount })
   );
 
   addTool(
@@ -279,7 +309,7 @@ export function addStrategyTools(server: McpServer, api: Api) {
   addTool(
     server,
     "log_research",
-    "Tell the person what you are doing while you research a strategy that is waiting for it, so they can follow your work from its chat in Sandworm Stocks, as they can in the Sandworm notebook. Call it as you go: after you write or run a cell (state making, made or ran, the cell's title and kind), and with a line on what you found or are about to do. Keep each line short. Only while the strategy is waiting for research.",
+    "Tell the person what you are doing while you research a strategy that is waiting for it, so they can follow your work from its chat in Sandworm Stocks, as they can in the Sandworm notebook. Call it as you go: after you write or run a cell (state making, made or ran, the cell's title and kind), and with a line on what you found or are about to do. Keep each line short. Don't log setup cells or your thinking: the person is shown findings. Only while the strategy is waiting for research.",
     {
       strategyId,
       notebookUrl: z.string().url().optional(),

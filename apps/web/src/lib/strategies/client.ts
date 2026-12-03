@@ -69,6 +69,10 @@ export async function saveRules(id: string, rules: RuleSpec[]) {
 }
 export const confirmRules = (id: string) =>
   call<{ stage: string }>(`/api/strategies/${id}/confirm`, "POST");
+export const skipResearch = (id: string, amount?: number) =>
+  call<{ stage: string }>(`/api/strategies/${id}/skip-research`, "POST", {
+    amount,
+  });
 export const retryResearch = (id: string) =>
   call<{ stage: string }>(`/api/strategies/${id}/retry`, "POST");
 export const moveFunds = (

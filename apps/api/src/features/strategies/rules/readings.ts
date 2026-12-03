@@ -1,15 +1,12 @@
 import { formatCompactUsd, formatPercent } from "@/common/utils/format";
 import { portfolioValue } from "@/features/money/portfolio-value";
-import { holds } from "@/features/strategies/language/evaluate";
+import { conditionNow } from "@/features/strategies/rules/price-series";
+import { readTradeRule } from "@/features/strategies/rules/trade-readings";
 import { standingOf } from "@/features/strategies/rules/trading-days";
 import type { Stock } from "@/features/market/types/market.types";
 import type { Portfolio } from "@/features/strategies/types/holding.types";
 
 import type { Rule } from "@/features/strategies/types/rules.types";
-import type {
-  Condition,
-  History,
-} from "@/features/strategies/types/strategy.types";
 import {
   CONDITION_MODE,
   RULE_KIND,
@@ -24,34 +21,6 @@ export type RuleReading = {
   // For a trading-days rule on a day it doesn't allow: the next day it does
   waitingUntil?: string;
 };
-
-const symbolsIn = (condition: Condition): string[] =>
-  "all" in condition
-    ? condition.all.flatMap(symbolsIn)
-    : "any" in condition
-      ? condition.any.flatMap(symbolsIn)
-      : [
-          condition.left.symbol,
-          ...("symbol" in condition.right ? [condition.right.symbol] : []),
-        ];
-
-// Whether a condition is true as of the latest day, from each stock's own prices lined up at their ends. Missing when there
-// are no prices yet for a stock it reads.
-function conditionNow(
-  condition: Condition,
-  stocks: Pick<Stock, "symbol" | "series">[]
-): boolean | undefined {
-  const symbols = [...new Set(symbolsIn(condition))];
-  const series = symbols.map(
-    symbol => stocks.find(stock => stock.symbol === symbol)?.series
-  );
-  if (series.some(one => !one?.length)) return undefined;
-  const length = Math.min(...series.map(one => one?.length ?? 0));
-  const history: History = Object.fromEntries(
-    symbols.map((symbol, i) => [symbol, (series[i] ?? []).slice(-length)])
-  );
-  return holds(condition, history, length - 1);
-}
 
 export function readRules(
   portfolio: Portfolio,
@@ -74,6 +43,10 @@ export function readRules(
 
   return rules.map(rule => {
     const { kind, limit } = rule;
+    if (rule.trade) {
+      const standing = readTradeRule(rule.trade, { portfolio, stocks, now });
+      return { rule, ...standing };
+    }
     if (kind === RULE_KIND.budget && limit) {
       return {
         rule,

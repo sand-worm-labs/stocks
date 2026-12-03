@@ -95,10 +95,15 @@ describe("the conversation about a strategy", () => {
       status: "working",
     });
 
-    await act(async () =>
-      confirmed({
-        messages: [step("done"), say("k1", "agent", "Added 50.00 USDC")],
-      })
+    // The conversation is read again once it is done, for what can be said next
+    const after = [step("done"), say("k1", "agent", "Added 50.00 USDC")];
+    api.loadThread.mockResolvedValue({
+      messages: after,
+      suggestions: ["What do I hold?"],
+    });
+    await act(async () => confirmed({ messages: after }));
+    await waitFor(() =>
+      expect(result.current.suggestions).toEqual(["What do I hold?"])
     );
     expect(api.decideStep).toHaveBeenCalledWith(
       "strategy-1",

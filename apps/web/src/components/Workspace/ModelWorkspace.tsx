@@ -9,14 +9,10 @@ import {
   useRef,
   useState,
 } from "react";
-import { PiLockKey } from "react-icons/pi";
 import { toast } from "sonner";
 
 import { FlowLayout } from "@/components/Flow/FlowLayout";
-import { StepProgress } from "@/components/Flow/StepProgress";
-import { ReportSkeleton } from "@/components/Skeleton/ReportSkeleton";
 
-import { type FlowStepId } from "@/constants/flow";
 import { RESEARCH_EVENT } from "@/constants/research";
 import { type Tone } from "@/constants/tone";
 import { useIdeaCoverage } from "@/hooks/use-idea-coverage";
@@ -24,6 +20,7 @@ import {
   confirmRules,
   errorMessage,
   finishResearch,
+  skipResearch,
 } from "@/lib/strategies/client";
 
 import type { AgentStep } from "@/types/agent";
@@ -39,12 +36,6 @@ const STATUS: Record<WorkspacePhase, { label: string; tone: Tone }> = {
   rules: { label: "Draft", tone: "warning" },
   researching: { label: "Researching", tone: "info" },
   ready: { label: "Results ready", tone: "positive" },
-};
-
-const STEP: Record<WorkspacePhase, FlowStepId> = {
-  rules: "rules",
-  researching: "research",
-  ready: "report",
 };
 
 type ModelWorkspaceProps = {
@@ -68,7 +59,10 @@ type ModelWorkspaceProps = {
   notice?: ReactNode;
   name: string;
   brief: string;
+  // Where the rules are set, before they are confirmed
   rules: ReactNode;
+  // What takes its place once they are
+  confirmedRules: ReactNode;
   // Whether the rules have a budget, which the research can't go without. Nothing is set for the person, so it is theirs to add.
   hasBudget?: boolean;
   // Whether there is any stock to research. None is added that the idea did not ask for.
@@ -91,6 +85,7 @@ export function ModelWorkspace({
   name,
   brief,
   rules,
+  confirmedRules,
   hasBudget = true,
   hasStocks = true,
   plan,
@@ -101,6 +96,12 @@ export function ModelWorkspace({
   const router = useRouter();
   const coverage = useIdeaCoverage(id, real);
   const [phase, setPhase] = useState<WorkspacePhase>(stage ?? "rules");
+  // Changing confirmed rules sends the strategy back a step on the server, which the page has to follow
+  const [seenStage, setSeenStage] = useState(stage);
+  if (stage !== seenStage) {
+    setSeenStage(stage);
+    setPhase(stage ?? "rules");
+  }
   const [confirming, setConfirming] = useState(false);
   const [skipping, setSkipping] = useState(false);
   const shown = useRef(false);
@@ -126,7 +127,7 @@ export function ModelWorkspace({
     setPhase("ready");
   }, [id, real, router]);
 
-  // The rules are locked and the agent starts. The page is asked for again so it has what the agent made by the time it is shown.
+  // The rules are confirmed and the agent starts. The page is asked for again so it has what the agent made by the time it is shown.
   const confirm = async () => {
     if (phase !== "rules" || confirming) return;
     setConfirming(true);
@@ -147,6 +148,23 @@ export function ModelWorkspace({
     }
   };
 
+  // The other way on from the rules: buy what they describe, with nothing researched
+  const buyNow = async () => {
+    if (phase !== "rules" || confirming) return;
+    setConfirming(true);
+    try {
+      await skipResearch(id);
+      // The page comes back as the purchase card, so no phase is moved here
+      router.refresh();
+    } catch (error) {
+      toast.error("Couldn't get it ready to buy", {
+        description: errorMessage(error),
+      });
+    } finally {
+      setConfirming(false);
+    }
+  };
+
   const skip = async () => {
     if (phase !== "researching" || skipping) return;
     setSkipping(true);
@@ -160,7 +178,7 @@ export function ModelWorkspace({
   useEffect(() => {
     // Not on the first showing: a page that opens part way along starts at its top
     if (!shown.current) return void (shown.current = true);
-    // A real run already has the report's place held on the page by its skeleton, so nothing is scrolled to when the report takes it
+    // A real report arrives when it arrives, perhaps long after, so the page isn't moved under whoever is reading it
     const target =
       phase === "researching"
         ? research.current
@@ -170,16 +188,12 @@ export function ModelWorkspace({
     target?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [phase, real]);
 
-  // A real report is shown once the page has what the research found; until then the report's place is held by its skeleton
+  // A real report is shown once the page has what the research found, never the stand-in's before that
   const isReportShown = phase === "ready" && (!real || hasResult);
-  const isReportComing = real && phase !== "rules" && !isReportShown;
 
   return (
     <DraftFlowProvider value={{ skip, busy: skipping }}>
-      <FlowLayout
-        steps={<StepProgress current={STEP[phase]} />}
-        aside={<Fragment key={phase}>{agents[phase]}</Fragment>}
-      >
+      <FlowLayout aside={<Fragment key={phase}>{agents[phase]}</Fragment>}>
         <div className="flex flex-col gap-6">
           {breadcrumb}
 
@@ -193,12 +207,13 @@ export function ModelWorkspace({
             confirm={{
               label:
                 hasStocks && coverage?.basis === "fallback"
-                  ? "Confirm with these stocks"
-                  : "Confirm rules",
+                  ? "Backtest these stocks"
+                  : "Run a full backtest",
               onConfirm: confirm,
               isBusy: confirming,
               isBlocked: !hasStocks || !hasBudget,
             }}
+            onSkip={real ? buyNow : undefined}
             actions={isReportShown && buy}
           />
 
@@ -209,22 +224,22 @@ export function ModelWorkspace({
           )}
 
           <section aria-label="Rules" className="flex flex-col gap-3">
-            <div className="flex min-h-9 items-center gap-3">
-              <h2 className="text-lg font-medium">Rules</h2>
-              {/* Only what stands in the way of confirming, or that they are locked */}
-              <span className="text-ink-400 flex items-center gap-1.5 text-sm">
-                {phase !== "rules" ? (
-                  <>
-                    <PiLockKey aria-hidden="true" /> Locked
-                  </>
-                ) : !hasStocks ? (
-                  "Say what to invest in before you confirm."
-                ) : (
-                  !hasBudget && "Set a budget, then confirm."
-                )}
-              </span>
-            </div>
-            {rules}
+            {phase === "rules" ? (
+              <>
+                <div className="flex min-h-9 items-center gap-3">
+                  <h2 className="text-lg font-medium">Rules</h2>
+                  {/* Only what stands in the way of confirming */}
+                  <span className="text-ink-400 text-sm">
+                    {!hasStocks
+                      ? "Say what to invest in first."
+                      : !hasBudget && "Set a budget to go on."}
+                  </span>
+                </div>
+                {rules}
+              </>
+            ) : (
+              confirmedRules
+            )}
           </section>
 
           {phase !== "rules" && (
@@ -255,14 +270,12 @@ export function ModelWorkspace({
             </div>
           )}
 
-          {isReportComing && <ReportSkeleton />}
-
           {isReportShown && (
             <div
               ref={reportSection}
               className="animate-fade-up flex scroll-mt-[calc(var(--shell-top)+1rem)] flex-col gap-4"
             >
-              <div className="border-border-secondary bg-block-surface/95 dark:border-border-tertiary sticky top-[calc(var(--shell-top)+0.5rem)] z-20 flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3 shadow-sm backdrop-blur-md">
+              <div className="border-border-secondary bg-block-surface/95 dark:border-border-tertiary z-20 flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3 shadow-sm backdrop-blur-md md:sticky md:top-[calc(var(--shell-top)+0.5rem)]">
                 <div className="flex min-w-0 flex-col gap-1.5">
                   <p className="text-[15px] leading-[22px] font-medium">
                     {plan}

@@ -75,6 +75,40 @@ function within(node: Node, added: string[]): Node | undefined {
   }
 }
 
+// A plain list is stocks held in equal parts, and nothing else
+const isPlainList = (node: Node): node is Extract<Node, { type: "group" }> =>
+  node.type === "group" &&
+  node.weighting === "equal" &&
+  node.children.every(
+    ({ node: child }) => child.type === "asset" || child.type === "cash"
+  );
+
+// A plain list with stocks put in. One taken out in the same change leaves no cash behind, so a swap is a swap.
+function listedWith(
+  list: Extract<Node, { type: "group" }>,
+  gone: Set<string>,
+  added: string[]
+): Node {
+  const kept = list.children.filter(
+    ({ node }) => node.type !== "asset" || !gone.has(node.symbol)
+  );
+  const listed = new Set(symbolsOf(list));
+  const fresh = [...new Set(added)].filter(
+    symbol => gone.has(symbol) || !listed.has(symbol)
+  );
+  const children = fresh.map(symbol => ({
+    node: { type: "asset" as const, symbol },
+  }));
+  return { ...list, children: [...kept, ...children] };
+}
+
+// The tree after the change, or nothing when it has no list to add the new stocks to
+function changed(root: Node, gone: Set<string>, add: string[]) {
+  if (!add.length) return without(root, gone);
+  if (isPlainList(root)) return listedWith(root, gone, add);
+  return within(without(root, gone), add);
+}
+
 export class UniverseError extends Error {}
 
 // The strategy with some stocks taken out and some put in. A strategy that would be left with no stocks, or whose shape has no list to add to,
@@ -91,9 +125,7 @@ export function withUniverseChanges(
       `${removed.join(", ")} ${removed.length === 1 ? "isn't" : "aren't"} one of the stocks this strategy is about`
     );
 
-  const kept = add.length
-    ? within(without(strategy.root, gone), add)
-    : without(strategy.root, gone);
+  const kept = changed(strategy.root, gone, add);
   if (!kept)
     throw new UniverseError(
       "This strategy picks its stocks in a way that has no list to add to. Remove stocks instead, or make a new strategy"

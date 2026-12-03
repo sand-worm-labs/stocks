@@ -101,13 +101,23 @@ export class StrategiesService {
   /// The strategies whose research Sandworm is doing from this server and has not finished or failed. Such a run lives in this process, so
   /// when the server starts, whatever is listed was left behind by the one before it.
   async sandwormRunsInProgress(): Promise<{ id: string; ownerId: string }[]> {
-    const rows: { id: string; owner_id: string }[] =
-      await this.dataSource.query(
-        `SELECT s."id", s."owner_id" FROM "research_runs" r
-       JOIN "strategies" s ON s."id" = r."strategy_id" AND s."current_version" = r."version"
-       WHERE r."mode" = 'waiting' AND r."status" = 'running' AND r."source" = 'sandworm' AND r."error" IS NULL AND r."result" IS NULL`
-      );
-    return rows.map(({ id, owner_id }) => ({ id, ownerId: owner_id }));
+    return this.dataSource.manager
+      .createQueryBuilder(ResearchRun, "run")
+      .innerJoin(
+        Strategy,
+        "strategy",
+        "strategy.id = run.strategyId AND strategy.currentVersion = run.version"
+      )
+      .select("strategy.id", "id")
+      .addSelect("strategy.ownerId", "ownerId")
+      .where({
+        mode: "waiting",
+        status: "running",
+        source: "sandworm",
+        error: IsNull(),
+        result: IsNull(),
+      })
+      .getRawMany<{ id: string; ownerId: string }>();
   }
 
   /// Keeps the record, and says which revision it now is. Refused (409) if the strategy has been saved since the revision the record carries,
@@ -327,7 +337,11 @@ async function saveStrategy(
 }
 
 async function saveResearch(tx: EntityManager, record: StrategyRecord) {
-  if (!record.research && !record.report) return;
+  // Rules changed after they were confirmed take the research with them, or it would be read back as being about the new ones
+  if (!record.research && !record.report) {
+    await tx.delete(ResearchRun, { strategyId: record.id, version: VERSION });
+    return;
+  }
   const isReady = !(
     record.status === "draft" && record.stage === "researching"
   );

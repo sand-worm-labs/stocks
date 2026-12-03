@@ -114,6 +114,10 @@ What the sources do not say, and we had to decide ourselves: how an agent's key 
 | `StrategyVault` (the older single contract) and `AerodromeStopLoss` | built and tested; superseded for new work, kept working |
 | On-chain triggers for stop-loss, take-profit and portfolio stop in the new vault | not built (a Slipstream watcher is needed) |
 | Ask-before-trading on-chain, ERC-4337 and validators, a hook multiplexer, venue adapters, fee plugin, strategy registry and copy-following | designed, not built |
+| Baskets (`src/basket/`): many stocks as one token, public or private, and `BasketBlock` to hold one | built and tested; no fee; not deployed |
+| Funds: a way to pool money. A public basket already is one; `src/fund/StrategyFund` pools money into one `StrategyVault`, with shares | built and tested; no fee; not audited, not deployed |
+| `src/fund/FundRegistry`: anyone publishes research on a basket or strategy fund (a fingerprint and an address, every version kept) | built and tested; not deployed, no ERC-8004 attestation yet |
+| A strategy vault buying a basket that has no pool (deposit, claim, redeem) | designed, not built |
 | Real Base contracts, and an audit | not done |
 
 The whole thing, drawn: [docs/architecture.html](docs/architecture.html).

@@ -1,4 +1,5 @@
-import type { Level } from "./log";
+import type { BrowserKeys } from "./lib/browserbase";
+import type { Level } from "./lib/log";
 
 // What this app is told by its environment. Read once, so a missing setting is found when it starts, not on someone's first message.
 export type Config = {
@@ -13,6 +14,10 @@ export type Config = {
   modelUrl?: string;
   // This app's own OpenRouter key. With it the model is called on OpenRouter directly, as this app; without it, through Sandworm's proxy.
   openrouterApiKey?: string;
+  // Decodo's API key, for searching the web. Without it the agent has no web search, and says so.
+  decodoApiKey?: string;
+  // Browserbase's key and project, for reading a page in a real browser. Without both there is no browser.
+  browser?: BrowserKeys;
   // Hard limits on one run, so a model that loops can't run up a bill or hold a connection
   maxSteps: number;
   maxSeconds: number;
@@ -29,6 +34,14 @@ const LEVELS: Level[] = ["debug", "info", "warn", "error"];
 const levelOf = (value: string | undefined): Level =>
   LEVELS.find(level => level === value) ?? "info";
 
+function browserKeysOf(env: NodeJS.ProcessEnv): BrowserKeys | undefined {
+  const apiKey = env.BROWSERBASE_API_KEY?.trim();
+  const projectId = env.BROWSERBASE_PROJECT_ID?.trim();
+  if (!apiKey || !projectId) return undefined;
+
+  return { apiKey, projectId };
+}
+
 export function readConfig(env: NodeJS.ProcessEnv = process.env): Config {
   if (!env.OPENROUTER_API_KEY && !env.SANDWORM_API_URL && !env.MODEL_URL) {
     throw new Error(
@@ -43,6 +56,8 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): Config {
     sandwormApiUrl: (env.SANDWORM_API_URL ?? "").replace(/\/$/, ""),
     modelUrl: env.MODEL_URL || undefined,
     openrouterApiKey: env.OPENROUTER_API_KEY || undefined,
+    decodoApiKey: env.DECODO_API_KEY?.trim() || undefined,
+    browser: browserKeysOf(env),
     maxSteps: number(env.AGENT_MAX_STEPS, 24),
     maxSeconds: number(env.AGENT_MAX_SECONDS, 180),
     logLevel: levelOf(env.LOG_LEVEL),

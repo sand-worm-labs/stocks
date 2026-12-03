@@ -5,7 +5,7 @@ Foundry project for the onchain side of Sandworm Stocks, built on [Reactive Netw
 The design, and the reason for every decision in it, is in [ARCHITECTURE.md](ARCHITECTURE.md), and drawn in [docs/architecture.html](docs/architecture.html) (open it in a browser).
 
 ```
-src/    the contracts: aerodrome/ (stop-loss), vault/ (a strategy's money and rules), signals/ (what the app tells the vault), blocks/ (a strategy as a tree of contracts), erc7579/ + account/ (the plugin host), guards/ + executors/ (its modules), registry/, pricing/, rules/, factory/, testnet/
+src/    the contracts: aerodrome/ (stop-loss), vault/ (a strategy's money and rules), signals/ (what the app tells the vault), blocks/ (a strategy as a tree of contracts), erc7579/ + account/ (the plugin host), guards/ + executors/ (its modules), registry/, pricing/, rules/, factory/, basket/ (many stocks as one token), fund/ (pooled money in a strategy, and the research that makes something a fund), testnet/
 test/   forge tests
 script/ deploy scripts, when there are some
 lib/    forge-std and reactive-lib, as git submodules

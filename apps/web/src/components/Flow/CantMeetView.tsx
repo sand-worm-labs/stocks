@@ -1,7 +1,6 @@
 import { AgentWorkspace } from "@/components/Agent/AgentWorkspace";
 import { FlowLayout } from "@/components/Flow/FlowLayout";
 import { PortfolioBreadcrumb } from "@/components/Flow/PortfolioBreadcrumb";
-import { StepProgress } from "@/components/Flow/StepProgress";
 import { ReportSection } from "@/components/Report/ReportSection";
 import { RulesList } from "@/components/Rules/RulesList";
 import { SourceLink } from "@/components/SourceLink/SourceLink";
@@ -39,81 +38,76 @@ export function CantMeetView({
   const buyable = universe.filter(isBuyable);
 
   return (
-    <div className="flex flex-col gap-4">
-      <PortfolioBreadcrumb name={portfolio.name} />
-      <FlowLayout
-        steps={<StepProgress current="rules" portfolioId={portfolio.id} />}
-        aside={
-          <AgentWorkspace
-            script={script}
-            strategyId={portfolio.own ? portfolio.id : undefined}
-          />
-        }
-      >
-        <header className="flex flex-col gap-2">
-          <h1 className="text-2xl font-medium md:text-[32px] md:leading-10">
-            This strategy can&apos;t exist
-          </h1>
-          <div className="flex flex-wrap items-center gap-2 text-sm">
-            <span className="text-ink-400">
-              {positions} robotics stocks · each at least{" "}
-              {formatPercent(minimum)}
-            </span>
-            <Badge tone="negative">Can&apos;t be built</Badge>
+    <FlowLayout
+      steps={<PortfolioBreadcrumb name={portfolio.name} />}
+      aside={
+        <AgentWorkspace
+          script={script}
+          strategyId={portfolio.own ? portfolio.id : undefined}
+        />
+      }
+    >
+      <header className="flex flex-col gap-2">
+        <h1 className="text-2xl font-medium md:text-[32px] md:leading-10">
+          This strategy can&apos;t exist
+        </h1>
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="text-ink-400">
+            {positions} robotics stocks · each at least {formatPercent(minimum)}
+          </span>
+          <Badge tone="negative">Can&apos;t be built</Badge>
+        </div>
+      </header>
+
+      <ReportSection title="The maths">
+        <h4 className="text-lg font-medium">
+          {positions} positions of {formatPercent(minimum)} need{" "}
+          {formatPercent(required)} of your money.
+        </h4>
+        <div className="flex flex-col gap-1">
+          <div className="bg-inputBg relative h-3 overflow-hidden rounded-full dark:bg-white/10">
+            <span
+              className="absolute inset-y-0 left-0 rounded-full bg-red-600"
+              style={{ width: "100%" }}
+            />
+            <span
+              className="bg-ink-100 absolute inset-y-0 w-0.5"
+              style={{ left: `${(1 / required) * 100}%` }}
+            />
           </div>
-        </header>
-
-        <ReportSection title="The maths">
-          <h4 className="text-lg font-medium">
-            {positions} positions of {formatPercent(minimum)} need{" "}
-            {formatPercent(required)} of your money.
-          </h4>
-          <div className="flex flex-col gap-1">
-            <div className="bg-inputBg relative h-3 overflow-hidden rounded-full dark:bg-white/10">
-              <span
-                className="absolute inset-y-0 left-0 rounded-full bg-red-600"
-                style={{ width: "100%" }}
-              />
-              <span
-                className="bg-ink-100 absolute inset-y-0 w-0.5"
-                style={{ left: `${(1 / required) * 100}%` }}
-              />
-            </div>
-            <div className="text-ink-400 flex justify-between text-xs">
-              <span>0%</span>
-              <span>100%</span>
-              <span>{formatPercent(required)}</span>
-            </div>
+          <div className="text-ink-400 flex justify-between text-xs">
+            <span>0%</span>
+            <span>100%</span>
+            <span>{formatPercent(required)}</span>
           </div>
-        </ReportSection>
+        </div>
+      </ReportSection>
 
-        <ReportSection title="Universe">
-          <h4 className="text-lg font-medium">
-            Only {buyable.length} robotics-linked names have token supply.
-          </h4>
-          <ul className="flex flex-wrap gap-2">
-            {universe.map(stock => (
-              <li key={stock.symbol}>
-                <Badge tone={isBuyable(stock) ? "positive" : "neutral"}>
-                  {stock.symbol}
-                </Badge>
-              </li>
-            ))}
-          </ul>
-          <p className="text-ink-400 text-xs">
-            Green: buyable, liquidity ≥ $100K. Grey: listed, no token supply.
-            Data <SourceLink {...summary.source} /> · as of{" "}
-            {formatAsOf(summary.asOf)}
-          </p>
-        </ReportSection>
+      <ReportSection title="Universe">
+        <h4 className="text-lg font-medium">
+          Only {buyable.length} robotics-linked names have token supply.
+        </h4>
+        <ul className="flex flex-wrap gap-2">
+          {universe.map(stock => (
+            <li key={stock.symbol}>
+              <Badge tone={isBuyable(stock) ? "positive" : "neutral"}>
+                {stock.symbol}
+              </Badge>
+            </li>
+          ))}
+        </ul>
+        <p className="text-ink-400 text-xs">
+          Green: buyable, liquidity ≥ $100K. Grey: listed, no token supply. Data{" "}
+          <SourceLink {...summary.source} /> · as of {formatAsOf(summary.asOf)}
+        </p>
+      </ReportSection>
 
-        <section className="flex flex-col gap-3">
-          <h2 className="text-lg font-medium">Your rules</h2>
-          <Card>
-            <RulesList rules={rules} />
-          </Card>
-        </section>
-      </FlowLayout>
-    </div>
+      <section className="flex flex-col gap-3">
+        <h2 className="text-lg font-medium">Your rules</h2>
+        <Card>
+          <RulesList rules={rules} />
+        </Card>
+      </section>
+    </FlowLayout>
   );
 }

@@ -139,7 +139,7 @@ export function StockPicker({
                   The agent uses every buyable stock in it.
                 </p>
               </div>
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {view.categories.map(({ category, buyable, liquidity }) => (
                   <CategoryCard
                     key={category.id}

@@ -63,6 +63,10 @@ import {
   sellStocks,
 } from "@/features/strategies/trading/money";
 import {
+  MIN_BUY_AMOUNT,
+  TESTNET_DEPOSIT_MAX,
+} from "@/features/strategies/trading/trade.constants";
+import {
   confirmSchema,
   confirmTrade,
 } from "@/features/strategies/trading/wallet/confirm";
@@ -99,6 +103,9 @@ const reviseSchema = z.object({
 // What a preview gave, to be given back to apply exactly what was shown
 const approvalSchema = z.object({
   approval: z.string().min(1).max(2000).optional(),
+});
+const skipSchema = z.object({
+  amount: z.number().min(MIN_BUY_AMOUNT).max(TESTNET_DEPOSIT_MAX).optional(),
 });
 const purgeSchema = z.object({ confirmName: z.string().min(1).max(200) });
 // `result` is checked in full by the strategy steps, which say what is wrong with it; here it is only required to be there
@@ -387,7 +394,7 @@ export class StrategiesController {
     };
   }
 
-  // Replaces the rules of a strategy that is still being looked over. Once they are confirmed they can't be changed.
+  // Replaces the rules of a strategy that hasn't traded. Changing confirmed rules drops the research done on them.
   @Put(":id/rules")
   async editRules(
     @Asking() { ownerId, isAgent }: Caller,
@@ -417,7 +424,7 @@ export class StrategiesController {
     return { id: record.id, summary, stocks: symbolsOf(strategy.root) };
   }
 
-  // Adds one rule to a strategy that is still being looked over, the others left as they are
+  // Adds one rule to a strategy that hasn't traded, the others left as they are
   @Post(":id/rules")
   @HttpCode(200)
   async addRule(
@@ -438,6 +445,22 @@ export class StrategiesController {
   @HttpCode(200)
   async confirm(@Asking() caller: Caller, @Param("id") id: string) {
     return this.beginResearch("confirmRules", caller, id);
+  }
+
+  // Ready to buy with no research and no backtest. Nothing is bought: the person's wallet signs that.
+  @Post(":id/skip-research")
+  @HttpCode(200)
+  async skipResearch(
+    @Asking() { ownerId }: Caller,
+    @Param("id") id: string,
+    @Body(new ZodPipe(skipSchema)) body: z.infer<typeof skipSchema>
+  ) {
+    const { stage, orders } = await this.engine.steps.skipResearch(
+      ownerId,
+      id,
+      body.amount
+    );
+    return { stage, orders };
   }
 
   // Starts research that has stopped over again
@@ -533,7 +556,12 @@ export class StrategiesController {
       () => this.stocks.prices(),
       ownerId,
       id,
-      body
+      body,
+      new Date(),
+      async () => {
+        const { stocks } = await this.stocks.market();
+        return stocks;
+      }
     );
   }
 

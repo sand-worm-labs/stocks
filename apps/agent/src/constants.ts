@@ -53,6 +53,24 @@ export const SEARCH_RESULTS = 15;
 // The most stocks one strategy is given to test
 export const MAX_CHOSEN_STOCKS = 12;
 
+// Decodo's hosted MCP server, which searches the web. Only its tools that read are given to the model.
+export const WEB_SEARCH_URL = "https://mcp.decodo.com/mcp";
+export const WEB_SEARCH_SERVER_NAME = "web";
+export const WEB_SEARCH_TOOLS = ["search", "scrape_as_markdown"];
+export const WEB_SEARCH_TIMEOUT_MS = 60_000;
+// The client gives up after 3 seconds unless told, which Decodo's server can take longer than
+export const WEB_SEARCH_CONNECT_TIMEOUT_MS = 15_000;
+
+// How long a page may take to load in the browser, and the most of its text the model is given
+export const BROWSER_PAGE_TIMEOUT_MS = 30_000;
+export const BROWSER_SESSION_SECONDS = 60;
+export const BROWSER_TEXT_CHARS = 20_000;
+
+// The most buttons offered under one answer, and the longest one may be. The model is asked for ten words; this only stops a
+// paragraph being put on a button.
+export const MAX_SUGGESTIONS = 4;
+export const MAX_SUGGESTION_CHARS = 120;
+
 // What the person is told when a message can't be answered
 export const MESSAGES = {
   signIn: "Sign in to Sandworm Stocks",

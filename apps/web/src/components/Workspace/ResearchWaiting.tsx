@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import {
-  PiCheckBold,
   PiCheckCircle,
   PiCircleNotch,
   PiRobot,
@@ -123,8 +122,10 @@ export function ResearchWaiting({
   const isFinished = !running && !error;
   const { title, text } = words({ runner, error, isFinished });
   const isWatching = running && !error && steps.length > 0;
+  // Only what is happening now and the notebook it is happening in: the notebook is the record of the research
+  const current = steps.find(({ state }) => state === "running");
+  const notebookUrl = steps.find(({ url }) => url)?.url;
   const now = useNow(TICK_MS, isWatching && Boolean(startedAt));
-  const doneCount = steps.filter(({ state }) => state === "done").length;
   const took =
     now !== undefined && startedAt
       ? elapsed(now - Date.parse(startedAt))
@@ -165,59 +166,20 @@ export function ResearchWaiting({
           </button>
         )}
         {isWatching && (
-          <div className="mt-2 flex flex-col gap-1.5">
-            <div
-              role="progressbar"
-              aria-label="Research progress"
-              aria-valuemin={0}
-              aria-valuemax={steps.length}
-              aria-valuenow={doneCount}
-              className="bg-inputBg h-1.5 overflow-hidden rounded-full dark:bg-white/10"
-            >
-              <div
-                className="bg-primary h-full rounded-full transition-[width] duration-700 ease-out"
-                style={{
-                  width: `${(Math.max(doneCount, 0.4) / steps.length) * 100}%`,
-                }}
-              />
-            </div>
-            <p className="text-ink-400 text-xs tabular-nums">
-              Step {Math.min(doneCount + 1, steps.length)} of {steps.length}
-              {took && ` · ${took}`}
-            </p>
-          </div>
+          <p className="text-ink-400 mt-2 text-xs tabular-nums">
+            {current?.note ?? current?.label}
+            {took && ` · ${took}`}
+          </p>
         )}
-        {steps.length > 0 && (
-          <ol className="mt-2 flex flex-col gap-1.5">
-            {steps.map(({ label, state, url }) => (
-              <li key={label} className="flex items-center gap-2 text-sm">
-                <span
-                  aria-hidden="true"
-                  className="flex size-4 flex-none items-center justify-center"
-                >
-                  {state === "done" && <PiCheckBold size={12} />}
-                  {state === "running" && !error && (
-                    <PiCircleNotch size={12} className="animate-spin" />
-                  )}
-                </span>
-                <span
-                  className={state === "waiting" ? "text-ink-400" : undefined}
-                >
-                  {label}
-                </span>
-                {url && (
-                  <a
-                    href={url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-ink-400 hover:text-ink-100 text-xs"
-                  >
-                    notebook ↗
-                  </a>
-                )}
-              </li>
-            ))}
-          </ol>
+        {notebookUrl && (
+          <a
+            href={notebookUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-ink-400 hover:text-ink-100 mt-1 self-start text-sm"
+          >
+            Open the notebook ↗
+          </a>
         )}
       </div>
     </Card>

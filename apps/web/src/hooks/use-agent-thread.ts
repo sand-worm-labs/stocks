@@ -81,6 +81,7 @@ export function useAgentThread(strategyId: string) {
       const asked = said(`you-${id}`, "user", text);
       isBusy.current = true;
       setMessages(shown => [...shown, asked]);
+      setSuggestions([]);
       setThinking(true);
       try {
         const { messages: kept, superseded } = await sendMessage(
@@ -134,6 +135,7 @@ export function useAgentThread(strategyId: string) {
           decision
         );
         setMessages(shown => kept.reduce(withMessage, shown));
+        void load();
       } catch (error) {
         setMessages(shown => [
           ...withProposalStatus(shown, messageId, "failed"),
@@ -143,7 +145,7 @@ export function useAgentThread(strategyId: string) {
         isBusy.current = false;
       }
     },
-    [strategyId]
+    [strategyId, load]
   );
 
   // What was picked on a card of questions. A failure is thrown, so the card can say it and keep the picks.
@@ -157,6 +159,7 @@ export function useAgentThread(strategyId: string) {
           answers
         );
         setMessages(shown => kept.reduce(withMessage, shown));
+        void load();
       } catch (error) {
         // The card may have been closed from elsewhere, so the conversation is read again
         void load();

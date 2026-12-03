@@ -7,6 +7,12 @@ import {
   describeDays,
   type TradingDays,
 } from "@/features/strategies/rules/trading-days";
+import {
+  describeTradeRule,
+  isTradeRule,
+  tradeRuleSchemas,
+  type TradeRule,
+} from "@/features/strategies/rules/trade-rules";
 import type { Rule } from "@/features/strategies/types/rules.types";
 import type { Condition } from "@/features/strategies/types/strategy.types";
 import {
@@ -36,9 +42,11 @@ export type RuleSpec =
       condition: Condition;
     }
   // Buy only on these days: every Monday, once a month, once a year. It never holds a sale back.
-  | TradingDays;
+  | TradingDays
+  | TradeRule;
 
 export const ruleSchema: z.ZodType<RuleSpec> = z.union([
+  ...tradeRuleSchemas,
   z
     .object({
       type: z.literal(RULE_TYPE.budget),
@@ -123,6 +131,7 @@ export const ruleSchema: z.ZodType<RuleSpec> = z.union([
 export const rulesSchema = z.array(ruleSchema).max(20);
 
 export function describeRule(spec: RuleSpec) {
+  if (isTradeRule(spec)) return describeTradeRule(spec);
   switch (spec.type) {
     case RULE_TYPE.budget:
       return `Budget ${spec.amount.toLocaleString("en-US", { maximumFractionDigits: 0 })} USDC`;
@@ -147,6 +156,15 @@ export function describeRule(spec: RuleSpec) {
 
 export function ruleOf(spec: RuleSpec, id: number): Rule {
   const label = describeRule(spec);
+  // A rule about one side of a trade is kept whole: its settings differ too much to share the fields below
+  if (isTradeRule(spec))
+    return {
+      id,
+      label,
+      kind: spec.type,
+      trade: spec,
+      state: RULE_STATE.holds,
+    };
   switch (spec.type) {
     case RULE_TYPE.budget:
       return {
@@ -226,7 +244,9 @@ export function specOf({
   mode,
   condition,
   schedule,
+  trade,
 }: Rule): RuleSpec | undefined {
+  if (trade) return trade;
   if (kind === RULE_KIND.budget && limit)
     return { type: RULE_TYPE.budget, amount: limit };
   if (kind === RULE_KIND.maxWeight && limit)

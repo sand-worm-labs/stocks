@@ -4,7 +4,7 @@ import type { ResearchResult } from "@/lib/research/result";
 import type { Report } from "@/types/report";
 
 type HonestyCheckProps = {
-  report: Report;
+  report?: Report;
   // What real research found, when it has: the check then says that, instead of the template's
   research?: Pick<ResearchResult, "verdict" | "checks">;
   chain: string;
@@ -14,6 +14,16 @@ const SAYS = "text-[13px] leading-5";
 
 // What to be wary of before spending: the research's own findings, or, without any, what the example's numbers can't tell
 export function HonestyCheck({ report, research, chain }: HonestyCheckProps) {
+  if (!report)
+    return (
+      <p
+        className={`bg-hover-bg border-hover-border rounded-xl border p-3.5 dark:bg-white/5 ${SAYS}`}
+      >
+        You are buying to hold, without research or a backtest. The price can
+        fall, and nothing here sells for you. This spends test USDC on {chain},
+        which has no value off the test network.
+      </p>
+    );
   const { panic, fits } = report.tolerance;
 
   return (

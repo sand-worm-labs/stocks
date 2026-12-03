@@ -18,16 +18,18 @@ type ReviewAndBuyProps = BuyReviewProps & {
   label?: string;
   intent?: "dark" | "outline";
   startOpen?: { closeHref: string };
+  defaultOpen?: boolean;
 };
 
 export function ReviewAndBuy({
   label = "Review and trade",
   intent = "dark",
   startOpen,
+  defaultOpen = false,
   ...review
 }: ReviewAndBuyProps) {
   const router = useRouter();
-  const [open, setOpen] = useState(Boolean(startOpen));
+  const [open, setOpen] = useState(Boolean(startOpen) || defaultOpen);
 
   const onOpenChange = (next: boolean) => {
     setOpen(next);

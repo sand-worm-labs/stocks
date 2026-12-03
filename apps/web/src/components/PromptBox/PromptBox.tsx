@@ -15,7 +15,15 @@ type PromptBoxProps = {
   prompts: readonly string[];
   controls: ReactNode;
   className?: string;
+  // A conversation's box: on a phone it is one line that grows, as in a messaging app, under a hint that stays still
+  isChat?: boolean;
 };
+
+const PHONE_HINT = "Ask a question…";
+
+// A finger's keyboard has no Shift+Enter, so there Enter starts a new line and the button sends
+const hasTouchKeyboard = () =>
+  window.matchMedia?.("(pointer: coarse)").matches ?? false;
 
 export function PromptBox({
   id,
@@ -26,6 +34,7 @@ export function PromptBox({
   prompts,
   controls,
   className,
+  isChat = false,
 }: PromptBoxProps) {
   const placeholder = useTypewriterPlaceholder(prompts, value.length === 0);
 
@@ -33,16 +42,23 @@ export function PromptBox({
     <div
       className={cn(
         "border-hover-border bg-block-surface dark:border-chat-input-border dark:bg-chat-input-bg focus-within:border-primary relative flex min-h-[120px] w-full flex-col rounded-3xl border-[1.5px] shadow-[0_3.5px_24px_rgba(120,147,208,0.09)] transition-all duration-300 dark:shadow-none",
+        isChat && "max-lg:min-h-0 max-lg:flex-row max-lg:items-end",
         className
       )}
     >
       {value.length === 0 && (
         <p
           aria-hidden="true"
-          className="text-ink-300 dark:text-ink-400 pointer-events-none absolute top-4 right-5 left-5 text-sm break-words whitespace-pre-wrap"
+          className={cn(
+            "text-ink-300 dark:text-ink-400 pointer-events-none absolute top-4 right-5 left-5 text-base break-words whitespace-pre-wrap md:text-sm",
+            isChat && "max-lg:top-3 max-lg:left-4"
+          )}
         >
-          {placeholder}
-          <span className="bg-ink-300 dark:bg-ink-400 ml-0.5 inline-block h-[13px] w-px animate-pulse align-middle" />
+          <span className={cn(isChat && "max-lg:hidden")}>
+            {placeholder}
+            <span className="bg-ink-300 dark:bg-ink-400 ml-0.5 inline-block h-[13px] w-px animate-pulse align-middle" />
+          </span>
+          {isChat && <span className="lg:hidden">{PHONE_HINT}</span>}
         </p>
       )}
       <label className="sr-only" htmlFor={id}>
@@ -50,22 +66,37 @@ export function PromptBox({
       </label>
       <textarea
         id={id}
+        rows={isChat ? 1 : 2}
         value={value}
         onChange={event => onChange(event.target.value)}
         onKeyDown={event => {
-          if (event.key === "Enter" && !event.shiftKey) {
-            event.preventDefault();
-            onSubmit?.();
-          }
+          if (event.key !== "Enter" || event.shiftKey) return;
+          // Enter that picks a word from an input method's list is not the person sending
+          if (event.nativeEvent.isComposing || hasTouchKeyboard()) return;
+          event.preventDefault();
+          onSubmit?.();
         }}
-        className="field-sizing-content max-h-64 min-h-[4.5rem] w-full resize-none bg-transparent px-5 pt-4 pb-2 text-sm outline-none"
+        className={cn(
+          "field-sizing-content max-h-64 min-h-[4.5rem] w-full resize-none bg-transparent px-5 pt-4 pb-2 text-base outline-none md:text-sm",
+          isChat &&
+            "max-lg:max-h-32 max-lg:min-h-12 max-lg:min-w-0 max-lg:flex-1 max-lg:py-3 max-lg:pr-1 max-lg:pl-4"
+        )}
       />
-      <div className="flex items-center justify-between gap-2 px-4 pb-3">
+      <div
+        className={cn(
+          "flex items-center justify-between gap-2 px-4 pb-3",
+          isChat && "max-lg:flex-none max-lg:p-1.5"
+        )}
+      >
         <button
           type="button"
           aria-label="Attach files"
           title="Attach files"
-          className="border-border-cool text-ink-100 dark:text-ink-400 hover:bg-hover-bg hover:border-primary flex-none rounded-full border p-2.5 transition-colors dark:hover:bg-white/5"
+          className={cn(
+            "border-border-cool text-ink-100 dark:text-ink-400 hover:bg-hover-bg hover:border-primary flex-none rounded-full border p-2.5 transition-colors dark:hover:bg-white/5",
+            // Attaching does nothing yet, and a phone's chat line has no room for what does nothing
+            isChat && "max-lg:hidden"
+          )}
         >
           <PiPlus size={18} />
         </button>

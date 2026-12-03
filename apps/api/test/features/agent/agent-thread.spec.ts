@@ -203,6 +203,53 @@ const url = process.env.TEST_DATABASE_URL;
       ).rejects.toThrow("answered already");
     });
 
+    it("keeps every step of a session when they are told at once", async () => {
+      const texts = ["One", "Two", "Three", "Four", "Five"];
+      await Promise.all(
+        texts.map(text =>
+          thread.tell(ME, "a", SESSION, step("share_report", text))
+        )
+      );
+
+      const [only, ...rest] = await messages();
+      expect(rest).toEqual([]);
+      const [run] = only!.blocks as { steps: { text: string }[] }[];
+      expect(run!.steps.map(({ text }) => text).sort()).toEqual(
+        [...texts].sort()
+      );
+    });
+
+    it("settles a proposed step once, however many answers arrive at once", async () => {
+      const repository = dataSource.getRepository(AgentMessageRow);
+      const { id } = await repository.save({
+        strategyId: "a",
+        ownerId: ME,
+        author: "agent",
+        blocks: [],
+        proposal: {
+          step: { kind: "close" },
+          title: "Close the strategy",
+          rows: [],
+          confirmLabel: "Confirm",
+          status: "pending",
+        },
+        createdAt: new Date(),
+      });
+
+      const answers = await Promise.all(
+        [1, 2, 3].map(() => thread.decide(ME, "a", id, "cancel"))
+      );
+
+      // Only the answer that found it pending says anything
+      const said = answers.filter(answer => answer.messages.length > 1);
+      expect(said).toHaveLength(1);
+      const row = await repository.findOneByOrFail({ id });
+      expect(row.proposal).toMatchObject({
+        title: "Close the strategy",
+        status: "cancelled",
+      });
+    });
+
     it("is a message of its own for each session", async () => {
       await thread.tell(
         ME,

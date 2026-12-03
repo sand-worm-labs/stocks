@@ -1,3 +1,5 @@
+import { isDeepStrictEqual } from "node:util";
+
 import { LEDGER_KIND, TRADE_SIDE } from "@/features/money/trade.constants";
 import { symbolsOf } from "@/features/strategies/language/evaluate";
 import {
@@ -41,6 +43,11 @@ import type {
   Pipeline,
 } from "@/features/strategies/design/pipeline.types";
 import { blankDesign } from "@/features/strategies/design/blank-design";
+import { buyOrders } from "@/features/strategies/design/buy-orders";
+import {
+  plainBuyDesign,
+  readPlainBuy,
+} from "@/features/strategies/design/plain-buy";
 import type { Holding } from "@/features/strategies/types/holding.types";
 import type {
   Funding,
@@ -253,14 +260,37 @@ export function createStrategyService({
   const isBeingLookedOver = (record: StrategyRecord) =>
     record.status === "draft" && record.stage === "rules";
 
+  // Still being looked over, or made ready to buy without being researched
+  const isUnresearched = (record: StrategyRecord) =>
+    isBeingLookedOver(record) ||
+    (record.status === "draft" && record.stage === "ready" && !record.research);
+
+  // Rules can be changed until the strategy trades, so only one that has, or whose design isn't written yet, is refused
+  const canChangeRules = (record: StrategyRecord) =>
+    record.status === "draft" && record.stage !== "designing";
+
+  // Research is about the rules it was run on, so changed rules go back to be confirmed and researched again
+  const withoutResearch = (record: StrategyRecord): StrategyRecord => ({
+    ...record,
+    stage: "rules",
+    research: undefined,
+    report: undefined,
+    orders: undefined,
+  });
+
   async function replaceRules(
     record: StrategyRecord,
     rules: RuleSpec[],
     setBy?: RulesSetBy
   ) {
-    if (!isBeingLookedOver(record))
+    if (record.stage === "designing")
       throw new StrategyError(
-        "Its rules are confirmed and the research was done on them. Make a new strategy to try other rules",
+        "It is still being designed. Change its rules once that is done",
+        409
+      );
+    if (!canChangeRules(record))
+      throw new StrategyError(
+        "It has traded, so its rules stay as they were. Make a revision to try other rules",
         409
       );
     const repeated = repeatedKinds(rules);
@@ -269,7 +299,11 @@ export function createStrategyService({
         `A strategy has one ${repeated.join(" and one ")} rule, not several`,
         400
       );
-    return save(withRules(record, rules, setBy));
+    const changed = withRules(record, rules, setBy);
+    if (isBeingLookedOver(record)) return save(changed);
+    // Saving the same rules again must not cost the person their research
+    if (isDeepStrictEqual(rules, record.rules)) return record;
+    return save(withoutResearch(changed));
   }
 
   // The one place a real run ends well. A result is checked in full here, whoever it comes from, and only taken while the strategy is
@@ -277,7 +311,9 @@ export function createStrategyService({
   async function completeResearch(
     ownerId: string,
     id: string,
-    result: unknown
+    result: unknown,
+    // Set by a run started from here, so one begun on rules that have since changed can't report onto the new ones
+    runStartedAt?: string
   ) {
     const parsed = researchResultSchema.safeParse(result);
     if (!parsed.success)
@@ -298,7 +334,14 @@ export function createStrategyService({
     // Progress is being written as the run goes, so a read can be out of date by the time this saves; it is read again and saved again
     return afresh(async () => {
       const record = await owned(ownerId, id);
-      if (!isResearching(record) || record.research?.mode !== "waiting")
+      const isOtherRun =
+        runStartedAt !== undefined &&
+        record.research?.startedAt !== runStartedAt;
+      if (
+        !isResearching(record) ||
+        record.research?.mode !== "waiting" ||
+        isOtherRun
+      )
         throw new StrategyError("It isn't waiting for research", 409);
       // Whoever did the research may have found a better name for it than the one made from the idea alone. A name the person chose stays.
       const suggested = parsed.data.name ? cleanName(parsed.data.name) : "";
@@ -850,9 +893,12 @@ export function createStrategyService({
           `Keep the idea under ${BRIEF_MAX_LENGTH} characters`,
           400
         );
+      // An order to just buy needs no design, unless whoever is making it has rules of their own
+      const stocks = await market();
+      const plainBuy = options.rules ? undefined : readPlainBuy(text, stocks);
       const { status, issues } = analyzeBrief(text);
       // A model reads any idea and asks about what is missing; the fixed rules need words they can read
-      if (status === "unreadable" && !options.isDesignedLive)
+      if (status === "unreadable" && !options.isDesignedLive && !plainBuy)
         throw new StrategyError(
           "I couldn't find an investment idea in that. Say what to invest in",
           422
@@ -870,17 +916,20 @@ export function createStrategyService({
           400
         );
 
-      const design = options.isDesignedLive
-        ? blankDesign()
-        : await pipeline.design(text, await market());
+      const isDesignedLive = options.isDesignedLive && !plainBuy;
+      const design = plainBuy
+        ? plainBuyDesign(text, plainBuy)
+        : isDesignedLive
+          ? blankDesign()
+          : await pipeline.design(text, stocks);
       const stamp = now().toISOString();
       const record: StrategyRecord = {
         // A strategy designed live has no name yet, so its address is made from the first words of its idea
-        id: `${slug(options.isDesignedLive ? firstWords(text) : design.name)}-${random()}`,
+        id: `${slug(isDesignedLive ? firstWords(text) : design.name)}-${random()}`,
         ownerId,
         brief: text,
         status: "draft",
-        stage: options.isDesignedLive ? "designing" : "rules",
+        stage: isDesignedLive ? "designing" : "rules",
         holdings: [],
         cash: 0,
         events: [{ kind: "created", at: stamp }],
@@ -888,9 +937,16 @@ export function createStrategyService({
         updatedAt: stamp,
         ...design,
       };
-      return save(
-        options.rules ? withRules(record, options.rules, options.setBy) : record
-      );
+      if (options.rules)
+        return save(withRules(record, options.rules, options.setBy));
+      // With the amount said there is nothing left to ask, so it is ready to buy
+      if (plainBuy?.amount)
+        return save({
+          ...record,
+          stage: "ready",
+          orders: buyOrders(design, stocks),
+        });
+      return save(record);
     },
 
     // The design written for a strategy that was started blank, kept as what the person reads and confirms. Only one still being designed
@@ -913,7 +969,7 @@ export function createStrategyService({
       });
     },
 
-    // New rules for a strategy still being looked over. Once they are confirmed the research is done on them, so they stay as they were.
+    // New rules for a strategy that hasn't traded. If they were confirmed, the research on the old ones is dropped.
     async editRules(
       ownerId: string,
       id: string,
@@ -930,6 +986,11 @@ export function createStrategyService({
       { rules, goal, horizon, include }: Answers
     ) {
       const record = await owned(ownerId, id);
+      if (!isBeingLookedOver(record))
+        throw new StrategyError(
+          "Its rules are confirmed, so these questions are closed. Change the rule itself instead",
+          409
+        );
       const described = {
         ...record,
         summary: withPurpose(record.summary, { goal, horizon }),
@@ -941,12 +1002,12 @@ export function createStrategyService({
       return replaceRules(stocked ?? described, [...record.rules, ...rules]);
     },
 
-    // What it is for and what it invests in, said after the idea. Only while the rules are still being looked over.
+    // What it is for and what it invests in, said after the idea. Open until it trades, like the rules.
     async setFocus(ownerId: string, id: string, change: FocusChange) {
       const record = await owned(ownerId, id);
-      if (!isBeingLookedOver(record))
+      if (!canChangeRules(record))
         throw new StrategyError(
-          "Its rules are confirmed. Make a new strategy to change what it invests in",
+          "What it invests in can be changed once it is designed and until it trades",
           409
         );
       const focused = withFocus(record, change, await market());
@@ -955,10 +1016,15 @@ export function createStrategyService({
           "None of that can be bought on Base, so nothing was changed",
           422
         );
-      return save(focused);
+      if (isBeingLookedOver(record)) return save(focused);
+      // A new goal in words leaves the research standing; other stocks or rules are not what was researched
+      const isSameResearch =
+        isDeepStrictEqual(focused.strategy, record.strategy) &&
+        isDeepStrictEqual(focused.rules, record.rules);
+      return save(isSameResearch ? focused : withoutResearch(focused));
     },
 
-    // One more rule for a strategy still being looked over, the others left as they are. It is held to what editRules asks of the rules.
+    // One more rule for a strategy that hasn't traded, the others left as they are. It is held to what editRules asks of the rules.
     async addRule(
       ownerId: string,
       id: string,
@@ -967,12 +1033,44 @@ export function createStrategyService({
     ) {
       const record = await owned(ownerId, id);
       const kind = alreadyHas(record.rules, rule);
-      if (kind && isBeingLookedOver(record))
+      if (kind && canChangeRules(record))
         throw new StrategyError(
           `It already has a ${kind} rule. A strategy has one: change it with edit_rules`,
           409
         );
       return replaceRules(record, [...record.rules, rule], setBy);
+    },
+
+    // Makes a strategy ready to buy with no research and no backtest: its stocks in equal parts. `amount` is its budget, when the person
+    // says it now. Research can still be asked for afterwards, for as long as it hasn't been bought.
+    async skipResearch(ownerId: string, id: string, amount?: number) {
+      const record = await owned(ownerId, id);
+      if (!isUnresearched(record))
+        throw new StrategyError(
+          "Only a strategy with no research can be bought without it",
+          409
+        );
+      const others = record.rules.filter(
+        rule => rule.type !== RULE_TYPE.budget
+      );
+      const budgeted: StrategyRecord = amount
+        ? {
+            ...withRules(record, [
+              ...others,
+              { type: RULE_TYPE.budget, amount },
+            ]),
+            budget: amount,
+          }
+        : record;
+      if (!budgeted.rules.some(rule => rule.type === RULE_TYPE.budget))
+        throw new StrategyError("Say how much to put in", 400);
+      const orders = buyOrders(budgeted, await market());
+      if (!orders.length)
+        throw new StrategyError(
+          "It has no stocks that can be bought right now",
+          422
+        );
+      return save({ ...budgeted, stage: "ready", orders });
     },
 
     async confirmRules(
@@ -988,7 +1086,7 @@ export function createStrategyService({
         !context.submittedByAgent
       )
         throw new StrategyError("Connect Sandworm again, then confirm", 401);
-      if (record.status !== "draft" || record.stage !== "rules")
+      if (!isUnresearched(record))
         throw new StrategyError("Its rules are already confirmed", 409);
       // Nothing is assumed for the person, so the one thing the research can't go without is theirs to set
       if (!record.rules.some(rule => rule.type === RULE_TYPE.budget))
@@ -1051,6 +1149,9 @@ export function createStrategyService({
       if (!producer?.run) return;
       const record = await owned(ownerId, id);
       if (!isResearching(record) || record.research?.mode !== "waiting") return;
+      const { startedAt } = record.research;
+      const isThisRun = (fresh: StrategyRecord) =>
+        isResearching(fresh) && fresh.research?.startedAt === startedAt;
       // Progress only tells the person where the run is, so one that is out of date is dropped, not forced in over what came after
       const progress = async (steps: AgentStep[]) => {
         try {
@@ -1058,7 +1159,7 @@ export function createStrategyService({
             const fresh = await owned(ownerId, id);
             const isBehind =
               doneCount(steps) < doneCount(fresh.research?.progress);
-            if (isResearching(fresh) && fresh.research && !isBehind)
+            if (isThisRun(fresh) && fresh.research && !isBehind)
               await save({
                 ...fresh,
                 research: { ...fresh.research, progress: steps },
@@ -1072,7 +1173,8 @@ export function createStrategyService({
         await completeResearch(
           ownerId,
           id,
-          await producer.run(record, { ...context, progress })
+          await producer.run(record, { ...context, progress }),
+          startedAt
         );
       } catch (error) {
         console.error("Research failed", error);
@@ -1085,7 +1187,7 @@ export function createStrategyService({
             : "Something went wrong on our side";
         await afresh(async () => {
           const fresh = await owned(ownerId, id);
-          if (!isResearching(fresh) || !fresh.research) return;
+          if (!isThisRun(fresh) || !fresh.research) return;
           await save({
             ...fresh,
             research: {

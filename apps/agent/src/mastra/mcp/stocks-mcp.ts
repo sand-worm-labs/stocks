@@ -1,0 +1,93 @@
+import { MCPClient } from "@mastra/mcp";
+
+import { NotSignedIn } from "../../lib/identity";
+import { MCP_SERVER_NAME, MESSAGES, TOOL_PREFIX } from "../../constants";
+import { logger } from "../../lib/log";
+
+const log = logger("tools");
+
+type Annotated = {
+  mcp?: { annotations?: { destructiveHint?: boolean; readOnlyHint?: boolean } };
+};
+
+// A tool that moves money or removes something that can't be put back. The
+// model can ask for one, but it is the person who confirms it (approvals.ts),
+// and the server checks every one too, with an approval its preview gives.
+export const isDestructive = (tool: Annotated) =>
+  tool.mcp?.annotations?.destructiveHint === true;
+
+const isRefused = (error: unknown) => {
+  const message = error instanceof Error ? error.message : String(error);
+  return /\b401\b|unauthori[sz]ed/i.test(message);
+};
+
+/// The tools of the Stocks MCP, as the person whose token this is. One
+/// connection per message: the token is theirs alone, so nothing is shared
+/// between people, and the connection is closed when the message is answered.
+export async function connectTools(
+  mcpUrl: string,
+  token: string,
+  requestId: string
+) {
+  const client = new MCPClient({
+    id: `stocks-${requestId}`,
+    servers: {
+      [MCP_SERVER_NAME]: {
+        url: new URL(mcpUrl),
+        requestInit: { headers: { Authorization: `Bearer ${token}` } },
+      },
+    },
+    registerProcessHooks: false,
+  });
+
+  try {
+    const tools = await client.listTools();
+    const names = Object.keys(tools);
+    const gated = Object.values(tools).filter(isDestructive);
+    log.info("Connected to the Stocks MCP", {
+      requestId,
+      tools: names.length,
+      waitForConfirm: gated.length,
+    });
+    return { tools, close: () => client.disconnect() };
+  } catch (error) {
+    await client.disconnect().catch(() => undefined);
+    if (isRefused(error)) {
+      log.warn("The Stocks MCP refused the token", { requestId });
+      throw new NotSignedIn();
+    }
+    throw error;
+  }
+}
+
+type Runnable = {
+  execute?: (input: never, context: never) => Promise<unknown>;
+};
+
+/// Runs one tool that waits for a confirmation, as the person who confirmed
+/// it. Only those: anything else goes through the model, which is the one
+/// that reads and explains. Says what the tool answered.
+export async function runConfirmedTool(
+  mcpUrl: string,
+  token: string,
+  requestId: string,
+  name: string,
+  args: Record<string, unknown>
+) {
+  const connected = await connectTools(mcpUrl, token, requestId);
+  try {
+    const tool = connected.tools[`${TOOL_PREFIX}${name}`] as
+      (Runnable & Parameters<typeof isDestructive>[0]) | undefined;
+    if (!tool?.execute) throw new ToolRefused(MESSAGES.notAvailable);
+    if (!isDestructive(tool)) throw new ToolRefused(MESSAGES.notConfirmable);
+
+    log.info("Running a confirmed step", { requestId, tool: name });
+    const answer = await tool.execute(args as never, {} as never);
+    return typeof answer === "string" ? answer : JSON.stringify(answer);
+  } finally {
+    await connected.close();
+  }
+}
+
+// The tool is not one this can run
+export class ToolRefused extends Error {}

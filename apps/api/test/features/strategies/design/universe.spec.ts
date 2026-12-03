@@ -72,6 +72,25 @@ describe("changing the stocks a strategy is about", () => {
     expect(universeOf(next)).toEqual(["B"]);
   });
 
+  it("puts a stock into a plain list, and a swap leaves no cash behind", () => {
+    const list: Strategy = {
+      name: "Two",
+      schedule: "monthly",
+      root: {
+        type: "group",
+        weighting: "equal",
+        children: [
+          { node: { type: "asset", symbol: "A" } },
+          { node: { type: "asset", symbol: "B" } },
+        ],
+      },
+    };
+    const next = withUniverseChanges(list, { remove: ["A"], add: ["C"] });
+    expect(next.root).toMatchObject({
+      children: [{ node: { symbol: "B" } }, { node: { symbol: "C" } }],
+    });
+  });
+
   it("refuses to take out what the strategy was not about", () => {
     expect(() =>
       withUniverseChanges(picks(["A"]), { remove: ["Z"], add: [] })

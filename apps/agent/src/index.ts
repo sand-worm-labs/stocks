@@ -1,8 +1,8 @@
 import { createServer } from "node:http";
 
 import { readConfig } from "./config";
-import { createHandler } from "./http";
-import { logger, setLogLevel } from "./log";
+import { createHandler } from "./server/http";
+import { logger, setLogLevel } from "./lib/log";
 
 const config = readConfig();
 setLogLevel(config.logLevel);

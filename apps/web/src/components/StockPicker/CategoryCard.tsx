@@ -37,7 +37,7 @@ export function CategoryCard({
             aria-label={`Pick the whole ${category.label} category`}
           />
         </span>
-        <span className="flex -space-x-2">
+        <span className="flex flex-wrap gap-y-1 pl-2 *:-ml-2">
           {buyable.map(({ symbol }) => (
             <StockAvatar
               key={symbol}

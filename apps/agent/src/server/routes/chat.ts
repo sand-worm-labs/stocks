@@ -1,0 +1,97 @@
+import { randomUUID } from "node:crypto";
+import type { IncomingMessage, ServerResponse } from "node:http";
+import { z } from "zod";
+
+import { answer } from "../../mastra/agents/stocks-agent";
+import type { Config } from "../../config";
+import {
+  MAX_EARLIER_TURNS,
+  MAX_MESSAGE_CHARS,
+  MAX_STRATEGY_ID_CHARS,
+  MAX_TURN_CHARS,
+  MESSAGES,
+  MODEL_PATTERN,
+  MODEL_PATTERN_HINT,
+  STRATEGY_ID_HINT,
+  STRATEGY_ID_PATTERN,
+} from "../../constants";
+import { NotSignedIn, whoOwns } from "../../lib/identity";
+import { describeError, logger } from "../../lib/log";
+import { credentialsOf, readJson, send, stopWhenGone } from "../request";
+
+const log = logger("chat-route");
+
+// What the chat sends with every message: the message, the strategy whose chat it is in, the model the person chose and the
+// conversation so far
+export const chatSchema = z.object({
+  message: z.string().trim().min(1).max(MAX_MESSAGE_CHARS),
+  strategyId: z
+    .string()
+    .trim()
+    .min(1)
+    .max(MAX_STRATEGY_ID_CHARS)
+    .regex(STRATEGY_ID_PATTERN, STRATEGY_ID_HINT),
+  model: z.string().trim().regex(MODEL_PATTERN, MODEL_PATTERN_HINT),
+  earlier: z
+    .array(
+      z.object({
+        role: z.enum(["user", "assistant"]),
+        content: z.string().max(MAX_TURN_CHARS),
+      })
+    )
+    .max(MAX_EARLIER_TURNS)
+    .default([]),
+});
+
+/// One message: checked, then answered as the person it is from
+export async function handleChat(
+  request: IncomingMessage,
+  response: ServerResponse,
+  config: Config
+) {
+  const requestId = randomUUID().slice(0, 8);
+  const credentials = credentialsOf(request, response, requestId);
+  if (!credentials) return;
+
+  const body = await readJson(request).catch(() => undefined);
+  const parsed = chatSchema.safeParse(body);
+  if (!parsed.success) {
+    const problem = parsed.error.issues[0];
+    log.info("Refused: bad request", {
+      requestId,
+      field: problem?.path.join("."),
+    });
+    return send(response, 400, {
+      error: problem?.message ?? MESSAGES.badRequest,
+    });
+  }
+
+  const { signal, done } = stopWhenGone(response, config);
+  try {
+    const ownerId = await whoOwns(config.apiUrl, credentials.token);
+    const run = {
+      requestId,
+      ownerId,
+      token: credentials.token,
+      sandwormToken: credentials.sandwormToken,
+      ...parsed.data,
+    };
+    const reply = await answer(config, run, signal);
+    send(response, 200, reply);
+  } catch (error) {
+    if (error instanceof NotSignedIn) {
+      return send(response, 401, { error: MESSAGES.signInAgain });
+    }
+    if (signal.aborted) {
+      log.warn("Stopped: the person left or it took too long", { requestId });
+      return send(response, 504, { error: MESSAGES.tookTooLong });
+    }
+    log.error("The message could not be answered", {
+      requestId,
+      ...describeError(error),
+    });
+    throw error;
+  } finally {
+    done();
+  }
+}

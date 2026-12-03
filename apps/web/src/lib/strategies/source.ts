@@ -1,3 +1,4 @@
+import type { StrategyRecord } from "@/types/store";
 import { cache } from "react";
 
 import { authRequired, LOCAL_USER_ID } from "@/lib/auth/config";
@@ -47,6 +48,10 @@ export const getOwnStrategies = cache(async () => {
 });
 
 // One strategy of theirs, read once for the render however many parts of the page ask. Someone else's is not found.
+// Made ready to buy with no research, so there is no report to show for it
+export const isUnresearchedPurchase = (record?: StrategyRecord) =>
+  record?.status === "draft" && record.stage === "ready" && !record.research;
+
 export const getOwnStrategy = cache(async (id: string) => {
   const ownerId = await getOwnerId();
   const record = await getStore().get(id);

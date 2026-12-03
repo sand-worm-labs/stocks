@@ -28,7 +28,6 @@ vi.mock("@/components/Flow/FlowLayout", () => ({
     <div>{children}</div>
   ),
 }));
-vi.mock("@/components/Flow/StepProgress", () => ({ StepProgress: () => null }));
 
 const show = (props: {
   stage: "researching" | "ready";
@@ -51,6 +50,7 @@ const show = (props: {
       name="Steady leaders"
       brief="Big steady companies"
       rules={<p>The rules</p>}
+      confirmedRules={<p>The confirmed rules</p>}
       plan="Spend 1,000 USDC"
       verdict={<span>Worth a look</span>}
       report={<article>The real report</article>}
@@ -59,41 +59,35 @@ const show = (props: {
   );
 
 describe("the report taking its place when research is done", () => {
-  it("holds the report's place with a skeleton while a real run is researching", () => {
-    show({ stage: "researching", hasResult: false });
-    expect(
-      screen.getByRole("status", { name: "The report is being written" })
-    ).toBeInTheDocument();
-    expect(screen.queryByText("The real report")).not.toBeInTheDocument();
-  });
+  it.each(["researching", "ready"] as const)(
+    "shows nothing in its place while a real run is %s and the page doesn't have it yet",
+    stage => {
+      show({ stage, hasResult: false });
+      expect(screen.queryByText("The real report")).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "Buy" })
+      ).not.toBeInTheDocument();
+    }
+  );
 
-  it("keeps the skeleton, and never shows the stand-in's report or the buy button, until the page has what the research found", () => {
-    show({ stage: "ready", hasResult: false });
-    expect(
-      screen.getByRole("status", { name: "The report is being written" })
-    ).toBeInTheDocument();
-    expect(screen.queryByText("The real report")).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "Buy" })
-    ).not.toBeInTheDocument();
-  });
-
-  it("swaps the skeleton for the report once it has arrived", () => {
+  it("shows the report once it has arrived", () => {
     show({ stage: "ready", hasResult: true });
-    expect(
-      screen.queryByRole("status", { name: "The report is being written" })
-    ).not.toBeInTheDocument();
     expect(screen.getByText("The real report")).toBeInTheDocument();
     expect(
       screen.getAllByRole("button", { name: "Buy" }).length
     ).toBeGreaterThan(0);
   });
 
-  it("shows nothing of this for the demo strategy, which has no real run", () => {
+  it("shows the demo strategy's report, which has no real run to wait for", () => {
     show({ stage: "ready", hasResult: false, real: false });
-    expect(
-      screen.queryByRole("status", { name: "The report is being written" })
-    ).not.toBeInTheDocument();
     expect(screen.getByText("The real report")).toBeInTheDocument();
+  });
+});
+
+describe("the rules after they are confirmed", () => {
+  it("are the confirmed view, not the place they are set", () => {
+    show({ stage: "researching", hasResult: false });
+    expect(screen.getByText("The confirmed rules")).toBeInTheDocument();
+    expect(screen.queryByText("The rules")).not.toBeInTheDocument();
   });
 });

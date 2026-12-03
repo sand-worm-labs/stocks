@@ -1,9 +1,7 @@
 import type { ReactNode } from "react";
 
-import { AgentSpace } from "@/components/Agent/window/AgentSpace";
-import { AgentWindow } from "@/components/Agent/window/AgentWindow";
-
 import { AgentDock } from "./AgentDock";
+import { AgentSplit } from "./AgentSplit";
 
 type FlowLayoutProps = {
   steps?: ReactNode;
@@ -37,10 +35,9 @@ export function FlowLayout({
   }
 
   return (
-    <AgentSpace isOpen>
+    <AgentSplit aside={aside}>
       {steps}
       {children}
-      <AgentWindow>{aside}</AgentWindow>
-    </AgentSpace>
+    </AgentSplit>
   );
 }

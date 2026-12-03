@@ -108,3 +108,7 @@ export type Reply = {
   blocks: AgentBlock[];
   proposal?: Omit<Proposal, "status">;
 };
+
+// The replies a model offered under its answer, and where the strategy stood when it did. Once the strategy has moved on they
+// are about something that is no longer so.
+export type Suggestions = { items: string[]; stage: string };

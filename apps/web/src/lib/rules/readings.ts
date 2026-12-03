@@ -50,10 +50,17 @@ function conditionNow(
 
 // How a portfolio gets out of a stock, which every list of rules puts first
 // An exit is watched on its own and acts by selling; it never holds a trade back, so it is not one of the rules a trade is checked against
-export const isExitRule = ({ kind }: Rule) =>
-  kind === RULE_KIND.stopLoss ||
-  kind === RULE_KIND.takeProfit ||
-  kind === RULE_KIND.portfolioStop;
+const EXIT_KINDS: Rule["kind"][] = [
+  RULE_KIND.stopLoss,
+  RULE_KIND.takeProfit,
+  RULE_KIND.portfolioStop,
+  RULE_KIND.trailingStop,
+  RULE_KIND.limitSell,
+  RULE_KIND.minHold,
+  RULE_KIND.sellBy,
+  RULE_KIND.sellWhen,
+];
+export const isExitRule = ({ kind }: Rule) => EXIT_KINDS.includes(kind);
 export const isExit = ({ rule }: RuleReading) => isExitRule(rule);
 
 export const exitsFirst = (readings: RuleReading[]) => [

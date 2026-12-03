@@ -95,7 +95,7 @@ export function DesignCanvas({ design }: { design: DesignState }) {
       {(rules.length > 0 || (focus && isWriting)) && (
         <ol aria-label="Rules" className="flex flex-col gap-2.5">
           {rules.map(({ rule, label }) => (
-            <DesignRuleCard key={rule.type} rule={rule} label={label} />
+            <DesignRuleCard key={label} rule={rule} label={label} />
           ))}
           {isWriting && focus && <RuleSlot />}
         </ol>

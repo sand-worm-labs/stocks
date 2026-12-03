@@ -9,100 +9,11 @@ import {
   type RuleInput,
 } from "./design-events";
 import { groupsOf, searchStocks, type MarketStock } from "../../lib/market";
-import { RULE_TYPE } from "./rules.constants";
+import { cleaned, problemWith } from "./rule-check";
+import { namesStocks, withBaseSymbols } from "./rule-stocks";
 
 // The tools the model designs a strategy with. None of them reaches the app: each is one step, passed straight on to the person's page
 // as it is taken, so they watch the strategy being made. The API keeps each step and checks it again.
-
-const NEEDS_AMOUNT = new Set<RuleInput["type"]>([
-  RULE_TYPE.budget,
-  RULE_TYPE.minLiquidity,
-]);
-const NEEDS_LIMIT = new Set<RuleInput["type"]>([
-  RULE_TYPE.maxWeight,
-  RULE_TYPE.stopLoss,
-  RULE_TYPE.takeProfit,
-  RULE_TYPE.portfolioStop,
-]);
-// Every limit is a fraction of at most 100%, except a take profit, which can be a rise of several times
-const MOST_LIMIT = { [RULE_TYPE.takeProfit]: 10 } as Partial<
-  Record<RuleInput["type"], number>
->;
-
-// What a schedule is missing for how often it says it buys
-function problemWithSchedule({
-  every,
-  weekdays,
-  day,
-  month,
-  interval,
-  from,
-}: RuleInput) {
-  if (!every)
-    return "A schedule rule needs every: day, week, month, quarter or year.";
-  if (every === "week" && !weekdays?.length) {
-    return "A weekly schedule needs weekdays, as numbers: 1 is Monday.";
-  }
-  if ((every === "month" || every === "quarter") && !day) {
-    return `A ${every} schedule needs a day of the month.`;
-  }
-  if (every === "year" && (!day || !month)) {
-    return "A yearly schedule needs a month and a day.";
-  }
-  if ((interval ?? 1) > 1 && !from) {
-    return "A schedule with interval over 1 needs from: the date to count from.";
-  }
-  return undefined;
-}
-
-/// What is wrong with a rule as written, said so the model can fix it, or
-/// nothing when it is right
-export function problemWith(rule: RuleInput, taken: Set<RuleInput["type"]>) {
-  if (taken.has(rule.type)) {
-    return `There is already a ${rule.type} rule. A strategy has one of each kind.`;
-  }
-  if (rule.type === RULE_TYPE.schedule) return problemWithSchedule(rule);
-  if (NEEDS_AMOUNT.has(rule.type) && !rule.amount) {
-    return `A ${rule.type} rule needs an amount in USDC.`;
-  }
-  if (!NEEDS_LIMIT.has(rule.type)) return undefined;
-  if (!rule.limit) return `A ${rule.type} rule needs a limit, as a fraction.`;
-  const most = MOST_LIMIT[rule.type] ?? 1;
-  if (rule.limit > most) {
-    return `A ${rule.type} limit is a fraction: 0.2 is 20%, and it can't be over ${most}.`;
-  }
-  return undefined;
-}
-
-function cleanedSchedule({
-  type,
-  every,
-  interval,
-  weekdays,
-  day,
-  month,
-  from,
-}: RuleInput): RuleInput {
-  const isCounted = (interval ?? 1) > 1;
-  const isByDate = every === "month" || every === "quarter" || every === "year";
-  return {
-    type,
-    every,
-    ...(isCounted ? { interval, from } : {}),
-    ...(every === "week" ? { weekdays } : {}),
-    ...(isByDate ? { day } : {}),
-    ...(every === "year" ? { month } : {}),
-  };
-}
-
-// Only what the type uses is passed on, so a stray amount on a limit rule never reaches the API
-function cleaned(rule: RuleInput): RuleInput {
-  const { type, amount, limit } = rule;
-  if (type === RULE_TYPE.schedule) return cleanedSchedule(rule);
-  if (NEEDS_AMOUNT.has(type)) return { type, amount };
-  if (NEEDS_LIMIT.has(type)) return { type, limit };
-  return { type };
-}
 
 // What the model is told when the stocks on Base can't be read, so it says so instead of guessing tickers
 const NO_MARKET =
@@ -124,8 +35,21 @@ export function checkChosen(symbols: string[], stocks: MarketStock[]) {
 
 /// The design tools for one run, each passing its step to `emit`. `market` is the stocks on Base, read once when first asked for.
 export function designTools(emit: Emit, market: () => Promise<MarketStock[]>) {
-  const taken = new Set<RuleInput["type"]>();
+  const taken: RuleInput[] = [];
+  let chosen: string[] = [];
   const stocksOrNothing = () => market().catch(() => undefined);
+
+  // A rule that names stocks is held to the ones on Base before it is passed on
+  async function checked(rule: RuleInput) {
+    const problem = problemWith(rule, taken);
+    if (problem) return { problem };
+    if (!namesStocks(rule)) return { rule };
+
+    const stocks = await stocksOrNothing();
+    if (!stocks) return { problem: "The stocks it names couldn't be checked." };
+    const onBase = stocks.map(({ symbol }) => symbol);
+    return withBaseSymbols(rule, onBase, chosen);
+  }
 
   return {
     set_name: createTool({
@@ -185,6 +109,7 @@ export function designTools(emit: Emit, market: () => Promise<MarketStock[]>) {
         const { found, notFound } = checkChosen(symbols, stocks);
         if (notFound.length)
           return `Not chosen. These aren't on Base: ${notFound.join(", ")}. Choose only tickers search_stocks found.`;
+        chosen = found;
         emit({ type: "stocks", symbols: found, reason: reason.trim() });
         return "Chosen.";
       },
@@ -193,13 +118,14 @@ export function designTools(emit: Emit, market: () => Promise<MarketStock[]>) {
     add_rule: createTool({
       id: "add_rule",
       description:
-        "Add one rule. Call once a rule, one of each kind at most. budget: the USDC to invest. max-weight: the most of the money in one stock. min-liquidity: the least a stock's pool must hold, in USDC. approval: ask the person before buying. stop-loss: sell a stock that falls this far. take-profit: sell a stock that rises this far. portfolio-stop: sell everything if the whole strategy falls this far. schedule: buy only on set days, such as every Monday, monthly or yearly; add it only when the person says when to trade.",
+        "Add one rule. Call once a rule. One of each kind, except limit-buy and limit-sell (one a stock) and condition, buy-when and sell-when (each different one). Rules that stop a buy: budget (the USDC to invest), max-weight (the most of the money in one stock), min-liquidity (the least a stock's pool must hold), max-per-buy, max-invested (the most put in altogether), limit-buy (buy a stock at this price or less), buy-dip (buy only this far below the high of the last days), buy-when (buy only while a condition is true), condition (never, or only, buy while it is true), schedule (buy only on set days; add it only when the person says when). approval: ask the person before buying. Rules that say when to sell, which the person then signs: stop-loss, take-profit, portfolio-stop (the whole strategy), trailing-stop (a fall from its high since bought), limit-sell (at this price or more), sell-by (a date), sell-when (a condition). min-hold: the days they mean to hold.",
       inputSchema: ruleInputSchema,
       execute: async rule => {
-        const problem = problemWith(rule, taken);
-        if (problem) return `Not added. ${problem}`;
-        taken.add(rule.type);
-        emit({ type: "rule", rule: cleaned(rule) });
+        const result = await checked(rule);
+        if ("problem" in result) return `Not added. ${result.problem}`;
+        const added = cleaned(result.rule);
+        taken.push(added);
+        emit({ type: "rule", rule: added });
         return "Added.";
       },
     }),

@@ -5,7 +5,6 @@ import type { MarketStock } from "../../../src/lib/market";
 import {
   checkChosen,
   designTools,
-  problemWith,
 } from "../../../src/mastra/tools/design-tools";
 
 const stock = (
@@ -27,38 +26,6 @@ const BASE = [
   stock("RDDT", "Reddit", { categories: ["Social media"] }),
   stock("NVDA", "NVIDIA", { sector: "Technology" }),
 ];
-
-const none = new Set<never>();
-
-describe("what is wrong with a rule the model writes", () => {
-  it("is nothing for a rule written right", () => {
-    expect(problemWith({ type: "budget", amount: 500 }, none)).toBeUndefined();
-    expect(
-      problemWith({ type: "max-weight", limit: 0.25 }, none)
-    ).toBeUndefined();
-    expect(problemWith({ type: "approval" }, none)).toBeUndefined();
-    expect(
-      problemWith({ type: "take-profit", limit: 2 }, none)
-    ).toBeUndefined();
-  });
-
-  it("is a missing amount or limit", () => {
-    expect(problemWith({ type: "budget" }, none)).toMatch(/amount/);
-    expect(problemWith({ type: "portfolio-stop" }, none)).toMatch(/limit/);
-  });
-
-  it("is a percent written as a whole number", () => {
-    expect(problemWith({ type: "max-weight", limit: 20 }, none)).toMatch(
-      /fraction/
-    );
-  });
-
-  it("is a second rule of a kind", () => {
-    expect(problemWith({ type: "approval" }, new Set(["approval"]))).toMatch(
-      /already/
-    );
-  });
-});
 
 describe("the design tools", () => {
   const run = (market: () => Promise<MarketStock[]> = async () => BASE) => {
@@ -165,6 +132,21 @@ describe("the stock tools", () => {
         symbols: ["META", "RDDT"],
         reason: "Social media companies",
       },
+    ]);
+  });
+
+  it("pass on a limit price for a chosen stock only, once", async () => {
+    const { events, tools, call } = run();
+    await call(tools.choose_stocks, { symbols: ["META"], reason: "Social" });
+    const limit = { type: "limit-buy" as const, symbol: "meta", price: 500 };
+
+    expect(await call(tools.add_rule, limit)).toBe("Added.");
+    expect(await call(tools.add_rule, limit)).toMatch(/already/);
+    expect(await call(tools.add_rule, { ...limit, symbol: "RDDT" })).toMatch(
+      /chosen/
+    );
+    expect(events.filter(({ type }) => type === "rule")).toEqual([
+      { type: "rule", rule: { ...limit, symbol: "META" } },
     ]);
   });
 

@@ -10,6 +10,12 @@ import type { Rule } from "@/types/rules";
 import type { Condition } from "@/types/strategy";
 
 import { readRules, type RuleReading } from "./readings";
+import {
+  describeTradeRule,
+  explainTradeRule,
+  isTradeRule,
+  type TradeRule,
+} from "./trade-words";
 import { describeDays, type TradingDays } from "./trading-days";
 import {
   CONDITION_MODE,
@@ -38,7 +44,8 @@ export type RuleSpec =
       condition: Condition;
     }
   // Buy only on these days: every Monday, once a month, once a year. It never holds a sale back.
-  | TradingDays;
+  | TradingDays
+  | TradeRule;
 
 const ruleSchema: z.ZodType<RuleSpec> = z.union([
   z
@@ -125,6 +132,7 @@ const ruleSchema: z.ZodType<RuleSpec> = z.union([
 export const rulesSchema = z.array(ruleSchema).max(20);
 
 export function describeRule(spec: RuleSpec) {
+  if (isTradeRule(spec)) return describeTradeRule(spec);
   switch (spec.type) {
     case RULE_TYPE.budget:
       return `Budget ${spec.amount.toLocaleString("en-US", { maximumFractionDigits: 0 })} USDC`;
@@ -159,6 +167,7 @@ export function explainRule(spec: RuleSpec): {
   lead: "Never" | "Only" | "Always";
   text: string;
 } {
+  if (isTradeRule(spec)) return explainTradeRule(spec);
   switch (spec.type) {
     case RULE_TYPE.budget:
       return {
@@ -210,6 +219,14 @@ export function explainRule(spec: RuleSpec): {
 
 export function ruleOf(spec: RuleSpec, id: number): Rule {
   const label = describeRule(spec);
+  if (isTradeRule(spec))
+    return {
+      id,
+      label,
+      kind: spec.type,
+      trade: spec,
+      state: RULE_STATE.holds,
+    };
   switch (spec.type) {
     case RULE_TYPE.budget:
       return {
@@ -289,7 +306,9 @@ export function specOf({
   mode,
   condition,
   schedule,
+  trade,
 }: Rule): RuleSpec | undefined {
+  if (trade) return trade;
   if (kind === RULE_KIND.budget && limit)
     return { type: RULE_TYPE.budget, amount: limit };
   if (kind === RULE_KIND.maxWeight && limit)

@@ -136,5 +136,6 @@ export function withRule(rules: RuleSpec[], rule: RuleSpec): RuleSpec[] {
   );
 }
 
-export const withoutRule = (rules: RuleSpec[], type: Kind) =>
-  rules.filter(rule => rule.type !== type);
+/// The rules without the one at this place in the list: there can be several of a kind
+export const withoutRule = (rules: RuleSpec[], at: number) =>
+  rules.filter((_, i) => i !== at);

@@ -123,4 +123,61 @@ describe("rules about buying and selling", () => {
       "added Buy NVDA at 80 USDC or less",
     ]);
   });
+
+  it("holds back a buy for a condition rule, in either mode", () => {
+    const never: RuleSpec = {
+      type: "condition",
+      mode: "never",
+      condition: isAbove100,
+    };
+    const only: RuleSpec = { ...never, mode: "only" };
+
+    // The latest close is 90, so the price isn't above 100
+    expect(refused(never)).toBeUndefined();
+    expect(refused(only)).toContain("isn't true");
+
+    const risen = [{ symbol: "AAPL", series: [100, 101] }];
+    expect(buyRefusal([never], purchase, risen)).toContain("is true");
+    expect(buyRefusal([only], purchase, risen)).toBeUndefined();
+  });
+
+  it("refuses when there are too few days to work a condition out", () => {
+    const longAverage = {
+      left: { symbol: "AAPL", indicator: { kind: "price" as const } },
+      op: ">" as const,
+      right: {
+        symbol: "AAPL",
+        indicator: { kind: "sma" as const, days: 200 },
+      },
+    };
+    const never: RuleSpec = {
+      type: "condition",
+      mode: "never",
+      condition: longAverage,
+    };
+    expect(refused(never)).toContain("can't be checked");
+  });
+
+  it("refuses a buy of a stock whose pool is below the liquidity floor", () => {
+    const floor: RuleSpec = { type: "min-liquidity", amount: 100_000 };
+    const pool = (liquidity?: number) => {
+      const listed = [{ ...stocks[0]!, liquidity }];
+      return buyRefusal([floor], purchase, listed);
+    };
+
+    expect(pool(100_000)).toBeUndefined();
+    expect(pool(99_999)).toContain("AAPL's pool");
+    expect(pool(undefined)).toContain("couldn't be read");
+  });
+
+  it("holds a stock to its limit price however the rule spells it", () => {
+    const rule: RuleSpec = { type: "limit-buy", symbol: "aapl", price: 80 };
+    expect(refused(rule)).toContain("90.00 now");
+  });
+
+  it("never lets what is put in go past the budget", () => {
+    const budget: RuleSpec = { type: "budget", amount: 140 };
+    expect(refused(budget)).toBeUndefined();
+    expect(refused(budget, { amount: 41 })).toContain("100.00 USDC already is");
+  });
 });

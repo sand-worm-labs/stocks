@@ -60,7 +60,7 @@ export function RuleLine({ rule }: { rule: Rule }) {
         >
           {holds ? <PiCheck size={10} /> : <PiX size={10} />}
         </span>
-        {exit ? (holds ? "Watching" : "Sells") : holds ? "Holds" : "Broken"}
+        {exit ? (holds ? "Watching" : "Sell now") : holds ? "Holds" : "Broken"}
       </span>
     </li>
   );

@@ -1,0 +1,110 @@
+import { describe, expect, it } from "vitest";
+
+import type { RuleInput } from "../../../src/mastra/tools/design-events";
+import { cleaned, problemWith } from "../../../src/mastra/tools/rule-check";
+import { withBaseSymbols } from "../../../src/mastra/tools/rule-stocks";
+import { RULE_TYPE } from "../../../src/mastra/tools/rules.constants";
+
+const isAbove = (symbol: string, value: number) => ({
+  left: { symbol, indicator: { kind: "price" } },
+  op: ">",
+  right: { value },
+});
+
+const RULES: RuleInput[] = [
+  { type: "budget", amount: 500 },
+  { type: "max-weight", limit: 0.25 },
+  { type: "min-liquidity", amount: 100_000 },
+  { type: "approval" },
+  { type: "stop-loss", limit: 0.1 },
+  { type: "take-profit", limit: 2 },
+  { type: "portfolio-stop", limit: 0.2 },
+  { type: "condition", mode: "never", condition: isAbove("AAPLc", 100) },
+  { type: "schedule", every: "week", weekdays: [1] },
+  { type: "max-per-buy", amount: 50 },
+  { type: "max-invested", amount: 200 },
+  { type: "limit-buy", symbol: "AAPLc", price: 90 },
+  { type: "buy-dip", fall: 0.1, days: 5 },
+  { type: "buy-when", condition: isAbove("AAPLc", 100) },
+  { type: "trailing-stop", limit: 0.15 },
+  { type: "limit-sell", symbol: "AAPLc", price: 120 },
+  { type: "min-hold", days: 30 },
+  { type: "sell-by", date: "2027-03-31" },
+  { type: "sell-when", condition: isAbove("AAPLc", 100) },
+];
+
+describe("what is wrong with a rule the model writes", () => {
+  it("is nothing for each kind of rule written right, which is passed on whole", () => {
+    expect(RULES.map(({ type }) => type).sort()).toEqual(
+      Object.values(RULE_TYPE).sort()
+    );
+    for (const rule of RULES) {
+      expect(problemWith(rule, [])).toBeUndefined();
+      expect(cleaned(rule)).toEqual(rule);
+    }
+  });
+
+  it("is a missing field", () => {
+    expect(problemWith({ type: "budget" }, [])).toMatch(/amount/);
+    expect(problemWith({ type: "portfolio-stop" }, [])).toMatch(/limit/);
+    expect(problemWith({ type: "limit-buy", price: 9 }, [])).toMatch(/symbol/);
+    expect(problemWith({ type: "buy-dip", fall: 0.1 }, [])).toMatch(/days/);
+  });
+
+  it("is a percent written as a whole number", () => {
+    expect(problemWith({ type: "max-weight", limit: 20 }, [])).toMatch(
+      /fraction/
+    );
+    expect(problemWith({ type: "buy-dip", fall: 10, days: 5 }, [])).toMatch(
+      /fraction/
+    );
+  });
+
+  it("is a condition in the wrong shape", () => {
+    const rule = { type: "buy-when" as const, condition: { above: 100 } };
+    expect(problemWith(rule, [])).toMatch(/shape/);
+  });
+
+  it("is a rule already added, but not a limit on another stock or another condition", () => {
+    expect(problemWith({ type: "approval" }, [{ type: "approval" }])).toMatch(
+      /already/
+    );
+    const apple = { type: "limit-buy" as const, symbol: "AAPLc", price: 90 };
+    expect(problemWith({ ...apple, price: 80 }, [apple])).toMatch(/already/);
+    expect(problemWith({ ...apple, symbol: "NVDAc" }, [apple])).toBeUndefined();
+
+    const when = {
+      type: "buy-when" as const,
+      condition: isAbove("AAPLc", 100),
+    };
+    const other = { ...when, condition: isAbove("AAPLc", 200) };
+    expect(problemWith(when, [when])).toMatch(/already/);
+    expect(problemWith(other, [when])).toBeUndefined();
+  });
+});
+
+describe("the stocks a rule names", () => {
+  const onBase = ["AAPLc", "NVDAc"];
+
+  it("are written as Base writes them, in a limit and in a condition", () => {
+    const limit = { type: "limit-buy" as const, symbol: "aaplc", price: 90 };
+    expect(withBaseSymbols(limit, onBase, ["AAPLc"])).toEqual({
+      rule: { ...limit, symbol: "AAPLc" },
+    });
+    const when = { type: "buy-when" as const, condition: isAbove("nvdac", 1) };
+    expect(withBaseSymbols(when, onBase, ["AAPLc"])).toEqual({
+      rule: { ...when, condition: isAbove("NVDAc", 1) },
+    });
+  });
+
+  it("must be on Base, and a limit price on a chosen one", () => {
+    const limit = { type: "limit-buy" as const, symbol: "NVDAc", price: 90 };
+    expect(withBaseSymbols(limit, onBase, ["AAPLc"])).toEqual({
+      problem: "NVDAc isn't one of the chosen stocks.",
+    });
+    const when = { type: "sell-when" as const, condition: isAbove("TSLA", 1) };
+    expect(withBaseSymbols(when, onBase, [])).toEqual({
+      problem: "These aren't on Base: TSLA.",
+    });
+  });
+});

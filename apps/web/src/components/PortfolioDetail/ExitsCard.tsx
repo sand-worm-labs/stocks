@@ -1,7 +1,11 @@
+"use client";
+
 import { SellDialog } from "@/components/PortfolioDetail/SellDialog";
 import { RuleLine, StepLine } from "@/components/Strategy/RuleLines";
 import { Card } from "@/components/ui/card";
+import { useRuleStandings } from "@/hooks/use-rule-standings";
 import { isExitRule } from "@/lib/rules/readings";
+import { withStanding } from "@/lib/rules/standings";
 import { explainStrategy } from "@/lib/strategy/explain";
 import type { Portfolio } from "@/types/portfolios";
 import type { Rule } from "@/types/rules";
@@ -16,7 +20,13 @@ export function ExitsCard({
   rules: Rule[];
   strategy: Strategy;
 }) {
-  const exits = rules.filter(isExitRule);
+  const standings = useRuleStandings(
+    portfolio.id,
+    rules.some(({ trade }) => trade)
+  );
+  const exits = rules
+    .filter(isExitRule)
+    .map(rule => withStanding(rule, standings));
   const [first] = explainStrategy(strategy).steps;
   const rebalance =
     first?.kind === "keep" && first.depth === 0 ? first : undefined;

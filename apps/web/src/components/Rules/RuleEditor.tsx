@@ -124,7 +124,7 @@ export function RuleEditor({
         readings={readings}
         onRule={{
           change: set,
-          remove: type => void change(withoutRule(rules, type)),
+          remove: ruleId => void change(withoutRule(rules, ruleId - 1)),
           replace: rule => void change(withRule(rules, rule)),
         }}
       />

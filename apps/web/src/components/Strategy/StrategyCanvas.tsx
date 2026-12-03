@@ -49,7 +49,8 @@ const NODE_TYPES = { block: BlockNode, check: CheckNode, checks: ChecksNode };
 // Where the rules are set: the number of one, or taking one away. Given, the rules in the diagram are the ones to change.
 export type RuleEditing = {
   change: (type: RuleSpec["type"], value: number) => void;
-  remove: (type: RuleSpec["type"]) => void;
+  // The rule's place in the list, counted from 1 as its readings are
+  remove: (ruleId: number) => void;
   // For a rule that is set by more than one number
   replace: (rule: RuleSpec) => void;
 };
@@ -218,7 +219,7 @@ export function StrategyCanvas({
         onField: node.data.field
           ? (value: number) => change(type, value)
           : undefined,
-        onRemove: () => remove(type),
+        onRemove: () => remove(node.data.ruleId ?? 0),
         onSchedule: node.data.schedule ? replace : undefined,
       },
     };

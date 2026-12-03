@@ -70,6 +70,32 @@ describe("the draft the steps make", () => {
     expect(draft.said).toBe("Naming it. ");
   });
 
+  it("keeps a limit price for each stock, and each different condition", () => {
+    const isAbove = (value: number) => ({
+      type: "buy-when",
+      condition: {
+        left: { symbol: "AAPLc", indicator: { kind: "price" } },
+        op: ">",
+        right: { value },
+      },
+    });
+    const steps = [
+      { type: "limit-buy", symbol: "AAPLc", price: 90 },
+      { type: "limit-buy", symbol: "NVDAc", price: 80 },
+      { type: "limit-buy", symbol: "aaplc", price: 70 },
+      isAbove(100),
+      isAbove(200),
+      isAbove(100),
+    ].flatMap(rule => stepFromAgent({ type: "rule", rule }) ?? []);
+    const draft = steps.reduce(applyStep, emptyDraft());
+
+    expect(draft.rules).toHaveLength(4);
+    expect(draft.rules.slice(0, 2)).toMatchObject([
+      { symbol: "AAPLc", price: 90 },
+      { symbol: "NVDAc", price: 80 },
+    ]);
+  });
+
   it("is filled from the idea only where the AI left it empty", () => {
     const fallback = draftFromIdea("Grow 500 USDC with robotics over 3+ years");
     const fromAi = applyStep(emptyDraft(), {

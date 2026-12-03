@@ -138,7 +138,7 @@ async function OverviewTab({ token }: TabProps) {
     <>
       <TokenPriceCard token={token} chartSymbol={chartSymbol} />
       {(!!exposures.length || researched) && (
-        <div className="grid items-start gap-6 lg:grid-cols-3">
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
           <div className="flex flex-col gap-6 lg:col-span-2">
             {!!exposures.length && <ExposureCard exposures={exposures} />}
           </div>
@@ -205,7 +205,7 @@ function InfoTab({ token, pair }: TabProps & { pair?: string }) {
   const ticker = shareTicker(token);
 
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-2">
+    <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
       <FactList
         title="About"
         rows={[

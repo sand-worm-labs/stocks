@@ -1002,3 +1002,19 @@ nav {
     animation: none;
   }
 }
+
+/* An open chat on a phone has the room the price strip took */
+@media (max-width: 1023.98px) {
+  body:has([data-phone-chat]) [data-price-ticker] {
+    display: none;
+  }
+}
+
+/* A phone's browser zooms the page in on a field with text under 16px, and leaves it zoomed. Fields that are bigger already are left be. */
+@media (pointer: coarse) {
+  input:not([type="checkbox"], [type="radio"], [type="range"], .text-xl),
+  select,
+  textarea {
+    font-size: max(16px, 1em);
+  }
+}

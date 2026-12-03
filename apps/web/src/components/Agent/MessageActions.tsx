@@ -7,7 +7,7 @@ import { Tooltip } from "@/components/Tooltip/Tooltip";
 import { cn } from "@/lib/utils";
 
 const BUTTON =
-  "text-ink-300 hover:text-ink-400 hover:bg-hover-bg flex size-6 items-center justify-center rounded-md transition-colors";
+  "text-ink-300 hover:text-ink-400 hover:bg-hover-bg flex size-6 items-center justify-center rounded-md transition-colors max-lg:size-9";
 
 type Rating = "up" | "down" | null;
 

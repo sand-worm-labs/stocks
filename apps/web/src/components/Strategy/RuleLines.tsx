@@ -90,10 +90,11 @@ export function StepLine({
     // The line runs the full width, so the indent is set on what is inside it
     <li className={RULE}>
       <div
-        style={{ marginLeft: depth * 22 }}
+        style={{ marginLeft: `calc(${depth} * var(--indent))` }}
         className={cn(
           ROW,
-          "py-2.5",
+          // A phone has less room to give each level
+          "py-2.5 [--indent:14px] sm:[--indent:22px]",
           depth > 0 &&
             "border-border-secondary dark:border-border-tertiary border-l pl-3.5"
         )}
@@ -109,9 +110,10 @@ export function StepLine({
         {share && <span className={cn(LEAD, SHARE)}>{share}</span>}
         {said && (
           <span
-            className={
-              kind === "split" || kind === "keep" ? "font-medium" : undefined
-            }
+            className={cn(
+              "min-w-0 [overflow-wrap:anywhere]",
+              (kind === "split" || kind === "keep") && "font-medium"
+            )}
           >
             {capital(said)}
           </span>

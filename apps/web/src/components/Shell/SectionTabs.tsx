@@ -13,7 +13,11 @@ export function SectionTabs() {
   const current = useCurrentTab(SECTIONS.map(({ route }) => route));
 
   return (
-    <nav aria-label="Sections" className="hidden items-center gap-1 md:flex">
+    // Scrolls where the header has no room for every section
+    <nav
+      aria-label="Sections"
+      className="hidden min-w-0 items-center gap-1 overflow-x-auto md:flex"
+    >
       {SECTIONS.map(({ route, hasAlertCount }) => {
         const isCurrent = route === current;
 
@@ -24,7 +28,7 @@ export function SectionTabs() {
             isCurrent={isCurrent}
             tour={`nav-${route}`}
             className={cn(
-              "inline-flex h-9 items-center gap-1.5 px-3 text-sm font-normal",
+              "inline-flex h-9 shrink-0 items-center gap-1.5 px-3 text-sm font-normal whitespace-nowrap",
               isCurrent
                 ? "border-hover-border bg-hover-bg text-ink-100 rounded-[10px] border dark:border-transparent"
                 : cn(listItemHoverClassName, "text-ink-200 hover:text-ink-100")

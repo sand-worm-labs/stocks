@@ -1,4 +1,5 @@
 import { getDailyPrices } from "@/features/research/prices";
+import { isSetupTitle } from "@/features/research/shown-parts";
 import type { Producer } from "@/features/strategies/lifecycle/strategy-lifecycle";
 import type { AgentStep } from "@/features/research/types/agent-step.types";
 import type {
@@ -63,7 +64,7 @@ function progressOf(done: number, said = "", url?: string): AgentStep[] {
 
 // What the agent is doing, in a line: the cell it is making or has run, or else the last thing it said
 function doing(answer: Answer) {
-  const action = answer.actions.at(-1);
+  const action = answer.actions.findLast(({ title }) => !isSetupTitle(title));
   if (action)
     return action.state === "making"
       ? `Writing “${action.title}”`

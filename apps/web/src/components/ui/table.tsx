@@ -6,7 +6,7 @@ function Table({ className, ...props }: ComponentProps<"table">) {
   return (
     <div
       data-slot="table-container"
-      className="dark:border-border-tertiary dark:bg-block-surface w-full overflow-x-auto dark:rounded-xl dark:border"
+      className="dark:border-border-tertiary dark:bg-block-surface relative w-full overflow-x-auto dark:rounded-xl dark:border"
     >
       <table
         data-slot="table"
@@ -36,7 +36,7 @@ function TableHead({ className, ...props }: ComponentProps<"th">) {
       data-slot="table-head"
       scope="col"
       className={cn(
-        "text-ink-400 p-4 text-left text-xs font-bold whitespace-nowrap uppercase",
+        "text-ink-400 p-3 text-left text-xs font-bold whitespace-nowrap uppercase md:p-4",
         className
       )}
       {...props}
@@ -61,7 +61,10 @@ function TableCell({ className, ...props }: ComponentProps<"td">) {
   return (
     <td
       data-slot="table-cell"
-      className={cn("p-4 align-middle text-sm whitespace-nowrap", className)}
+      className={cn(
+        "p-3 align-middle text-sm whitespace-nowrap md:p-4",
+        className
+      )}
       {...props}
     />
   );

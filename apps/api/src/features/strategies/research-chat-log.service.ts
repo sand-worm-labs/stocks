@@ -1,6 +1,9 @@
 import { Injectable, Logger, OnApplicationShutdown } from "@nestjs/common";
-import { DataSource } from "typeorm";
+import { DataSource, type FindOperator, Like } from "typeorm";
 
+import { AgentMessageRow } from "@/features/agent/entities/agent-message.entity";
+import type { AgentBlock } from "@/features/agent/types/agent-message.types";
+import { isShownPart } from "@/features/research/shown-parts";
 import {
   MOST_PARTS,
   type ResearchChatLog,
@@ -19,6 +22,15 @@ type Waiting = {
   latest?: ResearchChatLog;
 };
 
+// The name a run's message has in its strategy's chat
+const milestoneOf = (runStartedAt: string) => `sandworm-chat:${runStartedAt}`;
+
+// The run a message of the chat is drawn as, when it is a run's
+function runOf(row: AgentMessageRow | null) {
+  const block = row?.blocks[0];
+  return block?.type === "sandworm-run" ? block : undefined;
+}
+
 // What Sandworm's agent does while it researches, kept as a message in the strategy's own chat, so the person can follow it from here as they
 // would in Sandworm. It is one message per run, written as the run goes and settled when it ends.
 @Injectable()
@@ -27,6 +39,10 @@ export class ResearchChatLogService implements OnApplicationShutdown {
   private readonly waiting = new Map<string, Waiting>();
 
   constructor(private readonly dataSource: DataSource) {}
+
+  private get messages() {
+    return this.dataSource.getRepository(AgentMessageRow);
+  }
 
   onApplicationShutdown() {
     for (const { timer } of this.waiting.values()) clearTimeout(timer);
@@ -68,18 +84,11 @@ export class ResearchChatLogService implements OnApplicationShutdown {
       runner?: "sandworm" | "agent";
     }
   ) {
-    const [row]: {
-      blocks: {
-        status?: RunStatus;
-        notebookUrl?: string;
-        runner?: "sandworm" | "agent";
-        parts?: RunPart[];
-      }[];
-    }[] = await this.dataSource.query(
-      `SELECT "blocks" FROM "agent_messages" WHERE "strategy_id" = $1 AND "milestone" = $2`,
-      [strategyId, `sandworm-chat:${runStartedAt}`]
-    );
-    const before = row?.blocks[0];
+    const row = await this.messages.findOneBy({
+      strategyId,
+      milestone: milestoneOf(runStartedAt),
+    });
+    const before = runOf(row);
     await this.write(ownerId, strategyId, {
       runStartedAt,
       status: told.status ?? before?.status ?? "running",
@@ -92,20 +101,29 @@ export class ResearchChatLogService implements OnApplicationShutdown {
 
   /// Marks a run as over, when it has a log and is still shown as going
   async finish(strategyId: string, runStartedAt: string, status: RunStatus) {
-    await this.dataSource.query(
-      `UPDATE "agent_messages" SET "blocks" = jsonb_set("blocks", '{0,status}', to_jsonb($3::text))
-       WHERE "strategy_id" = $1 AND "milestone" = $2 AND "blocks"->0->>'status' = 'running'`,
-      [strategyId, `sandworm-chat:${runStartedAt}`, status]
-    );
+    await this.settle(strategyId, milestoneOf(runStartedAt), status);
   }
 
   /// Settles the runs of a strategy that are still shown as going, when whoever was running them is gone
   async stop(strategyId: string) {
-    await this.dataSource.query(
-      `UPDATE "agent_messages" SET "blocks" = jsonb_set("blocks", '{0,status}', '"failed"')
-       WHERE "strategy_id" = $1 AND "milestone" LIKE 'sandworm-chat:%' AND "blocks"->0->>'status' = 'running'`,
-      [strategyId]
-    );
+    await this.settle(strategyId, Like(milestoneOf("%")), "failed");
+  }
+
+  // Gives the runs found that are still going their final status. They are locked, so a write landing at the same time can't be half lost.
+  private async settle(
+    strategyId: string,
+    milestone: string | FindOperator<string>,
+    status: RunStatus
+  ) {
+    await this.dataSource.transaction(async tx => {
+      const found = await tx.find(AgentMessageRow, {
+        where: { strategyId, milestone },
+        lock: { mode: "pessimistic_write" },
+      });
+      const going = found.filter(row => runOf(row)?.status === "running");
+      for (const row of going) Object.assign(runOf(row)!, { status });
+      await tx.save(going);
+    });
   }
 
   private async flush(key: string) {
@@ -120,22 +138,27 @@ export class ResearchChatLogService implements OnApplicationShutdown {
     strategyId: string,
     { runStartedAt, status, notebookUrl, runner, parts }: ResearchChatLog
   ) {
-    const blocks = [
-      { type: "sandworm-run", status, notebookUrl, runner, parts },
+    const shown = parts.filter(isShownPart);
+    const blocks: AgentBlock[] = [
+      { type: "sandworm-run", status, notebookUrl, runner, parts: shown },
     ];
     try {
-      await this.dataSource.query(
-        `INSERT INTO "agent_messages" ("strategy_id", "owner_id", "author", "blocks", "milestone", "created_at")
-         VALUES ($1, $2, 'agent', $3::jsonb, $4, $5)
-         ON CONFLICT ("strategy_id", "milestone") WHERE "milestone" IS NOT NULL DO UPDATE SET "blocks" = EXCLUDED."blocks"`,
-        [
+      await this.messages
+        .createQueryBuilder()
+        .insert()
+        .values({
           strategyId,
           ownerId,
-          JSON.stringify(blocks),
-          `sandworm-chat:${runStartedAt}`,
-          runStartedAt,
-        ]
-      );
+          author: "agent",
+          blocks,
+          milestone: milestoneOf(runStartedAt),
+          createdAt: new Date(runStartedAt),
+        })
+        // A run already kept has only what it says replaced. The condition is that of the index that makes a milestone one per strategy.
+        .orUpdate(["blocks"], ["strategy_id", "milestone"], {
+          indexPredicate: '"milestone" IS NOT NULL',
+        })
+        .execute();
     } catch (error) {
       // The log is only for looking at: a strategy deleted while it runs, or a hiccup, must never stop the research
       this.logger.warn(

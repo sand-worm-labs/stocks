@@ -8,7 +8,7 @@ import type { StrategyRecord } from "@/features/strategies/types/strategy-record
 
 import { answeredText, filledReply } from "../conversation/filled-reply";
 import {
-  idsChangedBy,
+  moveCards,
   rowOf,
   timeAfter,
   toMessage,
@@ -152,11 +152,12 @@ export class AgentQuestions {
     from: QuestionSetStatus,
     to: QuestionSetStatus
   ) {
-    const claimed = await idsChangedBy(
+    const claimed = await moveCards(
       this.dataSource.manager,
-      `UPDATE "agent_messages" SET "questions" = jsonb_set("questions", '{status}', to_jsonb($3::text))
-       WHERE "id" = $1 AND "questions"->>'status' = $2 RETURNING "id"`,
-      [messageId, from, to]
+      "questions",
+      { id: messageId },
+      from,
+      to
     );
     return claimed.length > 0;
   }

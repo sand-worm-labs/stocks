@@ -7,7 +7,7 @@ import { NOT_A_COMPANY } from "./brief.constants";
 const SUFFIX =
   /[,.]?\s+(?:inc|corp|corporation|company|co|ltd|plc|holdings?|group|platforms|technologies|class [a-z])\.?$/i;
 
-const shortName = (name: string): string =>
+export const shortName = (name: string): string =>
   SUFFIX.test(name) ? shortName(name.replace(SUFFIX, "")) : name;
 const hasWord = (text: string, word: string, flags: string) =>
   new RegExp(String.raw`(?<![\w])${escapeRegExp(word)}(?![\w])`, flags).test(

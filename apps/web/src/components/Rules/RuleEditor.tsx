@@ -19,18 +19,21 @@ import { errorMessage, saveRules } from "@/lib/strategies/client";
 import type { Portfolio } from "@/types/portfolios";
 import type { Strategy } from "@/types/strategy";
 
-// Where a strategy's rules are set, before they are confirmed: in the rules diagram, one rule at a time. Nothing is set for the person. Each
+// Where a strategy's rules are set, until it trades: in the rules diagram, one rule at a time. Nothing is set for the person. Each
 // change is kept as it is made, and the page is asked for again so the button that confirms knows whether there is a budget yet.
 export function RuleEditor({
   id,
   portfolio,
   strategy,
   initial,
+  discardsResearch = false,
 }: {
   id: string;
   portfolio: Portfolio;
   strategy: Strategy;
   initial: RuleSpec[];
+  // Set when the rules were already confirmed, so the person is told what the change cost
+  discardsResearch?: boolean;
 }) {
   const router = useRouter();
   const [rules, setRules] = useState(initial);
@@ -58,6 +61,8 @@ export function RuleEditor({
     setSent(all => [...all, JSON.stringify(next)]);
     try {
       await saveRules(id, next);
+      if (discardsResearch)
+        toast.info("Research cleared. Confirm the rules to run it again");
       router.refresh();
     } catch (error) {
       setRules(before);

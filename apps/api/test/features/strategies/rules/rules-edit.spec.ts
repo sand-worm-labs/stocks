@@ -56,13 +56,39 @@ describe("editing a strategy's rules", () => {
     ).toBe(false);
   });
 
-  it("refuses once the rules are confirmed, because the research is done on them", async () => {
+  it("changes confirmed rules, and drops the research done on the old ones", async () => {
     const draft = await service.create("u1", BRIEF);
     await service.confirmRules("u1", draft.id);
+    await service.finishResearch("u1", draft.id);
+
+    const edited = await service.editRules("u1", draft.id, newRules);
+
+    expect(edited).toMatchObject({ rules: newRules, stage: "rules" });
+    expect(edited.research).toBeUndefined();
+    expect(edited.report).toBeUndefined();
+    expect(edited.orders).toBeUndefined();
+  });
+
+  it("keeps the research when confirmed rules are saved unchanged", async () => {
+    const draft = await service.create("u1", BRIEF);
+    const confirmed = await service.confirmRules("u1", draft.id);
+
+    const saved = await service.editRules("u1", draft.id, confirmed.rules);
+
+    expect(saved.stage).toBe("researching");
+    expect(saved.research).toEqual(confirmed.research);
+  });
+
+  it("refuses once the strategy has traded", async () => {
+    const draft = await service.create("u1", BRIEF);
+    await service.confirmRules("u1", draft.id);
+    const ready = await service.finishResearch("u1", draft.id);
+    const spend = ready.orders!.reduce((sum, order) => sum + order.spend, 0);
+    await service.goLive("u1", draft.id, spend, { mode: "testnet" });
+
     await expect(
       service.editRules("u1", draft.id, newRules)
     ).rejects.toMatchObject({ status: 409 });
-    expect((await service.owned("u1", draft.id)).rules).not.toEqual(newRules);
   });
 
   it("refuses a rule said twice", async () => {
@@ -81,6 +107,18 @@ describe("editing a strategy's rules", () => {
     await expect(
       service.editRules("someone-else", draft.id, newRules)
     ).rejects.toMatchObject({ status: 404 });
+  });
+});
+
+describe("changing what a confirmed strategy invests in", () => {
+  it("keeps the research when only the goal is said in other words", async () => {
+    const draft = await service.create("u1", BRIEF);
+    const confirmed = await service.confirmRules("u1", draft.id);
+
+    const focused = await service.setFocus("u1", draft.id, { goal: "Growth" });
+
+    expect(focused.stage).toBe("researching");
+    expect(focused.research).toEqual(confirmed.research);
   });
 });
 
@@ -121,12 +159,16 @@ describe("adding one rule to a strategy's rules", () => {
     ]);
   });
 
-  it("refuses once the rules are confirmed", async () => {
+  it("adds to confirmed rules, which then need confirming again", async () => {
     const draft = await service.create("u1", BRIEF);
     await service.confirmRules("u1", draft.id);
-    await expect(
-      service.addRule("u1", draft.id, { type: "stop-loss", limit: 0.1 })
-    ).rejects.toMatchObject({ status: 409 });
+
+    const added = await service.addRule("u1", draft.id, {
+      type: "stop-loss",
+      limit: 0.1,
+    });
+
+    expect(added.stage).toBe("rules");
   });
 
   it("is for the owner only", async () => {

@@ -170,7 +170,7 @@ export function QuestionCard({
         </div>
       </header>
 
-      <div className="max-h-[45vh] overflow-y-auto px-4 py-3">
+      <div className="max-h-[45vh] overflow-y-auto px-4 py-3 max-lg:max-h-[30dvh]">
         {question ? (
           <QuestionBody
             key={question.id}

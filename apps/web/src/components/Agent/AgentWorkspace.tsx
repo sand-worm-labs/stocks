@@ -8,6 +8,7 @@ import { AgentComposer } from "@/components/Flow/AgentComposer";
 import { useAgentConversation } from "@/hooks/use-agent-conversation";
 import { useAgentMotion } from "@/hooks/use-agent-motion";
 import { type ThreadState, useAgentThread } from "@/hooks/use-agent-thread";
+import { ASK_AGENT_EVENT } from "@/lib/agent/ask";
 import { openCard } from "@/lib/agent/questions";
 import { pluralize } from "@/lib/format";
 import type { AgentMessage, AgentScript, Answer } from "@/types/agent";
@@ -21,6 +22,8 @@ import { WalletQuestionCard } from "./questions/WalletQuestionCard";
 import { ThreadStatus } from "./ThreadStatus";
 
 const BOTTOM_SLACK_PX = 48;
+// What a kept conversation's empty box says when nothing is offered. The made-up examples would be about someone else's rules.
+const OPEN_HINTS = ["Ask about this strategy, or say what to change"];
 
 type Conversation = {
   messages: AgentMessage[];
@@ -70,6 +73,12 @@ function StoredAgent({
 }) {
   const thread = useAgentThread(strategyId);
   const router = useRouter();
+  const { send } = thread;
+  useEffect(() => {
+    const onAsk = (event: Event) => send((event as CustomEvent<string>).detail);
+    window.addEventListener(ASK_AGENT_EVENT, onAsk);
+    return () => window.removeEventListener(ASK_AGENT_EVENT, onAsk);
+  }, [send]);
   // The page is asked for again, so its rules show what was just set
   const answer = async (messageId: string, answers: Answer[]) => {
     await thread.answer(messageId, answers);
@@ -119,6 +128,8 @@ function AgentPanel({
 
   useAgentMotion(stream, messages.length);
 
+  const hints = suggestions.length || isScripted ? suggestions : OPEN_HINTS;
+
   // The questions still waiting take the message box's place, until the person would rather type
   const card = openCard(messages);
   const [closedCard, setClosedCard] = useState<string>();
@@ -147,6 +158,21 @@ function AgentPanel({
     if (thinking) scrollToBottom();
   }, [thinking, scrollToBottom]);
 
+  // A keyboard coming up, or the box growing a line, shortens the stream. Whoever was at the end of it stays there.
+  const wasAtBottom = useRef(atBottom);
+  useEffect(() => {
+    wasAtBottom.current = atBottom;
+  }, [atBottom]);
+  useEffect(() => {
+    const element = stream.current;
+    if (!element || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => {
+      if (wasAtBottom.current) element.scrollTo({ top: element.scrollHeight });
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
   // What the agent adds to a message that is being written (Sandworm's agent at work) stays in view, unless the person has scrolled up to read
   const { messages: kept } = conversation;
   useEffect(() => {
@@ -166,7 +192,7 @@ function AgentPanel({
             ref={stream}
             aria-live="polite"
             aria-busy={state === "loading"}
-            className="absolute inset-0 flex flex-col gap-4 overflow-y-auto px-4 py-4"
+            className="absolute inset-0 flex flex-col gap-4 overflow-y-auto overscroll-contain px-4 py-4"
           >
             <ThreadStatus state={state} onRetry={retry} />
             {messages.map(message => (
@@ -219,7 +245,7 @@ function AgentPanel({
               )}
               <AgentComposer
                 onSend={send}
-                prompts={suggestions}
+                prompts={hints}
                 isDisabled={thinking || state === "loading"}
               />
             </>

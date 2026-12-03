@@ -1,4 +1,4 @@
-import { formatCompactUsd, formatPercent } from "@/lib/format";
+import { formatCompactUsd, formatPercent, pluralize } from "@/lib/format";
 import { portfolioValue } from "@/lib/portfolios/portfolio";
 import { holds } from "@/lib/strategy/evaluate";
 import type { Stock } from "@/types/markets";
@@ -60,6 +60,15 @@ export const exitsFirst = (readings: RuleReading[]) => [
   ...readings.filter(isExit),
   ...readings.filter(r => !isExit(r)),
 ];
+
+// Rules and exits counted apart but said together, so every place that counts them gives the same numbers
+export const countedAs = (rules: number, exits: number) =>
+  [
+    (rules > 0 || exits === 0) && pluralize(rules, "rule"),
+    exits > 0 && pluralize(exits, "exit"),
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
 export const maxWeightOf = (rules: Rule[]) =>
   rules.find(({ kind }) => kind === RULE_KIND.maxWeight)?.limit;

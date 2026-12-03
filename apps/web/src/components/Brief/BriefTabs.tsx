@@ -13,7 +13,7 @@ const TABS: { tab: BriefTab; label: string; title: string }[] = [
   {
     tab: "brief",
     label: "Describe it",
-    title: "What should this strategy do?",
+    title: "Describe your stock trading strategy",
   },
   {
     tab: "stockPicker",

@@ -30,6 +30,8 @@ export type CheckData = {
   closeness?: number;
   count?: number;
   brokenCount?: number;
+  // On the checks, how many exits there are besides, which are drawn apart
+  exitCount?: number;
   tag?: string;
   noun?: "rule" | "exit";
   exit?: boolean;
@@ -110,6 +112,7 @@ export function toChecks(all: RuleReading[], from: string, top: number) {
         detail: "Against each rule below. All must hold.",
         state: brokenIn(readings) ? RULE_STATE.broken : RULE_STATE.holds,
         count: readings.length,
+        exitCount: all.length - readings.length,
         brokenCount: readings.filter(
           ({ rule }) => rule.state === RULE_STATE.broken
         ).length,

@@ -11,8 +11,8 @@ export const DRAFT_STAGE = {
   },
   researching: { label: "Researching", detail: "The agent is working on it" },
   ready: {
-    label: "Results ready",
-    detail: "Research is done. Review the results, then trade.",
+    label: "Ready to buy",
+    detail: "Review it, then buy.",
   },
 } as const;
 

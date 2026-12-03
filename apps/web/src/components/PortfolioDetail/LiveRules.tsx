@@ -34,7 +34,7 @@ export function LiveRules({
     <div className="flex flex-col gap-4">
       <StrategyWorkbench portfolio={portfolio} stocks={stocks} initial={doc} />
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <Card className="flex flex-col gap-2 rounded-[14px] p-4 md:px-6 md:py-5">
           <h3 className="text-[17px] font-medium">Your idea</h3>
           <dl>

@@ -3,6 +3,8 @@ import { describe, expect, it, vi } from "vitest";
 
 import HomePage from "@/app/(app)/(home)/page";
 import ActivityPage from "@/app/(app)/activity/page";
+import BasketsPage from "@/app/(app)/baskets/page";
+import FundsPage from "@/app/(app)/funds/page";
 import MarketsPage from "@/app/(app)/markets/(list)/page";
 import StockPage from "@/app/(app)/markets/[symbol]/page";
 import MarketSummaryPage from "@/app/(app)/markets/summary/page";
@@ -160,7 +162,7 @@ describe("app screens", () => {
     expect(all).toContain("Most profitable");
     expect(robotics).toContain("Robotics, capped at 20%");
     expect(chips).toContain("AI chips, max 25%");
-    expect(chips).toContain("Results ready");
+    expect(chips).toContain("Ready to buy");
     expect(chips).not.toContain("Robotics, capped at 20%");
   });
 
@@ -255,6 +257,16 @@ describe("app screens", () => {
     expect(all).not.toContain("Refusals");
     // Asking for it anyway shows everything rather than an empty list
     expect(asked).toContain("Bought NVDAc");
+  });
+
+  it("renders the baskets and the funds, empty until one can be deployed", async () => {
+    const baskets = await render(Promise.resolve(BasketsPage()));
+    const funds = await render(Promise.resolve(FundsPage()));
+
+    expect(baskets).toContain("Private basket");
+    expect(baskets).toContain("No baskets yet");
+    expect(funds).toContain("Funds &amp; ETFs");
+    expect(funds).toContain("No funds or ETFs yet");
   });
 
   it("renders every settings section", async () => {

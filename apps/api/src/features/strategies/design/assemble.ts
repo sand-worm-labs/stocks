@@ -60,23 +60,16 @@ export function pickStocks(
     .slice(0, want);
 }
 
+// The stocks held in equal parts, which is what buying and testing do with them: nothing ranks them, swaps them or weighs them by how
+// much they swing
 export function strategyOf(name: string, symbols: string[]): Strategy {
   return {
     name,
     schedule: "monthly",
     root: {
-      type: "rebalance",
-      drift: 0.05,
-      every: "weekly",
-      child: {
-        type: "filter",
-        pick: "top",
-        count: Math.min(symbols.length, 4),
-        by: { kind: "return", days: 126 },
-        from: symbols,
-        weighting: "inverse-volatility",
-        days: 60,
-      },
+      type: "group",
+      weighting: "equal",
+      children: symbols.map(symbol => ({ node: { type: "asset", symbol } })),
     },
   };
 }

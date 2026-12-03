@@ -1,8 +1,7 @@
 import { agentMockData } from "@/_mockdata/agent";
 import { routeHref } from "@/config/routes";
-import { RESEARCH_STEPS } from "@/constants/flow";
 import type { ResearchResult } from "@/lib/research/result";
-import type { AgentMessage, AgentScript, AgentStep } from "@/types/agent";
+import type { AgentMessage, AgentScript } from "@/types/agent";
 import type { Portfolio } from "@/types/portfolios";
 import type { Rule } from "@/types/rules";
 import type { ResearchRun } from "@/types/store";
@@ -12,16 +11,6 @@ const brief = ({ brief, id }: Portfolio): AgentMessage => ({
   from: "user",
   blocks: [{ type: "text", text: brief }],
 });
-
-const researchSteps = (
-  done: number,
-  reused: readonly string[] = []
-): AgentStep[] =>
-  RESEARCH_STEPS.map((label, i) => ({
-    label,
-    state: i < done ? "done" : i === done ? "running" : "waiting",
-    note: reused.includes(label) ? "reused" : undefined,
-  }));
 
 type RulesInput = { rules: Rule[] };
 
@@ -51,8 +40,7 @@ export async function getRulesScript(
 }
 
 export async function getResearchScript(
-  portfolio: Portfolio,
-  done: number
+  portfolio: Portfolio
 ): Promise<AgentScript> {
   const { status, intro } = agentMockData.research;
 
@@ -65,7 +53,6 @@ export async function getResearchScript(
         from: "agent",
         blocks: [
           { type: "text", text: intro },
-          { type: "steps", title: "Research", steps: researchSteps(done) },
           {
             type: "actions",
             actions: [
@@ -99,11 +86,6 @@ export async function getReportScript(
         blocks: [
           { type: "text", text: intro },
           {
-            type: "steps",
-            title: "Research",
-            steps: researchSteps(RESEARCH_STEPS.length),
-          },
-          {
             type: "actions",
             actions: [
               {
@@ -126,14 +108,12 @@ export async function getReportScript(
   };
 }
 
-// The sidebar while Sandworm does the research: what has been done, what is being done, and each notebook as soon as it exists. What it
-// says is the run's own state, not a script.
+// The sidebar while Sandworm does the research: what is being done, and what went wrong if it did.
 export async function getLiveResearchScript(
   portfolio: Portfolio,
   run: ResearchRun
 ): Promise<AgentScript> {
   const failed = Boolean(run.error);
-  const steps = run.progress ?? researchStepsStarting();
 
   return {
     status: failed
@@ -149,7 +129,6 @@ export async function getLiveResearchScript(
             type: "text",
             text: "I'm testing this on three years of real prices. The work is done in one notebook in your Sandworm account, linked here when it is made, so you can open it and read every number.",
           },
-          { type: "steps", title: "Research", steps },
           ...(run.error
             ? [
                 {
@@ -166,14 +145,6 @@ export async function getLiveResearchScript(
   };
 }
 
-const researchStepsStarting = (): AgentStep[] =>
-  ["Read the idea", "Get prices", "Backtest", "Risk check", "Results"].map(
-    (label, i) => ({
-      label,
-      state: i === 0 ? "running" : "waiting",
-    })
-  );
-
 const TONE_OF_VERDICT = {
   good: "positive",
   warn: "warning",
@@ -188,11 +159,6 @@ export async function getResultScript(
   const worries = result.checks
     .filter(({ tone }) => tone !== "good")
     .slice(0, 2);
-  const steps: AgentStep[] = result.steps.map(({ label, url }) => ({
-    label,
-    state: "done",
-    ...(url && { url }),
-  }));
 
   return {
     status: {
@@ -206,7 +172,6 @@ export async function getResultScript(
         from: "agent",
         blocks: [
           { type: "text", text: result.headline },
-          { type: "steps", title: "Research", steps },
           ...worries.map(({ tone, text }) => ({
             type: "note" as const,
             label: "Worth knowing",
@@ -250,11 +215,6 @@ export async function getAdaptScript(
         from: "agent",
         blocks: [
           { type: "text", text: intro },
-          {
-            type: "steps",
-            title: "Research",
-            steps: researchSteps(RESEARCH_STEPS.length, ["Research"]),
-          },
           { type: "chips", label: "Try a change", chips: [...changes] },
         ],
       },

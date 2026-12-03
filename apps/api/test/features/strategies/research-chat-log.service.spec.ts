@@ -204,6 +204,21 @@ const url = process.env.TEST_DATABASE_URL;
       });
     });
 
+    it("does not keep the thinking or the setting up, which the person isn't shown", async () => {
+      await service.append(ME, "a", STARTED, {
+        parts: [
+          { type: "thinking", text: "Let me see." },
+          { type: "action", state: "ran", title: "Setup: prices" },
+          { type: "text", text: "It fell 20%." },
+        ],
+      });
+
+      const [row] = await rows();
+      expect(row!.blocks[0]).toMatchObject({
+        parts: [{ type: "text", text: "It fell 20%." }],
+      });
+    });
+
     it("keeps only the latest steps of a very long run", async () => {
       for (let round = 0; round < 8; round++) {
         await service.append(ME, "a", STARTED, {

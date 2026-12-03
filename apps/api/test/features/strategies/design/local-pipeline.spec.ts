@@ -50,7 +50,10 @@ describe("designing from an idea", () => {
       { type: "portfolio-stop", limit: 0.2, pause: 63 },
     ]);
     expect(design.name).toBe("Robotics, capped at 20%");
-    expect(design.strategy.root.type).toBe("rebalance");
+    expect(design.strategy.root).toMatchObject({
+      type: "group",
+      weighting: "equal",
+    });
   });
 
   it("names a strategy for what the idea is about, and says what of the idea it couldn't find", async () => {

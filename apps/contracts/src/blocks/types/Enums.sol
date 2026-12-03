@@ -13,17 +13,17 @@ enum Indicator {
     Volatility,
     Drawdown,
     StdPrice,
-    // What a stock's company is worth: what an index weighted by size reads
+    // What a stock's company is worth: what a basket weighted by size reads
     MarketCap
 }
 
-/// @notice How an index splits its money between its stocks. What a stock is given is its score as a share of all the scores.
+/// @notice How a basket splits its money between its stocks. What a stock is given is its score as a share of all the scores.
 ///  Equal      the same for each
 ///  Liquidity  the USDC its pool holds, read from the pool itself: the deeper pool gets more, and nothing has to be posted
 ///  MarketCap  what its company is worth, from the readings
 ///  Inverse    1 over its volatility, from the readings: the steadier gets more
 ///  Custom     a number the curator sets for each stock: 300 and 100 are three quarters and a quarter. A stock with no number is given nothing.
-enum IndexWeighting {
+enum BasketWeighting {
     Equal,
     Liquidity,
     MarketCap,

@@ -17,7 +17,7 @@ export function SettingRow({
   children,
 }: SettingRowProps) {
   return (
-    <CardRow className="flex items-center justify-between gap-4 p-4">
+    <CardRow className="flex flex-wrap items-center justify-between gap-4 p-4">
       <div className="flex min-w-0 flex-col">
         <span className="flex items-center gap-2 font-medium">
           {title}

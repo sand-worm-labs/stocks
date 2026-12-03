@@ -41,6 +41,7 @@ export function AgentComposer({
       onSubmit={send}
       prompts={prompts.length ? prompts : AGENT_PROMPTS}
       className={className}
+      isChat
       controls={
         <>
           <AgentModelSelect />
@@ -48,6 +49,8 @@ export function AgentComposer({
             type="button"
             aria-label="Send"
             disabled={!canSend}
+            // The box keeps the cursor, so a phone's keyboard doesn't drop and rise again around each message
+            onPointerDown={event => event.preventDefault()}
             onClick={send}
             className={cn(
               buttonVariants({ intent: "create", size: "compact" }),

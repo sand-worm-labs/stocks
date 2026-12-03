@@ -72,7 +72,7 @@ function TapeSkeleton() {
 
 function HighlightsSkeleton() {
   return (
-    <div className="grid gap-3 md:grid-cols-3">
+    <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
       {[0, 1, 2].map(card => (
         <Card key={card} className="flex h-[220px] flex-col gap-3 p-4">
           <div className="flex items-center gap-2">
@@ -146,7 +146,7 @@ export function MarketSummarySkeleton() {
           </div>
         ))}
       </Card>
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <ChartCardSkeleton height={357} />
         <ChartCardSkeleton height={357} />
       </div>

@@ -113,7 +113,7 @@ export function reviseOf(
 ): StrategyRecord {
   if (!hasResults(base))
     throw new ReviseError(
-      "Its research isn't done yet. Change its rules or its stocks there, before they are confirmed"
+      "Its research isn't done yet. Change its rules on the strategy itself"
     );
 
   const rules = change.rules ?? base.rules;

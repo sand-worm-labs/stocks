@@ -1,23 +1,36 @@
-import type { EntityManager } from "typeorm";
+import {
+  type EntityManager,
+  type FindOptionsWhere,
+  JsonContains,
+} from "typeorm";
 
-import type { AgentMessageRow } from "../entities/agent-message.entity";
+import { AgentMessageRow } from "../entities/agent-message.entity";
 import type {
   AgentBlock,
   AgentMessage,
   ProposalStatus,
   Reply,
 } from "../types/agent-message.types";
+import type { QuestionSetStatus } from "../types/question.types";
 
-// The ids of the rows an UPDATE ... RETURNING "id" changed. For an UPDATE the driver answers with the rows and then the
-// count, so the rows are the first of the two; reading the answer as the rows themselves would count a change that
-// never happened.
-export async function idsChangedBy(
+/// Moves the card (a proposed step, or a set of questions) of every message found from one status to another, if it is in the one expected.
+/// Says which messages were moved. They are locked while they are, so of two callers only the first finds them.
+export function moveCards(
   manager: EntityManager,
-  sql: string,
-  params: unknown[]
+  card: "proposal" | "questions",
+  where: FindOptionsWhere<AgentMessageRow>,
+  from: ProposalStatus | QuestionSetStatus,
+  to: ProposalStatus | QuestionSetStatus
 ) {
-  const [rows]: [{ id: string }[], number] = await manager.query(sql, params);
-  return rows.map(({ id }) => id);
+  return manager.transaction(async tx => {
+    const found = await tx.find(AgentMessageRow, {
+      where: { ...where, [card]: JsonContains({ status: from }) },
+      lock: { mode: "pessimistic_write" },
+    });
+    for (const row of found) Object.assign(row[card]!, { status: to });
+    await tx.save(found);
+    return found.map(({ id }) => id);
+  });
 }
 
 // The cards a message keeps apart from its blocks, as blocks after them
@@ -75,21 +88,11 @@ export function rowOf(
 
 /// An older card of questions is off the table once a new one is asked, so only one is ever open
 export function supersedeQuestions(manager: EntityManager, strategyId: string) {
-  return idsChangedBy(
-    manager,
-    `UPDATE "agent_messages" SET "questions" = jsonb_set("questions", '{status}', '"superseded"')
-     WHERE "strategy_id" = $1 AND "questions"->>'status' = 'open' RETURNING "id"`,
-    [strategyId]
-  );
+  return moveCards(manager, "questions", { strategyId }, "open", "superseded");
 }
 
 /// Older steps still waiting for a confirm are off the table once a new one is proposed, so only one button is ever live. Says which
 /// were taken off.
 export function supersedePending(manager: EntityManager, strategyId: string) {
-  return idsChangedBy(
-    manager,
-    `UPDATE "agent_messages" SET "proposal" = jsonb_set("proposal", '{status}', '"cancelled"')
-     WHERE "strategy_id" = $1 AND "proposal"->>'status' = 'pending' RETURNING "id"`,
-    [strategyId]
-  );
+  return moveCards(manager, "proposal", { strategyId }, "pending", "cancelled");
 }

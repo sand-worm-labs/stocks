@@ -14,10 +14,11 @@ import { ThemeToggle } from "./ThemeToggle";
 
 export function AppHeader({ session: { userId } }: { session: Session }) {
   return (
-    <header className="border-border-secondary bg-block-surface dark:border-border-tertiary flex h-16 items-center gap-5 border-b px-4 select-none md:px-6">
+    <header className="border-border-secondary bg-block-surface dark:border-border-tertiary flex h-16 items-center gap-3 border-b px-4 select-none md:px-6 lg:gap-5">
       <AppLink route="home" className="flex items-center gap-2">
         <SandwormLogo size={26} />
-        <span className="font-tertiary text-base font-bold uppercase">
+        {/* Between phone and desktop the section tabs need the room */}
+        <span className="font-tertiary text-base font-bold uppercase max-[359px]:sr-only md:max-lg:sr-only">
           Sandworm
         </span>
         <span className="border-beta-badge-border bg-beta-badge-bg text-beta-badge-text font-tertiary rounded-lg border px-2 py-0.5 text-[0.6rem] lg:text-xs">
@@ -29,7 +30,10 @@ export function AppHeader({ session: { userId } }: { session: Session }) {
 
       <div className="ml-auto flex items-center gap-2">
         <FaucetDialog />
-        <ThemeToggle />
+        {/* Also in Settings, which a phone has too little room not to rely on */}
+        <div className="hidden sm:block">
+          <ThemeToggle />
+        </div>
         <NotificationsMenu />
         <Tooltip title="Settings">
           <AppLink route="settings" className={headerIconButtonClassName}>

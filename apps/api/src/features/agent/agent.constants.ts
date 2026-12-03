@@ -21,3 +21,7 @@ export const MOST_MESSAGES = 200;
 export const HISTORY_ROWS_READ = 40;
 export const HISTORY_TURNS = 12;
 export const HISTORY_TURN_CHARS = 4000;
+
+// The most replies offered under one answer, and the longest one may be, whatever the agent app sends
+export const MOST_SUGGESTIONS = 4;
+export const SUGGESTION_MAX_LENGTH = 120;

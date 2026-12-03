@@ -32,7 +32,7 @@ export function PortfolioPreviews({
         meta={meta}
         link={{ route: "portfolios", label: "See all →" }}
       />
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
         {ranked.slice(0, SHOWN).map((portfolio, index) => (
           <PortfolioPreviewCard
             key={portfolio.id}

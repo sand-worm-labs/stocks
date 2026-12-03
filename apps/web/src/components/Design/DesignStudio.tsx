@@ -1,7 +1,6 @@
 "use client";
 
 import { FlowLayout } from "@/components/Flow/FlowLayout";
-import { StepProgress } from "@/components/Flow/StepProgress";
 import { Badge } from "@/components/ui/badge";
 import { useDesign } from "@/hooks/use-design";
 
@@ -18,7 +17,6 @@ export function DesignStudio({ id, brief }: DesignStudioProps) {
 
   return (
     <FlowLayout
-      steps={<StepProgress current="rules" />}
       aside={<DesignAgentPanel brief={brief} design={design} onRetry={retry} />}
     >
       <div className="flex flex-col gap-6">

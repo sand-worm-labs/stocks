@@ -222,7 +222,7 @@ export function HomeSkeleton() {
             title="Your strategies"
             link={{ route: "portfolios", label: "See all →" }}
           />
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
             {Array.from({ length: BOXES }, (_, i) => (
               <BoxSkeleton key={i} />
             ))}

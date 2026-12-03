@@ -77,6 +77,7 @@ export function PriceTicker({ tokens }: { tokens: TickerToken[] }) {
   return (
     <div
       aria-label="Prices"
+      data-price-ticker
       className="border-border-secondary bg-block-surface dark:border-border-tertiary flex h-9 items-center border-b"
     >
       <div className="border-border-secondary dark:border-border-tertiary flex-none border-r px-3">

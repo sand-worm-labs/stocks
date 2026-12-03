@@ -74,7 +74,8 @@ export function AgentHeader({
           type="button"
           aria-label="Close the agent"
           onClick={close}
-          className={cn(HEADER_BUTTON, "flex")}
+          // On a narrow screen the tabs are the way out
+          className={cn(HEADER_BUTTON, "hidden lg:flex")}
         >
           <PiX size={15} aria-hidden="true" />
         </button>

@@ -55,14 +55,6 @@ export const TOUR_STEPS: TourStep[] = [
     text: "Say what to invest in, how much, for how long and any limits, like “Grow 500 USDC with robotics, max 20% in one stock”. As you type, your goal, horizon and budget fill in below for you to check.",
   },
   {
-    id: "steps",
-    chapter: 1,
-    route: "/strategies/new/brief",
-    target: "flow-steps",
-    title: "Five steps to a live strategy",
-    text: "You're on Idea. Next the agent drafts the rules for you to confirm, then researches and tests it on history. You decide from the results, then trade.",
-  },
-  {
     id: "rules",
     chapter: 2,
     route: `${EXAMPLE}/rules`,

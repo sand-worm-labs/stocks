@@ -29,6 +29,7 @@ export const TOOL_FOR = {
   "GET /strategies/:id/agent/questions": "get_questions",
   "POST /strategies/:id/agent/questions/:messageId": "answer_questions",
   "POST /strategies/:id/confirm": "confirm_rules",
+  "POST /strategies/:id/skip-research": "buy_without_research",
   "POST /strategies/:id/ready": "check_research",
   "POST /strategies/:id/retry": "retry_research",
   "POST /strategies/:id/research": "submit_research",

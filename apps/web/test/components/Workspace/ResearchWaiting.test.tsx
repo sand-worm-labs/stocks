@@ -85,23 +85,26 @@ describe("the card for research that is waited on", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("shows how far along the run is, so the wait has a shape", () => {
+  it("shows what is happening now and the notebook, not a list of steps", () => {
     show({
       progress: [
         { label: "Read the idea", state: "done" },
-        { label: "Get prices", state: "running" },
-        { label: "Backtest", state: "waiting" },
+        {
+          label: "Sandworm researches",
+          state: "running",
+          note: "Writing “Prices”",
+          url: "https://app.sandwormlab.xyz/n",
+        },
         { label: "Results", state: "waiting" },
       ],
     });
-    const bar = screen.getByRole("progressbar", { name: "Research progress" });
-    expect(bar).toHaveAttribute("aria-valuenow", "1");
-    expect(bar).toHaveAttribute("aria-valuemax", "4");
-    expect(screen.getByText(/Step 2 of 4/)).toBeInTheDocument();
-  });
 
-  it("has no bar for an agent's run or one that is over, which have no steps to count", () => {
-    show({ runner: "agent" });
+    expect(screen.getByText(/Writing “Prices”/)).toBeInTheDocument();
+    expect(screen.queryByText("Results")).not.toBeInTheDocument();
     expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /notebook/ })).toHaveAttribute(
+      "href",
+      "https://app.sandwormlab.xyz/n"
+    );
   });
 });

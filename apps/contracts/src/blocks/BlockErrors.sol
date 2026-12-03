@@ -5,8 +5,8 @@ pragma solidity ^0.8.20;
 
 // A stock, child or condition that is the zero address
 error NoStock();
-// An address that is not an index the factory made
-error NotAnIndex(address token);
+// An address that is not a basket the factory made
+error NotABasket(address token);
 error NoChild();
 error NoCondition();
 error NeedsTwoConditions();

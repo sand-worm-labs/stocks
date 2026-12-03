@@ -21,7 +21,7 @@ import {
 import type { DesignStep } from "./types/design-step.types";
 import { RULE_TYPE } from "@/features/strategies/rules/rules.constants";
 
-// What the agent app streams, as it says it (apps/agent/src/design/events.ts). Each line is checked here before anything is kept or shown:
+// What the agent app streams, as it says it (apps/agent/src/mastra/tools/design-events.ts). Each line is checked here before anything is kept or shown:
 // a line that isn't one of these, or a rule the app wouldn't take from a person, is dropped.
 const terms = z
   .array(z.string().trim().min(1).max(MAX_TERM_LENGTH))

@@ -56,6 +56,22 @@ function ruleText(rule: Args): string {
       return `pause the whole strategy if it falls ${percent(num(rule.limit))}`;
     case RULE_TYPE.approval:
       return "ask before trading";
+    case RULE_TYPE.maxPerBuy:
+      return `no more than ${usd(num(rule.amount))} a buy`;
+    case RULE_TYPE.maxInvested:
+      return `no more than ${usd(num(rule.amount))} invested`;
+    case RULE_TYPE.limitBuy:
+      return `buy ${str(rule.symbol)} at ${usd(num(rule.price))} or less`;
+    case RULE_TYPE.buyDip:
+      return `buy only ${percent(num(rule.fall))} below the high`;
+    case RULE_TYPE.trailingStop:
+      return `flag a sale ${percent(num(rule.limit))} below the high`;
+    case RULE_TYPE.limitSell:
+      return `flag a sale of ${str(rule.symbol)} at ${usd(num(rule.price))}`;
+    case RULE_TYPE.minHold:
+      return `hold at least ${num(rule.days)} days`;
+    case RULE_TYPE.sellBy:
+      return `sell by ${str(rule.date)}`;
     case RULE_TYPE.schedule:
       return `buy only on set days (every ${str(rule.every)})`;
     default:
@@ -111,6 +127,7 @@ const SAYS: Record<string, (args: Args, result: Result) => string> = {
     return `Set ${set.join("; ") || "nothing new"}`;
   },
   confirm_rules: () => "Locked the rules and started the research",
+  buy_without_research: () => "Made it ready to buy, with no research",
   retry_research: () => "Started the research again",
   submit_research: (_, result) =>
     `Handed back the research${str(result.stage) ? ` (now ${str(result.stage)})` : ""}`,

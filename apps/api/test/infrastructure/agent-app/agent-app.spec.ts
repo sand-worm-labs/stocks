@@ -27,6 +27,7 @@ describe("asking the agent", () => {
     expect(await askAgentApp("http://agent", ask, send)).toEqual({
       text: "Up 2%.",
       proposals: [],
+      suggestions: [],
     });
     expect(seen.url).toBe("http://agent/chat");
     expect((seen.init?.headers as Record<string, string>).Authorization).toBe(

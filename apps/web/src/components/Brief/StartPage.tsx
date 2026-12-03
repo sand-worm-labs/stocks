@@ -3,7 +3,6 @@ import { BriefTabs } from "@/components/Brief/BriefTabs";
 import { BriefWorkspace } from "@/components/Brief/BriefWorkspace";
 import { StockShortcuts } from "@/components/Brief/StockShortcuts";
 import { FlowLayout } from "@/components/Flow/FlowLayout";
-import { StepProgress } from "@/components/Flow/StepProgress";
 import { StockPicker } from "@/components/StockPicker/StockPicker";
 import { getBriefDraft } from "@/lib/brief/source";
 import { byLiquidity } from "@/lib/markets/filter";
@@ -46,7 +45,7 @@ export async function StartPage({ briefText, briefKey }: StartPageProps) {
 
   return (
     <div className="relative mx-auto w-full max-w-[820px]">
-      <FlowLayout steps={<StepProgress current="brief" />}>
+      <FlowLayout>
         <BriefTabs orb={<BriefOrb />} panels={{ brief, stockPicker }} />
       </FlowLayout>
     </div>

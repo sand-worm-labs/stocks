@@ -9,7 +9,7 @@ type SectionHeaderProps = {
 
 export function SectionHeader({ title, meta, link }: SectionHeaderProps) {
   return (
-    <div className="flex items-baseline justify-between gap-3">
+    <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
       <h2 className="text-lg font-medium">{title}</h2>
       {meta && <span className="text-ink-400 text-sm">{meta}</span>}
       {link && (

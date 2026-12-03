@@ -49,6 +49,7 @@ export const TOOL_KIND = {
   set_focus: "write",
   answer_questions: "write",
   confirm_rules: "write",
+  buy_without_research: "write",
   retry_research: "write",
   submit_research: "write",
   log_research: "write",

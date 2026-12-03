@@ -4,6 +4,7 @@ import { Address } from "@/components/Address/Address";
 import { AppLink } from "@/components/AppLink/AppLink";
 import { BaseMark } from "@/components/BaseMark/BaseMark";
 import { buttonVariants } from "@/components/Button/Button";
+import { cn } from "@/lib/utils";
 import { StockAvatar } from "@/components/StockAvatar/StockAvatar";
 import { CardRow } from "@/components/ui/card";
 import { IconTile } from "@/components/ui/icon-tile";
@@ -136,11 +137,10 @@ export function ActivityRow({ activity, portfolioName }: ActivityRowProps) {
               <AppLink
                 route={action.route}
                 slug={action.slug}
-                className={buttonVariants({
-                  intent: "outline",
-                  size: "sm",
-                  className: "min-h-8 min-w-0 px-3 text-xs",
-                })}
+                className={cn(
+                  buttonVariants({ intent: "outline", size: "sm" }),
+                  "h-auto min-h-8 min-w-0 px-3 text-xs"
+                )}
               >
                 {action.label}
               </AppLink>

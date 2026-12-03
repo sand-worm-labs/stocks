@@ -22,7 +22,7 @@ import { milestonesOf } from "./conversation/milestones";
 import { carryOut } from "./conversation/carry-out";
 import { filledReply } from "./conversation/filled-reply";
 import {
-  idsChangedBy,
+  moveCards,
   rowOf,
   supersedePending,
   supersedeQuestions,
@@ -33,7 +33,7 @@ import { note, offer, reply, say } from "./conversation/replies";
 import { asNow } from "./questions/questions-now";
 import type { Question } from "./types/question.types";
 import { standingOf } from "@/features/money/standing";
-import { suggestionsOf } from "./conversation/suggestions";
+import { stageOf, suggestionsOf } from "./conversation/suggestions";
 import { isReadyForResearch, summaryReply } from "./conversation/summary-reply";
 import { INTENT_OF_TOOL } from "./conversation/tool-intents";
 import { understand } from "./conversation/understand";
@@ -78,9 +78,13 @@ export class AgentThread {
       order: { createdAt: "DESC", id: "DESC" },
       take: MOST_MESSAGES,
     });
+    // Newest first as read, so the first is the chat's last message
+    const [last] = rows;
+    const suggestions = suggestionsOf(record, last?.suggestions);
+    const oldestFirst = rows.toReversed();
     return {
-      messages: rows.reverse().map(row => asNow(toMessage(row), record)),
-      suggestions: suggestionsOf(record),
+      messages: oldestFirst.map(row => asNow(toMessage(row), record)),
+      suggestions,
     };
   }
 
@@ -132,6 +136,10 @@ export class AgentThread {
     if (filled) return this.sayFromRules(ownerId, strategyId, text, filled);
 
     if (agentUrl && model && sandwormToken) {
+      const stageNow = async () => {
+        const record = await this.strategyOf(ownerId, strategyId);
+        return stageOf(record);
+      };
       return this.modelChat.say(
         {
           agentUrl,
@@ -142,7 +150,8 @@ export class AgentThread {
           model,
           isAlreadyKept: isIdea,
         },
-        rules
+        rules,
+        stageNow
       );
     }
     return this.sayFromRules(ownerId, strategyId, text, await rules(), isIdea);
@@ -344,7 +353,7 @@ export class AgentThread {
     );
   }
 
-  // One step added to the message of its session, in a single statement, so steps told together can't overwrite one another
+  // One step added to the message of its session. The message is locked while it grows, so steps told together can't overwrite one another.
   private async addStep(
     ownerId: string,
     strategyId: string,
@@ -352,21 +361,33 @@ export class AgentThread {
     step: ToolStep,
     client?: string
   ) {
-    const first = [{ type: "tool-run", client, steps: [step] }];
-    await this.dataSource.query(
-      `INSERT INTO "agent_messages" ("strategy_id", "owner_id", "author", "blocks", "milestone", "created_at")
-       VALUES ($1, $2, 'agent', $3::jsonb, $4, $5)
-       ON CONFLICT ("strategy_id", "milestone") WHERE "milestone" IS NOT NULL
-       DO UPDATE SET "blocks" = jsonb_set("agent_messages"."blocks", '{0,steps}', ("agent_messages"."blocks"->0->'steps') || $6::jsonb)`,
-      [
-        strategyId,
-        ownerId,
-        JSON.stringify(first),
-        `mcp-session:${session}`,
-        session,
-        JSON.stringify([step]),
-      ]
-    );
+    const milestone = `mcp-session:${session}`;
+    await this.dataSource.transaction(async tx => {
+      const rows = tx.getRepository(AgentMessageRow);
+      // The first step of a session makes its message; any other finds it there
+      await rows
+        .createQueryBuilder()
+        .insert()
+        .values({
+          strategyId,
+          ownerId,
+          author: "agent",
+          blocks: [{ type: "tool-run", client, steps: [] }],
+          milestone,
+          createdAt: new Date(session),
+        })
+        .orIgnore()
+        .execute();
+
+      const row = await rows.findOneOrFail({
+        where: { strategyId, milestone },
+        lock: { mode: "pessimistic_write" },
+      });
+      const [run] = row.blocks;
+      if (run?.type !== "tool-run") return;
+      run.steps.push(step);
+      await rows.save(row);
+    });
   }
 
   /// The person's answer to a step the agent proposed. A step is carried out once, by the first confirm, and only while it is fresh.
@@ -486,11 +507,12 @@ export class AgentThread {
     from: ProposalStatus,
     to: ProposalStatus
   ) {
-    const claimed = await idsChangedBy(
+    const claimed = await moveCards(
       this.dataSource.manager,
-      `UPDATE "agent_messages" SET "proposal" = jsonb_set("proposal", '{status}', to_jsonb($3::text))
-       WHERE "id" = $1 AND "proposal"->>'status' = $2 RETURNING "id"`,
-      [messageId, from, to]
+      "proposal",
+      { id: messageId },
+      from,
+      to
     );
     return claimed.length > 0;
   }

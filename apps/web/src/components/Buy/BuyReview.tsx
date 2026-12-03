@@ -39,7 +39,8 @@ import { OrdersTable } from "./OrdersTable";
 
 export type BuyReviewProps = {
   orders: Order[];
-  report: Report;
+  // Missing for a purchase that was never researched
+  report?: Report;
   portfolioId: string;
   network: Session["network"];
   // One of the made-up strategies: there is nothing to pay for, so buying only shows how it would go

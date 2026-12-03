@@ -18,7 +18,7 @@ import {
 import { say } from "./conversation/replies";
 import { AgentMessageRow } from "./entities/agent-message.entity";
 import { earlierTurns, modelReply } from "./model-reply";
-import type { Reply } from "./types/agent-message.types";
+import type { Reply, Suggestions } from "./types/agent-message.types";
 
 // One message from the person, for the model to answer
 export type ModelChatRequest = {
@@ -47,8 +47,13 @@ export class ModelChat {
   }
 
   /// The person's message and the model's answer to it, both kept. If the model can't be asked, `fallback` answers in its
-  /// place, so the person is never left with a message nobody replied to.
-  async say(request: ModelChatRequest, fallback: () => Promise<Reply>) {
+  /// place, so the person is never left with a message nobody replied to. `stageNow` is asked once the model is done, as
+  /// what it did may have moved the strategy on.
+  async say(
+    request: ModelChatRequest,
+    fallback: () => Promise<Reply>,
+    stageNow: () => Promise<string>
+  ) {
     const { ownerId, strategyId, text } = request;
 
     // Read before the person's own message is kept, so the model is not told the same words twice
@@ -56,8 +61,12 @@ export class ModelChat {
     const asked = request.isAlreadyKept
       ? undefined
       : await this.keepPersonsWords(ownerId, strategyId, text);
-    const replies = await this.answer(request, earlier, fallback);
-    return this.keepReplies(ownerId, strategyId, asked, replies);
+    const { replies, offered } = await this.answer(request, earlier, fallback);
+    const suggestions = offered && {
+      items: offered,
+      stage: await stageNow(),
+    };
+    return this.keepReplies(ownerId, strategyId, asked, replies, suggestions);
   }
 
   /// A step the person confirmed, run through the agent as them. What the tool refuses with is for the person to read.
@@ -108,7 +117,8 @@ export class ModelChat {
     ownerId: string,
     strategyId: string,
     asked: AgentMessageRow | undefined,
-    replies: Reply[]
+    replies: Reply[],
+    suggestions?: Suggestions
   ) {
     const hasCard = replies.some(each => each.proposal);
     const superseded = hasCard
@@ -119,9 +129,13 @@ export class ModelChat {
     const kept: AgentMessageRow[] = [];
     for (const [index, said] of replies.entries()) {
       // A millisecond apart, so they are read back in the order they were said
-      const row = this.messages.create(
-        rowOf(ownerId, strategyId, said, new Date(startedAt + index))
-      );
+      const at = new Date(startedAt + index);
+      // The chat offers what its last message carries
+      const isLast = index === replies.length - 1;
+      const row = this.messages.create({
+        ...rowOf(ownerId, strategyId, said, at),
+        suggestions: (isLast && suggestions) || null,
+      });
       kept.push(await this.messages.save(row));
     }
     return {
@@ -134,7 +148,7 @@ export class ModelChat {
     request: ModelChatRequest,
     earlier: ReturnType<typeof earlierTurns>,
     fallback: () => Promise<Reply>
-  ) {
+  ): Promise<{ replies: Reply[]; offered?: string[] }> {
     const { agentUrl, ownerId, sandwormToken, strategyId, text, model } =
       request;
     const startedAt = Date.now();
@@ -144,14 +158,17 @@ export class ModelChat {
     );
 
     try {
-      const { said, proposal, dropped } = await modelReply(agentUrl, {
-        ownerId,
-        sandwormToken,
-        strategyId,
-        text,
-        model,
-        earlier,
-      });
+      const { said, proposal, dropped, suggestions } = await modelReply(
+        agentUrl,
+        {
+          ownerId,
+          sandwormToken,
+          strategyId,
+          text,
+          model,
+          earlier,
+        }
+      );
       this.log.log(
         `The agent answered (${where}) in ${Date.now() - startedAt}ms${proposal ? ", with a step to confirm" : ""}`
       );
@@ -159,7 +176,10 @@ export class ModelChat {
         this.log.warn(
           `The agent asked for ${dropped + 1} steps at once; only the first is shown (${where})`
         );
-      return [said, proposal].filter((each): each is Reply => Boolean(each));
+      const replies = [said, proposal].filter((each): each is Reply =>
+        Boolean(each)
+      );
+      return { replies, offered: suggestions };
     } catch (error) {
       // The agent is down or refused, or Sandworm would not run the model: the rules answer. Anything else is a bug.
       if (!(error instanceof AgentAppError)) throw error;
@@ -167,7 +187,7 @@ export class ModelChat {
       this.log.warn(
         `The agent could not answer (${where}) after ${Date.now() - startedAt}ms, so the rules did: ${error.message} [${status}]`
       );
-      return [await fallback()];
+      return { replies: [await fallback()] };
     }
   }
 }

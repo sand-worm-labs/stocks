@@ -8,7 +8,6 @@ import { ReviewAndBuy } from "@/components/Buy/ReviewAndBuy";
 import { FlowLayout } from "@/components/Flow/FlowLayout";
 import { PortfolioBreadcrumb } from "@/components/Flow/PortfolioBreadcrumb";
 import { ReportColumn } from "@/components/Flow/ReportColumn";
-import { StepProgress } from "@/components/Flow/StepProgress";
 import { PortfolioShell } from "@/components/PortfolioDetail/PortfolioShell";
 import { MetricTiles } from "@/components/Report/MetricTiles";
 import { ReportActionBar } from "@/components/Report/ReportActionBar";
@@ -16,10 +15,14 @@ import { ReportActions } from "@/components/Report/ReportActions";
 import { ReportDocument } from "@/components/Report/ReportDocument";
 import { ReportHeader } from "@/components/Report/ReportHeader";
 import { getReportScript, getResultScript } from "@/lib/agent/source";
+import { routeHref } from "@/config/routes";
 import { getPortfolio } from "@/lib/portfolios/source";
 import { getOrders, getReport } from "@/lib/report/source";
 import { getSession } from "@/lib/session/source";
-import { getOwnStrategy } from "@/lib/strategies/source";
+import {
+  getOwnStrategy,
+  isUnresearchedPurchase,
+} from "@/lib/strategies/source";
 
 export const metadata: Metadata = { title: "Results" };
 
@@ -46,6 +49,8 @@ export default async function ReportPage({
     getOwnStrategy(id),
   ]);
   if (!portfolio) notFound();
+  if (isUnresearchedPurchase(own))
+    redirect(routeHref("portfolio", undefined, id) ?? "/strategies");
   if (own && own.status === "draft" && own.stage !== "ready")
     redirect(`/strategies/${id}`);
 
@@ -81,7 +86,6 @@ export default async function ReportPage({
     <div className="flex flex-col gap-4">
       <PortfolioBreadcrumb name={portfolio.name} />
       <FlowLayout
-        steps={<StepProgress current="report" portfolioId={portfolio.id} />}
         aside={
           <AgentWorkspace
             script={script}

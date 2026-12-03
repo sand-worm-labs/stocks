@@ -10,7 +10,7 @@ export function StarterPortfolios({ starters }: { starters: Starter[] }) {
         title="Or start from a ready-made strategy"
         meta="Backtested over the last year"
       />
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         {starters.map((starter, index) => (
           <StarterCard
             key={starter.id}

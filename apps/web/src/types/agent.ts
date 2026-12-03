@@ -1,33 +1,53 @@
-import type { RouteId } from "@/config/routes"
-import type { Tone } from "@/constants/tone"
-import type { Rule, StrategyRow } from "@/types/rules"
+import type { RouteId } from "@/config/routes";
+import type { Tone } from "@/constants/tone";
+import type { Rule, StrategyRow } from "@/types/rules";
 
 export type AgentAction = {
-  label: string
-  route: RouteId
-  slug?: string
-  intent: "dark" | "outline" | "link"
-  icon?: "edit"
-  flow?: "confirm" | "skip"
-}
+  label: string;
+  route: RouteId;
+  slug?: string;
+  intent: "dark" | "outline" | "link";
+  icon?: "edit";
+  flow?: "skip";
+};
 
 // What Sandworm's agent does while it researches in the notebook, as the API keeps it for the strategy's chat
 export type RunPart =
   | { type: "thinking"; text: string }
-  | { type: "action"; state: "making" | "made" | "ran"; title: string; blockType?: string }
+  | {
+      type: "action";
+      state: "making" | "made" | "ran";
+      title: string;
+      blockType?: string;
+    }
   | { type: "text"; text: string }
   | { type: "asked"; text: string }
-  | { type: "error"; message: string }
+  | { type: "error"; message: string };
 
-export type RunStatus = "running" | "done" | "failed"
+export type RunStatus = "running" | "done" | "failed";
 
 // One step an agent from outside took through the Stocks MCP: what to say of it, and whether it only looked, changed the strategy, or moved money
-export type ToolStep = { tool: string; kind: "read" | "write" | "destructive"; text: string; isError: boolean }
+export type ToolStep = {
+  tool: string;
+  kind: "read" | "write" | "destructive";
+  text: string;
+  isError: boolean;
+};
 
 // What the agent can ask the person to confirm. Its status is the API's, and changes as the step is carried out.
-export type ProposalStatus = "pending" | "working" | "done" | "cancelled" | "failed"
+export type ProposalStatus =
+  | "pending"
+  | "working"
+  | "done"
+  | "cancelled"
+  | "failed";
 
-export type AgentStep = { label: string; state: "done" | "running" | "waiting"; note?: string; url?: string }
+export type AgentStep = {
+  label: string;
+  state: "done" | "running" | "waiting";
+  note?: string;
+  url?: string;
+};
 
 // What an agent message is made of. A new kind of thing the agent can show is a new member here, a component in
 // components/Agent/blocks and an entry in its registry.
@@ -41,21 +61,39 @@ export type AgentBlock =
   | { type: "actions"; actions: AgentAction[] }
   // A step that moves money, which the agent has worked out and asks the person to confirm. `id` is the message it is in.
   // Sandworm's agent at work in the notebook: its thinking, the cells it writes and runs, and what it says, as it goes
-  | { type: "sandworm-run"; status: RunStatus; notebookUrl?: string; runner?: "sandworm" | "agent"; parts: RunPart[] }
+  | {
+      type: "sandworm-run";
+      status: RunStatus;
+      notebookUrl?: string;
+      runner?: "sandworm" | "agent";
+      parts: RunPart[];
+    }
   // What an agent from outside (Claude, through the Stocks MCP) did on the strategy in one turn, a step at a time as it went
   | { type: "tool-run"; client?: string; steps: ToolStep[] }
-  | { type: "proposal"; id: string; title: string; rows: StrategyRow[]; status: ProposalStatus; confirmLabel: string }
+  | {
+      type: "proposal";
+      id: string;
+      title: string;
+      rows: StrategyRow[];
+      status: ProposalStatus;
+      confirmLabel: string;
+    };
 
 // `at` is when it was said, once the API has kept it
-export type AgentMessage = { id: string; from: "user" | "agent"; blocks: AgentBlock[]; at?: string }
+export type AgentMessage = {
+  id: string;
+  from: "user" | "agent";
+  blocks: AgentBlock[];
+  at?: string;
+};
 
 // The conversation about a strategy as the API keeps it, with what the person can ask next
-export type AgentThread = { messages: AgentMessage[]; suggestions: string[] }
+export type AgentThread = { messages: AgentMessage[]; suggestions: string[] };
 
-type AgentStatus = { label: string; tone: Tone }
+type AgentStatus = { label: string; tone: Tone };
 
 export type AgentScript = {
-  status: AgentStatus
-  activityHref?: string
-  messages: AgentMessage[]
-}
+  status: AgentStatus;
+  activityHref?: string;
+  messages: AgentMessage[];
+};

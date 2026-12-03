@@ -1,4 +1,4 @@
-import type { IconType } from "react-icons"
+import type { IconType } from "react-icons";
 import {
   PiArrowsClockwise,
   PiCoins,
@@ -9,14 +9,21 @@ import {
   PiScales,
   PiStackSimple,
   PiTrendUp,
-} from "react-icons/pi"
+} from "react-icons/pi";
 
-import type { BlockInfo } from "@/lib/strategy/catalog"
-import type { BlockKind } from "@/lib/strategy/flow/types"
+import type { BlockInfo } from "@/lib/strategy/catalog";
+import type { BlockKind } from "@/lib/strategy/flow/types";
 
 export const BLOCK_STYLE: Record<
   BlockKind,
-  { label: string; icon: IconType; tint: string; accent: string; card: string; map: string }
+  {
+    label: string;
+    icon: IconType;
+    tint: string;
+    accent: string;
+    card: string;
+    map: string;
+  }
 > = {
   start: {
     label: "Start",
@@ -74,17 +81,36 @@ export const BLOCK_STYLE: Record<
     card: "border-blue-500/40 bg-blue-50 dark:bg-blue-950/30",
     map: "#3b82f6",
   },
-}
+};
 
-const PLAIN = "border-border-secondary bg-white text-ink-100 dark:border-border-tertiary dark:bg-white/5"
+const PLAIN =
+  "border-border-secondary bg-white text-ink-100 dark:border-border-tertiary dark:bg-white/5";
 
-export const MENU_STYLE: Record<BlockInfo["id"], { icon: IconType; tile: string }> = {
+export const MENU_STYLE: Record<
+  BlockInfo["id"],
+  { icon: IconType; tile: string }
+> = {
   asset: { icon: BLOCK_STYLE.asset.icon, tile: PLAIN },
   group: { icon: BLOCK_STYLE.group.icon, tile: PLAIN },
-  weight: { icon: PiScales, tile: "border-transparent bg-green-700 text-white" },
-  if: { icon: BLOCK_STYLE.if.icon, tile: "border-transparent bg-blue-600 text-white" },
-  "any-all": { icon: PiListChecks, tile: "border-transparent bg-blue-600 text-white" },
-  filter: { icon: BLOCK_STYLE.filter.icon, tile: "border-transparent bg-pink-400 text-white" },
-  rebalance: { icon: BLOCK_STYLE.rebalance.icon, tile: "border-transparent bg-violet-600 text-white" },
+  weight: {
+    icon: PiScales,
+    tile: "border-transparent bg-green-700 text-white",
+  },
+  if: {
+    icon: BLOCK_STYLE.if.icon,
+    tile: "border-transparent bg-blue-600 text-white",
+  },
+  "any-all": {
+    icon: PiListChecks,
+    tile: "border-transparent bg-blue-600 text-white",
+  },
+  filter: {
+    icon: BLOCK_STYLE.filter.icon,
+    tile: "border-transparent bg-pink-400 text-white",
+  },
+  rebalance: {
+    icon: BLOCK_STYLE.rebalance.icon,
+    tile: "border-transparent bg-violet-600 text-white",
+  },
   cash: { icon: BLOCK_STYLE.cash.icon, tile: PLAIN },
-}
+};

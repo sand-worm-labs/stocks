@@ -1,19 +1,23 @@
-import type { ReactNode } from "react"
+import type { ReactNode } from "react";
 
-import type { AgentBlock } from "@/types/agent"
+import type { AgentBlock } from "@/types/agent";
 
-import { ActionsBlock } from "./ActionsBlock"
-import { ChipsBlock } from "./ChipsBlock"
-import { FactsBlock } from "./FactsBlock"
-import { NoteBlock } from "./NoteBlock"
-import { ProposalBlock } from "./ProposalBlock"
-import { RulesBlock } from "./RulesBlock"
-import { SandwormRunBlock } from "./SandwormRunBlock"
-import { StepsBlock } from "./StepsBlock"
-import { TextBlock } from "./TextBlock"
-import { ToolRunBlock } from "./ToolRunBlock"
+import { ActionsBlock } from "./ActionsBlock";
+import { ChipsBlock } from "./ChipsBlock";
+import { FactsBlock } from "./FactsBlock";
+import { NoteBlock } from "./NoteBlock";
+import { ProposalBlock } from "./ProposalBlock";
+import { RulesBlock } from "./RulesBlock";
+import { SandwormRunBlock } from "./SandwormRunBlock";
+import { StepsBlock } from "./StepsBlock";
+import { TextBlock } from "./TextBlock";
+import { ToolRunBlock } from "./ToolRunBlock";
 
-type Renderers = { [K in AgentBlock["type"]]: (props: { block: Extract<AgentBlock, { type: K }> }) => ReactNode }
+type Renderers = {
+  [K in AgentBlock["type"]]: (props: {
+    block: Extract<AgentBlock, { type: K }>;
+  }) => ReactNode;
+};
 
 const RENDERERS: Renderers = {
   text: ({ block }) => <TextBlock text={block.text} />,
@@ -26,9 +30,11 @@ const RENDERERS: Renderers = {
   proposal: ProposalBlock,
   "sandworm-run": SandwormRunBlock,
   "tool-run": ToolRunBlock,
-}
+};
 
 export function BlockView({ block }: { block: AgentBlock }) {
-  const Render = RENDERERS[block.type] as (props: { block: AgentBlock }) => ReactNode
-  return <Render block={block} />
+  const Render = RENDERERS[block.type] as (props: {
+    block: AgentBlock;
+  }) => ReactNode;
+  return <Render block={block} />;
 }

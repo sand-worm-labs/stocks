@@ -1,17 +1,24 @@
-import { PiX } from "react-icons/pi"
+import { PiX } from "react-icons/pi";
 
-import { cn } from "@/lib/utils"
+import { cn } from "@/lib/utils";
 
 type PillProps = {
-  children: string
-  detail?: string
-  dot?: string
-  title?: string
-  onRemove?: () => void
-  className?: string
-}
+  children: string;
+  detail?: string;
+  dot?: string;
+  title?: string;
+  onRemove?: () => void;
+  className?: string;
+};
 
-export function Pill({ children, detail, dot, title, onRemove, className }: PillProps) {
+export function Pill({
+  children,
+  detail,
+  dot,
+  title,
+  onRemove,
+  className,
+}: PillProps) {
   return (
     <span
       data-slot="pill"
@@ -22,7 +29,13 @@ export function Pill({ children, detail, dot, title, onRemove, className }: Pill
         className
       )}
     >
-      {dot && <span aria-hidden="true" className="size-1.5 flex-none rounded-full" style={{ backgroundColor: dot }} />}
+      {dot && (
+        <span
+          aria-hidden="true"
+          className="size-1.5 flex-none rounded-full"
+          style={{ backgroundColor: dot }}
+        />
+      )}
       <span className="max-w-40 truncate">{children}</span>
       {detail && <span className="tabular-nums">{detail}</span>}
       {onRemove && (
@@ -36,5 +49,5 @@ export function Pill({ children, detail, dot, title, onRemove, className }: Pill
         </button>
       )}
     </span>
-  )
+  );
 }

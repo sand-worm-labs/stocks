@@ -21,7 +21,9 @@ contract IndexFactory {
     /// @notice Whether this factory made an address: what lets anything that takes an index trust that it is one, and not something dressed as one
     mapping(address => bool) public isIndex;
 
-    event IndexCreated(address indexed index, address indexed curator, address indexed keeper, string name, string symbol);
+    event IndexCreated(
+        address indexed index, address indexed curator, address indexed keeper, string name, string symbol
+    );
 
     error NoStocks();
 

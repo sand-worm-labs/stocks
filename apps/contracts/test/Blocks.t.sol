@@ -1,7 +1,19 @@
 // SPDX-License-Identifier: UNLICENSED
 pragma solidity ^0.8.20;
 
-import {ChannelForEachChild, NoStock, PickOutOfRange, ShareForEachChild, ShareOfZero, SharesOver100, StockTwice, UseEqualGroup, ValueBelowZero, VolatilityNotAboveZero, WeightChannelForEachStock} from "../src/blocks/BlockErrors.sol";
+import {
+    ChannelForEachChild,
+    NoStock,
+    PickOutOfRange,
+    ShareForEachChild,
+    ShareOfZero,
+    SharesOver100,
+    StockTwice,
+    UseEqualGroup,
+    ValueBelowZero,
+    VolatilityNotAboveZero,
+    WeightChannelForEachStock
+} from "../src/blocks/BlockErrors.sol";
 import {Test} from "forge-std/Test.sol";
 
 import {Allocation} from "../src/blocks/types/Allocation.sol";

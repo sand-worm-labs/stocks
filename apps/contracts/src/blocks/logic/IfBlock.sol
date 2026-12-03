@@ -14,7 +14,8 @@ contract IfBlock is IBlock {
     IBlock public immutable otherwise;
 
     constructor(ICondition condition_, IBlock whenTrue_, IBlock otherwise_) {
-        if (address(condition_) == address(0) || address(whenTrue_) == address(0) || address(otherwise_) == address(0)) {
+        if (address(condition_) == address(0) || address(whenTrue_) == address(0) || address(otherwise_) == address(0))
+        {
             revert NeedsAllThree();
         }
         condition = condition_;

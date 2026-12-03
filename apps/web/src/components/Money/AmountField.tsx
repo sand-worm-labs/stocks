@@ -1,27 +1,27 @@
-"use client"
+"use client";
 
-import type { ReactNode } from "react"
+import type { ReactNode } from "react";
 
-import { Slider } from "@/components/ui/slider"
-import { UsdcMark } from "@/components/UsdcMark/UsdcMark"
-import type { AmountReading } from "@/lib/portfolios/amount"
-import { cn } from "@/lib/utils"
+import { Slider } from "@/components/ui/slider";
+import { UsdcMark } from "@/components/UsdcMark/UsdcMark";
+import type { AmountReading } from "@/lib/portfolios/amount";
+import { cn } from "@/lib/utils";
 
 const BUTTON =
-  "border-border-secondary text-ink-200 hover:text-ink-100 hover:bg-hover-bg dark:border-border-tertiary rounded-full border px-3 py-1 text-xs font-medium transition-colors"
+  "border-border-secondary text-ink-200 hover:text-ink-100 hover:bg-hover-bg dark:border-border-tertiary rounded-full border px-3 py-1 text-xs font-medium transition-colors";
 
 type AmountFieldProps = {
-  id: string
-  label: string
-  text: string
-  onText: (text: string) => void
-  reading: AmountReading
-  min: number
-  max: number
-  quick?: { label: string; amount: number }[]
-  slider?: boolean
-  note?: ReactNode
-}
+  id: string;
+  label: string;
+  text: string;
+  onText: (text: string) => void;
+  reading: AmountReading;
+  min: number;
+  max: number;
+  quick?: { label: string; amount: number }[];
+  slider?: boolean;
+  note?: ReactNode;
+};
 
 export function AmountField({
   id,
@@ -35,9 +35,10 @@ export function AmountField({
   slider,
   note,
 }: AmountFieldProps) {
-  const set = (amount: number) => onText(Math.min(Math.max(amount, 0), max).toFixed(2))
-  const least = Math.min(min, max)
-  const errorId = `${id}-error`
+  const set = (amount: number) =>
+    onText(Math.min(Math.max(amount, 0), max).toFixed(2));
+  const least = Math.min(min, max);
+  const errorId = `${id}-error`;
 
   return (
     <div className="flex flex-col gap-2.5">
@@ -47,7 +48,9 @@ export function AmountField({
       <div
         className={cn(
           "bg-block-surface focus-within:border-mark flex items-center gap-2.5 rounded-xl border px-3 transition-colors",
-          reading.error ? "border-red-500" : "border-border-secondary dark:border-border-tertiary"
+          reading.error
+            ? "border-red-500"
+            : "border-border-secondary dark:border-border-tertiary"
         )}
       >
         <UsdcMark className="size-5 flex-none" />
@@ -59,7 +62,7 @@ export function AmountField({
           value={text}
           aria-invalid={Boolean(reading.error)}
           aria-describedby={reading.error ? errorId : undefined}
-          onChange={(event) => onText(event.target.value.replace(/[^\d.,]/g, ""))}
+          onChange={event => onText(event.target.value.replace(/[^\d.,]/g, ""))}
           onBlur={() => reading.amount !== undefined && set(reading.amount)}
           className="h-12 min-w-0 flex-1 bg-transparent text-xl tabular-nums outline-none"
         />
@@ -73,7 +76,11 @@ export function AmountField({
         </button>
       </div>
       {reading.error && (
-        <p id={errorId} role="alert" className="text-xs text-red-600 dark:text-red-400">
+        <p
+          id={errorId}
+          role="alert"
+          className="text-xs text-red-600 dark:text-red-400"
+        >
           {reading.error}
         </p>
       )}
@@ -92,15 +99,24 @@ export function AmountField({
           Min
         </button>
         {quick.map(({ label: name, amount }) => (
-          <button key={name} type="button" onClick={() => set(amount)} className={BUTTON}>
+          <button
+            key={name}
+            type="button"
+            onClick={() => set(amount)}
+            className={BUTTON}
+          >
             {name}
           </button>
         ))}
         <button type="button" onClick={() => set(max)} className={BUTTON}>
           Max
         </button>
-        {note && <span className="text-ink-400 ml-auto text-xs tabular-nums">{note}</span>}
+        {note && (
+          <span className="text-ink-400 ml-auto text-xs tabular-nums">
+            {note}
+          </span>
+        )}
       </div>
     </div>
-  )
+  );
 }

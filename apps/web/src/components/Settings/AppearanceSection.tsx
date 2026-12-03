@@ -1,24 +1,24 @@
-"use client"
+"use client";
 
-import { useTheme } from "next-themes"
-import type { ReactNode } from "react"
-import { PiMoon, PiSun } from "react-icons/pi"
+import { useTheme } from "next-themes";
+import type { ReactNode } from "react";
+import { PiMoon, PiSun } from "react-icons/pi";
 
-import { useMounted } from "@/hooks/use-mounted"
-import { cn } from "@/lib/utils"
-import type { ThemeId } from "@/types/ui"
+import { useMounted } from "@/hooks/use-mounted";
+import { cn } from "@/lib/utils";
+import type { ThemeId } from "@/types/ui";
 
 const PREVIEW = {
   light: { page: "bg-swatch-light-page", block: "bg-swatch-light-block" },
   dark: { page: "bg-swatch-dark-page", block: "bg-swatch-dark-block" },
-} satisfies Record<ThemeId, { page: string; block: string }>
+} satisfies Record<ThemeId, { page: string; block: string }>;
 
 type ThemeOption = {
-  id: ThemeId
-  label: string
-  description: string
-  icon: ReactNode
-}
+  id: ThemeId;
+  label: string;
+  description: string;
+  icon: ReactNode;
+};
 
 const THEMES: ThemeOption[] = [
   {
@@ -33,12 +33,16 @@ const THEMES: ThemeOption[] = [
     description: "Easy on the eyes for extended work sessions",
     icon: <PiMoon className="size-5" aria-hidden="true" />,
   },
-]
+];
 
-type ThemeCardProps = { option: ThemeOption; selected: boolean; onSelect: () => void }
+type ThemeCardProps = {
+  option: ThemeOption;
+  selected: boolean;
+  onSelect: () => void;
+};
 
 function ThemeCard({ option, selected, onSelect }: ThemeCardProps) {
-  const { page, block } = PREVIEW[option.id]
+  const { page, block } = PREVIEW[option.id];
 
   return (
     <button
@@ -75,22 +79,24 @@ function ThemeCard({ option, selected, onSelect }: ThemeCardProps) {
         </div>
       </div>
     </button>
-  )
+  );
 }
 
 export function AppearanceSection() {
-  const { theme, setTheme } = useTheme()
+  const { theme, setTheme } = useTheme();
   // The chosen theme is only known in the browser, so nothing is shown as picked until the page is there
-  const mounted = useMounted()
+  const mounted = useMounted();
 
   return (
     <section className="flex flex-col gap-3">
       <div>
         <h2 className="text-lg font-medium">Appearance</h2>
-        <p className="text-ink-400 text-sm">Choose how the app looks to you. Pick light or dark.</p>
+        <p className="text-ink-400 text-sm">
+          Choose how the app looks to you. Pick light or dark.
+        </p>
       </div>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        {THEMES.map((option) => (
+        {THEMES.map(option => (
           <ThemeCard
             key={option.id}
             option={option}
@@ -100,5 +106,5 @@ export function AppearanceSection() {
         ))}
       </div>
     </section>
-  )
+  );
 }

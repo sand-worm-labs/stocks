@@ -38,7 +38,7 @@ export class LiveFeed<Item> {
   }
 
   private nextArrival() {
-    return new Promise<void>((resolve) => (this.wake = resolve));
+    return new Promise<void>(resolve => (this.wake = resolve));
   }
 
   private arrived() {
@@ -49,4 +49,6 @@ export class LiveFeed<Item> {
 }
 
 const untilAborted = (signal?: AbortSignal) =>
-  new Promise<void>((resolve) => signal?.addEventListener('abort', () => resolve(), { once: true }));
+  new Promise<void>(resolve =>
+    signal?.addEventListener("abort", () => resolve(), { once: true })
+  );

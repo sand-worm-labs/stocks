@@ -1,6 +1,6 @@
-import { cn } from "@/lib/utils"
+import { cn } from "@/lib/utils";
 
-type SourceMark = { letter: string; background: string }
+type SourceMark = { letter: string; background: string };
 
 const SOURCE_MARKS: Record<string, SourceMark> = {
   o1: { letter: "o1", background: "#111111" },
@@ -10,14 +10,17 @@ const SOURCE_MARKS: Record<string, SourceMark> = {
   "sec.gov": { letter: "S", background: "#0B2A5B" },
   Sandworm: { letter: "§", background: "#A308F0" },
   "Yahoo Finance": { letter: "Y", background: "#6001D2" },
-}
+};
 
-const NEUTRAL_SOURCE_MARK: SourceMark = { letter: "", background: "#6C757D" }
+const NEUTRAL_SOURCE_MARK: SourceMark = { letter: "", background: "#6C757D" };
 
-type SourceMarkProps = { name: string; className?: string }
+type SourceMarkProps = { name: string; className?: string };
 
 export function SourceMark({ name, className }: SourceMarkProps) {
-  const { letter, background } = SOURCE_MARKS[name] ?? { ...NEUTRAL_SOURCE_MARK, letter: name.charAt(0).toUpperCase() }
+  const { letter, background } = SOURCE_MARKS[name] ?? {
+    ...NEUTRAL_SOURCE_MARK,
+    letter: name.charAt(0).toUpperCase(),
+  };
 
   return (
     <span
@@ -30,5 +33,5 @@ export function SourceMark({ name, className }: SourceMarkProps) {
     >
       {letter}
     </span>
-  )
+  );
 }

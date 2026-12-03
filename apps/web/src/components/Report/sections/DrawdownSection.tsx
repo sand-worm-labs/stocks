@@ -1,20 +1,32 @@
-import { ChartLegend } from "@/components/Charts/ChartLegend"
-import { CHART_COLORS } from "@/constants/chart"
-import { formatPercent } from "@/lib/format"
-import { drawdownRows } from "@/lib/report/performance"
-import { cn } from "@/lib/utils"
-import type { Report } from "@/types/report"
+import { ChartLegend } from "@/components/Charts/ChartLegend";
+import { CHART_COLORS } from "@/constants/chart";
+import { formatPercent } from "@/lib/format";
+import { drawdownRows } from "@/lib/report/performance";
+import { cn } from "@/lib/utils";
+import type { Report } from "@/types/report";
 
-import { DrawdownChart } from "../charts/DrawdownChart"
-import { FanChart } from "../charts/FanChart"
-import { ReportSection, SectionIntro } from "../ReportSection"
+import { DrawdownChart } from "../charts/DrawdownChart";
+import { FanChart } from "../charts/FanChart";
+import { ReportSection, SectionIntro } from "../ReportSection";
 
-export function DrawdownSection({ report: { performance, drawdown, tolerance } }: { report: Report }) {
+export function DrawdownSection({
+  report: { performance, drawdown, tolerance },
+}: {
+  report: Report;
+}) {
   const outcomes = [
-    { label: "Bad year (1 in 20)", value: drawdown.bad, className: "text-red-700 dark:text-red-400" },
+    {
+      label: "Bad year (1 in 20)",
+      value: drawdown.bad,
+      className: "text-red-700 dark:text-red-400",
+    },
     { label: "Middle", value: drawdown.median, className: "" },
-    { label: "Good year (1 in 20)", value: drawdown.good, className: "text-emerald-700 dark:text-emerald-400" },
-  ]
+    {
+      label: "Good year (1 in 20)",
+      value: drawdown.good,
+      className: "text-emerald-700 dark:text-emerald-400",
+    },
+  ];
 
   return (
     <ReportSection title="Downside">
@@ -27,7 +39,9 @@ export function DrawdownSection({ report: { performance, drawdown, tolerance } }
         ]}
       />
       <DrawdownChart rows={drawdownRows(performance)} panic={tolerance.panic} />
-      <h4 className="mt-1.5 text-sm font-medium">Range of outcomes over the next year</h4>
+      <h4 className="mt-1.5 text-sm font-medium">
+        Range of outcomes over the next year
+      </h4>
       <ChartLegend
         items={[
           { label: "Middle outcome", color: CHART_COLORS.primary },
@@ -39,7 +53,9 @@ export function DrawdownSection({ report: { performance, drawdown, tolerance } }
         {outcomes.map(({ label, value, className }) => (
           <div key={label} className="flex flex-col gap-0.5">
             <dt className="text-ink-400 text-xs">{label}</dt>
-            <dd className={cn("text-[19px] font-medium tabular-nums", className)}>
+            <dd
+              className={cn("text-[19px] font-medium tabular-nums", className)}
+            >
               {formatPercent(value, { signed: true })}
             </dd>
           </div>
@@ -47,5 +63,5 @@ export function DrawdownSection({ report: { performance, drawdown, tolerance } }
       </dl>
       <p className="text-ink-400 text-xs leading-[18px]">{drawdown.note}</p>
     </ReportSection>
-  )
+  );
 }

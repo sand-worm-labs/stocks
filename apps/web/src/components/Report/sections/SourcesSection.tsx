@@ -1,13 +1,13 @@
-import { PiArrowUpRight } from "react-icons/pi"
+import { PiArrowUpRight } from "react-icons/pi";
 
-import { SourceMark } from "@/components/SourceLink/SourceMark"
-import { Card } from "@/components/ui/card"
-import { SANDWORM_APP_URL } from "@/constants/flow"
-import { cn } from "@/lib/utils"
-import { listItemHoverClassName } from "@/styles/interactive"
-import type { Report } from "@/types/report"
+import { SourceMark } from "@/components/SourceLink/SourceMark";
+import { Card } from "@/components/ui/card";
+import { SANDWORM_APP_URL } from "@/constants/flow";
+import { cn } from "@/lib/utils";
+import { listItemHoverClassName } from "@/styles/interactive";
+import type { Report } from "@/types/report";
 
-const STACK = 5
+const STACK = 5;
 
 export function SourcesSection({ sources }: { sources: Report["sources"] }) {
   return (
@@ -19,7 +19,10 @@ export function SourcesSection({ sources }: { sources: Report["sources"] }) {
               <SourceMark
                 key={name}
                 name={name}
-                className={cn("ring-block-surface size-[18px] ring-2", i > 0 && "-ml-[5px]")}
+                className={cn(
+                  "ring-block-surface size-[18px] ring-2",
+                  i > 0 && "-ml-[5px]"
+                )}
               />
             ))}
           </span>
@@ -36,17 +39,30 @@ export function SourcesSection({ sources }: { sources: Report["sources"] }) {
       </div>
       <ol className="-mx-2 flex flex-col">
         {sources.map(({ name, url, title, note }, i) => (
-          <li key={url} style={{ "--index": i } as React.CSSProperties} className="animate-fade-up">
+          <li
+            key={url}
+            style={{ "--index": i } as React.CSSProperties}
+            className="animate-fade-up"
+          >
             <a
               href={url}
               target="_blank"
               rel="noopener noreferrer"
-              className={cn("group flex items-center gap-2.5 px-2 py-[9px]", listItemHoverClassName)}
+              className={cn(
+                "group flex items-center gap-2.5 px-2 py-[9px]",
+                listItemHoverClassName
+              )}
             >
-              <span className="text-ink-400 w-4 text-[11px] tabular-nums">{i + 1}</span>
+              <span className="text-ink-400 w-4 text-[11px] tabular-nums">
+                {i + 1}
+              </span>
               <SourceMark name={name} />
-              <span className="min-w-0 flex-1 truncate text-[13px]">{title}</span>
-              <span className="text-ink-400 hidden text-xs sm:block">{note}</span>
+              <span className="min-w-0 flex-1 truncate text-[13px]">
+                {title}
+              </span>
+              <span className="text-ink-400 hidden text-xs sm:block">
+                {note}
+              </span>
               <PiArrowUpRight
                 aria-hidden="true"
                 size={14}
@@ -57,5 +73,5 @@ export function SourcesSection({ sources }: { sources: Report["sources"] }) {
         ))}
       </ol>
     </Card>
-  )
+  );
 }

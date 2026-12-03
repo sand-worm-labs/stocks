@@ -1,112 +1,119 @@
-"use client"
+"use client";
 
-import { usePathname, useRouter } from "next/navigation"
-import { useCallback, useEffect, useState } from "react"
-import { createPortal } from "react-dom"
+import { usePathname, useRouter } from "next/navigation";
+import { useCallback, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 
-import { LEAVE, OPEN_TIMEOUT, PROGRESS_KEY, TOUR_EVENT } from "@/constants/components/tour/product-tour"
-import { useMounted } from "@/hooks/use-mounted"
-import { dismissWelcome } from "@/lib/onboarding/actions"
+import {
+  LEAVE,
+  OPEN_TIMEOUT,
+  PROGRESS_KEY,
+  TOUR_EVENT,
+} from "@/constants/components/tour/product-tour";
+import { useMounted } from "@/hooks/use-mounted";
+import { dismissWelcome } from "@/lib/onboarding/actions";
 
-import { TOUR_STEPS } from "./steps"
-import { TourView } from "./TourView"
+import { TOUR_STEPS } from "./steps";
+import { TourView } from "./TourView";
 
 function savedStep() {
-  if (typeof window === "undefined") return 0
-  const saved = Number(window.sessionStorage.getItem(PROGRESS_KEY))
-  return Number.isInteger(saved) && saved > 0 && saved < TOUR_STEPS.length ? saved : 0
+  if (typeof window === "undefined") return 0;
+  const saved = Number(window.sessionStorage.getItem(PROGRESS_KEY));
+  return Number.isInteger(saved) && saved > 0 && saved < TOUR_STEPS.length
+    ? saved
+    : 0;
 }
 
 export function ProductTour({ initiallyOpen }: { initiallyOpen: boolean }) {
-  const router = useRouter()
-  const pathname = usePathname()
-  const [open, setOpen] = useState(initiallyOpen)
-  const [index, setIndex] = useState(savedStep)
-  const [pending, setPending] = useState<number | null>(null)
-  const [closing, setClosing] = useState(false)
-  const mounted = useMounted()
+  const router = useRouter();
+  const pathname = usePathname();
+  const [open, setOpen] = useState(initiallyOpen);
+  const [index, setIndex] = useState(savedStep);
+  const [pending, setPending] = useState<number | null>(null);
+  const [closing, setClosing] = useState(false);
+  const mounted = useMounted();
 
   useEffect(() => {
     const start = () => {
-      setIndex(0)
-      setPending(null)
-      setClosing(false)
-      setOpen(true)
-    }
-    window.addEventListener(TOUR_EVENT, start)
-    return () => window.removeEventListener(TOUR_EVENT, start)
-  }, [])
+      setIndex(0);
+      setPending(null);
+      setClosing(false);
+      setOpen(true);
+    };
+    window.addEventListener(TOUR_EVENT, start);
+    return () => window.removeEventListener(TOUR_EVENT, start);
+  }, []);
 
   useEffect(() => {
-    if (open) window.sessionStorage.setItem(PROGRESS_KEY, String(index))
-  }, [open, index])
+    if (open) window.sessionStorage.setItem(PROGRESS_KEY, String(index));
+  }, [open, index]);
 
   useEffect(() => {
-    if (!open) return
-    const previous = document.body.style.overflow
-    document.body.style.overflow = "hidden"
+    if (!open) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     return () => {
-      document.body.style.overflow = previous
-    }
-  }, [open])
+      document.body.style.overflow = previous;
+    };
+  }, [open]);
 
   const finish = useCallback(
     (to?: string) => {
-      void dismissWelcome()
-      window.sessionStorage.removeItem(PROGRESS_KEY)
-      setClosing(true)
+      void dismissWelcome();
+      window.sessionStorage.removeItem(PROGRESS_KEY);
+      setClosing(true);
       window.setTimeout(() => {
-        setOpen(false)
-        setClosing(false)
-        setPending(null)
-        if (to) router.push(to)
-      }, LEAVE)
+        setOpen(false);
+        setClosing(false);
+        setPending(null);
+        if (to) router.push(to);
+      }, LEAVE);
     },
     [router]
-  )
+  );
 
   const goTo = useCallback(
     (to: number) => {
-      const next = TOUR_STEPS[to]
-      if (!next) return
+      const next = TOUR_STEPS[to];
+      if (!next) return;
       if (next.route && next.route !== pathname) {
-        setPending(to)
-        router.push(next.route)
+        setPending(to);
+        router.push(next.route);
       } else {
-        setPending(null)
-        setIndex(to)
+        setPending(null);
+        setIndex(to);
       }
     },
     [pathname, router]
-  )
+  );
 
   if (pending !== null && TOUR_STEPS[pending]?.route === pathname) {
-    setIndex(pending)
-    setPending(null)
+    setIndex(pending);
+    setPending(null);
   }
 
   useEffect(() => {
-    if (pending === null) return
+    if (pending === null) return;
     const timer = window.setTimeout(() => {
-      setIndex(pending)
-      setPending(null)
-    }, OPEN_TIMEOUT)
-    return () => window.clearTimeout(timer)
-  }, [pathname, pending])
+      setIndex(pending);
+      setPending(null);
+    }, OPEN_TIMEOUT);
+    return () => window.clearTimeout(timer);
+  }, [pathname, pending]);
 
-  const step = TOUR_STEPS[index]
-  const busy = pending !== null
+  const step = TOUR_STEPS[index];
+  const busy = pending !== null;
   const onNext = useCallback(() => {
-    if (busy) return
-    if (index < TOUR_STEPS.length - 1) goTo(index + 1)
-    else finish(step?.action?.href)
-  }, [busy, finish, goTo, index, step])
+    if (busy) return;
+    if (index < TOUR_STEPS.length - 1) goTo(index + 1);
+    else finish(step?.action?.href);
+  }, [busy, finish, goTo, index, step]);
   const onBack = useCallback(() => {
-    if (!busy) goTo(Math.max(index - 1, 0))
-  }, [busy, goTo, index])
-  const onSkip = useCallback(() => finish(), [finish])
+    if (!busy) goTo(Math.max(index - 1, 0));
+  }, [busy, goTo, index]);
+  const onSkip = useCallback(() => finish(), [finish]);
 
-  if (!open || !mounted || !step) return null
+  if (!open || !mounted || !step) return null;
 
   return createPortal(
     <TourView
@@ -120,5 +127,5 @@ export function ProductTour({ initiallyOpen }: { initiallyOpen: boolean }) {
       onSkip={onSkip}
     />,
     document.body
-  )
+  );
 }

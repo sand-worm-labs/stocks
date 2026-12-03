@@ -1,16 +1,16 @@
-import { zeroAddress, type Address, type Hex } from "viem"
-import { z } from "zod"
-import { addressSchema, bytes32Schema } from "../../common/address.js"
+import { zeroAddress, type Address, type Hex } from "viem";
+import { z } from "zod";
+import { addressSchema, bytes32Schema } from "../../common/address.js";
 
 export function flag(fallback: "true" | "false") {
   return z
     .enum(["true", "false"])
     .default(fallback)
-    .transform((value) => value === "true")
+    .transform(value => value === "true");
 }
 
 export function runMode(isDryRun: boolean): string {
-  return isDryRun ? "dry run, nothing is sent" : "live"
+  return isDryRun ? "dry run, nothing is sent" : "live";
 }
 
 const configSchema = z.object({
@@ -42,52 +42,61 @@ const configSchema = z.object({
   ACTIVITY_POOLS: z.coerce.number().int().min(0).default(20),
   ACTIVITY_MAX_TICKS: z.coerce.number().int().positive().default(6),
   CHECK_TOLERANCE_PERCENT: z.coerce.number().positive().default(0.5),
-})
+});
 
 export type MarketConfig = {
-  testnetRpcUrl: string
-  privateKey: Hex | undefined
-  isDryRun: boolean
-  faucet: Address
-  usdc: Address
-  poolFactory: Address
-  router: Address
-  contractsOut: string
-  marketFile: string
-  overridesFile: string
-  mostStocks: number | undefined
-  depthMinUsd: number
-  depthMaxUsd: number
-  batchSize: number
-  tickSpacing: number
-  feeBps: number
-  pollSeconds: number
-  minTickMove: number
-  minTrades: number
-  maxTrades: number
-  settleTicks: number
-  checkTolerancePercent: number
-  reportSeconds: number
-  reportFile: string
-  createAgainSeconds: number
-  activitySeconds: number
-  activityPools: number
-  activityMaxTicks: number
-}
+  testnetRpcUrl: string;
+  privateKey: Hex | undefined;
+  isDryRun: boolean;
+  faucet: Address;
+  usdc: Address;
+  poolFactory: Address;
+  router: Address;
+  contractsOut: string;
+  marketFile: string;
+  overridesFile: string;
+  mostStocks: number | undefined;
+  depthMinUsd: number;
+  depthMaxUsd: number;
+  batchSize: number;
+  tickSpacing: number;
+  feeBps: number;
+  pollSeconds: number;
+  minTickMove: number;
+  minTrades: number;
+  maxTrades: number;
+  settleTicks: number;
+  checkTolerancePercent: number;
+  reportSeconds: number;
+  reportFile: string;
+  createAgainSeconds: number;
+  activitySeconds: number;
+  activityPools: number;
+  activityMaxTicks: number;
+};
 
-export function readMarketConfig(env: NodeJS.ProcessEnv, { isSimulating = false } = {}): MarketConfig {
-  const parsed = configSchema.parse(env)
-  const isLive = !parsed.DRY_RUN
-  if (isLive && !isSimulating && !parsed.MARKET_MAKER_PRIVATE_KEY) throw new Error("MARKET_MAKER_PRIVATE_KEY is needed when DRY_RUN is false")
+export function readMarketConfig(
+  env: NodeJS.ProcessEnv,
+  { isSimulating = false } = {}
+): MarketConfig {
+  const parsed = configSchema.parse(env);
+  const isLive = !parsed.DRY_RUN;
+  if (isLive && !isSimulating && !parsed.MARKET_MAKER_PRIVATE_KEY)
+    throw new Error("MARKET_MAKER_PRIVATE_KEY is needed when DRY_RUN is false");
 
   const contracts = {
     FAUCET_ADDRESS: parsed.FAUCET_ADDRESS,
     TEST_USDC_ADDRESS: parsed.TEST_USDC_ADDRESS,
     STOCK_POOL_FACTORY_ADDRESS: parsed.STOCK_POOL_FACTORY_ADDRESS,
     STOCK_ROUTER_ADDRESS: parsed.STOCK_ROUTER_ADDRESS,
-  }
-  const missing = Object.entries(contracts).flatMap(([name, address]) => (address ? [] : [name]))
-  if (missing.length > 0 && !isSimulating) throw new Error(`${missing.join(", ")} ${missing.length === 1 ? "is" : "are"} needed`)
+  };
+  const missing = Object.entries(contracts).flatMap(([name, address]) =>
+    address ? [] : [name]
+  );
+  if (missing.length > 0 && !isSimulating)
+    throw new Error(
+      `${missing.join(", ")} ${missing.length === 1 ? "is" : "are"} needed`
+    );
 
   return {
     testnetRpcUrl: parsed.TESTNET_RPC_URL,
@@ -117,6 +126,9 @@ export function readMarketConfig(env: NodeJS.ProcessEnv, { isSimulating = false 
     createAgainSeconds: parsed.CREATE_AGAIN_SECONDS,
     activitySeconds: parsed.ACTIVITY_SECONDS,
     activityPools: parsed.ACTIVITY_POOLS,
-    activityMaxTicks: Math.max(1, Math.min(parsed.ACTIVITY_MAX_TICKS, parsed.KEEP_MIN_TICK_MOVE - 1)),
-  }
+    activityMaxTicks: Math.max(
+      1,
+      Math.min(parsed.ACTIVITY_MAX_TICKS, parsed.KEEP_MIN_TICK_MOVE - 1)
+    ),
+  };
 }

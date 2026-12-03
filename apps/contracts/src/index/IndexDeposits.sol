@@ -47,7 +47,6 @@ abstract contract IndexDeposits is IndexShares {
     error NothingDeposited();
     error BadRate();
 
-
     /// @notice Puts USDC in the queue for the epoch being collected. It becomes shares, at the price that epoch's round works out, once `claim` is open.
     function requestDeposit(uint256 amount) external nonReentrant {
         if (amount < MIN_DEPOSIT) revert DepositTooSmall();

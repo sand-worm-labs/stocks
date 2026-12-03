@@ -42,7 +42,7 @@ async function getJson(url: string, token: string, send: typeof fetch) {
   });
   if (!response.ok)
     throw new Error(`The API answered ${response.status} for ${url}`);
-  return response.json();
+  return response.json() as Promise<unknown>;
 }
 
 /// The stocks that can be bought on Base, each with the categories it is in, asked of the API as the person

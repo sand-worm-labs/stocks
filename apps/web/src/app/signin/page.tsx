@@ -1,9 +1,9 @@
-import { Metadata } from "next"
+import { Metadata } from "next";
 
-import { SignIn } from "@/components/SignIn/SignIn"
+import { SignIn } from "@/components/SignIn/SignIn";
 
-export const metadata: Metadata = { title: "Sign in" }
+export const metadata: Metadata = { title: "Sign in" };
 
 export default function SignInPage() {
-  return <SignIn />
+  return <SignIn />;
 }

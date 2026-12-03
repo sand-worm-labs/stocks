@@ -1,20 +1,20 @@
-import type { Metadata } from "next"
+import type { Metadata } from "next";
 
-import { IssuerShares } from "@/components/Markets/IssuerShares"
-import { LiveBadge } from "@/components/Markets/LiveBadge"
-import { MarketStats } from "@/components/Markets/MarketStats"
-import { MarketTabs } from "@/components/Markets/MarketTabs"
-import { ParetoChart } from "@/components/Markets/ParetoChart"
-import { PageHeader } from "@/components/PageHeader/PageHeader"
-import { Reveal } from "@/components/Reveal/Reveal"
-import { getBaseTokens, pareto } from "@/lib/markets/tokens"
+import { IssuerShares } from "@/components/Markets/IssuerShares";
+import { LiveBadge } from "@/components/Markets/LiveBadge";
+import { MarketStats } from "@/components/Markets/MarketStats";
+import { MarketTabs } from "@/components/Markets/MarketTabs";
+import { ParetoChart } from "@/components/Markets/ParetoChart";
+import { PageHeader } from "@/components/PageHeader/PageHeader";
+import { Reveal } from "@/components/Reveal/Reveal";
+import { getBaseTokens, pareto } from "@/lib/markets/tokens";
 
-export const metadata: Metadata = { title: "Market summary" }
+export const metadata: Metadata = { title: "Market summary" };
 
 export default async function MarketSummaryPage() {
-  const tokens = await getBaseTokens()
-  const byCap = pareto(tokens, ({ marketCap }) => marketCap)
-  const byVolume = pareto(tokens, ({ volume }) => volume)
+  const tokens = await getBaseTokens();
+  const byCap = pareto(tokens, ({ marketCap }) => marketCap);
+  const byVolume = pareto(tokens, ({ volume }) => volume);
 
   return (
     <>
@@ -53,5 +53,5 @@ export default async function MarketSummaryPage() {
         </Reveal>
       </div>
     </>
-  )
+  );
 }

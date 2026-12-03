@@ -34,7 +34,7 @@ export function createHandler(config: Config) {
       return send(response, 405, { error: MESSAGES.usePost });
     }
 
-    route(request, response, config).catch(error => {
+    route(request, response, config).catch((error: unknown) => {
       log.error("Unhandled", describeError(error));
       if (!response.headersSent) {
         send(response, 500, { error: MESSAGES.wentWrong });

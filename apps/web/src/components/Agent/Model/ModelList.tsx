@@ -1,21 +1,21 @@
-"use client"
+"use client";
 
-import type { NormalizedModel } from "@/lib/agent/model"
+import type { NormalizedModel } from "@/lib/agent/model";
 
-import { ModelRow } from "./ModelRow"
+import { ModelRow } from "./ModelRow";
 
 type ModelListProps = {
-  isSearching: boolean
-  matches: NormalizedModel[]
-  recommended: NormalizedModel[]
-  rest: NormalizedModel[]
-  isShowingAll: boolean
-  onShowAll: () => void
-  pendingId: string | null
-  focusedIndex: number
-  onChoose: (model: NormalizedModel, index: number) => void
-  registerRow: (index: number, element: HTMLButtonElement | null) => void
-}
+  isSearching: boolean;
+  matches: NormalizedModel[];
+  recommended: NormalizedModel[];
+  rest: NormalizedModel[];
+  isShowingAll: boolean;
+  onShowAll: () => void;
+  pendingId: string | null;
+  focusedIndex: number;
+  onChoose: (model: NormalizedModel, index: number) => void;
+  registerRow: (index: number, element: HTMLButtonElement | null) => void;
+};
 
 function Heading({ children }: { children: string }) {
   return (
@@ -25,15 +25,17 @@ function Heading({ children }: { children: string }) {
       </span>
       <span className="bg-border-tertiary h-px flex-1" />
     </div>
-  )
+  );
 }
 
 // What the picker shows: every match while searching; otherwise the recommended models, with the rest a click away
 export function ModelList(props: ModelListProps) {
-  const { isSearching, matches, recommended, rest, isShowingAll, onShowAll } = props
+  const { isSearching, matches, recommended, rest, isShowingAll, onShowAll } =
+    props;
 
-  if (isSearching && matches.length === 0) return <Empty>No models match</Empty>
-  if (isSearching) return <Rows {...props} models={matches} offset={0} />
+  if (isSearching && matches.length === 0)
+    return <Empty>No models match</Empty>;
+  if (isSearching) return <Rows {...props} models={matches} offset={0} />;
 
   return (
     <>
@@ -59,15 +61,29 @@ export function ModelList(props: ModelListProps) {
         </>
       )}
     </>
-  )
+  );
 }
 
-export function Empty({ children, isError }: { children: string; isError?: boolean }) {
+export function Empty({
+  children,
+  isError,
+}: {
+  children: string;
+  isError?: boolean;
+}) {
   return (
     <div className="flex items-center justify-center py-12">
-      <span className={isError ? "font-body text-xs text-rose-400" : "font-body text-ink-400 text-xs"}>{children}</span>
+      <span
+        className={
+          isError
+            ? "font-body text-xs text-rose-400"
+            : "font-body text-ink-400 text-xs"
+        }
+      >
+        {children}
+      </span>
     </div>
-  )
+  );
 }
 
 // `offset` is where this group starts in the one list the arrow keys walk
@@ -80,7 +96,7 @@ function Rows({
   registerRow,
 }: ModelListProps & { models: NormalizedModel[]; offset: number }) {
   return models.map((model, position) => {
-    const index = offset + position
+    const index = offset + position;
     return (
       <ModelRow
         key={model.id}
@@ -88,8 +104,8 @@ function Rows({
         isSelected={model.id === pendingId}
         isFocused={index === focusedIndex}
         onChoose={() => onChoose(model, index)}
-        rowRef={(element) => registerRow(index, element)}
+        rowRef={element => registerRow(index, element)}
       />
-    )
-  })
+    );
+  });
 }

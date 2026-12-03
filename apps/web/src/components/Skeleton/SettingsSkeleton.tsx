@@ -1,9 +1,9 @@
-import { PageHeader } from "@/components/PageHeader/PageHeader"
-import { Card } from "@/components/ui/card"
+import { PageHeader } from "@/components/PageHeader/PageHeader";
+import { Card } from "@/components/ui/card";
 
-import { Skeleton, SkeletonText } from "./Skeleton"
+import { Skeleton, SkeletonText } from "./Skeleton";
 
-const SECTIONS = [2, 1, 1, 3, 3, 3, 3, 1]
+const SECTIONS = [2, 1, 1, 3, 3, 3, 3, 1];
 
 function SettingRowSkeleton() {
   return (
@@ -14,7 +14,7 @@ function SettingRowSkeleton() {
       </div>
       <Skeleton className="h-10 w-28 flex-none rounded-full" />
     </div>
-  )
+  );
 }
 
 export function SettingsSkeleton() {
@@ -35,5 +35,5 @@ export function SettingsSkeleton() {
         </section>
       ))}
     </div>
-  )
+  );
 }

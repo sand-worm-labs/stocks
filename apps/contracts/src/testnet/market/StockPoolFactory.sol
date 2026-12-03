@@ -35,11 +35,16 @@ contract StockPoolFactory {
     }
 
     /// @notice Makes the pool of two tokens, with the tokens in address order as Uniswap keeps them. It starts empty: put tokens in it, then call `sync`.
-    function createPool(address tokenA, address tokenB, int24 tickSpacing, uint16 feeBps) external returns (address pool) {
+    function createPool(address tokenA, address tokenB, int24 tickSpacing, uint16 feeBps)
+        external
+        returns (address pool)
+    {
         if (msg.sender != owner) revert OwnerOnly();
         if (tokenA == tokenB) revert SameToken();
         (address token0, address token1) = tokenA < tokenB ? (tokenA, tokenB) : (tokenB, tokenA);
-        if (getPool[token0][token1][tickSpacing] != address(0)) revert PoolExists(getPool[token0][token1][tickSpacing]);
+        if (getPool[token0][token1][tickSpacing] != address(0)) {
+            revert PoolExists(getPool[token0][token1][tickSpacing]);
+        }
 
         pool = address(new StockPool(token0, token1, tickSpacing, feeBps));
         getPool[token0][token1][tickSpacing] = pool;

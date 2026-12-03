@@ -21,7 +21,7 @@ export type DesignRun = ModelChoice & {
 function marketOnce(config: Config, token: string) {
   let read: Promise<MarketStock[]> | undefined;
   return () => {
-    read ??= readMarket(config.apiUrl, token).catch(error => {
+    read ??= readMarket(config.apiUrl, token).catch((error: unknown) => {
       read = undefined;
       log.warn("Couldn't read the stocks on Base", {
         message: error instanceof Error ? error.message : String(error),

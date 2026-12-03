@@ -1,30 +1,35 @@
-"use client"
+"use client";
 
-import { useState } from "react"
-import { PiPaperPlaneTilt } from "react-icons/pi"
+import { useState } from "react";
+import { PiPaperPlaneTilt } from "react-icons/pi";
 
-import { AgentModelSelect } from "@/components/Agent/AgentModelSelect"
-import { buttonVariants } from "@/components/Button/Button"
-import { PromptBox } from "@/components/PromptBox/PromptBox"
-import { AGENT_PROMPTS } from "@/constants/flow"
-import { cn } from "@/lib/utils"
+import { AgentModelSelect } from "@/components/Agent/AgentModelSelect";
+import { buttonVariants } from "@/components/Button/Button";
+import { PromptBox } from "@/components/PromptBox/PromptBox";
+import { AGENT_PROMPTS } from "@/constants/flow";
+import { cn } from "@/lib/utils";
 
 type AgentComposerProps = {
-  onSend?: (message: string) => void
+  onSend?: (message: string) => void;
   // What the box hints at while it is empty. For a strategy's own conversation these are things the agent really does.
-  prompts?: readonly string[]
-  isDisabled?: boolean
-  className?: string
-}
+  prompts?: readonly string[];
+  isDisabled?: boolean;
+  className?: string;
+};
 
-export function AgentComposer({ onSend, prompts = AGENT_PROMPTS, isDisabled = false, className }: AgentComposerProps) {
-  const [message, setMessage] = useState("")
-  const canSend = !isDisabled && message.trim().length > 0
+export function AgentComposer({
+  onSend,
+  prompts = AGENT_PROMPTS,
+  isDisabled = false,
+  className,
+}: AgentComposerProps) {
+  const [message, setMessage] = useState("");
+  const canSend = !isDisabled && message.trim().length > 0;
 
   function send() {
-    if (!canSend) return
-    onSend?.(message.trim())
-    setMessage("")
+    if (!canSend) return;
+    onSend?.(message.trim());
+    setMessage("");
   }
 
   return (
@@ -47,7 +52,8 @@ export function AgentComposer({ onSend, prompts = AGENT_PROMPTS, isDisabled = fa
             className={cn(
               buttonVariants({ intent: "create", size: "compact" }),
               "min-h-0 rounded-full p-2.5",
-              !canSend && "bg-disabled dark:bg-disabled cursor-not-allowed border-transparent dark:text-white"
+              !canSend &&
+                "bg-disabled dark:bg-disabled cursor-not-allowed border-transparent dark:text-white"
             )}
           >
             <PiPaperPlaneTilt size={18} />
@@ -55,5 +61,5 @@ export function AgentComposer({ onSend, prompts = AGENT_PROMPTS, isDisabled = fa
         </>
       }
     />
-  )
+  );
 }

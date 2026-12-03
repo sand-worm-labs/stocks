@@ -1,21 +1,25 @@
-import { PiWarningCircle } from "react-icons/pi"
+import { PiWarningCircle } from "react-icons/pi";
 
-import { StockAvatar } from "@/components/StockAvatar/StockAvatar"
-import type { DesignState } from "@/types/design"
+import { StockAvatar } from "@/components/StockAvatar/StockAvatar";
+import type { DesignState } from "@/types/design";
 
-import { DesignRuleCard, RuleSlot } from "./DesignRuleCard"
+import { DesignRuleCard, RuleSlot } from "./DesignRuleCard";
 
 // The dotted ground the design is drawn on, the same as the rules diagram it becomes
 const CANVAS =
-  "border-border-secondary dark:border-border-tertiary relative flex min-h-[26rem] flex-col gap-5 rounded-2xl border p-5 [background-image:radial-gradient(var(--color-border)_1px,transparent_1px)] [background-size:16px_16px]"
+  "border-border-secondary dark:border-border-tertiary relative flex min-h-[26rem] flex-col gap-5 rounded-2xl border p-5 [background-image:radial-gradient(var(--color-border)_1px,transparent_1px)] [background-size:16px_16px]";
 
 function FocusRow({ focus }: { focus: NonNullable<DesignState["focus"]> }) {
   const chips = [
     { label: "Goal", value: focus.goal },
     { label: "Horizon", value: focus.horizon },
-    ...(focus.include.length ? [{ label: "Around", value: focus.include.join(", ") }] : []),
-    ...(focus.avoid.length ? [{ label: "Avoiding", value: focus.avoid.join(", ") }] : []),
-  ]
+    ...(focus.include.length
+      ? [{ label: "Around", value: focus.include.join(", ") }]
+      : []),
+    ...(focus.avoid.length
+      ? [{ label: "Avoiding", value: focus.avoid.join(", ") }]
+      : []),
+  ];
   return (
     <ul aria-label="What it is for" className="flex flex-wrap gap-2">
       {chips.map(({ label, value }, index) => (
@@ -29,13 +33,21 @@ function FocusRow({ focus }: { focus: NonNullable<DesignState["focus"]> }) {
         </li>
       ))}
     </ul>
-  )
+  );
 }
 
 // The stocks the AI chose on Base, each landing in turn, or a plain word that it found none that fit
-function ChosenStocks({ stocks }: { stocks: NonNullable<DesignState["stocks"]> }) {
+function ChosenStocks({
+  stocks,
+}: {
+  stocks: NonNullable<DesignState["stocks"]>;
+}) {
   if (!stocks.symbols.length) {
-    return <p className="animate-fade-up text-ink-400 text-[13px]">Nothing on Base fits this idea yet.</p>
+    return (
+      <p className="animate-fade-up text-ink-400 text-[13px]">
+        Nothing on Base fits this idea yet.
+      </p>
+    );
   }
   return (
     <section aria-label="Stocks it tests" className="flex flex-col gap-2">
@@ -51,22 +63,26 @@ function ChosenStocks({ stocks }: { stocks: NonNullable<DesignState["stocks"]> }
           </li>
         ))}
       </ul>
-      {stocks.reason && <p className="text-ink-400 text-[13px]">{stocks.reason}</p>}
+      {stocks.reason && (
+        <p className="text-ink-400 text-[13px]">{stocks.reason}</p>
+      )}
     </section>
-  )
+  );
 }
 
 /// The space the AI fills while the person watches: blank at first, then what the strategy is for, then each rule as it is added, then its
 /// note. Where the next rule will land is held while it is still writing.
 export function DesignCanvas({ design }: { design: DesignState }) {
-  const { focus, stocks, rules, note, fallback, phase } = design
-  const isWriting = phase === "starting" || phase === "designing"
-  const isEmpty = !focus && !rules.length
+  const { focus, stocks, rules, note, fallback, phase } = design;
+  const isWriting = phase === "starting" || phase === "designing";
+  const isEmpty = !focus && !rules.length;
 
   return (
     <div className={CANVAS} aria-live="polite" aria-busy={isWriting}>
       {isEmpty && isWriting && (
-        <p className="text-ink-400 animate-fade-up m-auto text-sm">Your strategy will take shape here</p>
+        <p className="text-ink-400 animate-fade-up m-auto text-sm">
+          Your strategy will take shape here
+        </p>
       )}
       {fallback && (
         <p className="animate-fade-up text-ink-400 flex items-center gap-2 text-[13px]">
@@ -84,7 +100,11 @@ export function DesignCanvas({ design }: { design: DesignState }) {
           {isWriting && focus && <RuleSlot />}
         </ol>
       )}
-      {note && <p className="animate-fade-up text-ink-300 max-w-2xl text-sm leading-relaxed">{note}</p>}
+      {note && (
+        <p className="animate-fade-up text-ink-300 max-w-2xl text-sm leading-relaxed">
+          {note}
+        </p>
+      )}
     </div>
-  )
+  );
 }

@@ -1,17 +1,26 @@
-import { ConflictException, Injectable } from '@nestjs/common';
-import { DataSource, EntityManager, In, IsNull, LessThan, Not } from 'typeorm';
+import { ConflictException, Injectable } from "@nestjs/common";
+import { DataSource, EntityManager, In, IsNull, LessThan, Not } from "typeorm";
 
-import { Profile } from '@/features/accounts/entities/profile.entity';
-import { Activity } from '@/features/activity/entities/activity.entity';
+import { Profile } from "@/features/accounts/entities/profile.entity";
+import { Activity } from "@/features/activity/entities/activity.entity";
 
-import { ACTIVITY_KINDS, EVENT_OF_ACTIVITY, activityOf } from '@/features/activity/activity-of';
-import { LedgerEntry } from '@/features/strategies/entities/ledger-entry.entity';
-import { ResearchRun } from '@/features/strategies/entities/research-run.entity';
-import { StrategyVersion } from '@/features/strategies/entities/strategy-version.entity';
-import { Strategy } from '@/features/strategies/entities/strategy.entity';
-import { TradeApproval } from '@/features/strategies/entities/trade-approval.entity';
-import { depositedIn, LedgerLine, openingLines, positionsOf } from '@/features/money/kept-ledger';
-import { StrategyRecord } from '@/features/strategies/types/kept-record';
+import {
+  ACTIVITY_KINDS,
+  EVENT_OF_ACTIVITY,
+  activityOf,
+} from "@/features/activity/activity-of";
+import { LedgerEntry } from "@/features/strategies/entities/ledger-entry.entity";
+import { ResearchRun } from "@/features/strategies/entities/research-run.entity";
+import { StrategyVersion } from "@/features/strategies/entities/strategy-version.entity";
+import { Strategy } from "@/features/strategies/entities/strategy.entity";
+import { TradeApproval } from "@/features/strategies/entities/trade-approval.entity";
+import {
+  depositedIn,
+  LedgerLine,
+  openingLines,
+  positionsOf,
+} from "@/features/money/kept-ledger";
+import { StrategyRecord } from "@/features/strategies/types/kept-record";
 
 const VERSION = 1;
 
@@ -19,7 +28,8 @@ const iso = (date: Date) => date.toISOString();
 
 function group<T>(items: T[], key: (item: T) => string) {
   const groups = new Map<string, T[]>();
-  for (const item of items) groups.set(key(item), [...(groups.get(key(item)) ?? []), item]);
+  for (const item of items)
+    groups.set(key(item), [...(groups.get(key(item)) ?? []), item]);
   return groups;
 }
 
@@ -33,7 +43,7 @@ export class StrategiesService {
   async list(ownerId: string) {
     const rows = await this.dataSource.manager.find(Strategy, {
       where: { ownerId, deletedAt: IsNull() },
-      order: { createdAt: 'DESC' },
+      order: { createdAt: "DESC" },
     });
     return this.assemble(rows);
   }
@@ -42,7 +52,7 @@ export class StrategiesService {
   async listRemoved(ownerId: string) {
     const rows = await this.dataSource.manager.find(Strategy, {
       where: { ownerId, deletedAt: Not(IsNull()) },
-      order: { deletedAt: 'DESC' },
+      order: { deletedAt: "DESC" },
     });
     return this.assemble(rows);
   }
@@ -50,27 +60,32 @@ export class StrategiesService {
   /// The symbols that strategies still alive hold or have traded, once each. The test network's market maker keeps the pools of these live first.
   async heldSymbols(): Promise<string[]> {
     const rows = await this.dataSource.manager
-      .createQueryBuilder(LedgerEntry, 'ledger')
-      .innerJoin(Strategy, 'strategy', 'strategy.id = ledger.strategyId')
-      .select('DISTINCT ledger.symbol', 'symbol')
-      .where('ledger.symbol IS NOT NULL')
-      .andWhere('strategy.deletedAt IS NULL')
-      .andWhere('strategy.closedAt IS NULL')
-      .orderBy('ledger.symbol')
+      .createQueryBuilder(LedgerEntry, "ledger")
+      .innerJoin(Strategy, "strategy", "strategy.id = ledger.strategyId")
+      .select("DISTINCT ledger.symbol", "symbol")
+      .where("ledger.symbol IS NOT NULL")
+      .andWhere("strategy.deletedAt IS NULL")
+      .andWhere("strategy.closedAt IS NULL")
+      .orderBy("ledger.symbol")
       .getRawMany<{ symbol: string }>();
     return rows.map(({ symbol }) => symbol);
   }
 
   /// The ids of what has been in the trash since before `cutoff`
-  async removedBefore(cutoff: Date): Promise<{ id: string; ownerId: string }[]> {
-    const rows = await this.dataSource.manager.find(Strategy, { where: { deletedAt: LessThan(cutoff) }, select: { id: true, ownerId: true } });
+  async removedBefore(
+    cutoff: Date
+  ): Promise<{ id: string; ownerId: string }[]> {
+    const rows = await this.dataSource.manager.find(Strategy, {
+      where: { deletedAt: LessThan(cutoff) },
+      select: { id: true, ownerId: true },
+    });
     return rows.map(({ id, ownerId }) => ({ id, ownerId }));
   }
 
   /// Deletes a strategy for good, with everything that belongs to it: its versions, research, ledger, approval and chat go with it, and so
   /// does its activity, which would otherwise be left in the person's list with nothing to open.
   async purge(id: string) {
-    await this.dataSource.transaction(async (tx) => {
+    await this.dataSource.transaction(async tx => {
       await tx.delete(Activity, { strategyId: id });
       await tx.delete(Strategy, { id });
     });
@@ -86,19 +101,26 @@ export class StrategiesService {
   /// The strategies whose research Sandworm is doing from this server and has not finished or failed. Such a run lives in this process, so
   /// when the server starts, whatever is listed was left behind by the one before it.
   async sandwormRunsInProgress(): Promise<{ id: string; ownerId: string }[]> {
-    const rows: { id: string; owner_id: string }[] = await this.dataSource.query(
-      `SELECT s."id", s."owner_id" FROM "research_runs" r
+    const rows: { id: string; owner_id: string }[] =
+      await this.dataSource.query(
+        `SELECT s."id", s."owner_id" FROM "research_runs" r
        JOIN "strategies" s ON s."id" = r."strategy_id" AND s."current_version" = r."version"
-       WHERE r."mode" = 'waiting' AND r."status" = 'running' AND r."source" = 'sandworm' AND r."error" IS NULL AND r."result" IS NULL`,
-    );
+       WHERE r."mode" = 'waiting' AND r."status" = 'running' AND r."source" = 'sandworm' AND r."error" IS NULL AND r."result" IS NULL`
+      );
     return rows.map(({ id, owner_id }) => ({ id, ownerId: owner_id }));
   }
 
   /// Keeps the record, and says which revision it now is. Refused (409) if the strategy has been saved since the revision the record carries,
   /// so a save made from an old read can't undo what came after.
   async save(record: StrategyRecord): Promise<number> {
-    return this.dataSource.transaction(async (tx) => {
-      await tx.createQueryBuilder().insert().into(Profile).values({ userId: record.ownerId }).orIgnore().execute();
+    return this.dataSource.transaction(async tx => {
+      await tx
+        .createQueryBuilder()
+        .insert()
+        .into(Profile)
+        .values({ userId: record.ownerId })
+        .orIgnore()
+        .execute();
       const revision = await nextRevision(tx, record);
       await saveStrategy(tx, record, revision);
       await saveResearch(tx, record);
@@ -119,43 +141,63 @@ export class StrategiesService {
       db.find(StrategyVersion, { where: { strategyId } }),
       db.find(ResearchRun, {
         where: { strategyId },
-        order: { startedAt: 'DESC' },
+        order: { startedAt: "DESC" },
       }),
       db.find(LedgerEntry, {
         where: { strategyId },
-        order: { at: 'ASC', id: 'ASC' },
+        order: { at: "ASC", id: "ASC" },
       }),
       db.find(TradeApproval, { where: { strategyId } }),
       db.find(Activity, {
         where: { strategyId, kind: In(ACTIVITY_KINDS) },
-        order: { at: 'ASC' },
+        order: { at: "ASC" },
       }),
     ]);
-    const linesOf = group(lines, (line) => line.strategyId);
-    const runsOf = group(runs, (run) => run.strategyId);
-    const eventsOf = group(events, (event) => event.strategyId ?? '');
+    const linesOf = group(lines, line => line.strategyId);
+    const runsOf = group(runs, run => run.strategyId);
+    const eventsOf = group(events, event => event.strategyId ?? "");
 
-    return rows.map((row) => {
-      const version = versions.find((v) => v.strategyId === row.id && v.version === row.currentVersion);
-      if (!version) throw new Error(`Strategy ${row.id} has no version ${row.currentVersion}`);
+    return rows.map(row => {
+      const version = versions.find(
+        v => v.strategyId === row.id && v.version === row.currentVersion
+      );
+      if (!version)
+        throw new Error(
+          `Strategy ${row.id} has no version ${row.currentVersion}`
+        );
 
-      const run = runsOf.get(row.id)?.find((r) => r.version === row.currentVersion);
-      const approval = approvals.find((a) => a.strategyId === row.id);
-      const entries = (linesOf.get(row.id) ?? []).map(({ kind, symbol, units, price, usdc, fee, at, txHash, chainId, wallet }): LedgerLine => ({
-        txHash: txHash ?? undefined,
-        chainId: chainId ?? undefined,
-        wallet: wallet ?? undefined,
-        kind,
-        symbol: symbol ?? undefined,
-        units: units ?? undefined,
-        price: price ?? undefined,
-        usdc,
-        fee,
-        at,
-      }));
+      const run = runsOf
+        .get(row.id)
+        ?.find(r => r.version === row.currentVersion);
+      const approval = approvals.find(a => a.strategyId === row.id);
+      const entries = (linesOf.get(row.id) ?? []).map(
+        ({
+          kind,
+          symbol,
+          units,
+          price,
+          usdc,
+          fee,
+          at,
+          txHash,
+          chainId,
+          wallet,
+        }): LedgerLine => ({
+          txHash: txHash ?? undefined,
+          chainId: chainId ?? undefined,
+          wallet: wallet ?? undefined,
+          kind,
+          symbol: symbol ?? undefined,
+          units: units ?? undefined,
+          price: price ?? undefined,
+          usdc,
+          fee,
+          at,
+        })
+      );
       const { holdings, cash } = positionsOf(entries);
       // A strategy traded on the chain says which wallet and chain on each trade
-      const traded = entries.find((line) => line.wallet);
+      const traded = entries.find(line => line.wallet);
 
       return {
         id: row.id,
@@ -164,7 +206,7 @@ export class StrategiesService {
         name: row.name,
         brief: row.brief,
         status: row.status,
-        stage: row.stage ?? 'ready',
+        stage: row.stage ?? "ready",
         rules: version.rules,
         strategy: version.spec,
         summary: version.summary,
@@ -179,7 +221,7 @@ export class StrategiesService {
         ledger: entries.map(({ at, ...line }) => ({ ...line, at: iso(at) })),
         funding: row.mode
           ? {
-              mode: row.mode === 'wallet' ? 'live' : 'testnet',
+              mode: row.mode === "wallet" ? "live" : "testnet",
               amount: depositedIn(entries),
               ...(traded && { chainId: traded.chainId, from: traded.wallet }),
               ...(approval && {
@@ -198,7 +240,10 @@ export class StrategiesService {
           startedAt: iso(run.startedAt),
           readyAt: run.expectedAt ? iso(run.expectedAt) : undefined,
           mode: run.mode ?? undefined,
-          runner: run.mode === 'waiting' && run.source !== 'standin' ? run.source : undefined,
+          runner:
+            run.mode === "waiting" && run.source !== "standin"
+              ? run.source
+              : undefined,
           result: run.result ?? undefined,
           error: run.error ?? undefined,
           progress: run.progress ?? undefined,
@@ -219,14 +264,27 @@ export class StrategiesService {
 
 // The revision a record is saved as. The row is locked while it is read, so two saves of one strategy at once are taken one after the other, and
 // the second sees what the first did.
-async function nextRevision(tx: EntityManager, record: StrategyRecord): Promise<number> {
-  const current = await tx.findOne(Strategy, { where: { id: record.id }, lock: { mode: 'pessimistic_write' } });
+async function nextRevision(
+  tx: EntityManager,
+  record: StrategyRecord
+): Promise<number> {
+  const current = await tx.findOne(Strategy, {
+    where: { id: record.id },
+    lock: { mode: "pessimistic_write" },
+  });
   if (!current) return 1;
-  if (record.revision !== current.revision) throw new ConflictException('It changed while you were working on it. Load it again');
+  if (record.revision !== current.revision)
+    throw new ConflictException(
+      "It changed while you were working on it. Load it again"
+    );
   return current.revision + 1;
 }
 
-async function saveStrategy(tx: EntityManager, record: StrategyRecord, revision: number) {
+async function saveStrategy(
+  tx: EntityManager,
+  record: StrategyRecord,
+  revision: number
+) {
   await tx.upsert(
     Strategy,
     {
@@ -236,7 +294,9 @@ async function saveStrategy(tx: EntityManager, record: StrategyRecord, revision:
       brief: record.brief,
       status: record.status,
       stage: record.stage,
-      mode: record.funding && (record.funding.mode === 'live' ? 'wallet' : 'testnet'),
+      mode:
+        record.funding &&
+        (record.funding.mode === "live" ? "wallet" : "testnet"),
       currentVersion: VERSION,
       revision,
       // Set once, with the strategy. A save from a copy of the record that has no such field leaves what is kept as it is.
@@ -247,7 +307,7 @@ async function saveStrategy(tx: EntityManager, record: StrategyRecord, revision:
       closedAt: record.closedAt ? new Date(record.closedAt) : null,
       deletedAt: record.deletedAt ? new Date(record.deletedAt) : null,
     },
-    ['id'],
+    ["id"]
   );
   await tx.upsert(
     StrategyVersion,
@@ -262,23 +322,31 @@ async function saveStrategy(tx: EntityManager, record: StrategyRecord, revision:
       ...(record.focus && { focus: record.focus }),
       budget: record.budget,
     },
-    ['strategyId', 'version'],
+    ["strategyId", "version"]
   );
 }
 
 async function saveResearch(tx: EntityManager, record: StrategyRecord) {
   if (!record.research && !record.report) return;
-  const isReady = !(record.status === 'draft' && record.stage === 'researching');
-  const finished = record.events.find(({ kind }) => kind === 'ready')?.at ?? record.updatedAt;
+  const isReady = !(
+    record.status === "draft" && record.stage === "researching"
+  );
+  const finished =
+    record.events.find(({ kind }) => kind === "ready")?.at ?? record.updatedAt;
   const run = {
-    source: record.research?.mode === 'waiting' ? (record.research.runner ?? 'sandworm') : ('standin' as const),
+    source:
+      record.research?.mode === "waiting"
+        ? (record.research.runner ?? "sandworm")
+        : ("standin" as const),
     mode: record.research?.mode ?? null,
     result: record.research?.result ?? null,
     error: record.research?.error ?? null,
     progress: record.research?.progress ?? null,
-    status: isReady ? ('ready' as const) : ('running' as const),
+    status: isReady ? ("ready" as const) : ("running" as const),
     startedAt: new Date(record.research?.startedAt ?? record.createdAt),
-    expectedAt: record.research?.readyAt ? new Date(record.research.readyAt) : null,
+    expectedAt: record.research?.readyAt
+      ? new Date(record.research.readyAt)
+      : null,
     finishedAt: isReady ? new Date(finished) : null,
     report: record.report ?? null,
     orders: record.orders ?? null,
@@ -286,7 +354,7 @@ async function saveResearch(tx: EntityManager, record: StrategyRecord) {
 
   const existing = await tx.findOne(ResearchRun, {
     where: { strategyId: record.id, version: VERSION },
-    order: { startedAt: 'DESC' },
+    order: { startedAt: "DESC" },
   });
   if (existing) await tx.update(ResearchRun, existing.id, run);
   else
@@ -301,7 +369,7 @@ async function saveResearch(tx: EntityManager, record: StrategyRecord) {
 // record has past those already kept are added, and none already kept is ever changed.
 async function openLedger(tx: EntityManager, record: StrategyRecord) {
   // A closed strategy has still done what it did: the sales that closed it are part of its ledger too
-  const hasTraded = record.status === 'live' || record.status === 'closed';
+  const hasTraded = record.status === "live" || record.status === "closed";
   if (!hasTraded || !record.funding) return;
 
   const kept = await tx.countBy(LedgerEntry, { strategyId: record.id });
@@ -311,7 +379,7 @@ async function openLedger(tx: EntityManager, record: StrategyRecord) {
     const lines = openingLines(record.holdings, record.funding.amount, at);
     await tx.insert(
       LedgerEntry,
-      lines.map((line) => ({ ...line, strategyId: record.id })),
+      lines.map(line => ({ ...line, strategyId: record.id }))
     );
     return;
   }
@@ -320,13 +388,18 @@ async function openLedger(tx: EntityManager, record: StrategyRecord) {
   if (fresh.length === 0) return;
   await tx.insert(
     LedgerEntry,
-    fresh.map(({ at, ...line }) => ({ ...line, at: new Date(at), strategyId: record.id })),
+    fresh.map(({ at, ...line }) => ({
+      ...line,
+      at: new Date(at),
+      strategyId: record.id,
+    }))
   );
 }
 
 async function saveApproval(tx: EntityManager, record: StrategyRecord) {
   const { funding } = record;
-  if (!funding?.approval || !funding.from || funding.chainId === undefined) return;
+  if (!funding?.approval || !funding.from || funding.chainId === undefined)
+    return;
 
   const { message, signature, balance, expiresAt } = funding.approval;
   await tx
@@ -367,6 +440,6 @@ async function saveEvents(tx: EntityManager, record: StrategyRecord) {
       detail,
       data: { action },
       at: new Date(at),
-    })),
+    }))
   );
 }

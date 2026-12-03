@@ -1,8 +1,9 @@
-import type { Holding, Portfolio } from "@/types/portfolios"
+import type { Holding, Portfolio } from "@/types/portfolios";
 
-import { makeSeries } from "./series"
+import { makeSeries } from "./series";
 
-const round = (value: number, places = 2) => Math.round(value * 10 ** places) / 10 ** places
+const round = (value: number, places = 2) =>
+  Math.round(value * 10 ** places) / 10 ** places;
 
 const REFERENCE_PRICES: Record<string, number> = {
   AAPLc: 342.56,
@@ -21,14 +22,20 @@ const REFERENCE_PRICES: Record<string, number> = {
   LLYc: 1356,
   NFLXc: 57.14,
   BCOINc: 106.62,
-}
-export const STOCK_POOL = Object.keys(REFERENCE_PRICES)
+};
+export const STOCK_POOL = Object.keys(REFERENCE_PRICES);
 
 function bought(symbol: string, cost: number, rise: number): Holding {
-  const price = REFERENCE_PRICES[symbol] ?? 100
-  const entryPrice = round(price / (1 + rise))
-  const units = round(cost / entryPrice, 4)
-  return { symbol, units, entryPrice, cost: round(units * entryPrice), value: round(units * price) }
+  const price = REFERENCE_PRICES[symbol] ?? 100;
+  const entryPrice = round(price / (1 + rise));
+  const units = round(cost / entryPrice, 4);
+  return {
+    symbol,
+    units,
+    entryPrice,
+    cost: round(units * entryPrice),
+    value: round(units * price),
+  };
 }
 
 const THEMES = [
@@ -66,7 +73,7 @@ const THEMES = [
   "Travel",
   "Retail",
   "Cloud security",
-]
+];
 const ADJECTIVES = [
   "Steady",
   "Bold",
@@ -80,7 +87,7 @@ const ADJECTIVES = [
   "Wide",
   "Calm",
   "Hot",
-]
+];
 const NOUNS = [
   "chips",
   "cloud",
@@ -94,20 +101,22 @@ const NOUNS = [
   "flow",
   "mix",
   "bets",
-]
+];
 const modelName = (i: number) =>
   THEMES[i] ??
-  `${ADJECTIVES[i % ADJECTIVES.length]} ${NOUNS[Math.floor(i / ADJECTIVES.length) % NOUNS.length]} ${i + 1}`
-const SPLIT = [0.34, 0.26, 0.2]
-const DRAFT_STAGES = ["researching", "rules", "ready", "rules"] as const
+  `${ADJECTIVES[i % ADJECTIVES.length]} ${NOUNS[Math.floor(i / ADJECTIVES.length) % NOUNS.length]} ${i + 1}`;
+const SPLIT = [0.34, 0.26, 0.2];
+const DRAFT_STAGES = ["researching", "rules", "ready", "rules"] as const;
 
 const TRIPLES = STOCK_POOL.flatMap((first, i) =>
-  STOCK_POOL.slice(i + 1).flatMap((second, j) => STOCK_POOL.slice(i + j + 2).map((third) => [first, second, third]))
-)
-const stocksFor = (i: number) => TRIPLES[(i * 37) % TRIPLES.length] ?? []
+  STOCK_POOL.slice(i + 1).flatMap((second, j) =>
+    STOCK_POOL.slice(i + j + 2).map(third => [first, second, third])
+  )
+);
+const stocksFor = (i: number) => TRIPLES[(i * 37) % TRIPLES.length] ?? [];
 
 function generatedModel(name: string, i: number): Portfolio {
-  const day = String(1 + (i % 19)).padStart(2, "0")
+  const day = String(1 + (i % 19)).padStart(2, "0");
   const base = {
     id: name
       .toLowerCase()
@@ -117,7 +126,7 @@ function generatedModel(name: string, i: number): Portfolio {
     brief: `Put USDC into ${name.toLowerCase()}. Ask before buying.`,
     createdAt: `2026-11-${day}T09:${String(10 + (i % 40)).padStart(2, "0")}:00`,
     series: [] as number[],
-  }
+  };
   if (i % 9 === 8) {
     return {
       ...base,
@@ -125,21 +134,23 @@ function generatedModel(name: string, i: number): Portfolio {
       stage: DRAFT_STAGES[Math.floor(i / 9) % DRAFT_STAGES.length],
       holdings: [],
       cash: 0,
-    }
+    };
   }
 
-  const size = 1200 + ((i * 517) % 2600)
-  const drift = (((i * 37) % 21) - 9) / 100
+  const size = 1200 + ((i * 517) % 2600);
+  const drift = (((i * 37) % 21) - 9) / 100;
   return {
     ...base,
     status: "live",
-    holdings: stocksFor(i).map((symbol, n) => bought(symbol, round(size * (SPLIT[n] ?? 0.2)), drift + n * 0.01)),
+    holdings: stocksFor(i).map((symbol, n) =>
+      bought(symbol, round(size * (SPLIT[n] ?? 0.2)), drift + n * 0.01)
+    ),
     cash: round(size * 0.2),
     startedAt: `2026-11-${day}T10:00:00`,
     weekChange: (((i * 29) % 90) - 35) / 1000,
     worstDip: -(0.002 + ((i * 11) % 40) / 1000),
     series: makeSeries(100 + i, 0.05 + (i % 7) * 0.03),
-  }
+  };
 }
 
 const BASE_MODELS: Portfolio[] = [
@@ -185,9 +196,14 @@ const BASE_MODELS: Portfolio[] = [
   {
     id: "big-tech-35",
     name: "Big tech, balanced",
-    brief: "Grow 7,000 USDC in big tech over 3+ years. Max 35% in any one stock. I'd panic at −20%. Ask before buying.",
+    brief:
+      "Grow 7,000 USDC in big tech over 3+ years. Max 35% in any one stock. I'd panic at −20%. Ask before buying.",
     status: "live",
-    holdings: [bought("AAPLc", 1725, 0.043), bought("METAc", 1650, -0.045), bought("NFLXc", 1425, 0.032)],
+    holdings: [
+      bought("AAPLc", 1725, 0.043),
+      bought("METAc", 1650, -0.045),
+      bought("NFLXc", 1425, 0.032),
+    ],
     cash: 2250,
     createdAt: "2026-11-12T13:40:00",
     startedAt: "2026-11-12T14:10:00",
@@ -198,9 +214,14 @@ const BASE_MODELS: Portfolio[] = [
   {
     id: "memory-space",
     name: "Memory and space",
-    brief: "Put 3,800 USDC into memory chips and space for 3 years. Max 40% in one company. Ask before buying.",
+    brief:
+      "Put 3,800 USDC into memory chips and space for 3 years. Max 40% in one company. Ask before buying.",
     status: "live",
-    holdings: [bought("SNDKc", 960, 0.125), bought("SKHYc", 900, -0.067), bought("SPCXc", 840, -0.143)],
+    holdings: [
+      bought("SNDKc", 960, 0.125),
+      bought("SKHYc", 900, -0.067),
+      bought("SPCXc", 840, -0.143),
+    ],
     cash: 1200,
     createdAt: "2026-11-14T10:05:00",
     startedAt: "2026-11-14T10:45:00",
@@ -211,9 +232,14 @@ const BASE_MODELS: Portfolio[] = [
   {
     id: "crypto-treasuries",
     name: "Crypto treasuries",
-    brief: "Put 2,800 USDC into companies that hold crypto. Max 40% in one stock. Ask before buying.",
+    brief:
+      "Put 2,800 USDC into companies that hold crypto. Max 40% in one stock. Ask before buying.",
     status: "live",
-    holdings: [bought("MSTRc", 840, 0.143), bought("CRCLc", 720, -0.083), bought("BCOINc", 600, -0.2)],
+    holdings: [
+      bought("MSTRc", 840, 0.143),
+      bought("CRCLc", 720, -0.083),
+      bought("BCOINc", 600, -0.2),
+    ],
     cash: 720,
     createdAt: "2026-11-16T15:50:00",
     startedAt: "2026-11-16T16:20:00",
@@ -224,7 +250,8 @@ const BASE_MODELS: Portfolio[] = [
   {
     id: "ai-chips-25",
     name: "AI chips, max 25%",
-    brief: "Put 500 USDC into AI chips for 5 years. No more than 25% in one company.",
+    brief:
+      "Put 500 USDC into AI chips for 5 years. No more than 25% in one company.",
     status: "draft",
     stage: "ready",
     holdings: [],
@@ -245,11 +272,12 @@ const BASE_MODELS: Portfolio[] = [
     constraint: { positions: 8, minimum: 0.15 },
     series: [],
   },
-]
+];
 
 export function buildPortfoliosMockData(total: number): Portfolio[] {
-  const made = Array.from({ length: Math.max(total - BASE_MODELS.length, 0) }, (_, i) =>
-    generatedModel(modelName(i), i)
-  )
-  return [...BASE_MODELS.slice(0, total), ...made]
+  const made = Array.from(
+    { length: Math.max(total - BASE_MODELS.length, 0) },
+    (_, i) => generatedModel(modelName(i), i)
+  );
+  return [...BASE_MODELS.slice(0, total), ...made];
 }

@@ -10,7 +10,7 @@ export const MAX_SYMBOL_LENGTH = 12;
 export const MAX_TEXT_PIECE = 2_000;
 
 // The model a design runs on when the person hasn't chosen one: OpenRouter's own pick
-export const DEFAULT_DESIGN_MODEL = 'openrouter/auto';
+export const DEFAULT_DESIGN_MODEL = "openrouter/auto";
 
 // How long a finished design is kept to replay, for a page that opens just as it ends
 export const FINISHED_RUN_KEPT_MS = 60_000;
@@ -18,6 +18,7 @@ export const FINISHED_RUN_KEPT_MS = 60_000;
 // What the person is told when their AI couldn't design it, and the rules were read from the idea instead
 export const FALLBACK_REASON = {
   notSetUp: "Your AI isn't connected, so I read the rules from your idea.",
-  signedOut: "You're signed out of Sandworm, which your AI runs through, so I read the rules from your idea.",
+  signedOut:
+    "You're signed out of Sandworm, which your AI runs through, so I read the rules from your idea.",
   failed: "Your AI couldn't finish, so I read the rest from your idea.",
 } as const;

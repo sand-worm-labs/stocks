@@ -1,25 +1,29 @@
-export const BRIEF_GOALS = ["Growth", "Income", "Protect capital"] as const
+export const BRIEF_GOALS = ["Growth", "Income", "Protect capital"] as const;
 
-export const BRIEF_HORIZONS = ["Under 1 year", "1–3 years", "3+ years"] as const
+export const BRIEF_HORIZONS = [
+  "Under 1 year",
+  "1–3 years",
+  "3+ years",
+] as const;
 
 // What a preset horizon is written as in the brief. "Under 1 year" says 6 months because that is a plain, readable middle of it.
 export const HORIZON_PHRASE = {
   "Under 1 year": "6 months",
   "1–3 years": "1–3 years",
   "3+ years": "3+ years",
-} as const
+} as const;
 
 // For a horizon the presets don't cover, like a week: the number and the unit are written straight into the brief
-export const HORIZON_UNITS = ["day", "week", "month", "year"] as const
+export const HORIZON_UNITS = ["day", "week", "month", "year"] as const;
 
-export const CUSTOM_HORIZON = "custom"
+export const CUSTOM_HORIZON = "custom";
 
-export const BRIEF_BUDGETS = [100, 500, 1000] as const
+export const BRIEF_BUDGETS = [100, 500, 1000] as const;
 
-export const CUSTOM_BUDGET = "custom"
+export const CUSTOM_BUDGET = "custom";
 
 // The deepest fall the slider offers, in percent
-export const MAX_LOSS = 100
+export const MAX_LOSS = 100;
 
 export const BRIEF_THEMES = [
   "Robotics",
@@ -39,7 +43,7 @@ export const BRIEF_THEMES = [
   "Banks",
   "Consumer",
   "Big tech",
-] as const
+] as const;
 
 // Words that follow "no" or "avoid" without being something to avoid ("no more than 25%")
 export const NOT_AN_EXCLUSION = [
@@ -60,10 +64,10 @@ export const NOT_AN_EXCLUSION = [
   "risk",
   "loss",
   "losses",
-]
+];
 
 // A brief that asks for more than this a year is not one a stock portfolio can plan for
-export const MAX_PLANNABLE_ANNUAL_RETURN = 1
+export const MAX_PLANNABLE_ANNUAL_RETURN = 1;
 
 // A loss limit tighter than this is hit by an ordinary day
-export const MIN_LOSS_LIMIT = 3
+export const MIN_LOSS_LIMIT = 3;

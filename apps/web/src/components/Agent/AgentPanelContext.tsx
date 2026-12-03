@@ -1,9 +1,9 @@
-"use client"
+"use client";
 
-import { createContext, useContext } from "react"
+import { createContext, useContext } from "react";
 
-type AgentPanelValue = { close?: () => void }
+type AgentPanelValue = { close?: () => void };
 
-export const AgentPanelContext = createContext<AgentPanelValue>({})
+export const AgentPanelContext = createContext<AgentPanelValue>({});
 
-export const useAgentPanel = () => useContext(AgentPanelContext)
+export const useAgentPanel = () => useContext(AgentPanelContext);

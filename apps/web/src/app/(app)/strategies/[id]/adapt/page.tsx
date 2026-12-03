@@ -1,46 +1,58 @@
-import type { Metadata } from "next"
-import { notFound } from "next/navigation"
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 
-import { AgentWorkspace } from "@/components/Agent/AgentWorkspace"
-import { AppLink } from "@/components/AppLink/AppLink"
-import { buttonVariants } from "@/components/Button/Button"
-import { ReviewAndBuy } from "@/components/Buy/ReviewAndBuy"
-import { AdaptColumn } from "@/components/Flow/AdaptColumn"
-import { FlowLayout } from "@/components/Flow/FlowLayout"
-import { PortfolioBreadcrumb } from "@/components/Flow/PortfolioBreadcrumb"
-import { StepProgress } from "@/components/Flow/StepProgress"
-import { MetricTiles } from "@/components/Report/MetricTiles"
-import { ReportActionBar } from "@/components/Report/ReportActionBar"
-import { ReportHeader } from "@/components/Report/ReportHeader"
-import { getAdaptScript } from "@/lib/agent/source"
-import { getPortfolio } from "@/lib/portfolios/source"
-import { getOrders, getReport } from "@/lib/report/source"
-import { getSession } from "@/lib/session/source"
-import { getOwnStrategy } from "@/lib/strategies/source"
+import { AgentWorkspace } from "@/components/Agent/AgentWorkspace";
+import { AppLink } from "@/components/AppLink/AppLink";
+import { buttonVariants } from "@/components/Button/Button";
+import { ReviewAndBuy } from "@/components/Buy/ReviewAndBuy";
+import { AdaptColumn } from "@/components/Flow/AdaptColumn";
+import { FlowLayout } from "@/components/Flow/FlowLayout";
+import { PortfolioBreadcrumb } from "@/components/Flow/PortfolioBreadcrumb";
+import { StepProgress } from "@/components/Flow/StepProgress";
+import { MetricTiles } from "@/components/Report/MetricTiles";
+import { ReportActionBar } from "@/components/Report/ReportActionBar";
+import { ReportHeader } from "@/components/Report/ReportHeader";
+import { getAdaptScript } from "@/lib/agent/source";
+import { getPortfolio } from "@/lib/portfolios/source";
+import { getOrders, getReport } from "@/lib/report/source";
+import { getSession } from "@/lib/session/source";
+import { getOwnStrategy } from "@/lib/strategies/source";
 
-export const metadata: Metadata = { title: "Refine" }
+export const metadata: Metadata = { title: "Refine" };
 
-export default async function AdaptPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params
+export default async function AdaptPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const { id } = await params;
   const [portfolio, report, orders, session] = await Promise.all([
     getPortfolio(id),
     getReport(2, id),
     getOrders(2, id),
     getSession(),
-  ])
-  if (!portfolio) notFound()
+  ]);
+  if (!portfolio) notFound();
 
-  const script = await getAdaptScript(portfolio)
+  const script = await getAdaptScript(portfolio);
 
   return (
     <div className="flex flex-col gap-4">
       <PortfolioBreadcrumb name={portfolio.name} />
       <FlowLayout
         steps={<StepProgress current="report" portfolioId={portfolio.id} />}
-        aside={<AgentWorkspace script={script} strategyId={portfolio.own ? portfolio.id : undefined} />}
+        aside={
+          <AgentWorkspace
+            script={script}
+            strategyId={portfolio.own ? portfolio.id : undefined}
+          />
+        }
       >
         <ReportActionBar plan={report.plan} verdict={report.verdict} />
-        <ReportHeader report={report} eyebrow={`Strategy results · ${portfolio.name}`} />
+        <ReportHeader
+          report={report}
+          eyebrow={`Strategy results · ${portfolio.name}`}
+        />
         <MetricTiles metrics={report.metrics} />
         <AdaptColumn
           report={report}
@@ -58,7 +70,10 @@ export default async function AdaptPage({ params }: { params: Promise<{ id: stri
               <AppLink
                 route="report"
                 slug={portfolio.id}
-                className={buttonVariants({ intent: "outline", size: "compact" })}
+                className={buttonVariants({
+                  intent: "outline",
+                  size: "compact",
+                })}
               >
                 Undo
               </AppLink>
@@ -67,5 +82,5 @@ export default async function AdaptPage({ params }: { params: Promise<{ id: stri
         />
       </FlowLayout>
     </div>
-  )
+  );
 }

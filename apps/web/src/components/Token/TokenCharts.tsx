@@ -1,22 +1,22 @@
-"use client"
+"use client";
 
-import { type ReactNode, useState } from "react"
+import { type ReactNode, useState } from "react";
 
-import { useLiveMarketContext } from "@/components/Markets/LiveMarket"
-import { Card } from "@/components/ui/card"
-import { cn } from "@/lib/utils"
+import { useLiveMarketContext } from "@/components/Markets/LiveMarket";
+import { Card } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 
-import { PoolChart } from "./PoolChart"
+import { PoolChart } from "./PoolChart";
 
 type TokenChartsProps = {
-  address: string
-  symbol: string
-  other: { label: string; note: string; chart: ReactNode }
-}
+  address: string;
+  symbol: string;
+  other: { label: string; note: string; chart: ReactNode };
+};
 
 export function TokenCharts({ address, symbol, other }: TokenChartsProps) {
-  const pair = useLiveMarketContext().quotes[address.toLowerCase()]?.pair
-  const [tab, setTab] = useState<"token" | "other">(pair ? "token" : "other")
+  const pair = useLiveMarketContext().quotes[address.toLowerCase()]?.pair;
+  const [tab, setTab] = useState<"token" | "other">(pair ? "token" : "other");
 
   const tabs = [
     ...(pair
@@ -29,8 +29,8 @@ export function TokenCharts({ address, symbol, other }: TokenChartsProps) {
         ]
       : []),
     { id: "other" as const, label: other.label, note: other.note },
-  ]
-  const current = tabs.find(({ id }) => id === tab) ?? tabs[0]
+  ];
+  const current = tabs.find(({ id }) => id === tab) ?? tabs[0];
 
   return (
     <Card className="overflow-hidden">
@@ -62,8 +62,12 @@ export function TokenCharts({ address, symbol, other }: TokenChartsProps) {
       </div>
 
       <div className="pt-3">
-        {current?.id === "token" && pair ? <PoolChart pair={pair} label={`${symbol} price chart`} /> : other.chart}
+        {current?.id === "token" && pair ? (
+          <PoolChart pair={pair} label={`${symbol} price chart`} />
+        ) : (
+          other.chart
+        )}
       </div>
     </Card>
-  )
+  );
 }

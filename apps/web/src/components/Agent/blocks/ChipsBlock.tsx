@@ -1,16 +1,20 @@
-"use client"
+"use client";
 
-import type { AgentBlock } from "@/types/agent"
-import { useAgent } from "../AgentContext"
+import type { AgentBlock } from "@/types/agent";
+import { useAgent } from "../AgentContext";
 
-export function ChipsBlock({ block: { label, chips } }: { block: Extract<AgentBlock, { type: "chips" }> }) {
-  const { send } = useAgent()
+export function ChipsBlock({
+  block: { label, chips },
+}: {
+  block: Extract<AgentBlock, { type: "chips" }>;
+}) {
+  const { send } = useAgent();
 
   return (
     <div data-block className="flex flex-col gap-2">
       {label && <p className="text-sm font-medium">{label}</p>}
       <div className="flex flex-wrap gap-2">
-        {chips.map((chip) => (
+        {chips.map(chip => (
           <button
             key={chip}
             type="button"
@@ -23,5 +27,5 @@ export function ChipsBlock({ block: { label, chips } }: { block: Extract<AgentBl
         ))}
       </div>
     </div>
-  )
+  );
 }

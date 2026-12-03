@@ -1,7 +1,7 @@
-import { PiPlus } from "react-icons/pi"
+import { PiPlus } from "react-icons/pi";
 
-import { AppLink } from "@/components/AppLink/AppLink"
-import { IconTile } from "@/components/ui/icon-tile"
+import { AppLink } from "@/components/AppLink/AppLink";
+import { IconTile } from "@/components/ui/icon-tile";
 
 export function NewPortfolioCard() {
   return (
@@ -11,7 +11,9 @@ export function NewPortfolioCard() {
     >
       <IconTile icon={PiPlus} />
       <span className="font-medium">New strategy</span>
-      <span className="text-ink-400 text-sm">Start from an idea or a stock</span>
+      <span className="text-ink-400 text-sm">
+        Start from an idea or a stock
+      </span>
     </AppLink>
-  )
+  );
 }

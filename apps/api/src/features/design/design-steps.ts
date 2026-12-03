@@ -1,8 +1,13 @@
-import { z } from 'zod';
+import { z } from "zod";
 
-import type { DesignDraft } from '@/features/strategies/design/pipeline.types';
-import { describeRule, ruleSchema, type RuleSpec } from '@/features/strategies/rules/spec';
-import { STOP_PAUSE_DAYS } from '@/features/strategies/design/draft-from-idea';
+import { NOT_SET } from "@/features/strategies/brief/follow-up";
+import type { DesignDraft } from "@/features/strategies/design/pipeline.types";
+import {
+  describeRule,
+  ruleSchema,
+  type RuleSpec,
+} from "@/features/strategies/rules/spec";
+import { STOP_PAUSE_DAYS } from "@/features/strategies/design/draft-from-idea";
 
 import {
   MAX_CHOSEN_STOCKS,
@@ -12,49 +17,70 @@ import {
   MAX_TERM_LENGTH,
   MAX_TERMS,
   MAX_TEXT_PIECE,
-} from './design.constants';
-import type { DesignStep } from './types/design-step.types';
+} from "./design.constants";
+import type { DesignStep } from "./types/design-step.types";
+import { RULE_TYPE } from "@/features/strategies/rules/rules.constants";
 
 // What the agent app streams, as it says it (apps/agent/src/design/events.ts). Each line is checked here before anything is kept or shown:
 // a line that isn't one of these, or a rule the app wouldn't take from a person, is dropped.
-const terms = z.array(z.string().trim().min(1).max(MAX_TERM_LENGTH)).max(MAX_TERMS);
-const agentEventSchema = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('text'), text: z.string().max(MAX_TEXT_PIECE) }),
-  z.object({ type: z.literal('name'), name: z.string().trim().min(1).max(MAX_NAME_LENGTH) }),
+const terms = z
+  .array(z.string().trim().min(1).max(MAX_TERM_LENGTH))
+  .max(MAX_TERMS);
+const agentEventSchema = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("text"), text: z.string().max(MAX_TEXT_PIECE) }),
   z.object({
-    type: z.literal('focus'),
+    type: z.literal("name"),
+    name: z.string().trim().min(1).max(MAX_NAME_LENGTH),
+  }),
+  z.object({
+    type: z.literal("focus"),
     focus: z.object({
-      goal: z.string().trim().min(1).max(MAX_TERM_LENGTH),
-      horizon: z.string().trim().min(1).max(MAX_TERM_LENGTH),
+      // Left out when the idea doesn't say
+      goal: z.string().trim().min(1).max(MAX_TERM_LENGTH).optional(),
+      horizon: z.string().trim().min(1).max(MAX_TERM_LENGTH).optional(),
       include: terms,
       avoid: terms,
     }),
   }),
-  z.object({ type: z.literal('rule'), rule: z.unknown() }),
-  z.object({ type: z.literal('note'), text: z.string().trim().min(1).max(MAX_NOTE_LENGTH) }),
+  z.object({ type: z.literal("rule"), rule: z.unknown() }),
   z.object({
-    type: z.literal('search'),
+    type: z.literal("note"),
+    text: z.string().trim().min(1).max(MAX_NOTE_LENGTH),
+  }),
+  z.object({
+    type: z.literal("search"),
     query: z.string().trim().min(1).max(MAX_TERM_LENGTH),
     found: z.number().int().min(0),
   }),
   z.object({
-    type: z.literal('stocks'),
-    symbols: z.array(z.string().trim().min(1).max(MAX_SYMBOL_LENGTH)).max(MAX_CHOSEN_STOCKS),
+    type: z.literal("stocks"),
+    symbols: z
+      .array(z.string().trim().min(1).max(MAX_SYMBOL_LENGTH))
+      .max(MAX_CHOSEN_STOCKS),
     reason: z.string().trim().max(MAX_NOTE_LENGTH),
   }),
-  z.object({ type: z.literal('done') }),
-  z.object({ type: z.literal('error'), message: z.string() }),
+  z.object({ type: z.literal("done") }),
+  z.object({ type: z.literal("error"), message: z.string() }),
 ]);
 
 // The agent's rule as the app keeps it. A loss limit gets the pause the app gives one read from an idea.
 function ruleFrom(raw: unknown): RuleSpec | undefined {
   const withPause =
-    raw && typeof raw === 'object' && 'type' in raw && raw.type === 'portfolio-stop' ? { ...raw, pause: STOP_PAUSE_DAYS } : raw;
+    raw &&
+    typeof raw === "object" &&
+    "type" in raw &&
+    raw.type === RULE_TYPE.portfolioStop
+      ? { ...raw, pause: STOP_PAUSE_DAYS }
+      : raw;
   const parsed = ruleSchema.safeParse(withPause);
   return parsed.success ? parsed.data : undefined;
 }
 
-export const ruleStep = (rule: RuleSpec): DesignStep => ({ type: 'rule', rule, label: describeRule(rule) });
+export const ruleStep = (rule: RuleSpec): DesignStep => ({
+  type: "rule",
+  rule,
+  label: describeRule(rule),
+});
 
 /// One line from the agent as a step, or nothing when it can't be trusted
 export function stepFromAgent(raw: unknown): DesignStep | undefined {
@@ -62,41 +88,67 @@ export function stepFromAgent(raw: unknown): DesignStep | undefined {
   if (!parsed.success) return undefined;
 
   const event = parsed.data;
-  if (event.type === 'focus') return { type: 'focus', ...event.focus };
-  if (event.type !== 'rule') return event;
+  if (event.type === "focus") {
+    const { goal = NOT_SET, horizon = NOT_SET, include, avoid } = event.focus;
+    return { type: "focus", goal, horizon, include, avoid };
+  }
+  if (event.type !== "rule") return event;
   const rule = ruleFrom(event.rule);
   return rule && ruleStep(rule);
 }
 
 /// A whole draft told as steps, the way the AI would have told it, so a design read by fixed rules is drawn on the page the same way
-export function stepsOfDraft({ name, goal, horizon, include, avoid, rules, note }: DesignDraft): DesignStep[] {
+export function stepsOfDraft({
+  name,
+  goal,
+  horizon,
+  include,
+  avoid,
+  rules,
+  note,
+}: DesignDraft): DesignStep[] {
   return [
-    { type: 'name', name },
-    { type: 'focus', goal: goal ?? 'Growth', horizon: horizon ?? '3+ years', include, avoid },
+    { type: "name", name },
+    {
+      type: "focus",
+      goal: goal ?? NOT_SET,
+      horizon: horizon ?? NOT_SET,
+      include,
+      avoid,
+    },
     ...rules.map(ruleStep),
-    ...(note ? [{ type: 'note' as const, text: note }] : []),
+    ...(note ? [{ type: "note" as const, text: note }] : []),
   ];
 }
 
 // The draft as the steps so far have made it. A kind of rule is taken once: the first of each stands.
-export type PartialDraft = Partial<Omit<DesignDraft, 'rules' | 'by'>> & { rules: RuleSpec[]; said: string };
+export type PartialDraft = Partial<Omit<DesignDraft, "rules" | "by">> & {
+  rules: RuleSpec[];
+  said: string;
+};
 
-export const emptyDraft = (): PartialDraft => ({ rules: [], said: '' });
+export const emptyDraft = (): PartialDraft => ({ rules: [], said: "" });
 
 export function applyStep(draft: PartialDraft, step: DesignStep): PartialDraft {
   switch (step.type) {
-    case 'text':
+    case "text":
       return { ...draft, said: draft.said + step.text };
-    case 'name':
+    case "name":
       return { ...draft, name: step.name };
-    case 'focus':
-      return { ...draft, goal: step.goal, horizon: step.horizon, include: step.include, avoid: step.avoid };
-    case 'rule':
+    case "focus":
+      return {
+        ...draft,
+        goal: step.goal,
+        horizon: step.horizon,
+        include: step.include,
+        avoid: step.avoid,
+      };
+    case "rule":
       if (draft.rules.some(({ type }) => type === step.rule.type)) return draft;
       return { ...draft, rules: [...draft.rules, step.rule] };
-    case 'note':
+    case "note":
       return { ...draft, note: step.text };
-    case 'stocks':
+    case "stocks":
       return { ...draft, symbols: [...new Set(step.symbols)] };
     default:
       return draft;
@@ -105,25 +157,34 @@ export function applyStep(draft: PartialDraft, step: DesignStep): PartialDraft {
 
 /// Whether a step changes the draft, and so is worth passing on. A second rule of a kind changes nothing and isn't shown.
 export const changesDraft = (draft: PartialDraft, step: DesignStep) =>
-  step.type !== 'rule' || !draft.rules.some(({ type }) => type === step.rule.type);
+  step.type !== "rule" ||
+  !draft.rules.some(({ type }) => type === step.rule.type);
 
 /// What the AI left out, from the draft read by fixed rules: the steps to tell for it, and the whole draft with them in
 export function filledFrom(draft: PartialDraft, fallback: DesignDraft) {
   const missing: DesignStep[] = [
-    ...(draft.name ? [] : [{ type: 'name' as const, name: fallback.name }]),
-    ...(draft.include ? [] : stepsOfDraft(fallback).filter(({ type }) => type === 'focus')),
+    ...(draft.name ? [] : [{ type: "name" as const, name: fallback.name }]),
+    ...(draft.include
+      ? []
+      : stepsOfDraft(fallback).filter(({ type }) => type === "focus")),
     ...(draft.rules.length ? [] : fallback.rules.map(ruleStep)),
-    ...(draft.note || !fallback.note ? [] : [{ type: 'note' as const, text: fallback.note }]),
+    ...(draft.note || !fallback.note
+      ? []
+      : [{ type: "note" as const, text: fallback.note }]),
   ];
   const complete = missing.reduce(applyStep, draft);
-  const by = isByAi(draft) ? 'ai' : fallback.by;
+  const by = isByAi(draft) ? "ai" : fallback.by;
   return { missing, draft: { ...completeDraft(complete, fallback), by } };
 }
 
 // The design is the AI's when it read the idea itself: it said what to build around, or chose the stocks
-const isByAi = (draft: PartialDraft) => Boolean(draft.symbols) || Boolean(draft.include);
+const isByAi = (draft: PartialDraft) =>
+  Boolean(draft.symbols) || Boolean(draft.include);
 
-function completeDraft(draft: PartialDraft, fallback: DesignDraft): Omit<DesignDraft, 'by'> {
+function completeDraft(
+  draft: PartialDraft,
+  fallback: DesignDraft
+): Omit<DesignDraft, "by"> {
   return {
     name: draft.name ?? fallback.name,
     rules: draft.rules,

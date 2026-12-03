@@ -1,10 +1,16 @@
-"use client"
+"use client";
 
-import { useNotifications } from "@/components/Notifications/NotificationsProvider"
-import { ACTIVITY_FILTER_LABEL } from "@/constants/activity"
+import { useNotifications } from "@/components/Notifications/NotificationsProvider";
+import { ACTIVITY_FILTER_LABEL } from "@/constants/activity";
 
 export function AlertsFilterLabel() {
-  const { unread } = useNotifications()
+  const { unread } = useNotifications();
 
-  return <>{unread > 0 ? `${ACTIVITY_FILTER_LABEL.alerts} · ${unread}` : ACTIVITY_FILTER_LABEL.alerts}</>
+  return (
+    <>
+      {unread > 0
+        ? `${ACTIVITY_FILTER_LABEL.alerts} · ${unread}`
+        : ACTIVITY_FILTER_LABEL.alerts}
+    </>
+  );
 }

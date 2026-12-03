@@ -26,13 +26,21 @@ contract CrossNetworkTest is Test {
         watcher = new CrossNetworkWatcher(BASE, pool, SYNC, BASE_SEPOLIA, address(echo), 2);
     }
 
-    function _event(uint256 chain, address from, uint256 topic, uint256 block_) private pure returns (IReactive.LogRecord memory) {
+    function _event(uint256 chain, address from, uint256 topic, uint256 block_)
+        private
+        pure
+        returns (IReactive.LogRecord memory)
+    {
         return IReactive.LogRecord(chain, from, topic, 0, 0, 0, abi.encode(uint256(1), uint256(2)), block_, 0, 0, 0, 0);
     }
 
     function test_anEventOnTheOriginBecomesACallbackToTheDestination() public {
         bytes memory payload = abi.encodeWithSignature(
-            "echo(address,uint256,uint256,bytes32)", address(0), BASE, 123, keccak256(abi.encode(uint256(1), uint256(2)))
+            "echo(address,uint256,uint256,bytes32)",
+            address(0),
+            BASE,
+            123,
+            keccak256(abi.encode(uint256(1), uint256(2)))
         );
         vm.expectEmit(true, true, true, true, address(watcher));
         emit IReactive.Callback(BASE_SEPOLIA, address(echo), 500_000, payload);

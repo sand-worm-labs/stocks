@@ -1,8 +1,8 @@
-import type { AgentBlock } from "@/types/agent"
+import type { AgentBlock } from "@/types/agent";
 
-import { BlockFrame } from "./BlockFrame"
+import { BlockFrame } from "./BlockFrame";
 
-type FactsBlockProps = { block: Extract<AgentBlock, { type: "facts" }> }
+type FactsBlockProps = { block: Extract<AgentBlock, { type: "facts" }> };
 
 export function FactsBlock({ block: { title, rows } }: FactsBlockProps) {
   return (
@@ -23,5 +23,5 @@ export function FactsBlock({ block: { title, rows } }: FactsBlockProps) {
         ))}
       </dl>
     </BlockFrame>
-  )
+  );
 }

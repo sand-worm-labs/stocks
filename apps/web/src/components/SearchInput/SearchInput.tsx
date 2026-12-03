@@ -1,13 +1,23 @@
-"use client"
+"use client";
 
-import { SearchField } from "@/components/ui/search-field"
-import { useSearchParam } from "@/hooks/use-search-param"
-import { cn } from "@/lib/utils"
+import { SearchField } from "@/components/ui/search-field";
+import { useSearchParam } from "@/hooks/use-search-param";
+import { cn } from "@/lib/utils";
 
-type SearchInputProps = { param: string; label: string; placeholder: string; className?: string }
+type SearchInputProps = {
+  param: string;
+  label: string;
+  placeholder: string;
+  className?: string;
+};
 
-export function SearchInput({ param, label, placeholder, className }: SearchInputProps) {
-  const [value, setValue] = useSearchParam(param)
+export function SearchInput({
+  param,
+  label,
+  placeholder,
+  className,
+}: SearchInputProps) {
+  const [value, setValue] = useSearchParam(param);
 
   return (
     <SearchField
@@ -17,5 +27,5 @@ export function SearchInput({ param, label, placeholder, className }: SearchInpu
       placeholder={placeholder}
       className={cn("flex-1 md:max-w-sm", className)}
     />
-  )
+  );
 }

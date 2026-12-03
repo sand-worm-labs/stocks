@@ -1,6 +1,11 @@
-import type { Market } from "@/features/strategies/design/pipeline.types"
+import type { Market } from "@/features/strategies/design/pipeline.types";
 
-const stock = (symbol: string, name: string, liquidity = 500_000, price = 100) => ({ symbol, name, price, liquidity })
+const stock = (
+  symbol: string,
+  name: string,
+  liquidity = 500_000,
+  price = 100
+) => ({ symbol, name, price, liquidity });
 export const market: Market = {
   stocks: [
     stock("NVDAc", "NVIDIA", 900_000, 125),
@@ -12,7 +17,13 @@ export const market: Market = {
     stock("LLYc", "Eli Lilly", 300_000, 1350),
     { symbol: "OPENc", name: "OpenAI" },
   ],
-  categories: [{ id: "robotics", label: "Robotics", symbols: ["NVDAc", "AMZNc", "GOOGLc", "TSLAc", "OPENc"] }],
-}
+  categories: [
+    {
+      id: "robotics",
+      label: "Robotics",
+      symbols: ["NVDAc", "AMZNc", "GOOGLc", "TSLAc", "OPENc"],
+    },
+  ],
+};
 export const BRIEF =
-  "Grow 500 USDC with robotics over 3+ years. Max 20% in any one stock, only stocks with $100K+ liquidity on Base. I'd panic at −20%. Ask before buying."
+  "Grow 500 USDC with robotics over 3+ years. Max 20% in any one stock, only stocks with $100K+ liquidity on Base. I'd panic at −20%. Ask before buying.";

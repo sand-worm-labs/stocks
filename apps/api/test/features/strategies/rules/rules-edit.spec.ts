@@ -1,139 +1,206 @@
-import { mkdtemp } from "node:fs/promises"
-import { tmpdir } from "node:os"
-import { join } from "node:path"
+import { mkdtemp } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
-import { reportMockData } from "@/_mockdata/reports"
-import { BRIEF, market } from "../../../support/pipeline-fixtures"
-import { createLocalPipeline } from "@/features/strategies/design/local-pipeline"
-import type { RuleSpec } from "@/features/strategies/rules/spec"
-import { MemoryStore as FileStore } from "../../../support/memory-store"
-import { repeatedKinds } from "@/features/strategies/rules/rules-edit"
-import { createStrategyService, type StrategyService } from "@/features/strategies/lifecycle/strategy-lifecycle"
+import { reportMockData } from "@/_mockdata/reports";
+import { BRIEF, market } from "../../../support/pipeline-fixtures";
+import { createLocalPipeline } from "@/features/strategies/design/local-pipeline";
+import type { RuleSpec } from "@/features/strategies/rules/spec";
+import { MemoryStore as FileStore } from "../../../support/memory-store";
+import { repeatedKinds } from "@/features/strategies/rules/rules-edit";
+import {
+  createStrategyService,
+  type StrategyService,
+} from "@/features/strategies/lifecycle/strategy-lifecycle";
 
-let service: StrategyService
+let service: StrategyService;
 
 beforeEach(async () => {
   service = createStrategyService({
-    store: new FileStore(join(await mkdtemp(join(tmpdir(), "rules-edit-")), "s.json")),
+    store: new FileStore(
+      join(await mkdtemp(join(tmpdir(), "rules-edit-")), "s.json")
+    ),
     pipeline: createLocalPipeline(reportMockData[1]),
     market: async () => market,
     random: () => "t1",
-  })
-})
+  });
+});
 
 const newRules: RuleSpec[] = [
   { type: "budget", amount: 2_000 },
   { type: "max-weight", limit: 0.2 },
   { type: "portfolio-stop", limit: 0.15, pause: 42 },
-]
+];
 
 describe("editing a strategy's rules", () => {
   it("replaces them, and the budget and the loss row follow", async () => {
-    const draft = await service.create("u1", BRIEF)
-    const edited = await service.editRules("u1", draft.id, newRules)
+    const draft = await service.create("u1", BRIEF);
+    const edited = await service.editRules("u1", draft.id, newRules);
 
-    expect(edited.rules).toEqual(newRules)
-    expect(edited.budget).toBe(2_000)
-    expect(edited.summary.find(({ label }) => label === "Loss you can live with")?.value).toBe("−15%")
-    expect((await service.owned("u1", draft.id)).rules).toEqual(newRules)
-  })
+    expect(edited.rules).toEqual(newRules);
+    expect(edited.budget).toBe(2_000);
+    expect(
+      edited.summary.find(({ label }) => label === "Loss you can live with")
+        ?.value
+    ).toBe("−15%");
+    expect((await service.owned("u1", draft.id)).rules).toEqual(newRules);
+  });
 
   it("drops the loss row when the new rules have no portfolio stop", async () => {
-    const draft = await service.create("u1", BRIEF)
-    const edited = await service.editRules("u1", draft.id, [{ type: "budget", amount: 500 }])
-    expect(edited.summary.some(({ label }) => label === "Loss you can live with")).toBe(false)
-  })
+    const draft = await service.create("u1", BRIEF);
+    const edited = await service.editRules("u1", draft.id, [
+      { type: "budget", amount: 500 },
+    ]);
+    expect(
+      edited.summary.some(({ label }) => label === "Loss you can live with")
+    ).toBe(false);
+  });
 
   it("refuses once the rules are confirmed, because the research is done on them", async () => {
-    const draft = await service.create("u1", BRIEF)
-    await service.confirmRules("u1", draft.id)
-    await expect(service.editRules("u1", draft.id, newRules)).rejects.toMatchObject({ status: 409 })
-    expect((await service.owned("u1", draft.id)).rules).not.toEqual(newRules)
-  })
+    const draft = await service.create("u1", BRIEF);
+    await service.confirmRules("u1", draft.id);
+    await expect(
+      service.editRules("u1", draft.id, newRules)
+    ).rejects.toMatchObject({ status: 409 });
+    expect((await service.owned("u1", draft.id)).rules).not.toEqual(newRules);
+  });
 
   it("refuses a rule said twice", async () => {
-    const draft = await service.create("u1", BRIEF)
-    const twice: RuleSpec[] = [{ type: "budget", amount: 500 }, { type: "budget", amount: 900 }]
-    await expect(service.editRules("u1", draft.id, twice)).rejects.toMatchObject({ status: 400 })
-  })
+    const draft = await service.create("u1", BRIEF);
+    const twice: RuleSpec[] = [
+      { type: "budget", amount: 500 },
+      { type: "budget", amount: 900 },
+    ];
+    await expect(
+      service.editRules("u1", draft.id, twice)
+    ).rejects.toMatchObject({ status: 400 });
+  });
 
   it("is for the owner only", async () => {
-    const draft = await service.create("u1", BRIEF)
-    await expect(service.editRules("someone-else", draft.id, newRules)).rejects.toMatchObject({ status: 404 })
-  })
-})
+    const draft = await service.create("u1", BRIEF);
+    await expect(
+      service.editRules("someone-else", draft.id, newRules)
+    ).rejects.toMatchObject({ status: 404 });
+  });
+});
 
 describe("adding one rule to a strategy's rules", () => {
   it("keeps the rules it had and puts the new one after them", async () => {
-    const draft = await service.create("u1", BRIEF)
-    const before = (await service.owned("u1", draft.id)).rules
-    const added = await service.addRule("u1", draft.id, { type: "stop-loss", limit: 0.1 })
+    const draft = await service.create("u1", BRIEF);
+    const before = (await service.owned("u1", draft.id)).rules;
+    const added = await service.addRule("u1", draft.id, {
+      type: "stop-loss",
+      limit: 0.1,
+    });
 
-    expect(added.rules).toEqual([...before, { type: "stop-loss", limit: 0.1 }])
-  })
+    expect(added.rules).toEqual([...before, { type: "stop-loss", limit: 0.1 }]);
+  });
 
   it("lets a kind that may repeat be added twice", async () => {
-    const draft = await service.create("u1", BRIEF)
-    await service.addRule("u1", draft.id, { type: "stop-loss", limit: 0.1 })
-    const again = await service.addRule("u1", draft.id, { type: "stop-loss", limit: 0.2 })
+    const draft = await service.create("u1", BRIEF);
+    await service.addRule("u1", draft.id, { type: "stop-loss", limit: 0.1 });
+    const again = await service.addRule("u1", draft.id, {
+      type: "stop-loss",
+      limit: 0.2,
+    });
 
-    expect(again.rules.filter((rule) => rule.type === "stop-loss")).toHaveLength(2)
-  })
+    expect(again.rules.filter(rule => rule.type === "stop-loss")).toHaveLength(
+      2
+    );
+  });
 
   it("refuses a kind the strategy has one of, and says to change it instead", async () => {
-    const draft = await service.create("u1", BRIEF)
-    await service.editRules("u1", draft.id, [{ type: "budget", amount: 500 }])
+    const draft = await service.create("u1", BRIEF);
+    await service.editRules("u1", draft.id, [{ type: "budget", amount: 500 }]);
 
-    await expect(service.addRule("u1", draft.id, { type: "budget", amount: 900 })).rejects.toMatchObject({ status: 409 })
-    expect((await service.owned("u1", draft.id)).rules).toEqual([{ type: "budget", amount: 500 }])
-  })
+    await expect(
+      service.addRule("u1", draft.id, { type: "budget", amount: 900 })
+    ).rejects.toMatchObject({ status: 409 });
+    expect((await service.owned("u1", draft.id)).rules).toEqual([
+      { type: "budget", amount: 500 },
+    ]);
+  });
 
   it("refuses once the rules are confirmed", async () => {
-    const draft = await service.create("u1", BRIEF)
-    await service.confirmRules("u1", draft.id)
-    await expect(service.addRule("u1", draft.id, { type: "stop-loss", limit: 0.1 })).rejects.toMatchObject({ status: 409 })
-  })
+    const draft = await service.create("u1", BRIEF);
+    await service.confirmRules("u1", draft.id);
+    await expect(
+      service.addRule("u1", draft.id, { type: "stop-loss", limit: 0.1 })
+    ).rejects.toMatchObject({ status: 409 });
+  });
 
   it("is for the owner only", async () => {
-    const draft = await service.create("u1", BRIEF)
-    await expect(service.addRule("someone-else", draft.id, { type: "approval" })).rejects.toMatchObject({ status: 404 })
-  })
-})
+    const draft = await service.create("u1", BRIEF);
+    await expect(
+      service.addRule("someone-else", draft.id, { type: "approval" })
+    ).rejects.toMatchObject({ status: 404 });
+  });
+});
 
 describe("repeatedKinds", () => {
   it("names the kinds that appear more than once", () => {
-    expect(repeatedKinds([{ type: "approval" }, { type: "approval" }, { type: "stop-loss", limit: 0.1 }, { type: "stop-loss", limit: 0.2 }])).toEqual(["approval"])
-  })
-})
+    expect(
+      repeatedKinds([
+        { type: "approval" },
+        { type: "approval" },
+        { type: "stop-loss", limit: 0.1 },
+        { type: "stop-loss", limit: 0.2 },
+      ])
+    ).toEqual(["approval"]);
+  });
+});
 
 describe("an AI that sets the rules from the idea", () => {
   it("starts the strategy from its rules, and says they are its own, so the person can tell them from what they set", async () => {
-    const draft = await service.create("u1", BRIEF, { rules: newRules, setBy: "agent" })
+    const draft = await service.create("u1", BRIEF, {
+      rules: newRules,
+      setBy: "agent",
+    });
 
-    expect(draft.rules).toEqual(newRules)
-    expect(draft.budget).toBe(2_000)
-    expect(draft.stage).toBe("rules")
-    expect(draft.assumption).toMatch(/your AI set/)
-    expect((await service.owned("u1", draft.id)).rules).toEqual(newRules)
-  })
+    expect(draft.rules).toEqual(newRules);
+    expect(draft.budget).toBe(2_000);
+    expect(draft.stage).toBe("rules");
+    expect(draft.assumption).toMatch(/your AI set/);
+    expect((await service.owned("u1", draft.id)).rules).toEqual(newRules);
+  });
 
   it("reads the idea itself when it is given no rules, as before", async () => {
-    const draft = await service.create("u1", BRIEF)
-    expect(draft.assumption).not.toMatch(/your AI set/)
-    expect(draft.rules.length).toBeGreaterThan(0)
-  })
+    const draft = await service.create("u1", BRIEF);
+    expect(draft.assumption).not.toMatch(/your AI set/);
+    expect(draft.rules.length).toBeGreaterThan(0);
+  });
 
   it("holds its rules to the same limits as a person's: one of each kind, and an idea that can be read", async () => {
-    const twice: RuleSpec[] = [{ type: "budget", amount: 100 }, { type: "budget", amount: 200 }]
-    await expect(service.create("u1", BRIEF, { rules: twice, setBy: "agent" })).rejects.toMatchObject({ status: 400 })
-    await expect(service.create("u1", "hello", { rules: newRules, setBy: "agent" })).rejects.toMatchObject({ status: 422 })
-  })
+    const twice: RuleSpec[] = [
+      { type: "budget", amount: 100 },
+      { type: "budget", amount: 200 },
+    ];
+    await expect(
+      service.create("u1", BRIEF, { rules: twice, setBy: "agent" })
+    ).rejects.toMatchObject({ status: 400 });
+    await expect(
+      service.create("u1", "hello", { rules: newRules, setBy: "agent" })
+    ).rejects.toMatchObject({ status: 422 });
+  });
 
   it("says whose the rules are when they are changed afterwards, by it or by the person", async () => {
-    const draft = await service.create("u1", BRIEF)
+    const draft = await service.create("u1", BRIEF);
 
-    expect((await service.editRules("u1", draft.id, newRules, "agent")).assumption).toMatch(/your AI set/)
-    expect((await service.addRule("u1", draft.id, { type: "stop-loss", limit: 0.1 }, "person")).assumption).toMatch(/as you set them/)
-    expect((await service.editRules("u1", draft.id, newRules)).assumption).toMatch(/as you set them/)
-  })
-})
+    expect(
+      (await service.editRules("u1", draft.id, newRules, "agent")).assumption
+    ).toMatch(/your AI set/);
+    expect(
+      (
+        await service.addRule(
+          "u1",
+          draft.id,
+          { type: "stop-loss", limit: 0.1 },
+          "person"
+        )
+      ).assumption
+    ).toMatch(/as you set them/);
+    expect(
+      (await service.editRules("u1", draft.id, newRules)).assumption
+    ).toMatch(/as you set them/);
+  });
+});

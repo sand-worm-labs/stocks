@@ -5,10 +5,10 @@ export const CARD_TINTS = [
   "from-amber-100 via-amber-50 to-amber-50/40 dark:from-amber-950/50 dark:via-amber-950/20 dark:to-transparent",
   "from-sky-100 via-sky-50 to-sky-50/40 dark:from-sky-950/50 dark:via-sky-950/20 dark:to-transparent",
   "from-violet-100 via-violet-50 to-violet-50/40 dark:from-zinc-700/40 dark:via-zinc-800/20 dark:to-transparent",
-]
+];
 
 export const CARD_SURFACE =
-  "animate-fade-up bg-gradient-to-b text-left border-border-secondary dark:border-border-tertiary flex w-full flex-col overflow-hidden rounded-[28px] border shadow-[0_10px_40px_-18px_rgba(24,39,75,0.25)] transition-[box-shadow,transform] duration-200 ease-out hover:-translate-y-0.5"
+  "animate-fade-up bg-gradient-to-b text-left border-border-secondary dark:border-border-tertiary flex w-full flex-col overflow-hidden rounded-[28px] border shadow-[0_10px_40px_-18px_rgba(24,39,75,0.25)] transition-[box-shadow,transform] duration-200 ease-out hover:-translate-y-0.5";
 
 export const ALLOCATION_FILLS = [
   "bg-gradient-to-r from-rose-400 to-rose-500",
@@ -17,9 +17,9 @@ export const ALLOCATION_FILLS = [
   "bg-gradient-to-r from-amber-400 to-amber-500",
   "bg-gradient-to-r from-sky-400 to-sky-500",
   "bg-gradient-to-r from-violet-400 to-violet-500 dark:from-zinc-300 dark:to-white",
-]
-export const CASH_FILL = "bg-ink-300"
-export const OTHER_FILL = "bg-ink-200"
+];
+export const CASH_FILL = "bg-ink-300";
+export const OTHER_FILL = "bg-ink-200";
 
 export const SUMMARY_CARD_SURFACE =
-  "overflow-hidden bg-[radial-gradient(60%_70%_at_100%_0%,var(--mark-soft),transparent),radial-gradient(45%_50%_at_0%_100%,rgba(16,185,129,0.08),transparent)]"
+  "overflow-hidden bg-[radial-gradient(60%_70%_at_100%_0%,var(--mark-soft),transparent),radial-gradient(45%_50%_at_0%_100%,rgba(16,185,129,0.08),transparent)]";

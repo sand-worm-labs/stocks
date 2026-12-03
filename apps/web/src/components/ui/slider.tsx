@@ -1,27 +1,38 @@
-"use client"
+"use client";
 
-import * as SliderPrimitive from "@radix-ui/react-slider"
-import type { ComponentProps } from "react"
+import * as SliderPrimitive from "@radix-ui/react-slider";
+import type { ComponentProps } from "react";
 
-import { cn } from "@/lib/utils"
+import { cn } from "@/lib/utils";
 
 type SliderProps = ComponentProps<typeof SliderPrimitive.Root> & {
   // Colours for the filled part and the handle, when the value is not the brand's
-  rangeClassName?: string
-  thumbClassName?: string
+  rangeClassName?: string;
+  thumbClassName?: string;
   // A number shown on the handle, so it can be read where the finger is
-  valueLabel?: string
-}
+  valueLabel?: string;
+};
 
-function Slider({ className, rangeClassName, thumbClassName, valueLabel, ...props }: SliderProps) {
+function Slider({
+  className,
+  rangeClassName,
+  thumbClassName,
+  valueLabel,
+  ...props
+}: SliderProps) {
   return (
     <SliderPrimitive.Root
       data-slot="slider"
-      className={cn("relative flex h-5 w-full touch-none items-center select-none", className)}
+      className={cn(
+        "relative flex h-5 w-full touch-none items-center select-none",
+        className
+      )}
       {...props}
     >
       <SliderPrimitive.Track className="bg-ink-300/25 relative h-1.5 grow overflow-hidden rounded-full dark:bg-white/15">
-        <SliderPrimitive.Range className={cn("bg-primary absolute h-full", rangeClassName)} />
+        <SliderPrimitive.Range
+          className={cn("bg-primary absolute h-full", rangeClassName)}
+        />
       </SliderPrimitive.Track>
       <SliderPrimitive.Thumb
         className={cn(
@@ -39,7 +50,7 @@ function Slider({ className, rangeClassName, thumbClassName, valueLabel, ...prop
         )}
       </SliderPrimitive.Thumb>
     </SliderPrimitive.Root>
-  )
+  );
 }
 
-export { Slider }
+export { Slider };

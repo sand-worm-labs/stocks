@@ -1,30 +1,62 @@
-import type { RuleSpec } from "@/lib/rules/spec"
-import type { Rule, StrategyRow } from "@/types/rules"
+import type { RuleSpec } from "@/lib/rules/spec";
+import type { Rule, StrategyRow } from "@/types/rules";
 
 const rulesMockData: Rule[] = [
-  { id: 1, label: "Budget 6,000 USDC", state: "holds", kind: "budget", limit: 6_000 },
-  { id: 2, label: "Max 20% in any one stock", state: "holds", kind: "max-weight", limit: 0.2 },
-  { id: 3, label: "Liquidity ≥ $100K on Base", state: "holds", kind: "liquidity", limit: 100_000 },
+  {
+    id: 1,
+    label: "Budget 6,000 USDC",
+    state: "holds",
+    kind: "budget",
+    limit: 6_000,
+  },
+  {
+    id: 2,
+    label: "Max 20% in any one stock",
+    state: "holds",
+    kind: "max-weight",
+    limit: 0.2,
+  },
+  {
+    id: 3,
+    label: "Liquidity ≥ $100K on Base",
+    state: "holds",
+    kind: "liquidity",
+    limit: 100_000,
+  },
   { id: 4, label: "Ask before buying", state: "holds", kind: "approval" },
-]
+];
 
 export const unmeetableRulesMockData: Rule[] = [
   rulesMockData[0] as Rule,
-  { id: 2, label: "Max 20% in any one stock", state: "holds", detail: "8 × 15% = 120%" },
-  { id: 3, label: "Liquidity ≥ $100K on Base", state: "broken", detail: "Can't be met" },
+  {
+    id: 2,
+    label: "Max 20% in any one stock",
+    state: "holds",
+    detail: "8 × 15% = 120%",
+  },
+  {
+    id: 3,
+    label: "Liquidity ≥ $100K on Base",
+    state: "broken",
+    detail: "Can't be met",
+  },
   rulesMockData[3] as Rule,
-]
+];
 
 export const strategyMockData: StrategyRow[] = [
   { label: "Goal", value: "Growth" },
   { label: "Horizon", value: "3+ years" },
-  { label: "Loss you can live with", term: "Max drawdown limit", value: "−20%" },
+  {
+    label: "Loss you can live with",
+    term: "Max drawdown limit",
+    value: "−20%",
+  },
   { label: "Include", value: "Robotics" },
   { label: "Benchmark", value: "S&P 500" },
-]
+];
 
 export const assumptionMockData =
-  "“Robotics” includes big companies with a robotics business, not only pure robotics companies."
+  "“Robotics” includes big companies with a robotics business, not only pure robotics companies.";
 
 export const rulesByPortfolioMockData: Record<
   string,
@@ -50,7 +82,11 @@ export const rulesByPortfolioMockData: Record<
     strategy: [
       { label: "Goal", value: "Growth" },
       { label: "Horizon", value: "3+ years" },
-      { label: "Loss you can live with", term: "Max drawdown limit", value: "−30%" },
+      {
+        label: "Loss you can live with",
+        term: "Max drawdown limit",
+        value: "−30%",
+      },
       { label: "Include", value: "9 large US stocks" },
       { label: "Benchmark", value: "S&P 500" },
     ],
@@ -68,11 +104,16 @@ export const rulesByPortfolioMockData: Record<
     strategy: [
       { label: "Goal", value: "Growth" },
       { label: "Horizon", value: "3+ years" },
-      { label: "Loss you can live with", term: "Max drawdown limit", value: "−20%" },
+      {
+        label: "Loss you can live with",
+        term: "Max drawdown limit",
+        value: "−20%",
+      },
       { label: "Include", value: "Big tech" },
       { label: "Benchmark", value: "Nasdaq 100" },
     ],
-    assumption: "“Big tech” means the largest US platform and software companies that have a token on Base.",
+    assumption:
+      "“Big tech” means the largest US platform and software companies that have a token on Base.",
   },
   "memory-space": {
     rules: [
@@ -86,11 +127,16 @@ export const rulesByPortfolioMockData: Record<
     strategy: [
       { label: "Goal", value: "Growth" },
       { label: "Horizon", value: "3 years" },
-      { label: "Loss you can live with", term: "Max drawdown limit", value: "−25%" },
+      {
+        label: "Loss you can live with",
+        term: "Max drawdown limit",
+        value: "−25%",
+      },
       { label: "Include", value: "Memory chips and space" },
       { label: "Benchmark", value: "S&P 500" },
     ],
-    assumption: "“Space” includes launch and satellite companies, not only the makers of parts for them.",
+    assumption:
+      "“Space” includes launch and satellite companies, not only the makers of parts for them.",
   },
   "crypto-treasuries": {
     rules: [
@@ -104,11 +150,16 @@ export const rulesByPortfolioMockData: Record<
     strategy: [
       { label: "Goal", value: "Growth" },
       { label: "Horizon", value: "1+ year" },
-      { label: "Loss you can live with", term: "Max drawdown limit", value: "−30%" },
+      {
+        label: "Loss you can live with",
+        term: "Max drawdown limit",
+        value: "−30%",
+      },
       { label: "Include", value: "Companies that hold crypto" },
       { label: "Benchmark", value: "S&P 500" },
     ],
-    assumption: "A company counts when crypto is a large part of what it owns, not a small side bet.",
+    assumption:
+      "A company counts when crypto is a large part of what it owns, not a small side bet.",
   },
   "ai-chips-25": {
     rules: [
@@ -120,11 +171,15 @@ export const rulesByPortfolioMockData: Record<
     strategy: [
       { label: "Goal", value: "Growth" },
       { label: "Horizon", value: "5 years" },
-      { label: "Loss you can live with", term: "Max drawdown limit", value: "−20%" },
+      {
+        label: "Loss you can live with",
+        term: "Max drawdown limit",
+        value: "−20%",
+      },
       { label: "Include", value: "AI chips" },
       { label: "Benchmark", value: "Nasdaq 100" },
     ],
     assumption:
       "You gave no loss limit, so I assumed −20%. “AI chips” means companies that design or make the chips themselves.",
   },
-}
+};

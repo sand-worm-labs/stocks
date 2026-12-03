@@ -1,23 +1,23 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react";
 
 export function useInView<T extends HTMLElement>() {
-  const ref = useRef<T>(null)
-  const [inView, setInView] = useState(false)
+  const ref = useRef<T>(null);
+  const [inView, setInView] = useState(false);
 
   useEffect(() => {
-    const node = ref.current
-    if (!node) return
+    const node = ref.current;
+    if (!node) return;
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (!entry?.isIntersecting) return
-        setInView(true)
-        observer.disconnect()
+        if (!entry?.isIntersecting) return;
+        setInView(true);
+        observer.disconnect();
       },
       { rootMargin: "0px 0px -80px 0px" }
-    )
-    observer.observe(node)
-    return () => observer.disconnect()
-  }, [])
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
 
-  return [ref, inView] as const
+  return [ref, inView] as const;
 }

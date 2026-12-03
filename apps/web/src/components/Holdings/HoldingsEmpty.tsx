@@ -1,5 +1,5 @@
-import { EmptyState } from "@/components/ui/empty-state"
-import { CREATE_STRATEGY } from "@/constants/empty-state"
+import { EmptyState } from "@/components/ui/empty-state";
+import { CREATE_STRATEGY } from "@/constants/empty-state";
 
 export function HoldingsEmpty() {
   return (
@@ -9,5 +9,5 @@ export function HoldingsEmpty() {
       description="The stocks your strategies buy will show up here."
       primary={CREATE_STRATEGY}
     />
-  )
+  );
 }

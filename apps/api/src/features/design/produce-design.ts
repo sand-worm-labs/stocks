@@ -1,15 +1,30 @@
-import { assembleDesign } from '@/features/strategies/design/assemble';
-import { draftFromIdea } from '@/features/strategies/design/draft-from-idea';
-import type { Design, Market } from '@/features/strategies/design/pipeline.types';
+import { followUpQuestion } from "@/features/strategies/brief/follow-up";
+import { assembleDesign } from "@/features/strategies/design/assemble";
+import { draftFromIdea } from "@/features/strategies/design/draft-from-idea";
+import type {
+  Design,
+  Market,
+} from "@/features/strategies/design/pipeline.types";
 
-import type { ToolStep } from '@/features/agent/types/agent-message.types';
+import type { ToolStep } from "@/features/agent/types/agent-message.types";
 
-import { activityOf } from './design-activity';
-import { FALLBACK_REASON } from './design.constants';
-import { applyStep, changesDraft, emptyDraft, filledFrom, stepFromAgent, type PartialDraft } from './design-steps';
-import type { DesignStep } from './types/design-step.types';
+import { activityOf } from "./design-activity";
+import { FALLBACK_REASON } from "./design.constants";
+import {
+  applyStep,
+  changesDraft,
+  emptyDraft,
+  filledFrom,
+  stepFromAgent,
+  type PartialDraft,
+} from "./design-steps";
+import type { DesignStep } from "./types/design-step.types";
 
-export type DesignReply = { said: string; steps: ToolStep[] };
+export type DesignReply = {
+  said: string;
+  steps: ToolStep[];
+  question?: string;
+};
 
 // What a design is made with. Each is a function, so the design can be made without a model or a database (test/features/design).
 export type DesignDeps = {
@@ -27,31 +42,43 @@ export type DesignDeps = {
 };
 
 // The AI's steps, each passed on as it is taken, with the draft they make. A failure part way through keeps what came before it.
-async function fromAgent(deps: DesignDeps, publish: (step: DesignStep) => void) {
+async function fromAgent(
+  deps: DesignDeps,
+  publish: (step: DesignStep) => void
+) {
   let draft = emptyDraft();
-  if (!deps.agentSteps) return { draft, fallback: deps.whyNoAgent ?? FALLBACK_REASON.notSetUp };
+  if (!deps.agentSteps)
+    return { draft, fallback: deps.whyNoAgent ?? FALLBACK_REASON.notSetUp };
 
   try {
     for await (const raw of deps.agentSteps()) {
       const step = stepFromAgent(raw);
-      if (!step || step.type === 'done') continue;
-      if (step.type === 'error') return { draft, fallback: FALLBACK_REASON.failed, why: step.message };
+      if (!step || step.type === "done") continue;
+      if (step.type === "error")
+        return { draft, fallback: FALLBACK_REASON.failed, why: step.message };
       if (!changesDraft(draft, step)) continue;
       draft = applyStep(draft, step);
       publish(step);
     }
     return { draft };
   } catch (error) {
-    return { draft, fallback: FALLBACK_REASON.failed, why: error instanceof Error ? error.message : String(error) };
+    return {
+      draft,
+      fallback: FALLBACK_REASON.failed,
+      why: error instanceof Error ? error.message : String(error),
+    };
   }
 }
 
-// Whether the AI left something only the idea's own words can fill in
-const isIncomplete = (draft: PartialDraft) => !draft.name || !draft.include || !draft.rules.length;
+// Whether the AI left something only the idea's own words can fill in. No rules is not that: an idea may state none.
+const isIncomplete = (draft: PartialDraft) => !draft.name || !draft.include;
 
 /// Designs a strategy in front of the person, publishing each step as it is made, and keeps the result. The AI writes what it can; whatever
 /// it leaves out, or everything when it can't be asked, is read from the idea by fixed rules and told the same way. Ends with `done`.
-export async function produceDesign(deps: DesignDeps, publishStep: (step: DesignStep) => void) {
+export async function produceDesign(
+  deps: DesignDeps,
+  publishStep: (step: DesignStep) => void
+) {
   const activity: ToolStep[] = [];
   const publish = (step: DesignStep) => {
     const line = activityOf(step);
@@ -66,12 +93,20 @@ export async function produceDesign(deps: DesignDeps, publishStep: (step: Design
   const { missing, draft } = filledFrom(fromAi.draft, fallback);
   // The person is told the AI didn't write it all only when part of what they see came from the fixed rules
   if (missing.length && (fromAi.fallback || isIncomplete(fromAi.draft))) {
-    publish({ type: 'fallback', reason: fromAi.fallback ?? FALLBACK_REASON.failed });
+    publish({
+      type: "fallback",
+      reason: fromAi.fallback ?? FALLBACK_REASON.failed,
+    });
   }
   missing.forEach(publish);
 
   const design = assembleDesign(deps.brief, draft, await deps.market());
   await deps.finish(design);
-  await deps.keepReply({ said: fromAi.draft.said.trim(), steps: activity });
-  publish({ type: 'done' });
+  const question = followUpQuestion(design);
+  await deps.keepReply({
+    said: fromAi.draft.said.trim(),
+    steps: activity,
+    question,
+  });
+  publish({ type: "done" });
 }

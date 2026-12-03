@@ -1,24 +1,29 @@
-import { HomeLayout } from "@/components/Home/HomeLayout"
-import { PageHeader } from "@/components/PageHeader/PageHeader"
-import { SectionHeader } from "@/components/SectionHeader/SectionHeader"
-import { Card } from "@/components/ui/card"
-import { displayFont } from "@/config/fonts"
-import { SUMMARY_CARD_SURFACE } from "@/constants/cards"
-import { cn } from "@/lib/utils"
+import { HomeLayout } from "@/components/Home/HomeLayout";
+import { PageHeader } from "@/components/PageHeader/PageHeader";
+import { SectionHeader } from "@/components/SectionHeader/SectionHeader";
+import { Card } from "@/components/ui/card";
+import { displayFont } from "@/config/fonts";
+import { SUMMARY_CARD_SURFACE } from "@/constants/cards";
+import { cn } from "@/lib/utils";
 
-import { Skeleton, SkeletonAvatar, SkeletonPill, SkeletonText } from "./Skeleton"
+import {
+  Skeleton,
+  SkeletonAvatar,
+  SkeletonPill,
+  SkeletonText,
+} from "./Skeleton";
 
-const TILES = ["w-28", "w-24", "w-24"]
+const TILES = ["w-28", "w-24", "w-24"];
 
-const LEGEND_ROWS = 7
+const LEGEND_ROWS = 7;
 
-const BOXES = 6
+const BOXES = 6;
 
-const DRAFTS = 4
+const DRAFTS = 4;
 
-const STOCKS = 6
+const STOCKS = 6;
 
-const ACTIVITY = 4
+const ACTIVITY = 4;
 
 function StatTile({ width }: { width: string }) {
   return (
@@ -29,7 +34,7 @@ function StatTile({ width }: { width: string }) {
         <SkeletonText lineHeight={24} className={width} />
       </div>
     </div>
-  )
+  );
 }
 
 function SummarySkeleton() {
@@ -61,9 +66,14 @@ function SummarySkeleton() {
 
         <div className="flex flex-col gap-3">
           <div className="flex h-3 w-full gap-1">
-            {["w-[38%]", "w-[24%]", "w-[16%]", "w-[12%]", "w-[10%]"].map((width) => (
-              <Skeleton key={width} className={cn("h-full min-w-1.5 rounded-full", width)} />
-            ))}
+            {["w-[38%]", "w-[24%]", "w-[16%]", "w-[12%]", "w-[10%]"].map(
+              width => (
+                <Skeleton
+                  key={width}
+                  className={cn("h-full min-w-1.5 rounded-full", width)}
+                />
+              )
+            )}
           </div>
           <div className="flex flex-col">
             {Array.from({ length: LEGEND_ROWS }, (_, i) => (
@@ -79,7 +89,7 @@ function SummarySkeleton() {
 
         <div className="flex flex-col gap-3">
           <div className="flex h-[34px] items-center gap-2">
-            {[0, 1, 2, 3].map((i) => (
+            {[0, 1, 2, 3].map(i => (
               <SkeletonPill key={i} className="h-8 w-16" />
             ))}
           </div>
@@ -87,7 +97,7 @@ function SummarySkeleton() {
         </div>
       </div>
     </Card>
-  )
+  );
 }
 
 function BoxSkeleton() {
@@ -104,7 +114,7 @@ function BoxSkeleton() {
         <Skeleton className="h-full w-full" />
       </div>
       <div className="flex flex-1 items-center justify-center -space-x-2 px-4">
-        {[0, 1, 2, 3].map((i) => (
+        {[0, 1, 2, 3].map(i => (
           <SkeletonAvatar key={i} className="ring-block-surface ring-2" />
         ))}
       </div>
@@ -113,7 +123,7 @@ function BoxSkeleton() {
         <Skeleton className="h-6 w-24 rounded-full" />
       </div>
     </div>
-  )
+  );
 }
 
 function CardHeaderSkeleton() {
@@ -122,7 +132,7 @@ function CardHeaderSkeleton() {
       <SkeletonText lineHeight={28} className="w-44" />
       <SkeletonText lineHeight={20} className="w-16" />
     </div>
-  )
+  );
 }
 
 function RailSkeleton() {
@@ -134,8 +144,14 @@ function RailSkeleton() {
           <SkeletonText lineHeight={20} className="w-10" />
         </div>
         <div className="mt-4 flex flex-col">
-          {[0, 1, 2, 3].map((i) => (
-            <div key={i} className={cn("flex gap-3 pb-5 last:pb-0", i === 3 ? "h-[50px]" : "h-12")}>
+          {[0, 1, 2, 3].map(i => (
+            <div
+              key={i}
+              className={cn(
+                "flex gap-3 pb-5 last:pb-0",
+                i === 3 ? "h-[50px]" : "h-12"
+              )}
+            >
               <SkeletonAvatar className="size-7" />
               <SkeletonText lineHeight={24} className="mt-0.5 w-44" />
             </div>
@@ -166,7 +182,10 @@ function RailSkeleton() {
         <CardHeaderSkeleton />
         <div className="px-2 pb-2">
           {Array.from({ length: ACTIVITY }, (_, i) => (
-            <div key={i} className="flex h-[97px] items-start gap-3 px-3 py-2.5">
+            <div
+              key={i}
+              className="flex h-[97px] items-start gap-3 px-3 py-2.5"
+            >
               <Skeleton className="size-9 flex-none rounded-xl" />
               <div className="flex min-w-0 flex-1 flex-col">
                 <SkeletonText lineHeight={24} className="w-48" />
@@ -178,7 +197,7 @@ function RailSkeleton() {
         </div>
       </Card>
     </>
-  )
+  );
 }
 
 export function HomeSkeleton() {
@@ -199,7 +218,10 @@ export function HomeSkeleton() {
       <HomeLayout rail={<RailSkeleton />}>
         <SummarySkeleton />
         <section className="flex flex-col gap-3">
-          <SectionHeader title="Your strategies" link={{ route: "portfolios", label: "See all →" }} />
+          <SectionHeader
+            title="Your strategies"
+            link={{ route: "portfolios", label: "See all →" }}
+          />
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {Array.from({ length: BOXES }, (_, i) => (
               <BoxSkeleton key={i} />
@@ -226,5 +248,5 @@ export function HomeSkeleton() {
         </section>
       </HomeLayout>
     </div>
-  )
+  );
 }

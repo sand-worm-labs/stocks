@@ -1,4 +1,4 @@
-import { LiveFeed } from '@/common/live-feed';
+import { LiveFeed } from "@/common/live-feed";
 
 const all = async <Item>(items: AsyncIterable<Item>) => {
   const read: Item[] = [];
@@ -6,8 +6,8 @@ const all = async <Item>(items: AsyncIterable<Item>) => {
   return read;
 };
 
-describe('a live feed', () => {
-  it('gives a reader everything from the start, then what arrives, until it ends', async () => {
+describe("a live feed", () => {
+  it("gives a reader everything from the start, then what arrives, until it ends", async () => {
     const feed = new LiveFeed<number>();
     feed.push(1);
     const reading = all(feed.read());
@@ -17,15 +17,15 @@ describe('a live feed', () => {
     expect(await reading).toEqual([1, 2, 3]);
   });
 
-  it('gives a reader who comes late the same from the start', async () => {
+  it("gives a reader who comes late the same from the start", async () => {
     const feed = new LiveFeed<string>();
-    feed.push('a');
-    feed.push('b');
+    feed.push("a");
+    feed.push("b");
     feed.end();
-    expect(await all(feed.read())).toEqual(['a', 'b']);
+    expect(await all(feed.read())).toEqual(["a", "b"]);
   });
 
-  it('stops only the reader who leaves', async () => {
+  it("stops only the reader who leaves", async () => {
     const feed = new LiveFeed<number>();
     const left = new AbortController();
     const leaving = all(feed.read(left.signal));
@@ -38,7 +38,7 @@ describe('a live feed', () => {
     expect(await staying).toEqual([1, 2]);
   });
 
-  it('takes nothing after it ends', async () => {
+  it("takes nothing after it ends", async () => {
     const feed = new LiveFeed<number>();
     feed.end();
     feed.push(1);

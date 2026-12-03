@@ -1,41 +1,51 @@
-"use client"
+"use client";
 
-import { useState } from "react"
+import { useState } from "react";
 
-import { Pill } from "@/components/ui/pill"
+import { Pill } from "@/components/ui/pill";
 
 // How many chips show before the rest fold into "+N". A long list would otherwise push the panel off the screen.
-const VISIBLE_CHIPS = 3
+const VISIBLE_CHIPS = 3;
 
 type ChipInputProps = {
-  label: string
-  placeholder: string
-  value: string[]
-  onChange: (value: string[]) => void
+  label: string;
+  placeholder: string;
+  value: string[];
+  onChange: (value: string[]) => void;
   // Colours the chips, so a list of what to take in reads differently from a list of what to leave out
-  chipClassName?: string
-}
+  chipClassName?: string;
+};
 
-export function ChipInput({ label, placeholder, value, onChange, chipClassName }: ChipInputProps) {
-  const [draft, setDraft] = useState("")
-  const [isExpanded, setIsExpanded] = useState(false)
-  const hidden = isExpanded ? 0 : Math.max(value.length - VISIBLE_CHIPS, 0)
-  const shown = value.slice(0, value.length - hidden)
+export function ChipInput({
+  label,
+  placeholder,
+  value,
+  onChange,
+  chipClassName,
+}: ChipInputProps) {
+  const [draft, setDraft] = useState("");
+  const [isExpanded, setIsExpanded] = useState(false);
+  const hidden = isExpanded ? 0 : Math.max(value.length - VISIBLE_CHIPS, 0);
+  const shown = value.slice(0, value.length - hidden);
 
   const add = () => {
-    const item = draft.trim()
-    if (item && !value.some((other) => other.toLowerCase() === item.toLowerCase())) onChange([...value, item])
-    setDraft("")
-  }
+    const item = draft.trim();
+    if (
+      item &&
+      !value.some(other => other.toLowerCase() === item.toLowerCase())
+    )
+      onChange([...value, item]);
+    setDraft("");
+  };
 
   return (
     <div className="flex flex-wrap items-center gap-1.5">
-      {shown.map((item) => (
+      {shown.map(item => (
         <Pill
           key={item}
           title={item}
           className={chipClassName}
-          onRemove={() => onChange(value.filter((other) => other !== item))}
+          onRemove={() => onChange(value.filter(other => other !== item))}
         >
           {item}
         </Pill>
@@ -63,16 +73,16 @@ export function ChipInput({ label, placeholder, value, onChange, chipClassName }
         aria-label={label}
         placeholder={placeholder}
         value={draft}
-        onChange={(event) => setDraft(event.target.value)}
+        onChange={event => setDraft(event.target.value)}
         onBlur={add}
-        onKeyDown={(event) => {
+        onKeyDown={event => {
           if (event.key === "Enter" || event.key === ",") {
-            event.preventDefault()
-            add()
+            event.preventDefault();
+            add();
           }
         }}
         className="border-border placeholder:text-ink-400 focus:border-primary dark:border-border-tertiary h-[26px] w-36 rounded-[5px] border border-dashed bg-transparent px-2 text-xs transition-colors outline-none"
       />
     </div>
-  )
+  );
 }

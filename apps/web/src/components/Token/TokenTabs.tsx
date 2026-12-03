@@ -1,8 +1,14 @@
-import { AppLink } from "@/components/AppLink/AppLink"
-import { TOKEN_TABS, type TokenTabId } from "@/constants/token"
-import { cn } from "@/lib/utils"
+import { AppLink } from "@/components/AppLink/AppLink";
+import { TOKEN_TABS, type TokenTabId } from "@/constants/token";
+import { cn } from "@/lib/utils";
 
-export function TokenTabs({ tokenId, current }: { tokenId: string; current: TokenTabId }) {
+export function TokenTabs({
+  tokenId,
+  current,
+}: {
+  tokenId: string;
+  current: TokenTabId;
+}) {
   return (
     <nav
       aria-label="Token"
@@ -17,12 +23,14 @@ export function TokenTabs({ tokenId, current }: { tokenId: string; current: Toke
           isCurrent={id === current}
           className={cn(
             "-mb-px flex-none border-b-2 px-4 py-3 text-sm font-medium whitespace-nowrap transition-colors",
-            id === current ? "border-ink-100 text-ink-100" : "text-ink-400 hover:text-ink-100 border-transparent"
+            id === current
+              ? "border-ink-100 text-ink-100"
+              : "text-ink-400 hover:text-ink-100 border-transparent"
           )}
         >
           {label}
         </AppLink>
       ))}
     </nav>
-  )
+  );
 }

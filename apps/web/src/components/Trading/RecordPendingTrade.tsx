@@ -1,26 +1,26 @@
-"use client"
+"use client";
 
-import { useRouter } from "next/navigation"
-import { useEffect } from "react"
-import { toast } from "sonner"
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
+import { toast } from "sonner";
 
-import { pendingOf, recordPending } from "@/lib/trade/pending"
+import { pendingOf, recordPending } from "@/lib/trade/pending";
 
 // Records a trade the wallet made that wasn't written down when it was made, as soon as the strategy is looked at again. Shows nothing.
 export function RecordPendingTrade({ strategyId }: { strategyId: string }) {
-  const router = useRouter()
+  const router = useRouter();
 
   useEffect(() => {
-    const trade = pendingOf(strategyId)
-    if (!trade) return
+    const trade = pendingOf(strategyId);
+    if (!trade) return;
     recordPending(strategyId, trade)
       .then(() => {
-        toast.success("Your last trade is recorded")
-        router.refresh()
+        toast.success("Your last trade is recorded");
+        router.refresh();
       })
       // It is kept, and tried again the next time
-      .catch(() => undefined)
-  }, [strategyId, router])
+      .catch(() => undefined);
+  }, [strategyId, router]);
 
-  return null
+  return null;
 }

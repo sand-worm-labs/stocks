@@ -1,21 +1,25 @@
-import type { ReactNode } from "react"
+import type { ReactNode } from "react";
 
-import { NotificationsProvider } from "@/components/Notifications/NotificationsProvider"
-import { NO_NOTIFICATION_STATE, type Notification, type NotificationState } from "@/lib/notifications/notifications"
-import type { Session } from "@/types/session"
+import { NotificationsProvider } from "@/components/Notifications/NotificationsProvider";
+import {
+  NO_NOTIFICATION_STATE,
+  type Notification,
+  type NotificationState,
+} from "@/lib/notifications/notifications";
+import type { Session } from "@/types/session";
 
-import { AppHeader } from "./AppHeader"
-import { BottomNav } from "./BottomNav"
+import { AppHeader } from "./AppHeader";
+import { BottomNav } from "./BottomNav";
 
-const NO_NOTIFICATIONS: Notification[] = []
+const NO_NOTIFICATIONS: Notification[] = [];
 
 type AppShellProps = {
-  session: Session
-  children: ReactNode
-  ticker?: ReactNode
-  notifications?: Notification[]
-  notificationState?: NotificationState
-}
+  session: Session;
+  children: ReactNode;
+  ticker?: ReactNode;
+  notifications?: Notification[];
+  notificationState?: NotificationState;
+};
 
 export function AppShell({
   session,
@@ -25,7 +29,11 @@ export function AppShell({
   notificationState = NO_NOTIFICATION_STATE,
 }: AppShellProps) {
   return (
-    <NotificationsProvider notifications={notifications} initialState={notificationState} now={session.now}>
+    <NotificationsProvider
+      notifications={notifications}
+      initialState={notificationState}
+      now={session.now}
+    >
       <div className="font-body flex min-h-dvh flex-col">
         <div className="sticky top-0 z-40 select-none">
           <AppHeader session={session} />
@@ -37,5 +45,5 @@ export function AppShell({
         <BottomNav />
       </div>
     </NotificationsProvider>
-  )
+  );
 }

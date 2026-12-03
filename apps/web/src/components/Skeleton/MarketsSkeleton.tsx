@@ -1,14 +1,31 @@
-import { LiveBadge } from "@/components/Markets/LiveBadge"
-import { MarketTabs } from "@/components/Markets/MarketTabs"
-import { PageHeader } from "@/components/PageHeader/PageHeader"
-import { Card } from "@/components/ui/card"
+import { LiveBadge } from "@/components/Markets/LiveBadge";
+import { MarketTabs } from "@/components/Markets/MarketTabs";
+import { PageHeader } from "@/components/PageHeader/PageHeader";
+import { Card } from "@/components/ui/card";
 
-import { Skeleton, SkeletonAvatar, SkeletonPill, SkeletonText } from "./Skeleton"
-import { type SkeletonColumn, SkeletonTable, SkeletonTableFooter } from "./SkeletonTable"
+import {
+  Skeleton,
+  SkeletonAvatar,
+  SkeletonPill,
+  SkeletonText,
+} from "./Skeleton";
+import {
+  type SkeletonColumn,
+  SkeletonTable,
+  SkeletonTableFooter,
+} from "./SkeletonTable";
 
-const ROWS = 12
+const ROWS = 12;
 
-const CHIPS = ["w-[42px]", "w-[88px]", "w-[129px]", "w-[93px]", "w-[200px]", "w-[78px]", "w-[78px]"]
+const CHIPS = [
+  "w-[42px]",
+  "w-[88px]",
+  "w-[129px]",
+  "w-[93px]",
+  "w-[200px]",
+  "w-[78px]",
+  "w-[78px]",
+];
 
 const COLUMNS: SkeletonColumn[] = [
   { width: "w-4" },
@@ -17,13 +34,25 @@ const COLUMNS: SkeletonColumn[] = [
   { width: "w-14", className: "hidden sm:table-cell" },
   { width: "w-14" },
   { width: "w-14" },
-  { width: "w-28", className: "hidden lg:table-cell", cell: <Skeleton className="h-7 w-28" /> },
+  {
+    width: "w-28",
+    className: "hidden lg:table-cell",
+    cell: <Skeleton className="h-7 w-28" />,
+  },
   { width: "w-20", className: "hidden md:table-cell" },
   { width: "w-20", className: "hidden lg:table-cell" },
   { width: "w-20", className: "hidden md:table-cell" },
-  { width: "w-20", className: "hidden xl:table-cell", cell: <Skeleton className="h-6 w-20 rounded-full" /> },
-  { width: "w-10", className: "text-right", cell: <Skeleton className="ml-auto h-9 w-10 rounded-full" /> },
-]
+  {
+    width: "w-20",
+    className: "hidden xl:table-cell",
+    cell: <Skeleton className="h-6 w-20 rounded-full" />,
+  },
+  {
+    width: "w-10",
+    className: "text-right",
+    cell: <Skeleton className="ml-auto h-9 w-10 rounded-full" />,
+  },
+];
 
 function TapeSkeleton() {
   return (
@@ -33,25 +62,25 @@ function TapeSkeleton() {
         <SkeletonText lineHeight={16} className="w-36" />
       </div>
       <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden px-3">
-        {[0, 1, 2, 3, 4, 5].map((i) => (
+        {[0, 1, 2, 3, 4, 5].map(i => (
           <Skeleton key={i} className="h-9 w-40 flex-none rounded-xl" />
         ))}
       </div>
     </div>
-  )
+  );
 }
 
 function HighlightsSkeleton() {
   return (
     <div className="grid gap-3 md:grid-cols-3">
-      {[0, 1, 2].map((card) => (
+      {[0, 1, 2].map(card => (
         <Card key={card} className="flex h-[220px] flex-col gap-3 p-4">
           <div className="flex items-center gap-2">
             <Skeleton className="size-7 flex-none rounded-lg" />
             <SkeletonText lineHeight={20} className="w-32" />
           </div>
           <div className="flex flex-col gap-2.5">
-            {[0, 1, 2].map((row) => (
+            {[0, 1, 2].map(row => (
               <div key={row} className="flex h-[43px] items-center gap-3">
                 <SkeletonAvatar className="size-8" />
                 <SkeletonText lineHeight={20} className="w-24" />
@@ -62,7 +91,7 @@ function HighlightsSkeleton() {
         </Card>
       ))}
     </div>
-  )
+  );
 }
 
 export function MarketsSkeleton() {
@@ -87,7 +116,7 @@ export function MarketsSkeleton() {
         <SkeletonTableFooter />
       </div>
     </div>
-  )
+  );
 }
 
 function ChartCardSkeleton({ height }: { height: number }) {
@@ -97,7 +126,7 @@ function ChartCardSkeleton({ height }: { height: number }) {
       <SkeletonText lineHeight={20} className="w-72 max-w-full" />
       <Skeleton className="min-h-0 w-full flex-1 rounded-xl" />
     </Card>
-  )
+  );
 }
 
 export function MarketSummarySkeleton() {
@@ -110,7 +139,7 @@ export function MarketSummarySkeleton() {
         actions={<LiveBadge />}
       />
       <Card className="grid h-[118px] grid-cols-2 content-center gap-5 px-5 lg:grid-cols-4">
-        {[0, 1, 2, 3].map((i) => (
+        {[0, 1, 2, 3].map(i => (
           <div key={i} className="flex flex-col">
             <SkeletonText lineHeight={20} className="w-24" />
             <SkeletonText lineHeight={36} className="w-32" />
@@ -123,5 +152,5 @@ export function MarketSummarySkeleton() {
       </div>
       <ChartCardSkeleton height={382} />
     </div>
-  )
+  );
 }

@@ -1,4 +1,4 @@
-import { MigrationInterface, QueryRunner } from 'typeorm';
+import { MigrationInterface, QueryRunner } from "typeorm";
 
 // The categories stocks are grouped into, and which stocks are in each: edited here in the database, not in the code. What is inserted is
 // what the code used to list; from now on a change is a change to these rows.

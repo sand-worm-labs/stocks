@@ -1,9 +1,9 @@
-import { Injectable } from '@nestjs/common';
-import { DataSource } from 'typeorm';
+import { Injectable } from "@nestjs/common";
+import { DataSource } from "typeorm";
 
-import { SandwormLoginRow } from './sandworm-login.entity';
-import { type SandwormLogin, sandwormRefresh } from './sandworm-login';
-import { openSandwormLogin, sealSandwormLogin, works } from './sandworm-token';
+import { SandwormLoginRow } from "./sandworm-login.entity";
+import { type SandwormLogin, sandwormRefresh } from "./sandworm-login";
+import { openSandwormLogin, sealSandwormLogin, works } from "./sandworm-token";
 
 // The person's login on Sandworm, kept here (sealed) so research and their chat can be done there as them, and renewed when it runs out
 @Injectable()
@@ -12,7 +12,9 @@ export class SandwormSession {
 
   async keep(userId: string, login: SandwormLogin) {
     const sealed = await sealSandwormLogin(login);
-    await this.dataSource.getRepository(SandwormLoginRow).upsert({ userId, sealed, updatedAt: new Date() }, ['userId']);
+    await this.dataSource
+      .getRepository(SandwormLoginRow)
+      .upsert({ userId, sealed, updatedAt: new Date() }, ["userId"]);
   }
 
   async forget(userId: string) {
@@ -23,8 +25,10 @@ export class SandwormSession {
   /// each time it is used, so two renewals at once would spend the same one twice and the second would fail, signing them out: the row is
   /// locked while it is renewed, so the second waits and finds the new pair already there.
   async tokenOf(userId: string) {
-    return this.dataSource.transaction(async (tx) => {
-      const row = await tx.getRepository(SandwormLoginRow).findOne({ where: { userId }, lock: { mode: 'pessimistic_write' } });
+    return this.dataSource.transaction(async tx => {
+      const row = await tx
+        .getRepository(SandwormLoginRow)
+        .findOne({ where: { userId }, lock: { mode: "pessimistic_write" } });
       const login = await openSandwormLogin(row?.sealed);
       if (!login) return undefined;
       if (works(login.access)) return login.access?.value;
@@ -32,7 +36,10 @@ export class SandwormSession {
 
       const renewed = await sandwormRefresh(login.refresh.value);
       if (!renewed?.access) return undefined;
-      const next = { access: renewed.access, refresh: renewed.refresh ?? login.refresh };
+      const next = {
+        access: renewed.access,
+        refresh: renewed.refresh ?? login.refresh,
+      };
       const sealed = await sealSandwormLogin(next);
       await tx.getRepository(SandwormLoginRow).update({ userId }, { sealed });
       return renewed.access.value;

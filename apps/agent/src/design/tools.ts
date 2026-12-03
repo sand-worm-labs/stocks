@@ -9,21 +9,51 @@ import {
   type RuleInput,
 } from "./events";
 import { groupsOf, searchStocks, type MarketStock } from "./market";
+import { RULE_TYPE } from "./rules.constants";
 
 // The tools the model designs a strategy with. None of them reaches the app: each is one step, passed straight on to the person's page
 // as it is taken, so they watch the strategy being made. The API keeps each step and checks it again.
 
-const NEEDS_AMOUNT = new Set<RuleInput["type"]>(["budget", "min-liquidity"]);
+const NEEDS_AMOUNT = new Set<RuleInput["type"]>([
+  RULE_TYPE.budget,
+  RULE_TYPE.minLiquidity,
+]);
 const NEEDS_LIMIT = new Set<RuleInput["type"]>([
-  "max-weight",
-  "stop-loss",
-  "take-profit",
-  "portfolio-stop",
+  RULE_TYPE.maxWeight,
+  RULE_TYPE.stopLoss,
+  RULE_TYPE.takeProfit,
+  RULE_TYPE.portfolioStop,
 ]);
 // Every limit is a fraction of at most 100%, except a take profit, which can be a rise of several times
-const MOST_LIMIT = { "take-profit": 10 } as Partial<
+const MOST_LIMIT = { [RULE_TYPE.takeProfit]: 10 } as Partial<
   Record<RuleInput["type"], number>
 >;
+
+// What a schedule is missing for how often it says it buys
+function problemWithSchedule({
+  every,
+  weekdays,
+  day,
+  month,
+  interval,
+  from,
+}: RuleInput) {
+  if (!every)
+    return "A schedule rule needs every: day, week, month, quarter or year.";
+  if (every === "week" && !weekdays?.length) {
+    return "A weekly schedule needs weekdays, as numbers: 1 is Monday.";
+  }
+  if ((every === "month" || every === "quarter") && !day) {
+    return `A ${every} schedule needs a day of the month.`;
+  }
+  if (every === "year" && (!day || !month)) {
+    return "A yearly schedule needs a month and a day.";
+  }
+  if ((interval ?? 1) > 1 && !from) {
+    return "A schedule with interval over 1 needs from: the date to count from.";
+  }
+  return undefined;
+}
 
 /// What is wrong with a rule as written, said so the model can fix it, or
 /// nothing when it is right
@@ -31,6 +61,7 @@ export function problemWith(rule: RuleInput, taken: Set<RuleInput["type"]>) {
   if (taken.has(rule.type)) {
     return `There is already a ${rule.type} rule. A strategy has one of each kind.`;
   }
+  if (rule.type === RULE_TYPE.schedule) return problemWithSchedule(rule);
   if (NEEDS_AMOUNT.has(rule.type) && !rule.amount) {
     return `A ${rule.type} rule needs an amount in USDC.`;
   }
@@ -43,8 +74,31 @@ export function problemWith(rule: RuleInput, taken: Set<RuleInput["type"]>) {
   return undefined;
 }
 
+function cleanedSchedule({
+  type,
+  every,
+  interval,
+  weekdays,
+  day,
+  month,
+  from,
+}: RuleInput): RuleInput {
+  const isCounted = (interval ?? 1) > 1;
+  const isByDate = every === "month" || every === "quarter" || every === "year";
+  return {
+    type,
+    every,
+    ...(isCounted ? { interval, from } : {}),
+    ...(every === "week" ? { weekdays } : {}),
+    ...(isByDate ? { day } : {}),
+    ...(every === "year" ? { month } : {}),
+  };
+}
+
 // Only what the type uses is passed on, so a stray amount on a limit rule never reaches the API
-function cleaned({ type, amount, limit }: RuleInput): RuleInput {
+function cleaned(rule: RuleInput): RuleInput {
+  const { type, amount, limit } = rule;
+  if (type === RULE_TYPE.schedule) return cleanedSchedule(rule);
   if (NEEDS_AMOUNT.has(type)) return { type, amount };
   if (NEEDS_LIMIT.has(type)) return { type, limit };
   return { type };
@@ -139,7 +193,7 @@ export function designTools(emit: Emit, market: () => Promise<MarketStock[]>) {
     add_rule: createTool({
       id: "add_rule",
       description:
-        "Add one rule. Call once a rule, one of each kind at most. budget: the USDC to invest. max-weight: the most of the money in one stock. min-liquidity: the least a stock's pool must hold, in USDC. approval: ask the person before buying. stop-loss: sell a stock that falls this far. take-profit: sell a stock that rises this far. portfolio-stop: sell everything if the whole strategy falls this far.",
+        "Add one rule. Call once a rule, one of each kind at most. budget: the USDC to invest. max-weight: the most of the money in one stock. min-liquidity: the least a stock's pool must hold, in USDC. approval: ask the person before buying. stop-loss: sell a stock that falls this far. take-profit: sell a stock that rises this far. portfolio-stop: sell everything if the whole strategy falls this far. schedule: buy only on set days, such as every Monday, monthly or yearly; add it only when the person says when to trade.",
       inputSchema: ruleInputSchema,
       execute: async rule => {
         const problem = problemWith(rule, taken);
@@ -153,7 +207,7 @@ export function designTools(emit: Emit, market: () => Promise<MarketStock[]>) {
     add_note: createTool({
       id: "add_note",
       description:
-        "Tell the person, in one or two sentences, what you chose for them that their idea didn't say, and what they should still set. Call it last.",
+        "Tell the person, in one or two sentences, how you read their idea and anything about the stocks they should know. Call it last.",
       inputSchema: z.object({ text: z.string().min(1).max(400) }),
       execute: async ({ text }) => {
         emit({ type: "note", text: text.trim() });

@@ -38,7 +38,9 @@ contract CrossNetworkWatcher is IReactive, AbstractReactive {
         address callback_,
         uint256 mostCallbacks_
     ) payable {
-        if (origin_ == address(0) || callback_ == address(0) || mostCallbacks_ == 0) revert NothingToWatch();
+        if (origin_ == address(0) || callback_ == address(0) || mostCallbacks_ == 0) {
+            revert NothingToWatch();
+        }
         originChainId = originChainId_;
         origin = origin_;
         topic0 = topic0_;
@@ -61,8 +63,9 @@ contract CrossNetworkWatcher is IReactive, AbstractReactive {
         emit Seen(callbacksSent, log.block_number);
 
         // The first argument is overwritten with this contract's owner on the way, so the callback knows whose it is
-        bytes memory payload =
-            abi.encodeWithSignature("echo(address,uint256,uint256,bytes32)", address(0), log.chain_id, log.block_number, keccak256(log.data));
+        bytes memory payload = abi.encodeWithSignature(
+            "echo(address,uint256,uint256,bytes32)", address(0), log.chain_id, log.block_number, keccak256(log.data)
+        );
         emit Callback(destinationChainId, callback, CALLBACK_GAS_LIMIT, payload);
     }
 }

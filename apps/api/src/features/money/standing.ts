@@ -1,6 +1,6 @@
-import type { Stock } from "@/features/market/types/market.types"
-import type { StrategyRecord } from "@/features/strategies/types/strategy-record"
-import { ledgerOf, positionsOf } from "./ledger"
+import type { Stock } from "@/features/market/types/market.types";
+import type { StrategyRecord } from "@/features/strategies/types/strategy-record";
+import { ledgerOf, positionsOf } from "./ledger";
 
 // What a strategy is worth and how it has done. The prices given have to be the ones the strategy can sell at (see venue-prices.ts).
 //   value    = each stock's units x its price, plus the cash
@@ -32,17 +32,24 @@ export type Standing = {
 };
 
 export function priceOf(stocks: Pick<Stock, "symbol" | "price">[]) {
-  const prices = new Map(stocks.flatMap(({ symbol, price }) => (price ? [[symbol, price] as const] : [])));
+  const prices = new Map(
+    stocks.flatMap(({ symbol, price }) =>
+      price ? [[symbol, price] as const] : []
+    )
+  );
   return (symbol: string) => prices.get(symbol);
 }
 
-export function standingOf(record: StrategyRecord, stocks: Pick<Stock, "symbol" | "name" | "price">[]): Standing {
+export function standingOf(
+  record: StrategyRecord,
+  stocks: Pick<Stock, "symbol" | "name" | "price">[]
+): Standing {
   const { holdings, cash } = positionsOf(ledgerOf(record));
   const price = priceOf(stocks);
 
   const valued = holdings.map(({ symbol, units, cost, entryPrice }) => ({
     symbol,
-    name: stocks.find((stock) => stock.symbol === symbol)?.name ?? symbol,
+    name: stocks.find(stock => stock.symbol === symbol)?.name ?? symbol,
     units,
     cost,
     value: units * (price(symbol) ?? entryPrice),
@@ -51,7 +58,7 @@ export function standingOf(record: StrategyRecord, stocks: Pick<Stock, "symbol" 
   const invested = valued.reduce((sum, { cost }) => sum + cost, cash);
 
   return {
-    positions: valued.map((position) => ({
+    positions: valued.map(position => ({
       ...position,
       weight: value > 0 ? position.value / value : 0,
       change: position.cost > 0 ? position.value / position.cost - 1 : 0,
@@ -62,4 +69,3 @@ export function standingOf(record: StrategyRecord, stocks: Pick<Stock, "symbol" 
     change: invested > 0 ? value / invested - 1 : 0,
   };
 }
-

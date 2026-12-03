@@ -1,63 +1,97 @@
-"use client"
+"use client";
 
-import { useRouter } from "next/navigation"
-import { type ReactNode, useState, useTransition } from "react"
-import { PiMagnifyingGlass, PiX } from "react-icons/pi"
-import { toast } from "sonner"
+import { useRouter } from "next/navigation";
+import { type ReactNode, useState, useTransition } from "react";
+import { PiMagnifyingGlass, PiX } from "react-icons/pi";
+import { toast } from "sonner";
 
-import { buttonVariants } from "@/components/Button/Button"
-import { CountryFlag } from "@/components/CountryFlag/CountryFlag"
-import { Dialog, DialogClose, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
-import { EmptyResults } from "@/components/ui/empty-results"
-import { SearchField } from "@/components/ui/search-field"
-import { saveRegion } from "@/lib/region/actions"
-import { COUNTRIES, countryName, isRegionSupported } from "@/lib/region/countries"
-import { searchBy } from "@/lib/search"
-import { cn } from "@/lib/utils"
+import { buttonVariants } from "@/components/Button/Button";
+import { CountryFlag } from "@/components/CountryFlag/CountryFlag";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { EmptyResults } from "@/components/ui/empty-results";
+import { SearchField } from "@/components/ui/search-field";
+import { saveRegion } from "@/lib/region/actions";
+import {
+  COUNTRIES,
+  countryName,
+  isRegionSupported,
+} from "@/lib/region/countries";
+import { searchBy } from "@/lib/search";
+import { cn } from "@/lib/utils";
 
-function RowTag({ children, tone = "info" }: { children: ReactNode; tone?: "info" | "warning" }) {
+function RowTag({
+  children,
+  tone = "info",
+}: {
+  children: ReactNode;
+  tone?: "info" | "warning";
+}) {
   return (
     <span className="bg-hover-bg text-ink-200 flex flex-none items-center gap-1.5 rounded-full px-2.5 py-1 text-xs dark:bg-white/10">
       <span
         aria-hidden="true"
-        className={cn("size-1.5 rounded-full", tone === "warning" ? "bg-amber-500" : "bg-info")}
+        className={cn(
+          "size-1.5 rounded-full",
+          tone === "warning" ? "bg-amber-500" : "bg-info"
+        )}
       />
       {children}
     </span>
-  )
+  );
 }
 
 type RegionPickerProps = {
-  region?: string
-  children?: ReactNode
-  className?: string
-}
+  region?: string;
+  children?: ReactNode;
+  className?: string;
+};
 
-export function RegionPicker({ region, children, className }: RegionPickerProps) {
-  const [open, setOpen] = useState(false)
-  const [query, setQuery] = useState("")
-  const [pending, startTransition] = useTransition()
-  const router = useRouter()
-  const countries = searchBy(COUNTRIES, query, ({ name, code }) => `${name} ${code}`)
+export function RegionPicker({
+  region,
+  children,
+  className,
+}: RegionPickerProps) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [pending, startTransition] = useTransition();
+  const router = useRouter();
+  const countries = searchBy(
+    COUNTRIES,
+    query,
+    ({ name, code }) => `${name} ${code}`
+  );
 
   const choose = (code: string, name: string) =>
     startTransition(async () => {
-      await saveRegion(code)
-      router.refresh()
-      setOpen(false)
-      toast.success(`You live in ${name}`)
-    })
+      await saveRegion(code);
+      router.refresh();
+      setOpen(false);
+      toast.success(`You live in ${name}`);
+    });
 
   return (
     <Dialog
       open={open}
-      onOpenChange={(next) => {
-        setOpen(next)
-        if (!next) setQuery("")
+      onOpenChange={next => {
+        setOpen(next);
+        if (!next) setQuery("");
       }}
     >
       <DialogTrigger
-        className={className ?? buttonVariants({ intent: "outline", size: "sm", className: "min-h-9 min-w-0 px-3" })}
+        className={
+          className ??
+          buttonVariants({
+            intent: "outline",
+            size: "sm",
+            className: "min-h-9 min-w-0 px-3",
+          })
+        }
       >
         {children ?? (region ? "Change" : "Choose")}
       </DialogTrigger>
@@ -67,7 +101,9 @@ export function RegionPicker({ region, children, className }: RegionPickerProps)
         className="bg-dialog-surface w-[360px] max-w-[calc(100vw-2rem)] gap-0 rounded-3xl p-0 shadow-[0_24px_32px_-24px_rgba(0,0,0,0.24)] sm:rounded-3xl sm:p-0"
       >
         <div className="relative mt-6 flex h-6 items-center justify-center px-6 pt-0">
-          <DialogTitle className="text-dialog-ink text-lg font-normal">Where do you live?</DialogTitle>
+          <DialogTitle className="text-dialog-ink text-lg font-normal">
+            Where do you live?
+          </DialogTitle>
           <DialogClose
             aria-label="Close"
             className="text-ink-300 hover:text-ink-100 absolute right-6 flex size-6 items-center justify-center rounded-full transition-colors"
@@ -101,7 +137,9 @@ export function RegionPicker({ region, children, className }: RegionPickerProps)
                 <CountryFlag code={code} className="size-7" />
                 <span className="flex-1 truncate">{name}</span>
                 {code === region && <RowTag>Current</RowTag>}
-                {!isRegionSupported(code) && <RowTag tone="warning">Not offered</RowTag>}
+                {!isRegionSupported(code) && (
+                  <RowTag tone="warning">Not offered</RowTag>
+                )}
               </button>
             </li>
           ))}
@@ -115,5 +153,5 @@ export function RegionPicker({ region, children, className }: RegionPickerProps)
         </ul>
       </DialogContent>
     </Dialog>
-  )
+  );
 }

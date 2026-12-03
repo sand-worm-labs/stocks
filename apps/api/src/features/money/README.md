@@ -15,6 +15,7 @@ A **share price is not a token price**. One token can stand for several shares (
 
 | File | What it works out |
 | --- | --- |
+| `trade.constants.ts` | The words for a trade's side, a wallet's action and a ledger line |
 | `venue-prices.ts` | Which price values a holding, and reading the pools |
 | `standing.ts` | Value, invested, change and each stock's share |
 | `ledger.ts` | Holdings and cash from what happened (the only copy of this sum) |

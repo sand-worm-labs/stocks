@@ -1,36 +1,36 @@
-import { portfolioValue, rankByValue } from "@/lib/portfolios/portfolio"
-import type { Stock } from "@/types/markets"
-import type { Portfolio } from "@/types/portfolios"
+import { portfolioValue, rankByValue } from "@/lib/portfolios/portfolio";
+import type { Stock } from "@/types/markets";
+import type { Portfolio } from "@/types/portfolios";
 
 type HeldRow = {
-  symbol: string
-  name: string
-  value: number
-  cost: number
-  entryPrice: number
-  weight: number
-  gain: number
-  gainRate: number
-}
+  symbol: string;
+  name: string;
+  value: number;
+  cost: number;
+  entryPrice: number;
+  weight: number;
+  gain: number;
+  gainRate: number;
+};
 
 export type ModelHoldings = {
-  portfolio: Portfolio
+  portfolio: Portfolio;
   // The model's rank by value, so it has the same colour on every page
-  index: number
-  value: number
-  rows: HeldRow[]
-}
+  index: number;
+  value: number;
+  rows: HeldRow[];
+};
 
 export function groupHoldingsByModel(
   portfolios: Portfolio[],
   stocks: Pick<Stock, "symbol" | "name">[]
 ): ModelHoldings[] {
   return rankByValue(portfolios).map((portfolio, index) => {
-    const value = portfolioValue(portfolio) ?? 0
+    const value = portfolioValue(portfolio) ?? 0;
     const rows = portfolio.holdings
       .map(({ symbol, value: held, cost, entryPrice }) => ({
         symbol,
-        name: stocks.find((stock) => stock.symbol === symbol)?.name ?? symbol,
+        name: stocks.find(stock => stock.symbol === symbol)?.name ?? symbol,
         value: held,
         cost,
         entryPrice,
@@ -38,27 +38,29 @@ export function groupHoldingsByModel(
         gain: held - cost,
         gainRate: cost ? held / cost - 1 : 0,
       }))
-      .sort((a, b) => b.value - a.value)
+      .sort((a, b) => b.value - a.value);
 
-    return { portfolio, index, value, rows }
-  })
+    return { portfolio, index, value, rows };
+  });
 }
 
 export type StockRow = {
-  symbol: string
-  name: string
-  value: number
-  share: number
-  gain: number
-  gainRate: number
-  models: { id: string; name: string; index: number }[]
-}
+  symbol: string;
+  name: string;
+  value: number;
+  share: number;
+  gain: number;
+  gainRate: number;
+  models: { id: string; name: string; index: number }[];
+};
 
-const sumOf = (numbers: number[]) => numbers.reduce((total, n) => total + n, 0)
+const sumOf = (numbers: number[]) => numbers.reduce((total, n) => total + n, 0);
 
 export function aggregateStocks(models: ModelHoldings[]): StockRow[] {
-  const total = sumOf(models.flatMap(({ rows }) => rows.map(({ value }) => value)))
-  const bySymbol = new Map<string, StockRow & { cost: number }>()
+  const total = sumOf(
+    models.flatMap(({ rows }) => rows.map(({ value }) => value))
+  );
+  const bySymbol = new Map<string, StockRow & { cost: number }>();
 
   for (const { portfolio, index, rows } of models) {
     for (const { symbol, name, value, cost } of rows) {
@@ -71,11 +73,11 @@ export function aggregateStocks(models: ModelHoldings[]): StockRow[] {
         gain: 0,
         gainRate: 0,
         models: [],
-      }
-      entry.value += value
-      entry.cost += cost
-      entry.models.push({ id: portfolio.id, name: portfolio.name, index })
-      bySymbol.set(symbol, entry)
+      };
+      entry.value += value;
+      entry.cost += cost;
+      entry.models.push({ id: portfolio.id, name: portfolio.name, index });
+      bySymbol.set(symbol, entry);
     }
   }
 
@@ -86,14 +88,14 @@ export function aggregateStocks(models: ModelHoldings[]): StockRow[] {
       gain: entry.value - cost,
       gainRate: cost ? entry.value / cost - 1 : 0,
     }))
-    .sort((a, b) => b.value - a.value)
+    .sort((a, b) => b.value - a.value);
 }
 
 export function summarizeHoldings(models: ModelHoldings[]) {
-  const stocks = aggregateStocks(models)
-  const value = sumOf(stocks.map((stock) => stock.value))
-  const gain = sumOf(stocks.map((stock) => stock.gain))
-  const byGain = stocks.toSorted((a, b) => b.gainRate - a.gainRate)
+  const stocks = aggregateStocks(models);
+  const value = sumOf(stocks.map(stock => stock.value));
+  const gain = sumOf(stocks.map(stock => stock.gain));
+  const byGain = stocks.toSorted((a, b) => b.gainRate - a.gainRate);
 
   return {
     value,
@@ -103,8 +105,10 @@ export function summarizeHoldings(models: ModelHoldings[]) {
     models: models.length,
     best: byGain[0],
     worst: byGain.length > 1 ? byGain.at(-1) : undefined,
-  }
+  };
 }
 
-export const matchesSearch = ({ symbol, name }: { symbol: string; name: string }, query: string) =>
-  `${symbol} ${name}`.toLowerCase().includes(query.trim().toLowerCase())
+export const matchesSearch = (
+  { symbol, name }: { symbol: string; name: string },
+  query: string
+) => `${symbol} ${name}`.toLowerCase().includes(query.trim().toLowerCase());

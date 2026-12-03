@@ -1,16 +1,23 @@
-"use client"
+"use client";
 
-import Image from "next/image"
-import { memo, useState } from "react"
+import Image from "next/image";
+import { memo, useState } from "react";
 
-import { UsdcMark } from "@/components/UsdcMark/UsdcMark"
-import { stockLogoUrl } from "@/lib/markets/stock"
-import { cn } from "@/lib/utils"
+import { UsdcMark } from "@/components/UsdcMark/UsdcMark";
+import { stockLogoUrl } from "@/lib/markets/stock";
+import { cn } from "@/lib/utils";
 
 // Memoised: Next's image sets its own src again every time it is drawn, so a logo drawn again for nothing can blink
-export const StockAvatar = memo(function StockAvatar({ symbol, className }: { symbol: string; className?: string }) {
-  const [hasLogo, setHasLogo] = useState(true)
-  if (symbol === "$" || symbol === "USDC") return <UsdcMark className={cn("size-8", className)} />
+export const StockAvatar = memo(function StockAvatar({
+  symbol,
+  className,
+}: {
+  symbol: string;
+  className?: string;
+}) {
+  const [hasLogo, setHasLogo] = useState(true);
+  if (symbol === "$" || symbol === "USDC")
+    return <UsdcMark className={cn("size-8", className)} />;
 
   return (
     <span
@@ -34,5 +41,5 @@ export const StockAvatar = memo(function StockAvatar({ symbol, className }: { sy
         symbol.charAt(0)
       )}
     </span>
-  )
-})
+  );
+});

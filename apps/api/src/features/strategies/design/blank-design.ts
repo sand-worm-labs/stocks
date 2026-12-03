@@ -1,8 +1,8 @@
-import { strategyOf } from "./assemble"
-import type { Design } from "./pipeline.types"
+import { strategyOf } from "./assemble";
+import type { Design } from "./pipeline.types";
 
 // What a strategy is called while its design is still being written
-export const DESIGNING_NAME = "New strategy"
+export const DESIGNING_NAME = "New strategy";
 
 /// The empty design a strategy starts with when it is designed in front of the person: no name of its own, no rules and no stocks yet.
 /// The design that is written replaces all of it (finishDesign).
@@ -15,5 +15,5 @@ export function blankDesign(): Design {
     strategy: strategyOf(DESIGNING_NAME, []),
     summary: [],
     assumption: "",
-  }
+  };
 }

@@ -1,11 +1,17 @@
-"use client"
+"use client";
 
-import { useTheme } from "next-themes"
-import { PiCheckCircle, PiInfo, PiSpinnerGap, PiWarning, PiXCircle } from "react-icons/pi"
-import { Toaster as Sonner, type ToasterProps } from "sonner"
+import { useTheme } from "next-themes";
+import {
+  PiCheckCircle,
+  PiInfo,
+  PiSpinnerGap,
+  PiWarning,
+  PiXCircle,
+} from "react-icons/pi";
+import { Toaster as Sonner, type ToasterProps } from "sonner";
 
 export function Toaster(props: ToasterProps) {
-  const { theme = "system" } = useTheme()
+  const { theme = "system" } = useTheme();
 
   return (
     <Sonner
@@ -22,5 +28,5 @@ export function Toaster(props: ToasterProps) {
       style={{ "--border-radius": "1rem" } as React.CSSProperties}
       {...props}
     />
-  )
+  );
 }

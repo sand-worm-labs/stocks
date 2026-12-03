@@ -1,18 +1,26 @@
-import type { AgentMessage } from "@/types/agent"
+import type { AgentMessage } from "@/types/agent";
 
-import { AgentThinking } from "./AgentThinking"
-import { BlockView } from "./blocks/registry"
-import { MessageActions } from "./MessageActions"
+import { AgentThinking } from "./AgentThinking";
+import { BlockView } from "./blocks/registry";
+import { MessageActions } from "./MessageActions";
 
 type AgentMessageViewProps = {
-  message: AgentMessage
-  thinking?: boolean
-}
+  message: AgentMessage;
+  thinking?: boolean;
+};
 
-export function AgentMessageView({ message: { id, from, blocks }, thinking }: AgentMessageViewProps) {
+export function AgentMessageView({
+  message: { id, from, blocks },
+  thinking,
+}: AgentMessageViewProps) {
   if (from === "user") {
     return (
-      <div data-message data-id={id} data-from="user" className="flex justify-end pl-10">
+      <div
+        data-message
+        data-id={id}
+        data-from="user"
+        className="flex justify-end pl-10"
+      >
         {blocks.map((block, i) =>
           block.type === "text" ? (
             <p
@@ -24,13 +32,20 @@ export function AgentMessageView({ message: { id, from, blocks }, thinking }: Ag
           ) : null
         )}
       </div>
-    )
+    );
   }
 
-  const said = blocks.flatMap((block) => (block.type === "text" ? [block.text] : [])).join("\n\n")
+  const said = blocks
+    .flatMap(block => (block.type === "text" ? [block.text] : []))
+    .join("\n\n");
 
   return (
-    <div data-message data-id={id} data-from="agent" className="flex flex-col gap-3">
+    <div
+      data-message
+      data-id={id}
+      data-from="agent"
+      className="flex flex-col gap-3"
+    >
       {thinking && (
         <div data-thinking>
           <AgentThinking />
@@ -41,5 +56,5 @@ export function AgentMessageView({ message: { id, from, blocks }, thinking }: Ag
       ))}
       {said && <MessageActions text={said} />}
     </div>
-  )
+  );
 }

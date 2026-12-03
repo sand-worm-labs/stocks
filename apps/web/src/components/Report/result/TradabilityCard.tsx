@@ -1,15 +1,25 @@
-import { PiShoppingCartSimple } from "react-icons/pi"
+import { PiShoppingCartSimple } from "react-icons/pi";
 
-import { StockAvatar } from "@/components/StockAvatar/StockAvatar"
-import type { ResearchResult } from "@/lib/research/result"
+import { StockAvatar } from "@/components/StockAvatar/StockAvatar";
+import type { ResearchResult } from "@/lib/research/result";
 
-import { ReportTable, ReportTableCell, ReportTableHead, ReportTableRow } from "../ReportTable"
-import { ResultSection, SectionHeading } from "./SectionFrame"
+import {
+  ReportTable,
+  ReportTableCell,
+  ReportTableHead,
+  ReportTableRow,
+} from "../ReportTable";
+import { ResultSection, SectionHeading } from "./SectionFrame";
 
 const dollars = (amount: number) =>
-  amount >= 1_000_000 ? `$${(amount / 1_000_000).toFixed(1)}M` : `$${Math.round(amount / 1000)}K`
+  amount >= 1_000_000
+    ? `$${(amount / 1_000_000).toFixed(1)}M`
+    : `$${Math.round(amount / 1000)}K`;
 
-type TradabilityCardProps = { tradability: NonNullable<ResearchResult["tradability"]>; link: string | undefined }
+type TradabilityCardProps = {
+  tradability: NonNullable<ResearchResult["tradability"]>;
+  link: string | undefined;
+};
 
 // Whether the tokens can be bought without moving their price: how deep each one's pool is
 export function TradabilityCard({ tradability, link }: TradabilityCardProps) {
@@ -28,7 +38,9 @@ export function TradabilityCard({ tradability, link }: TradabilityCardProps) {
           <ReportTableRow>
             <ReportTableHead>Token</ReportTableHead>
             <ReportTableHead className="text-right">Pool</ReportTableHead>
-            <ReportTableHead className="text-right">Your order moves the price</ReportTableHead>
+            <ReportTableHead className="text-right">
+              Your order moves the price
+            </ReportTableHead>
           </ReportTableRow>
         </thead>
         <tbody>
@@ -40,12 +52,16 @@ export function TradabilityCard({ tradability, link }: TradabilityCardProps) {
                   {symbol}
                 </span>
               </ReportTableCell>
-              <ReportTableCell className="text-right tabular-nums">{dollars(liquidity)}</ReportTableCell>
-              <ReportTableCell className="text-right tabular-nums">{(impact * 100).toFixed(2)}%</ReportTableCell>
+              <ReportTableCell className="text-right tabular-nums">
+                {dollars(liquidity)}
+              </ReportTableCell>
+              <ReportTableCell className="text-right tabular-nums">
+                {(impact * 100).toFixed(2)}%
+              </ReportTableCell>
             </ReportTableRow>
           ))}
         </tbody>
       </ReportTable>
     </ResultSection>
-  )
+  );
 }

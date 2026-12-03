@@ -1,10 +1,20 @@
-import { iconFor } from "@/lib/portfolios/icon"
-import { cn } from "@/lib/utils"
+import { iconFor } from "@/lib/portfolios/icon";
+import { cn } from "@/lib/utils";
 
-type PortfolioIconProps = { name: string; brief?: string; className?: string; size?: number }
+type PortfolioIconProps = {
+  name: string;
+  brief?: string;
+  className?: string;
+  size?: number;
+};
 
-export function PortfolioIcon({ name, brief, className, size = 20 }: PortfolioIconProps) {
-  const Icon = iconFor(name, brief)
+export function PortfolioIcon({
+  name,
+  brief,
+  className,
+  size = 20,
+}: PortfolioIconProps) {
+  const Icon = iconFor(name, brief);
 
   return (
     <span
@@ -16,5 +26,5 @@ export function PortfolioIcon({ name, brief, className, size = 20 }: PortfolioIc
     >
       <Icon size={size} />
     </span>
-  )
+  );
 }

@@ -1,8 +1,17 @@
-import type { ReactNode } from "react"
+import type { ReactNode } from "react";
 
-export type TooltipRow = { label: string; value: string; color: string; dashed?: boolean }
+export type TooltipRow = {
+  label: string;
+  value: string;
+  color: string;
+  dashed?: boolean;
+};
 
-type ChartTooltipProps = { title: string; rows: TooltipRow[]; footer?: ReactNode }
+type ChartTooltipProps = {
+  title: string;
+  rows: TooltipRow[];
+  footer?: ReactNode;
+};
 
 export function ChartTooltip({ title, rows, footer }: ChartTooltipProps) {
   return (
@@ -15,7 +24,10 @@ export function ChartTooltip({ title, rows, footer }: ChartTooltipProps) {
               <span
                 aria-hidden="true"
                 className="h-0 w-3 border-t-2"
-                style={{ borderColor: color, borderStyle: dashed ? "dashed" : "solid" }}
+                style={{
+                  borderColor: color,
+                  borderStyle: dashed ? "dashed" : "solid",
+                }}
               />
               {label}
             </span>
@@ -24,8 +36,10 @@ export function ChartTooltip({ title, rows, footer }: ChartTooltipProps) {
         ))}
       </ul>
       {footer && (
-        <div className="border-border-secondary dark:border-border-tertiary mt-2 border-t pt-2 text-xs">{footer}</div>
+        <div className="border-border-secondary dark:border-border-tertiary mt-2 border-t pt-2 text-xs">
+          {footer}
+        </div>
       )}
     </div>
-  )
+  );
 }

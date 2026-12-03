@@ -12,17 +12,18 @@ API_PORT=4000
 CLEAN_VOLUMES=false
 ONLY_APPS=false
 CLEAN_CACHE=false
+LITE=false
 
 usage() {
   cat <<USAGE
-Usage: $0 [--only] [--clean-volumes] [--clean-cache]
+Usage: $0 [--only] [--clean-volumes] [--clean-cache] [--lite]
 
 Starts the database (Docker), then the API, web app, MCP server, agent and realtime server on this machine.
 
   --only           skip Docker: the database is already running on :5433
   --clean-volumes  throw the local database away first (alias --nuke); the API makes the tables again when it starts
-  --clean-cache    delete the web app's build cache (apps/web/.next) first. Use it when Next's Turbopack panics with
-                   "inner_of_uppers_lost_follower ... don't exist as upper or follower edges": its saved task graph is corrupt
+  --clean-cache    delete the web app's build folder (apps/web/.next) first, for stale or broken build output
+  --lite           start only the API, web app and MCP server, to save memory: no agent or realtime server (no chat, no live prices)
 USAGE
 }
 
@@ -31,6 +32,7 @@ while [[ $# -gt 0 ]]; do
     --only) ONLY_APPS=true; shift ;;
     --clean-volumes|--nuke) CLEAN_VOLUMES=true; shift ;;
     --clean-cache) CLEAN_CACHE=true; shift ;;
+    --lite) LITE=true; shift ;;
     -h|--help) usage; exit 0 ;;
     *) echo "Unknown flag: $1"; usage; exit 1 ;;
   esac
@@ -62,8 +64,7 @@ if lsof -iTCP:"$WEB_PORT" -sTCP:LISTEN -n -P > /dev/null 2>&1; then
   fail "Port $WEB_PORT is taken. Stop the old web dev server (lsof -iTCP:$WEB_PORT -sTCP:LISTEN) and run this again"
 fi
 
-# Turbopack keeps its task graph on disk. After a crash or a killed server it can be left half-written, and the next run then panics with
-# "inner_of_uppers_lost_follower ... don't exist as upper or follower edges". Deleting the folder is the whole fix; the next start rebuilds it.
+# Next keeps what it has compiled in this folder, so deleting it makes the next start compile everything again. Only for when it has gone wrong.
 if [ "$CLEAN_CACHE" = true ]; then
   echo "▶ Deleting the web build cache..."
   rm -rf apps/web/.next
@@ -96,5 +97,10 @@ fi
 # ─── THE APPS ────────────────────────────────────────────────────────────────
 # Turborepo runs each app's `dev` (the API, web, MCP server and agent) and the realtime server, in one terminal with a list of what is running.
 # What the API is given is set in apps/api/scripts/dev.sh.
+if [ "$LITE" = true ]; then
+  echo "▶ Starting the API (:$API_PORT), web (:$WEB_PORT) and MCP only..."
+  exec pnpm exec turbo run dev --filter=@sandworm/stocks-api --filter=@sandworm/stocks-web --filter=@sandworm/stocks-mcp
+fi
+
 echo "▶ Starting the API (:$API_PORT), web (:$WEB_PORT), MCP, agent and realtime... (Ctrl+C stops them; 'pnpm stop' stops the database)"
 exec pnpm exec turbo run dev realtime

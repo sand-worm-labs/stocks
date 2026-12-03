@@ -1,21 +1,26 @@
-import { cn } from "@/lib/utils"
+import { cn } from "@/lib/utils";
 
-const WIDTH = 600
+const WIDTH = 600;
 
-const HEIGHT = 200
+const HEIGHT = 200;
 
-type Line = { id: string; points: number[]; className: string; dashed?: boolean }
+type Line = {
+  id: string;
+  points: number[];
+  className: string;
+  dashed?: boolean;
+};
 
 type LineChartProps = {
-  lines: Line[]
-  label: string
-  className?: string
-}
+  lines: Line[];
+  label: string;
+  className?: string;
+};
 
 export function LineChart({ lines, label, className }: LineChartProps) {
-  const all = lines.flatMap(({ points }) => points)
-  const min = Math.min(...all)
-  const range = Math.max(...all) - min || 1
+  const all = lines.flatMap(({ points }) => points);
+  const min = Math.min(...all);
+  const range = Math.max(...all) - min || 1;
 
   return (
     <svg
@@ -45,5 +50,5 @@ export function LineChart({ lines, label, className }: LineChartProps) {
         />
       ))}
     </svg>
-  )
+  );
 }

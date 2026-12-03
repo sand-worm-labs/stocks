@@ -1,16 +1,31 @@
-import { Fragment } from "react"
-import { PiPlus, PiX } from "react-icons/pi"
+import { Fragment } from "react";
+import { PiPlus, PiX } from "react-icons/pi";
 
-import { DEFAULT_DAYS, FIELD, INDICATORS } from "@/constants/components/strategy/filter-fields"
-import { fromList, JOINER, type Match, newComparison, toList } from "@/lib/strategy/condition"
-import { describeCondition } from "@/lib/strategy/describe"
-import { FRACTIONS } from "@/lib/strategy/explain"
-import { cn } from "@/lib/utils"
-import type { Comparison, Condition, Indicator, Reading } from "@/types/strategy"
+import {
+  DEFAULT_DAYS,
+  FIELD,
+  INDICATORS,
+} from "@/constants/components/strategy/filter-fields";
+import {
+  fromList,
+  JOINER,
+  type Match,
+  newComparison,
+  toList,
+} from "@/lib/strategy/condition";
+import { describeCondition } from "@/lib/strategy/describe";
+import { FRACTIONS } from "@/lib/strategy/explain";
+import { cn } from "@/lib/utils";
+import type {
+  Comparison,
+  Condition,
+  Indicator,
+  Reading,
+} from "@/types/strategy";
 
-import { DecimalField, WholeField } from "./FilterFields"
+import { DecimalField, WholeField } from "./FilterFields";
 
-type Change = (condition: Condition) => void
+type Change = (condition: Condition) => void;
 
 function ReadingFields({
   reading,
@@ -18,23 +33,23 @@ function ReadingFields({
   label,
   onChange,
 }: {
-  reading: Reading
-  stocks: string[]
-  label: string
-  onChange: (reading: Reading) => void
+  reading: Reading;
+  stocks: string[];
+  label: string;
+  onChange: (reading: Reading) => void;
 }) {
-  const { symbol, indicator } = reading
-  const days = "days" in indicator ? indicator.days : DEFAULT_DAYS
+  const { symbol, indicator } = reading;
+  const days = "days" in indicator ? indicator.days : DEFAULT_DAYS;
 
   return (
     <>
       <select
         aria-label={`${label} stock`}
         value={symbol}
-        onChange={(event) => onChange({ symbol: event.target.value, indicator })}
+        onChange={event => onChange({ symbol: event.target.value, indicator })}
         className={cn(FIELD, "h-8 max-w-[110px] pr-1 pl-2")}
       >
-        {stocks.map((one) => (
+        {stocks.map(one => (
           <option key={one} value={one}>
             {one}
           </option>
@@ -43,9 +58,14 @@ function ReadingFields({
       <select
         aria-label={`${label} measure`}
         value={indicator.kind}
-        onChange={(event) => {
-          const kind = INDICATORS.find((one) => one.kind === event.target.value)?.kind ?? "price"
-          onChange({ symbol, indicator: kind === "price" ? { kind } : { kind, days } })
+        onChange={event => {
+          const kind =
+            INDICATORS.find(one => one.kind === event.target.value)?.kind ??
+            "price";
+          onChange({
+            symbol,
+            indicator: kind === "price" ? { kind } : { kind, days },
+          });
         }}
         className={cn(FIELD, "h-8 max-w-[150px] pr-1 pl-2")}
       >
@@ -62,17 +82,22 @@ function ReadingFields({
             label={`${label} days`}
             min={1}
             max={1000}
-            onCommit={(next) => onChange({ symbol, indicator: { ...indicator, days: next } as Indicator })}
+            onCommit={next =>
+              onChange({
+                symbol,
+                indicator: { ...indicator, days: next } as Indicator,
+              })
+            }
           />
           <span className="text-ink-400 text-sm">d</span>
         </>
       )}
     </>
-  )
+  );
 }
 
 function Joiner({ match, onToggle }: { match: Match; onToggle: () => void }) {
-  const word = match === "all" ? "And" : "Or"
+  const word = match === "all" ? "And" : "Or";
   return (
     <div className="flex items-center gap-2" style={{ height: JOINER }}>
       <button
@@ -85,7 +110,7 @@ function Joiner({ match, onToggle }: { match: Match; onToggle: () => void }) {
       </button>
       <span aria-hidden="true" className="bg-border-secondary h-px flex-1" />
     </div>
-  )
+  );
 }
 
 function Row({
@@ -95,15 +120,15 @@ function Row({
   onChange,
   onRemove,
 }: {
-  row: Comparison
-  stocks: string[]
-  index: number
-  onChange: (row: Comparison) => void
-  onRemove?: () => void
+  row: Comparison;
+  stocks: string[];
+  index: number;
+  onChange: (row: Comparison) => void;
+  onRemove?: () => void;
 }) {
-  const n = index + 1
-  const against = "value" in row.right ? "number" : "stock"
-  const percent = FRACTIONS.has(row.left.indicator.kind)
+  const n = index + 1;
+  const against = "value" in row.right ? "number" : "stock";
+  const percent = FRACTIONS.has(row.left.indicator.kind);
 
   return (
     <div className="flex flex-col gap-1.5">
@@ -112,12 +137,14 @@ function Row({
           reading={row.left}
           stocks={stocks}
           label={`Condition ${n}`}
-          onChange={(left) => onChange({ ...row, left })}
+          onChange={left => onChange({ ...row, left })}
         />
         <select
           aria-label={`Condition ${n} above or below`}
           value={row.op}
-          onChange={(event) => onChange({ ...row, op: event.target.value === "<" ? "<" : ">" })}
+          onChange={event =>
+            onChange({ ...row, op: event.target.value === "<" ? "<" : ">" })
+          }
           className={cn(FIELD, "h-8 pr-1 pl-2")}
         >
           <option value=">">is above</option>
@@ -127,9 +154,18 @@ function Row({
           <>
             <DecimalField
               key={row.right.value}
-              value={percent ? Math.round(row.right.value * 10000) / 100 : row.right.value}
+              value={
+                percent
+                  ? Math.round(row.right.value * 10000) / 100
+                  : row.right.value
+              }
               label={`Condition ${n} number`}
-              onCommit={(next) => onChange({ ...row, right: { value: percent ? next / 100 : next } })}
+              onCommit={next =>
+                onChange({
+                  ...row,
+                  right: { value: percent ? next / 100 : next },
+                })
+              }
             />
             {percent && <span className="text-ink-400">%</span>}
           </>
@@ -137,13 +173,16 @@ function Row({
         <select
           aria-label={`Condition ${n} compared with`}
           value={against}
-          onChange={(event) =>
+          onChange={event =>
             onChange({
               ...row,
               right:
                 event.target.value === "number"
                   ? { value: 0 }
-                  : { symbol: row.left.symbol, indicator: { kind: "sma", days: 50 } },
+                  : {
+                      symbol: row.left.symbol,
+                      indicator: { kind: "sma", days: 50 },
+                    },
             })
           }
           className={cn(FIELD, "text-ink-400 h-8 pr-1 pl-2")}
@@ -169,12 +208,12 @@ function Row({
             reading={row.right}
             stocks={stocks}
             label={`Condition ${n} other`}
-            onChange={(right) => onChange({ ...row, right })}
+            onChange={right => onChange({ ...row, right })}
           />
         </div>
       )}
     </div>
-  )
+  );
 }
 
 export function ConditionFields({
@@ -182,48 +221,75 @@ export function ConditionFields({
   choices,
   onChange,
 }: {
-  condition: Condition
-  choices: string[]
-  onChange: Change
+  condition: Condition;
+  choices: string[];
+  onChange: Change;
 }) {
-  const list = toList(condition)
-  const border = "border-border-secondary dark:border-border-tertiary border-t py-2.5 pr-4 pl-5"
+  const list = toList(condition);
+  const border =
+    "border-border-secondary dark:border-border-tertiary border-t py-2.5 pr-4 pl-5";
   if (!list) {
     return (
-      <div className={cn(border, "text-ink-400 flex flex-col gap-0.5 text-[13px]")}>
+      <div
+        className={cn(border, "text-ink-400 flex flex-col gap-0.5 text-[13px]")}
+      >
         <span>{describeCondition(condition)}</span>
-        <span>This one has a group inside a group, so it is changed in the JSON.</span>
+        <span>
+          This one has a group inside a group, so it is changed in the JSON.
+        </span>
       </div>
-    )
+    );
   }
 
-  const { match, rows } = list
+  const { match, rows } = list;
   const stocks = [
     ...new Set([
       ...choices,
-      ...rows.flatMap(({ left, right }) => [left.symbol, "symbol" in right ? right.symbol : left.symbol]),
+      ...rows.flatMap(({ left, right }) => [
+        left.symbol,
+        "symbol" in right ? right.symbol : left.symbol,
+      ]),
     ]),
-  ]
-  const set = (next: { match?: Match; rows?: Comparison[] }) => onChange(fromList({ match, rows, ...next }))
+  ];
+  const set = (next: { match?: Match; rows?: Comparison[] }) =>
+    onChange(fromList({ match, rows, ...next }));
 
   return (
     <div className={cn(border, "flex flex-col gap-2.5")}>
       {rows.map((row, i) => (
         <Fragment key={i}>
-          {i > 0 && <Joiner match={match} onToggle={() => set({ match: match === "all" ? "any" : "all" })} />}
+          {i > 0 && (
+            <Joiner
+              match={match}
+              onToggle={() => set({ match: match === "all" ? "any" : "all" })}
+            />
+          )}
           <Row
             row={row}
             index={i}
             stocks={stocks}
-            onChange={(next) => set({ rows: rows.map((one, j) => (j === i ? next : one)) })}
-            onRemove={rows.length > 1 ? () => set({ rows: rows.filter((_, j) => j !== i) }) : undefined}
+            onChange={next =>
+              set({ rows: rows.map((one, j) => (j === i ? next : one)) })
+            }
+            onRemove={
+              rows.length > 1
+                ? () => set({ rows: rows.filter((_, j) => j !== i) })
+                : undefined
+            }
           />
         </Fragment>
       ))}
       <div className="flex items-center gap-3">
         <button
           type="button"
-          onClick={() => set({ rows: [...rows, newComparison(stocks[0] ?? rows[0]?.left.symbol ?? "")] })}
+          onClick={() =>
+            set({
+              rows: [
+                ...rows,
+                newComparison(stocks[0] ?? rows[0]?.left.symbol ?? ""),
+              ],
+            })
+          }
           className="text-ink-400 hover:text-ink-100 border-hover-border nodrag nopan flex h-8 items-center gap-1 rounded-full border border-dashed px-3 text-xs transition-colors"
         >
           <PiPlus aria-hidden="true" size={11} />
@@ -235,7 +301,9 @@ export function ConditionFields({
             <select
               aria-label="All or any of the conditions"
               value={match}
-              onChange={(event) => set({ match: event.target.value === "any" ? "any" : "all" })}
+              onChange={event =>
+                set({ match: event.target.value === "any" ? "any" : "all" })
+              }
               className={cn(FIELD, "h-8 pr-1 pl-2")}
             >
               <option value="all">all of them</option>
@@ -246,5 +314,5 @@ export function ConditionFields({
         )}
       </div>
     </div>
-  )
+  );
 }

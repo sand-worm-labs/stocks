@@ -79,7 +79,9 @@ library RuleBook {
         } else if (kind == RuleIds.MAX_WEIGHT) {
             if (value == 0 || value > Bps.DENOMINATOR) revert ValueOutOfRange(kind, value, Bps.DENOMINATOR);
         } else if (kind == RuleIds.SLIPPAGE) {
-            if (value == 0 || value > MAX_SLIPPAGE_CEILING_BPS) revert ValueOutOfRange(kind, value, MAX_SLIPPAGE_CEILING_BPS);
+            if (value == 0 || value > MAX_SLIPPAGE_CEILING_BPS) {
+                revert ValueOutOfRange(kind, value, MAX_SLIPPAGE_CEILING_BPS);
+            }
         } else if (kind == RuleIds.MAX_TRADE_OF_DEPTH) {
             if (value == 0 || value > MAX_TRADE_OF_DEPTH_CEILING_BPS) {
                 revert ValueOutOfRange(kind, value, MAX_TRADE_OF_DEPTH_CEILING_BPS);

@@ -1,19 +1,27 @@
-import { SourcePill } from "@/components/SourceLink/SourcePill"
-import { StockAvatar } from "@/components/StockAvatar/StockAvatar"
-import { Badge } from "@/components/ui/badge"
-import type { Report } from "@/types/report"
+import { SourcePill } from "@/components/SourceLink/SourcePill";
+import { StockAvatar } from "@/components/StockAvatar/StockAvatar";
+import { Badge } from "@/components/ui/badge";
+import type { Report } from "@/types/report";
 
-import { ReportSection, SectionIntro } from "../ReportSection"
+import { ReportSection, SectionIntro } from "../ReportSection";
 
-const LABEL_TONE = { Fact: "info", Assumption: "warning", Opinion: "neutral" } as const
+const LABEL_TONE = {
+  Fact: "info",
+  Assumption: "warning",
+  Opinion: "neutral",
+} as const;
 
-type ResearchSectionProps = { research: Report["research"]; note?: Report["researchNote"] }
+type ResearchSectionProps = {
+  research: Report["research"];
+  note?: Report["researchNote"];
+};
 
 export function ResearchSection({ research, note }: ResearchSectionProps) {
   return (
     <ReportSection title="Selection">
       <SectionIntro>
-        Robotics is a small part of each company. The pure robotics names can&apos;t be bought on Base yet.
+        Robotics is a small part of each company. The pure robotics names
+        can&apos;t be bought on Base yet.
       </SectionIntro>
       <ul>
         {research.map(({ symbol, text, label, source }) => (
@@ -27,13 +35,19 @@ export function ResearchSection({ research, note }: ResearchSectionProps) {
             </span>
             <span className="flex flex-col items-start gap-1.5">
               <span className="text-sm leading-[22px]">{text}</span>
-              {source ? <SourcePill {...source} /> : <Badge tone="outline">No source yet</Badge>}
+              {source ? (
+                <SourcePill {...source} />
+              ) : (
+                <Badge tone="outline">No source yet</Badge>
+              )}
             </span>
             <Badge tone={LABEL_TONE[label]}>{label}</Badge>
           </li>
         ))}
       </ul>
-      {note && <p className="text-ink-200 text-[13px] leading-5">{note.text}</p>}
+      {note && (
+        <p className="text-ink-200 text-[13px] leading-5">{note.text}</p>
+      )}
     </ReportSection>
-  )
+  );
 }

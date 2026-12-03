@@ -63,7 +63,9 @@ contract StockRegistry {
         if (ISlipstreamRouter(setup.router).factory() != pool.factory()) {
             revert RouterIsNotForThisPool(setup.token);
         }
-        if (pool.tickSpacing() != setup.tickSpacing) revert WrongTickSpacing(setup.token, setup.tickSpacing, pool.tickSpacing());
+        if (pool.tickSpacing() != setup.tickSpacing) {
+            revert WrongTickSpacing(setup.token, setup.tickSpacing, pool.tickSpacing());
+        }
 
         Stock memory stock = Stock(setup.token, setup.pool, setup.router, setup.tickSpacing, usdcIsToken0, true);
         // Reverts if the pool can't give an average over the window

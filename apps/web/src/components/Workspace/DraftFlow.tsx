@@ -1,15 +1,14 @@
-"use client"
+"use client";
 
-import { createContext, useContext } from "react"
+import { createContext, useContext } from "react";
 
 type DraftFlow = {
-  confirm: () => void
-  skip: () => void
-  busy: boolean
-}
+  skip: () => void;
+  busy: boolean;
+};
 
-const DraftFlowContext = createContext<DraftFlow | undefined>(undefined)
+const DraftFlowContext = createContext<DraftFlow | undefined>(undefined);
 
-export const DraftFlowProvider = DraftFlowContext.Provider
+export const DraftFlowProvider = DraftFlowContext.Provider;
 
-export const useDraftFlow = () => useContext(DraftFlowContext)
+export const useDraftFlow = () => useContext(DraftFlowContext);

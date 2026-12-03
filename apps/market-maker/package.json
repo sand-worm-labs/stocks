@@ -18,7 +18,9 @@
     "market-check": "tsx src/market.ts check",
     "market-simulate": "tsx src/market.ts simulate",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
+    "format:check": "prettier --check \"src/**/*.ts\" \"test/**/*.ts\""
   },
   "dependencies": {
     "tsx": "^4.20.6",
@@ -27,6 +29,7 @@
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
+    "prettier": "^3.10.1",
     "typescript": "^5.9.3",
     "vitest": "^3.2.4"
   }

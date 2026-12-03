@@ -1,15 +1,15 @@
-import type { ReactNode } from "react"
+import type { ReactNode } from "react";
 
-import { type Tone, TONE_DOT_CLASSNAME } from "@/constants/tone"
-import { cn } from "@/lib/utils"
-import { tintPillDarkClassName } from "@/styles/interactive"
+import { type Tone, TONE_DOT_CLASSNAME } from "@/constants/tone";
+import { cn } from "@/lib/utils";
+import { tintPillDarkClassName } from "@/styles/interactive";
 
 type TagProps = {
-  children: ReactNode
-  className?: string
-  title?: string
-  dot?: Extract<Tone, "positive" | "negative">
-}
+  children: ReactNode;
+  className?: string;
+  title?: string;
+  dot?: Extract<Tone, "positive" | "negative">;
+};
 
 export function Tag({ children, className, title, dot }: TagProps) {
   return (
@@ -22,8 +22,16 @@ export function Tag({ children, className, title, dot }: TagProps) {
         className
       )}
     >
-      {dot && <span aria-hidden="true" className={cn("size-1.5 flex-none rounded-full", TONE_DOT_CLASSNAME[dot])} />}
+      {dot && (
+        <span
+          aria-hidden="true"
+          className={cn(
+            "size-1.5 flex-none rounded-full",
+            TONE_DOT_CLASSNAME[dot]
+          )}
+        />
+      )}
       {children}
     </span>
-  )
+  );
 }

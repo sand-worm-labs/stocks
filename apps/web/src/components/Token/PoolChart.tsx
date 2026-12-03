@@ -1,12 +1,12 @@
-"use client"
+"use client";
 
-import { useTheme } from "next-themes"
+import { useTheme } from "next-themes";
 
-import { POOL_CHART_INTERVAL, POOL_CHART_URL } from "@/constants/markets"
+import { POOL_CHART_INTERVAL, POOL_CHART_URL } from "@/constants/markets";
 
 export function PoolChart({ pair, label }: { pair: string; label: string }) {
-  const { resolvedTheme } = useTheme()
-  const theme = resolvedTheme === "dark" ? "dark" : "light"
+  const { resolvedTheme } = useTheme();
+  const theme = resolvedTheme === "dark" ? "dark" : "light";
 
   const params = new URLSearchParams({
     embed: "1",
@@ -20,7 +20,7 @@ export function PoolChart({ pair, label }: { pair: string; label: string }) {
     chartDefaultOnMobile: "1",
     trades: "0",
     info: "0",
-  })
+  });
 
   return (
     <iframe
@@ -30,5 +30,5 @@ export function PoolChart({ pair, label }: { pair: string; label: string }) {
       className="block h-[420px] w-full border-0 md:h-[560px]"
       allow="clipboard-write"
     />
-  )
+  );
 }

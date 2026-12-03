@@ -1,18 +1,23 @@
-"use client"
+"use client";
 
-import type { ReactNode } from "react"
+import type { ReactNode } from "react";
 
-import { buttonVariants } from "@/components/Button/Button"
-import { cn } from "@/lib/utils"
+import { buttonVariants } from "@/components/Button/Button";
+import { cn } from "@/lib/utils";
 
 type ContinueButtonProps = {
-  onClick?: () => void
-  disabled?: boolean
-  type?: "button" | "submit"
-  children?: ReactNode
-}
+  onClick?: () => void;
+  disabled?: boolean;
+  type?: "button" | "submit";
+  children?: ReactNode;
+};
 
-export function ContinueButton({ onClick, disabled, type = "button", children = "Continue" }: ContinueButtonProps) {
+export function ContinueButton({
+  onClick,
+  disabled,
+  type = "button",
+  children = "Continue",
+}: ContinueButtonProps) {
   return (
     <button
       type={type}
@@ -25,5 +30,5 @@ export function ContinueButton({ onClick, disabled, type = "button", children = 
     >
       {children}
     </button>
-  )
+  );
 }

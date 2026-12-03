@@ -1,42 +1,49 @@
 export type Snapshot = {
-  at: Date
-  uptimeSeconds: number
-  pools: number
-  apart: number
-  rounds: number
-  drifted: number
-  trades: number
-  balanceAtStart: bigint
-  balanceNow: bigint
-}
+  at: Date;
+  uptimeSeconds: number;
+  pools: number;
+  apart: number;
+  rounds: number;
+  drifted: number;
+  trades: number;
+  balanceAtStart: bigint;
+  balanceNow: bigint;
+};
 
-const WEI_PER_ETH = 10n ** 18n
+const WEI_PER_ETH = 10n ** 18n;
 
-const eth = (wei: bigint) => (Number(wei) / Number(WEI_PER_ETH)).toFixed(6)
+const eth = (wei: bigint) => (Number(wei) / Number(WEI_PER_ETH)).toFixed(6);
 
-export function tradesLeft({ balanceAtStart, balanceNow, trades }: Snapshot): number | undefined {
-  const spent = balanceAtStart - balanceNow
-  if (trades === 0 || spent <= 0n) return undefined
-  return Math.floor(Number(balanceNow) / (Number(spent) / trades))
+export function tradesLeft({
+  balanceAtStart,
+  balanceNow,
+  trades,
+}: Snapshot): number | undefined {
+  const spent = balanceAtStart - balanceNow;
+  if (trades === 0 || spent <= 0n) return undefined;
+  return Math.floor(Number(balanceNow) / (Number(spent) / trades));
 }
 
 export function formatDuration(seconds: number): string {
-  const days = Math.floor(seconds / 86_400)
-  const hours = Math.floor((seconds % 86_400) / 3600)
-  const minutes = Math.floor((seconds % 3600) / 60)
-  if (days > 0) return `${days}d ${hours}h`
-  return hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`
+  const days = Math.floor(seconds / 86_400);
+  const hours = Math.floor((seconds % 86_400) / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  if (days > 0) return `${days}d ${hours}h`;
+  return hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`;
 }
 
 export function formatReport(snapshot: Snapshot): string {
-  const left = tradesLeft(snapshot)
-  const runway = left === undefined ? "" : `, enough for about ${left.toLocaleString()} more trades`
+  const left = tradesLeft(snapshot);
+  const runway =
+    left === undefined
+      ? ""
+      : `, enough for about ${left.toLocaleString()} more trades`;
   return [
     `report: up ${formatDuration(snapshot.uptimeSeconds)}`,
     `${snapshot.pools} pools, ${snapshot.apart} off their price`,
     `${snapshot.rounds} rounds, ${snapshot.drifted} pools traded back in ${snapshot.trades} trades`,
     `${eth(snapshot.balanceNow)} ETH left (${eth(snapshot.balanceAtStart - snapshot.balanceNow)} spent)${runway}`,
-  ].join("  |  ")
+  ].join("  |  ");
 }
 
 export function reportAsJson(snapshot: Snapshot): string {
@@ -55,5 +62,5 @@ export function reportAsJson(snapshot: Snapshot): string {
     },
     null,
     2
-  )
+  );
 }

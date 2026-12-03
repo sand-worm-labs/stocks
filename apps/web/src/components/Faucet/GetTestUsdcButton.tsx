@@ -1,31 +1,47 @@
-"use client"
+"use client";
 
-import { PiCircleNotch } from "react-icons/pi"
-import type { Address } from "viem"
+import { PiCircleNotch } from "react-icons/pi";
+import type { Address } from "viem";
 
-import { useCashFaucet } from "@/hooks/use-cash-faucet"
-import { env } from "env.mjs"
+import { useCashFaucet } from "@/hooks/use-cash-faucet";
+import { env } from "env.mjs";
 
-import { CashClaimButton } from "./CashClaimButton"
+import { CashClaimButton } from "./CashClaimButton";
 
 // The faucet's claim, for wherever test USDC runs short, so nobody has to leave what they are doing. Nothing without a faucet or a wallet.
 export function GetTestUsdcButton() {
-  const faucet = env.NEXT_PUBLIC_CASH_FAUCET_ADDRESS as Address | undefined
-  if (!faucet) return null
-  return <ConnectedClaim faucet={faucet} />
+  const faucet = env.NEXT_PUBLIC_CASH_FAUCET_ADDRESS as Address | undefined;
+  if (!faucet) return null;
+  return <ConnectedClaim faucet={faucet} />;
 }
 
 function ConnectedClaim({ faucet }: { faucet: Address }) {
-  const { account, reading, isClaiming, claim, retry } = useCashFaucet(faucet)
+  const { account, reading, isClaiming, claim, retry } = useCashFaucet(faucet);
 
-  if (!account) return null
+  if (!account) return null;
   if (reading.status === "loading")
-    return <PiCircleNotch size={20} aria-label="Reading the faucet" className="text-ink-400 motion-safe:animate-spin" />
+    return (
+      <PiCircleNotch
+        size={20}
+        aria-label="Reading the faucet"
+        className="text-ink-400 motion-safe:animate-spin"
+      />
+    );
   if (reading.status === "failed")
     return (
-      <button type="button" onClick={retry} className="text-ink-400 text-sm hover:underline">
+      <button
+        type="button"
+        onClick={retry}
+        className="text-ink-400 text-sm hover:underline"
+      >
         Faucet unavailable. Try again
       </button>
-    )
-  return <CashClaimButton cash={reading.cash} isClaiming={isClaiming} onClaim={claim} />
+    );
+  return (
+    <CashClaimButton
+      cash={reading.cash}
+      isClaiming={isClaiming}
+      onClaim={claim}
+    />
+  );
 }

@@ -1,24 +1,37 @@
-import { z } from "zod"
+import { z } from "zod";
 
-import type { Condition, Indicator, Node } from "@/features/strategies/types/strategy.types"
+import type {
+  Condition,
+  Indicator,
+  Node,
+} from "@/features/strategies/types/strategy.types";
 
 // Strategies as JSON: what is saved, sent to the agent and shared. Anything read in goes through here first, so a strategy
 // that gets as far as the engine or the canvas is one they can run.
 
-const days = z.number().int().min(1).max(1000)
-const symbol = z.string().min(1).max(32)
+const days = z.number().int().min(1).max(1000);
+const symbol = z.string().min(1).max(32);
 
 const indicator: z.ZodType<Indicator> = z.union([
   z.object({ kind: z.literal("price") }).strict(),
   z
     .object({
-      kind: z.enum(["sma", "ema", "sma-return", "rsi", "return", "volatility", "drawdown", "std-price"]),
+      kind: z.enum([
+        "sma",
+        "ema",
+        "sma-return",
+        "rsi",
+        "return",
+        "volatility",
+        "drawdown",
+        "std-price",
+      ]),
       days,
     })
     .strict(),
-])
+]);
 
-const reading = z.object({ symbol, indicator }).strict()
+const reading = z.object({ symbol, indicator }).strict();
 
 export const conditionSchema: z.ZodType<Condition> = z.lazy(() =>
   z.union([
@@ -32,7 +45,7 @@ export const conditionSchema: z.ZodType<Condition> = z.lazy(() =>
     z.object({ all: z.array(conditionSchema).min(1) }).strict(),
     z.object({ any: z.array(conditionSchema).min(1) }).strict(),
   ])
-)
+);
 
 const node: z.ZodType<Node> = z.lazy(() =>
   z.union([
@@ -55,10 +68,21 @@ const node: z.ZodType<Node> = z.lazy(() =>
         name: z.string().max(80).optional(),
         weighting: z.enum(["equal", "specified", "inverse-volatility"]),
         days: days.optional(),
-        children: z.array(z.object({ node, weight: z.number().min(0).optional() }).strict()).min(1),
+        children: z
+          .array(
+            z.object({ node, weight: z.number().min(0).optional() }).strict()
+          )
+          .min(1),
       })
       .strict(),
-    z.object({ type: z.literal("if"), condition: conditionSchema, then: node, else: node }).strict(),
+    z
+      .object({
+        type: z.literal("if"),
+        condition: conditionSchema,
+        then: node,
+        else: node,
+      })
+      .strict(),
     z
       .object({
         type: z.literal("filter"),
@@ -79,4 +103,4 @@ const node: z.ZodType<Node> = z.lazy(() =>
       })
       .strict(),
   ])
-)
+);

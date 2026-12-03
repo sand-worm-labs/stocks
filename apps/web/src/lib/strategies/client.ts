@@ -1,28 +1,30 @@
-import type { RuleSpec } from "@/lib/rules/spec"
-import { RULES_SAVED_EVENT } from "@/constants/rules"
-import { connectSandworm, needsConnect } from "@/lib/sandworm/connect"
-import type { AgentStep } from "@/types/agent"
-import type { IdeaCoverage } from "@/types/coverage"
+import { TRADE_SIDE, type TradeSide } from "@/lib/money/trade.constants";
+import type { RuleSpec } from "@/lib/rules/spec";
+import { RULES_SAVED_EVENT } from "@/constants/rules";
+import { connectSandworm, needsConnect } from "@/lib/sandworm/connect";
+import type { AgentStep } from "@/types/agent";
+import type { IdeaCoverage } from "@/types/coverage";
 
 export class ApiError extends Error {
   constructor(
     message: string,
     readonly status: number
   ) {
-    super(message)
+    super(message);
   }
 }
 
 // What the person is told when the request never got an answer: the connection dropped, or the app's server was busy or restarting.
 // The browser's own words for it ("NetworkError when attempting to fetch resource", "Failed to fetch") mean nothing to them.
-export const UNREACHABLE = "Couldn't reach Sandworm Stocks just now. Check your connection and try again."
+export const UNREACHABLE =
+  "Couldn't reach Sandworm Stocks just now. Check your connection and try again.";
 
 // The request, or an ApiError saying it never got an answer. The status is 0, as no answer came.
 async function reach(path: string, init: RequestInit) {
   try {
-    return await fetch(path, init)
+    return await fetch(path, init);
   } catch {
-    throw new ApiError(UNREACHABLE, 0)
+    throw new ApiError(UNREACHABLE, 0);
   }
 }
 
@@ -33,110 +35,184 @@ export async function call<T>(
 ): Promise<T> {
   // The content type goes only with a body: the API refuses a JSON content type with nothing in it, which is what Confirm, Retry and the
   // other buttons with nothing to send would otherwise be answered with
-  const hasBody = body !== undefined
+  const hasBody = body !== undefined;
   const response = await reach(path, {
     method,
     headers: hasBody ? { "Content-Type": "application/json" } : undefined,
     body: hasBody ? JSON.stringify(body) : undefined,
-  })
-  const data = (await response.json().catch(() => ({}))) as { error?: string }
+  });
+  const data = (await response.json().catch(() => ({}))) as { error?: string };
   if (!response.ok) {
-    const message = data.error ?? "Something went wrong. Try again in a moment"
-    if (needsConnect(response.status, message)) connectSandworm()
-    throw new ApiError(message, response.status)
+    const message = data.error ?? "Something went wrong. Try again in a moment";
+    if (needsConnect(response.status, message)) connectSandworm();
+    throw new ApiError(message, response.status);
   }
-  return data as T
+  return data as T;
 }
 
 // It starts blank and is designed by the person's AI on its page, while they watch (lib/design)
 export const createStrategy = (brief: string) =>
-  call<{ id: string }>("/api/strategies", "POST", { brief, isDesignedLive: true })
+  call<{ id: string }>("/api/strategies", "POST", {
+    brief,
+    isDesignedLive: true,
+  });
 export const renameStrategy = (id: string, name: string) =>
-  call<{ name: string }>(`/api/strategies/${id}`, "PATCH", { name })
+  call<{ name: string }>(`/api/strategies/${id}`, "PATCH", { name });
 export async function saveRules(id: string, rules: RuleSpec[]) {
-  const kept = await call<unknown>(`/api/strategies/${encodeURIComponent(id)}/rules`, "PUT", { rules })
-  window.dispatchEvent(new Event(RULES_SAVED_EVENT))
-  return kept
+  const kept = await call<unknown>(
+    `/api/strategies/${encodeURIComponent(id)}/rules`,
+    "PUT",
+    { rules }
+  );
+  window.dispatchEvent(new Event(RULES_SAVED_EVENT));
+  return kept;
 }
-export const confirmRules = (id: string) => call<{ stage: string }>(`/api/strategies/${id}/confirm`, "POST")
-export const retryResearch = (id: string) => call<{ stage: string }>(`/api/strategies/${id}/retry`, "POST")
-export const moveFunds = (id: string, direction: "add" | "remove", amount: number) =>
-  call<{ cash: number; bought: number }>(`/api/strategies/${id}/funds`, "POST", { direction, amount })
+export const confirmRules = (id: string) =>
+  call<{ stage: string }>(`/api/strategies/${id}/confirm`, "POST");
+export const retryResearch = (id: string) =>
+  call<{ stage: string }>(`/api/strategies/${id}/retry`, "POST");
+export const moveFunds = (
+  id: string,
+  direction: "add" | "remove",
+  amount: number
+) =>
+  call<{ cash: number; bought: number }>(
+    `/api/strategies/${id}/funds`,
+    "POST",
+    { direction, amount }
+  );
 export const sellStrategy = (id: string, share: number, symbols?: string[]) =>
-  call<{ cash: number; received: number }>(`/api/strategies/${id}/sell`, "POST", { share, symbols })
-export const shareReport = (id: string) => call<{ url: string }>(`/api/strategies/${id}/share`, "POST")
+  call<{ cash: number; received: number }>(
+    `/api/strategies/${id}/sell`,
+    "POST",
+    { share, symbols }
+  );
+export const shareReport = (id: string) =>
+  call<{ url: string }>(`/api/strategies/${id}/share`, "POST");
 
 // What putting a strategy back inside its band and its cap would trade, and the approval that applying it needs
 export type RebalancePreview = {
   plan: {
-    isNeeded: boolean
-    value: number
-    drift: number
-    cap?: number
-    trades: { symbol: string; side: "buy" | "sell"; units: number; price: number; value: number; fee: number }[]
-    fees: number
-    after: { symbol: string; weight: number }[]
-    cashAfter: number
-  }
-  approval?: string
-}
+    isNeeded: boolean;
+    value: number;
+    drift: number;
+    cap?: number;
+    trades: {
+      symbol: string;
+      side: TradeSide;
+      units: number;
+      price: number;
+      value: number;
+      fee: number;
+    }[];
+    fees: number;
+    after: { symbol: string; weight: number }[];
+    cashAfter: number;
+  };
+  approval?: string;
+};
 export const previewRebalance = (id: string) =>
-  call<RebalancePreview>(`/api/strategies/${id}/rebalance/preview`, "POST")
+  call<RebalancePreview>(`/api/strategies/${id}/rebalance/preview`, "POST");
 export const applyRebalance = (id: string, approval: string) =>
-  call<{ traded: number }>(`/api/strategies/${id}/rebalance`, "POST", { approval })
+  call<{ traded: number }>(`/api/strategies/${id}/rebalance`, "POST", {
+    approval,
+  });
 export const finishResearch = (id: string) =>
-  call<{ stage: string; error?: string; progress?: AgentStep[] }>(`/api/strategies/${id}/ready`, "POST")
+  call<{ stage: string; error?: string; progress?: AgentStep[] }>(
+    `/api/strategies/${id}/ready`,
+    "POST"
+  );
 
 // A trade from the person's wallet: what to buy or sell, planned by the API against the pools, and recorded by it from the chain afterwards
 export type WalletTradeRequest = { slippageBps?: number } & (
-  | { action: "buy"; amount: number; symbols?: string[] }
-  | { action: "sell"; symbols?: string[]; share?: number; amount?: number }
+  | { action: typeof TRADE_SIDE.buy; amount: number; symbols?: string[] }
+  | {
+      action: typeof TRADE_SIDE.sell;
+      symbols?: string[];
+      share?: number;
+      amount?: number;
+    }
   | { action: "close" }
-)
+);
 export type WalletTradeLeg = {
-  symbol: string
-  side: "buy" | "sell"
-  usdc: number
-  units: number
-  price: number
-  minimum: number
-  impact: number
-}
+  symbol: string;
+  side: TradeSide;
+  usdc: number;
+  units: number;
+  price: number;
+  minimum: number;
+  impact: number;
+};
 export type WalletTradePlan = {
-  chainId: number
+  chainId: number;
   // The transactions the wallet sends, in order: any leave the trading contract needs, then the trade itself
-  calls: { to: `0x${string}`; data: `0x${string}`; label: string }[]
-  legs: WalletTradeLeg[]
-  total: number
-}
-export const planWalletTrade = (id: string, request: WalletTradeRequest & { wallet: string }) =>
-  call<WalletTradePlan>(`/api/strategies/${encodeURIComponent(id)}/wallet-trade/plan`, "POST", request)
-export const confirmWalletTrade = (id: string, trade: { hash: string; isClosing?: boolean }) =>
-  call<{ status: string }>(`/api/strategies/${encodeURIComponent(id)}/wallet-trade/confirm`, "POST", trade)
+  calls: { to: `0x${string}`; data: `0x${string}`; label: string }[];
+  legs: WalletTradeLeg[];
+  total: number;
+};
+export const planWalletTrade = (
+  id: string,
+  request: WalletTradeRequest & { wallet: string }
+) =>
+  call<WalletTradePlan>(
+    `/api/strategies/${encodeURIComponent(id)}/wallet-trade/plan`,
+    "POST",
+    request
+  );
+export const confirmWalletTrade = (
+  id: string,
+  trade: { hash: string; isClosing?: boolean }
+) =>
+  call<{ status: string }>(
+    `/api/strategies/${encodeURIComponent(id)}/wallet-trade/confirm`,
+    "POST",
+    trade
+  );
 
 // What the idea named that isn't on Base, and what the strategy tests instead. It comes with the rules, which is the call the page already has.
 export const loadCoverage = async (id: string) =>
-  (await call<{ coverage: IdeaCoverage }>(`/api/strategies/${encodeURIComponent(id)}/rules`, "GET")).coverage
+  (
+    await call<{ coverage: IdeaCoverage }>(
+      `/api/strategies/${encodeURIComponent(id)}/rules`,
+      "GET"
+    )
+  ).coverage;
 
 // Managing a strategy: closing one that is trading, putting it in the trash and back, and deleting it for good (which needs its name)
 export const closeStrategy = (id: string) =>
-  call<{ status: string; takenOut: number }>(`/api/strategies/${encodeURIComponent(id)}/close`, "POST")
+  call<{ status: string; takenOut: number }>(
+    `/api/strategies/${encodeURIComponent(id)}/close`,
+    "POST"
+  );
 export const deleteStrategy = (id: string) =>
-  call<{ deletedAt: string }>(`/api/strategies/${encodeURIComponent(id)}`, "DELETE")
+  call<{ deletedAt: string }>(
+    `/api/strategies/${encodeURIComponent(id)}`,
+    "DELETE"
+  );
 export const restoreStrategy = (id: string) =>
-  call<{ ok: boolean }>(`/api/strategies/${encodeURIComponent(id)}/restore`, "POST")
+  call<{ ok: boolean }>(
+    `/api/strategies/${encodeURIComponent(id)}/restore`,
+    "POST"
+  );
 export const purgeStrategy = (id: string, confirmName: string) =>
-  call<{ ok: boolean }>(`/api/strategies/${encodeURIComponent(id)}/purge`, "POST", { confirmName })
+  call<{ ok: boolean }>(
+    `/api/strategies/${encodeURIComponent(id)}/purge`,
+    "POST",
+    { confirmName }
+  );
 
 export type TrashedStrategy = {
-  id: string
-  name: string
-  brief: string
-  status: string
-  deletedAt: string
-  purgesAt: string
-}
-export const loadTrash = () => call<TrashedStrategy[]>("/api/strategies/trash", "GET")
+  id: string;
+  name: string;
+  brief: string;
+  status: string;
+  deletedAt: string;
+  purgesAt: string;
+};
+export const loadTrash = () =>
+  call<TrashedStrategy[]>("/api/strategies/trash", "GET");
 
 export const errorMessage = (error: unknown) =>
-  error instanceof Error ? error.message : "Something went wrong. Try again in a moment"
+  error instanceof Error
+    ? error.message
+    : "Something went wrong. Try again in a moment";

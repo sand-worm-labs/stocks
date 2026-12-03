@@ -1,6 +1,6 @@
-import { Card } from "@/components/ui/card"
+import { Card } from "@/components/ui/card";
 
-import { Skeleton, SkeletonText } from "./Skeleton"
+import { Skeleton, SkeletonText } from "./Skeleton";
 
 export function PageSkeleton({ figures = 3 }: { figures?: number }) {
   return (
@@ -11,7 +11,10 @@ export function PageSkeleton({ figures = 3 }: { figures?: number }) {
       </div>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {Array.from({ length: figures }, (_, i) => (
-          <Card key={i} className="flex h-24 flex-col justify-center gap-2 px-5">
+          <Card
+            key={i}
+            className="flex h-24 flex-col justify-center gap-2 px-5"
+          >
             <SkeletonText lineHeight={16} className="w-24" />
             <SkeletonText lineHeight={28} className="w-36" />
           </Card>
@@ -21,5 +24,5 @@ export function PageSkeleton({ figures = 3 }: { figures?: number }) {
         <Skeleton className="h-80 w-full rounded-xl" />
       </Card>
     </div>
-  )
+  );
 }

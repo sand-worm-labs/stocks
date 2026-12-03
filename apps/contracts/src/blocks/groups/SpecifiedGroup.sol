@@ -17,7 +17,9 @@ contract SpecifiedGroup is IBlock {
     uint16[] private shares;
 
     constructor(IBlock[] memory children_, uint16[] memory shares_) {
-        if (children_.length == 0 || children_.length > MOST_CHILDREN) revert CountOutOfRange(children_.length, MOST_CHILDREN);
+        if (children_.length == 0 || children_.length > MOST_CHILDREN) {
+            revert CountOutOfRange(children_.length, MOST_CHILDREN);
+        }
         if (children_.length != shares_.length) revert ShareForEachChild();
         uint256 sum;
         for (uint256 i = 0; i < children_.length; i++) {

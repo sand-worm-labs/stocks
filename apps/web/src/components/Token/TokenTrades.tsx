@@ -1,24 +1,30 @@
-"use client"
+"use client";
 
-import { useState } from "react"
-import { PiArrowDownRight , PiArrowUpRight, PiCircleNotch } from "react-icons/pi"
+import { useState } from "react";
+import {
+  PiArrowDownRight,
+  PiArrowUpRight,
+  PiCircleNotch,
+} from "react-icons/pi";
 
-import { Flash } from "@/components/Markets/Flash"
-import { useLiveMarketContext } from "@/components/Markets/LiveMarket"
-import { Money } from "@/components/Money/Money"
-import { Card } from "@/components/ui/card"
-import { useSecondsSince } from "@/hooks/use-seconds-since"
-import { useTween } from "@/hooks/use-tween"
-import type { Swap } from "@/lib/markets/swaps"
-import { cn } from "@/lib/utils"
+import { Flash } from "@/components/Markets/Flash";
+import { useLiveMarketContext } from "@/components/Markets/LiveMarket";
+import { Money } from "@/components/Money/Money";
+import { Card } from "@/components/ui/card";
+import { useSecondsSince } from "@/hooks/use-seconds-since";
+import { useTween } from "@/hooks/use-tween";
+import type { Swap } from "@/lib/markets/swaps";
+import { TRADE_SIDE } from "@/lib/money/trade.constants";
+import { cn } from "@/lib/utils";
 
 // How many of the latest trades the tape shows, and how tall a row is. The list is always exactly this tall, whether it holds ten trades or
 // none, so a trade landing never moves anything else on the page.
-const SHOWN = 10
+const SHOWN = 10;
 
-const ROW = 45
+const ROW = 45;
 
-const COLUMNS = "grid grid-cols-[4.5rem_1fr_auto] items-center gap-x-3 px-4 sm:grid-cols-[5.5rem_1fr_1fr_3rem] md:px-5"
+const COLUMNS =
+  "grid grid-cols-[4.5rem_1fr_auto] items-center gap-x-3 px-4 sm:grid-cols-[5.5rem_1fr_1fr_3rem] md:px-5";
 
 const SIDE = {
   buy: {
@@ -28,11 +34,17 @@ const SIDE = {
     text: "text-emerald-700 dark:text-emerald-400",
     dot: "bg-emerald-500",
   },
-  sell: { label: "Sold", verb: "Sell", Icon: PiArrowDownRight, text: "text-error", dot: "bg-error" },
-} as const
+  sell: {
+    label: "Sold",
+    verb: "Sell",
+    Icon: PiArrowDownRight,
+    text: "text-error",
+    dot: "bg-error",
+  },
+} as const;
 
 function Ago({ at }: { at: number }) {
-  const seconds = useSecondsSince(at)
+  const seconds = useSecondsSince(at);
   const label =
     seconds < 2
       ? "now"
@@ -40,22 +52,26 @@ function Ago({ at }: { at: number }) {
         ? `${seconds}s`
         : seconds < 3600
           ? `${Math.floor(seconds / 60)}m`
-          : `${Math.floor(seconds / 3600)}h`
+          : `${Math.floor(seconds / 3600)}h`;
 
-  return <span className="text-ink-400 text-xs tabular-nums">{label}</span>
+  return <span className="text-ink-400 text-xs tabular-nums">{label}</span>;
 }
 
-const worth = (trades: Swap[]) => trades.reduce((sum, { usd = 0 }) => sum + usd, 0)
+const worth = (trades: Swap[]) =>
+  trades.reduce((sum, { usd = 0 }) => sum + usd, 0);
 
 function Total({ side, trades }: { side: keyof typeof SIDE; trades: Swap[] }) {
-  const { label, dot } = SIDE[side]
-  const total = worth(trades)
-  const shown = useTween(total)
+  const { label, dot } = SIDE[side];
+  const total = worth(trades);
+  const shown = useTween(total);
 
   return (
     <div className="flex min-w-0 flex-col gap-1">
       <span className="text-ink-400 flex items-center gap-1.5 text-xs">
-        <span aria-hidden="true" className={cn("size-1.5 flex-none rounded-full", dot)} />
+        <span
+          aria-hidden="true"
+          className={cn("size-1.5 flex-none rounded-full", dot)}
+        />
         {label} · {trades.length}
       </span>
       <Flash value={total}>
@@ -64,19 +80,28 @@ function Total({ side, trades }: { side: keyof typeof SIDE; trades: Swap[] }) {
         </span>
       </Flash>
     </div>
-  )
+  );
 }
 
-export function TokenTrades({ address, symbol }: { address: string; symbol: string }) {
-  const { trades, isConnected } = useLiveMarketContext()
-  const ofThisToken = (all: Swap[]) => all.filter(({ token }) => token === address.toLowerCase())
-  const [initial] = useState(() => new Set(ofThisToken(trades).map(({ id }) => id)))
-  const own = ofThisToken(trades).toSorted((a, b) => b.at - a.at)
-  const bought = own.filter(({ side }) => side === "buy")
-  const sold = own.filter(({ side }) => side === "sell")
+export function TokenTrades({
+  address,
+  symbol,
+}: {
+  address: string;
+  symbol: string;
+}) {
+  const { trades, isConnected } = useLiveMarketContext();
+  const ofThisToken = (all: Swap[]) =>
+    all.filter(({ token }) => token === address.toLowerCase());
+  const [initial] = useState(
+    () => new Set(ofThisToken(trades).map(({ id }) => id))
+  );
+  const own = ofThisToken(trades).toSorted((a, b) => b.at - a.at);
+  const bought = own.filter(({ side }) => side === TRADE_SIDE.buy);
+  const sold = own.filter(({ side }) => side === TRADE_SIDE.sell);
 
-  const [up, down] = [worth(bought), worth(sold)]
-  const buyShare = up + down ? up / (up + down) : 0.5
+  const [up, down] = [worth(bought), worth(sold)];
+  const buyShare = up + down ? up / (up + down) : 0.5;
 
   return (
     <section aria-label="Live trades" className="flex flex-col gap-3">
@@ -90,25 +115,31 @@ export function TokenTrades({ address, symbol }: { address: string; symbol: stri
               )}
             />
             <span
-              className={cn("relative inline-flex size-2 rounded-full", isConnected ? "bg-emerald-500" : "bg-ink-300")}
+              className={cn(
+                "relative inline-flex size-2 rounded-full",
+                isConnected ? "bg-emerald-500" : "bg-ink-300"
+              )}
             />
           </span>
           Live trades
         </h2>
         <span className="text-ink-400 text-xs">
-          {symbol} on Base · {own.length} {own.length === 1 ? "trade" : "trades"}
+          {symbol} on Base · {own.length}{" "}
+          {own.length === 1 ? "trade" : "trades"}
         </span>
       </div>
 
       <Card className="overflow-hidden">
         <div className="flex flex-col gap-4 p-4 md:p-5">
           <div className="flex items-end justify-between gap-6">
-            <Total side="buy" trades={bought} />
+            <Total side={TRADE_SIDE.buy} trades={bought} />
             <div className="flex min-w-0 flex-col items-end gap-1 text-right">
               <span className="text-ink-400 text-xs">
-                {own.length ? `${Math.round(buyShare * 100)}% buying` : "No trades yet"}
+                {own.length
+                  ? `${Math.round(buyShare * 100)}% buying`
+                  : "No trades yet"}
               </span>
-              <Total side="sell" trades={sold} />
+              <Total side={TRADE_SIDE.sell} trades={sold} />
             </div>
           </div>
           <div
@@ -134,9 +165,12 @@ export function TokenTrades({ address, symbol }: { address: string; symbol: stri
             <span className="text-right">Time</span>
           </div>
 
-          <ul className="relative overflow-hidden" style={{ height: SHOWN * ROW }}>
+          <ul
+            className="relative overflow-hidden"
+            style={{ height: SHOWN * ROW }}
+          >
             {own.slice(0, SHOWN).map((trade, index) => {
-              const { verb, Icon, text } = SIDE[trade.side]
+              const { verb, Icon, text } = SIDE[trade.side];
 
               return (
                 <li
@@ -148,16 +182,32 @@ export function TokenTrades({ address, symbol }: { address: string; symbol: stri
                   )}
                 >
                   <div className="overflow-hidden">
-                    <div style={{ height: ROW - 1 }} className={cn(COLUMNS, "text-sm")}>
-                      <span className={cn("flex items-center gap-1 font-medium", text)}>
+                    <div
+                      style={{ height: ROW - 1 }}
+                      className={cn(COLUMNS, "text-sm")}
+                    >
+                      <span
+                        className={cn(
+                          "flex items-center gap-1 font-medium",
+                          text
+                        )}
+                      >
                         <Icon size={14} aria-hidden="true" />
                         {verb}
                       </span>
                       <span className="font-medium tabular-nums">
-                        {trade.usd === undefined ? "—" : <Money value={trade.usd} />}
+                        {trade.usd === undefined ? (
+                          "—"
+                        ) : (
+                          <Money value={trade.usd} />
+                        )}
                       </span>
                       <span className="text-ink-400 hidden tabular-nums sm:block">
-                        {trade.price === undefined ? "—" : <Money value={trade.price} />}
+                        {trade.price === undefined ? (
+                          "—"
+                        ) : (
+                          <Money value={trade.price} />
+                        )}
                       </span>
                       <span className="text-right">
                         <Ago at={trade.at} />
@@ -165,20 +215,29 @@ export function TokenTrades({ address, symbol }: { address: string; symbol: stri
                     </div>
                   </div>
                 </li>
-              )
+              );
             })}
             {own.length === 0 && (
               <li className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-1.5 px-6 text-center">
-                <span role="status" className="text-ink-200 flex items-center gap-2.5 text-sm font-medium">
+                <span
+                  role="status"
+                  className="text-ink-200 flex items-center gap-2.5 text-sm font-medium"
+                >
                   {isConnected ? (
                     <span aria-hidden="true" className="relative flex size-2">
                       <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-500 opacity-60" />
                       <span className="relative inline-flex size-2 rounded-full bg-emerald-500" />
                     </span>
                   ) : (
-                    <PiCircleNotch aria-hidden="true" className="text-ink-400 animate-spin" size={14} />
+                    <PiCircleNotch
+                      aria-hidden="true"
+                      className="text-ink-400 animate-spin"
+                      size={14}
+                    />
                   )}
-                  {isConnected ? `Listening for ${symbol} trades` : "Connecting to Base…"}
+                  {isConnected
+                    ? `Listening for ${symbol} trades`
+                    : "Connecting to Base…"}
                 </span>
                 <span className="text-ink-400 text-xs">
                   {isConnected
@@ -191,5 +250,5 @@ export function TokenTrades({ address, symbol }: { address: string; symbol: stri
         </div>
       </Card>
     </section>
-  )
+  );
 }

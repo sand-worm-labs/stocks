@@ -1,9 +1,10 @@
-import { PiCheckCircle, PiWarningCircle } from "react-icons/pi"
+import { PiCheckCircle, PiWarningCircle } from "react-icons/pi";
 
-import { RuleNumber } from "@/components/Rules/RuleNumber"
-import { CardRow } from "@/components/ui/card"
-import { cn } from "@/lib/utils"
-import type { Rule } from "@/types/rules"
+import { RuleNumber } from "@/components/Rules/RuleNumber";
+import { CardRow } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
+import type { Rule } from "@/types/rules";
+import { RULE_STATE } from "@/constants/rules";
 
 export function RulesList({ rules }: { rules: Rule[] }) {
   return (
@@ -16,14 +17,20 @@ export function RulesList({ rules }: { rules: Rule[] }) {
           <span
             className={cn(
               "inline-flex items-center gap-1 text-xs font-medium",
-              state === "holds" ? "text-emerald-700 dark:text-emerald-400" : "text-red-700 dark:text-red-400"
+              state === RULE_STATE.holds
+                ? "text-emerald-700 dark:text-emerald-400"
+                : "text-red-700 dark:text-red-400"
             )}
           >
-            {state === "holds" ? <PiCheckCircle aria-hidden="true" /> : <PiWarningCircle aria-hidden="true" />}
-            {state === "holds" ? "Holds" : "Can't be met"}
+            {state === RULE_STATE.holds ? (
+              <PiCheckCircle aria-hidden="true" />
+            ) : (
+              <PiWarningCircle aria-hidden="true" />
+            )}
+            {state === RULE_STATE.holds ? "Holds" : "Can't be met"}
           </span>
         </CardRow>
       ))}
     </>
-  )
+  );
 }

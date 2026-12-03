@@ -1,12 +1,20 @@
-import { PiListChecks } from "react-icons/pi"
+import { PiListChecks } from "react-icons/pi";
 
-import { StockAvatar } from "@/components/StockAvatar/StockAvatar"
-import type { ResearchResult } from "@/lib/research/result"
+import { StockAvatar } from "@/components/StockAvatar/StockAvatar";
+import type { ResearchResult } from "@/lib/research/result";
 
-import { ReportTable, ReportTableCell, ReportTableHead, ReportTableRow } from "../ReportTable"
-import { ResultSection, SectionHeading } from "./SectionFrame"
+import {
+  ReportTable,
+  ReportTableCell,
+  ReportTableHead,
+  ReportTableRow,
+} from "../ReportTable";
+import { ResultSection, SectionHeading } from "./SectionFrame";
 
-type SelectionCardProps = { selection: ResearchResult["selection"]; link: string | undefined }
+type SelectionCardProps = {
+  selection: ResearchResult["selection"];
+  link: string | undefined;
+};
 
 // Why each stock is in the strategy
 export function SelectionCard({ selection, link }: SelectionCardProps) {
@@ -34,15 +42,19 @@ export function SelectionCard({ selection, link }: SelectionCardProps) {
                   <StockAvatar symbol={symbol} className="size-7" />
                   <span className="flex flex-col leading-5">
                     <span className="font-medium">{symbol}</span>
-                    {name && <span className="text-ink-400 text-xs">{name}</span>}
+                    {name && (
+                      <span className="text-ink-400 text-xs">{name}</span>
+                    )}
                   </span>
                 </span>
               </ReportTableCell>
-              <ReportTableCell className="text-ink-200 leading-6 whitespace-normal">{text}</ReportTableCell>
+              <ReportTableCell className="text-ink-200 leading-6 whitespace-normal">
+                {text}
+              </ReportTableCell>
             </ReportTableRow>
           ))}
         </tbody>
       </ReportTable>
     </ResultSection>
-  )
+  );
 }

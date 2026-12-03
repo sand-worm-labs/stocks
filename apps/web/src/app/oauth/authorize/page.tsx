@@ -1,20 +1,30 @@
-import type { Metadata } from "next"
+import type { Metadata } from "next";
 
-import { ConnectAgent } from "@/components/Connect/ConnectAgent"
-import { AuraPanel } from "@/components/SignIn/AuraPanel"
-import { checkAuthorizeRequest } from "@/lib/auth/oauth"
+import { ConnectAgent } from "@/components/Connect/ConnectAgent";
+import { AuraPanel } from "@/components/SignIn/AuraPanel";
+import { checkAuthorizeRequest } from "@/lib/auth/oauth";
 
-export const metadata: Metadata = { title: "Connect an agent" }
+export const metadata: Metadata = { title: "Connect an agent" };
 
-type Params = Promise<Record<string, string | string[] | undefined>>
+type Params = Promise<Record<string, string | string[] | undefined>>;
 
-const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value)
+const first = (value: string | string[] | undefined) =>
+  Array.isArray(value) ? value[0] : value;
 
 // Where an agent such as Claude sends a person to connect it. Someone who isn't signed in is sent through the sign-in first and brought back
 // here, as for any page of the app (middleware.ts), so this is only ever seen by a person who is.
-export default async function AuthorizePage({ searchParams }: { searchParams: Params }) {
-  const params = Object.fromEntries(Object.entries(await searchParams).map(([key, value]) => [key, first(value)]))
-  const checked = await checkAuthorizeRequest(params)
+export default async function AuthorizePage({
+  searchParams,
+}: {
+  searchParams: Params;
+}) {
+  const params = Object.fromEntries(
+    Object.entries(await searchParams).map(([key, value]) => [
+      key,
+      first(value),
+    ])
+  );
+  const checked = await checkAuthorizeRequest(params);
 
   return (
     <div className="bg-sign-in-surface relative min-h-dvh overflow-hidden">
@@ -32,5 +42,5 @@ export default async function AuthorizePage({ searchParams }: { searchParams: Pa
         </main>
       )}
     </div>
-  )
+  );
 }

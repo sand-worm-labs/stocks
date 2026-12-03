@@ -1,4 +1,4 @@
-import { MigrationInterface, QueryRunner } from 'typeorm';
+import { MigrationInterface, QueryRunner } from "typeorm";
 
 // The first tables, the same as the ones the Next app made with Drizzle (drizzle/0000_init.sql), so what is stored does not change
 // shape in the move. Every later change is a new migration beside this one, generated and read before it is committed.
@@ -139,7 +139,7 @@ const statements = [
 ];
 
 export class Init1764000000000 implements MigrationInterface {
-  name = 'Init1764000000000';
+  name = "Init1764000000000";
 
   async up(queryRunner: QueryRunner) {
     for (const statement of statements) await queryRunner.query(statement);
@@ -147,7 +147,7 @@ export class Init1764000000000 implements MigrationInterface {
 
   async down(queryRunner: QueryRunner) {
     await queryRunner.query(
-      'DROP TABLE IF EXISTS chat_messages, activity_state, activity, ledger, trade_approvals, research_runs, strategy_versions, strategies, wallets, profiles CASCADE',
+      "DROP TABLE IF EXISTS chat_messages, activity_state, activity, ledger, trade_approvals, research_runs, strategy_versions, strategies, wallets, profiles CASCADE"
     );
   }
 }

@@ -1,46 +1,63 @@
-import { AgentWorkspace } from "@/components/Agent/AgentWorkspace"
-import { FlowLayout } from "@/components/Flow/FlowLayout"
-import { PortfolioBreadcrumb } from "@/components/Flow/PortfolioBreadcrumb"
-import { StepProgress } from "@/components/Flow/StepProgress"
-import { ReportSection } from "@/components/Report/ReportSection"
-import { RulesList } from "@/components/Rules/RulesList"
-import { SourceLink } from "@/components/SourceLink/SourceLink"
-import { Badge } from "@/components/ui/badge"
-import { Card } from "@/components/ui/card"
-import { formatAsOf } from "@/lib/dates"
-import { formatPercent } from "@/lib/format"
-import { isBuyable } from "@/lib/markets/stock"
-import type { AgentScript } from "@/types/agent"
-import type { MarketSummary, Stock } from "@/types/markets"
-import type { Portfolio } from "@/types/portfolios"
-import type { Rule } from "@/types/rules"
+import { AgentWorkspace } from "@/components/Agent/AgentWorkspace";
+import { FlowLayout } from "@/components/Flow/FlowLayout";
+import { PortfolioBreadcrumb } from "@/components/Flow/PortfolioBreadcrumb";
+import { StepProgress } from "@/components/Flow/StepProgress";
+import { ReportSection } from "@/components/Report/ReportSection";
+import { RulesList } from "@/components/Rules/RulesList";
+import { SourceLink } from "@/components/SourceLink/SourceLink";
+import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
+import { formatAsOf } from "@/lib/dates";
+import { formatPercent } from "@/lib/format";
+import { isBuyable } from "@/lib/markets/stock";
+import type { AgentScript } from "@/types/agent";
+import type { MarketSummary, Stock } from "@/types/markets";
+import type { Portfolio } from "@/types/portfolios";
+import type { Rule } from "@/types/rules";
 
 type CantMeetViewProps = {
-  portfolio: Portfolio
-  rules: Rule[]
-  universe: Stock[]
-  summary: MarketSummary
-  script: AgentScript
-}
+  portfolio: Portfolio;
+  rules: Rule[];
+  universe: Stock[];
+  summary: MarketSummary;
+  script: AgentScript;
+};
 
 // A brief that can't be met is refused, with the reason and ways out. It is never turned into a portfolio that only looks like it fits.
-export function CantMeetView({ portfolio, rules, universe, summary, script }: CantMeetViewProps) {
-  const { positions, minimum } = portfolio.constraint ?? { positions: 0, minimum: 0 }
-  const required = positions * minimum
-  const buyable = universe.filter(isBuyable)
+export function CantMeetView({
+  portfolio,
+  rules,
+  universe,
+  summary,
+  script,
+}: CantMeetViewProps) {
+  const { positions, minimum } = portfolio.constraint ?? {
+    positions: 0,
+    minimum: 0,
+  };
+  const required = positions * minimum;
+  const buyable = universe.filter(isBuyable);
 
   return (
     <div className="flex flex-col gap-4">
       <PortfolioBreadcrumb name={portfolio.name} />
       <FlowLayout
         steps={<StepProgress current="rules" portfolioId={portfolio.id} />}
-        aside={<AgentWorkspace script={script} strategyId={portfolio.own ? portfolio.id : undefined} />}
+        aside={
+          <AgentWorkspace
+            script={script}
+            strategyId={portfolio.own ? portfolio.id : undefined}
+          />
+        }
       >
         <header className="flex flex-col gap-2">
-          <h1 className="text-2xl font-medium md:text-[32px] md:leading-10">This strategy can&apos;t exist</h1>
+          <h1 className="text-2xl font-medium md:text-[32px] md:leading-10">
+            This strategy can&apos;t exist
+          </h1>
           <div className="flex flex-wrap items-center gap-2 text-sm">
             <span className="text-ink-400">
-              {positions} robotics stocks · each at least {formatPercent(minimum)}
+              {positions} robotics stocks · each at least{" "}
+              {formatPercent(minimum)}
             </span>
             <Badge tone="negative">Can&apos;t be built</Badge>
           </div>
@@ -48,12 +65,19 @@ export function CantMeetView({ portfolio, rules, universe, summary, script }: Ca
 
         <ReportSection title="The maths">
           <h4 className="text-lg font-medium">
-            {positions} positions of {formatPercent(minimum)} need {formatPercent(required)} of your money.
+            {positions} positions of {formatPercent(minimum)} need{" "}
+            {formatPercent(required)} of your money.
           </h4>
           <div className="flex flex-col gap-1">
             <div className="bg-inputBg relative h-3 overflow-hidden rounded-full dark:bg-white/10">
-              <span className="absolute inset-y-0 left-0 rounded-full bg-red-600" style={{ width: "100%" }} />
-              <span className="bg-ink-100 absolute inset-y-0 w-0.5" style={{ left: `${(1 / required) * 100}%` }} />
+              <span
+                className="absolute inset-y-0 left-0 rounded-full bg-red-600"
+                style={{ width: "100%" }}
+              />
+              <span
+                className="bg-ink-100 absolute inset-y-0 w-0.5"
+                style={{ left: `${(1 / required) * 100}%` }}
+              />
             </div>
             <div className="text-ink-400 flex justify-between text-xs">
               <span>0%</span>
@@ -64,17 +88,22 @@ export function CantMeetView({ portfolio, rules, universe, summary, script }: Ca
         </ReportSection>
 
         <ReportSection title="Universe">
-          <h4 className="text-lg font-medium">Only {buyable.length} robotics-linked names have token supply.</h4>
+          <h4 className="text-lg font-medium">
+            Only {buyable.length} robotics-linked names have token supply.
+          </h4>
           <ul className="flex flex-wrap gap-2">
-            {universe.map((stock) => (
+            {universe.map(stock => (
               <li key={stock.symbol}>
-                <Badge tone={isBuyable(stock) ? "positive" : "neutral"}>{stock.symbol}</Badge>
+                <Badge tone={isBuyable(stock) ? "positive" : "neutral"}>
+                  {stock.symbol}
+                </Badge>
               </li>
             ))}
           </ul>
           <p className="text-ink-400 text-xs">
-            Green: buyable, liquidity ≥ $100K. Grey: listed, no token supply. Data <SourceLink {...summary.source} /> ·
-            as of {formatAsOf(summary.asOf)}
+            Green: buyable, liquidity ≥ $100K. Grey: listed, no token supply.
+            Data <SourceLink {...summary.source} /> · as of{" "}
+            {formatAsOf(summary.asOf)}
           </p>
         </ReportSection>
 
@@ -86,5 +115,5 @@ export function CantMeetView({ portfolio, rules, universe, summary, script }: Ca
         </section>
       </FlowLayout>
     </div>
-  )
+  );
 }

@@ -1,21 +1,26 @@
-"use client"
+"use client";
 
-import { Change } from "@/components/Markets/Change"
-import { Flash } from "@/components/Markets/Flash"
-import { useLiveMarketContext } from "@/components/Markets/LiveMarket"
-import type { BaseToken } from "@/lib/markets/tokens"
+import { Change } from "@/components/Markets/Change";
+import { Flash } from "@/components/Markets/Flash";
+import { useLiveMarketContext } from "@/components/Markets/LiveMarket";
+import type { BaseToken } from "@/lib/markets/tokens";
 
-const toFraction = (percent?: number) => (percent === undefined ? undefined : percent / 100)
+const toFraction = (percent?: number) =>
+  percent === undefined ? undefined : percent / 100;
 
-export function LiveChanges({ token: { address, change1h, change24h, change7d } }: { token: BaseToken }) {
-  const pool = useLiveMarketContext().quotes[address.toLowerCase()]
+export function LiveChanges({
+  token: { address, change1h, change24h, change7d },
+}: {
+  token: BaseToken;
+}) {
+  const pool = useLiveMarketContext().quotes[address.toLowerCase()];
 
   const changes = [
     { label: "5m", value: toFraction(pool?.change5m) },
     { label: "1h", value: toFraction(pool?.change1h) ?? change1h },
     { label: "24h", value: toFraction(pool?.change24h) ?? change24h },
     { label: "7d", value: change7d },
-  ]
+  ];
 
   return (
     <ul className="flex flex-wrap items-center gap-2">
@@ -31,5 +36,5 @@ export function LiveChanges({ token: { address, change1h, change24h, change7d } 
         </li>
       ))}
     </ul>
-  )
+  );
 }

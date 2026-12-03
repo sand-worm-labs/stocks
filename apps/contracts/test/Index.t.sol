@@ -149,7 +149,9 @@ abstract contract IndexFixture is Test {
 /// @dev How an index splits its money: the same for each, by the pools' depth, by a market cap or by a steadiness
 contract IndexWeightingTest is IndexFixture {
     function test_anEqualIndexSpreadsTheMoneyEvenly() public {
-        for (uint256 i = 0; i < 4; i++) _addStock(DEEP);
+        for (uint256 i = 0; i < 4; i++) {
+            _addStock(DEEP);
+        }
         Index index = _make(_settings(IndexWeighting.Equal, 0, 0), _stocks(0, 4));
 
         _deposit(index, alice, 1000e6);
@@ -164,7 +166,9 @@ contract IndexWeightingTest is IndexFixture {
     }
 
     function test_anIndexKeepsTheCashItWasToldTo() public {
-        for (uint256 i = 0; i < 4; i++) _addStock(DEEP);
+        for (uint256 i = 0; i < 4; i++) {
+            _addStock(DEEP);
+        }
         Index index = _make(_settings(IndexWeighting.Equal, 1000, 0), _stocks(0, 4));
 
         _deposit(index, alice, 1000e6);
@@ -203,7 +207,9 @@ contract IndexWeightingTest is IndexFixture {
     }
 
     function test_aMarketCapIndexFollowsTheReadings() public {
-        for (uint256 i = 0; i < 3; i++) _addStock(DEEP);
+        for (uint256 i = 0; i < 3; i++) {
+            _addStock(DEEP);
+        }
         readings.set(Channels.indicator(Indicator.MarketCap, 0, address(tokens[0])), 300e6);
         readings.set(Channels.indicator(Indicator.MarketCap, 0, address(tokens[1])), 100e6);
         // The third has no reading yet, so it is given nothing
@@ -221,7 +227,9 @@ contract IndexWeightingTest is IndexFixture {
 
     /// Five stocks worth 500, 400, 300, 200 and 100, and an index of the largest `size` of them, weighted by what they are worth
     function _marketCapTopN(uint16 size) private returns (Index index) {
-        for (uint256 i = 0; i < 5; i++) _addStock(DEEP);
+        for (uint256 i = 0; i < 5; i++) {
+            _addStock(DEEP);
+        }
         _setCaps(500e6, 400e6, 300e6, 200e6, 100e6);
         IndexSettings memory settings = _settings(IndexWeighting.MarketCap, 0, 0);
         settings.topN = size;
@@ -340,7 +348,9 @@ contract IndexWeightingTest is IndexFixture {
     }
 
     function test_aTopNNeedsAScoreToRankBy() public {
-        for (uint256 i = 0; i < 3; i++) _addStock(DEEP);
+        for (uint256 i = 0; i < 3; i++) {
+            _addStock(DEEP);
+        }
         IndexSettings memory settings = _settings(IndexWeighting.Equal, 0, 0);
         settings.topN = 2;
         address[] memory list = _stocks(0, 3);
@@ -370,7 +380,9 @@ contract IndexWeightingTest is IndexFixture {
     }
 
     function _customIndex() private returns (Index index) {
-        for (uint256 i = 0; i < 3; i++) _addStock(DEEP);
+        for (uint256 i = 0; i < 3; i++) {
+            _addStock(DEEP);
+        }
         // Made with a zero for each stock, which the tests then change
         index = _makeWith(_settings(IndexWeighting.Custom, 0, 0), _stocks(0, 3), new uint256[](3));
     }
@@ -399,7 +411,9 @@ contract IndexWeightingTest is IndexFixture {
     }
 
     function test_aCustomIndexCanBeMadeWithItsNumbers() public {
-        for (uint256 i = 0; i < 3; i++) _addStock(DEEP);
+        for (uint256 i = 0; i < 3; i++) {
+            _addStock(DEEP);
+        }
         uint256[] memory weights = new uint256[](3);
         weights[0] = 300;
         weights[1] = 100;
@@ -418,7 +432,9 @@ contract IndexWeightingTest is IndexFixture {
     }
 
     function test_aCustomIndexMustBeMadeWithANumberForEachStock() public {
-        for (uint256 i = 0; i < 3; i++) _addStock(DEEP);
+        for (uint256 i = 0; i < 3; i++) {
+            _addStock(DEEP);
+        }
         address[] memory list = _stocks(0, 3);
         IndexSettings memory settings = _settings(IndexWeighting.Custom, 0, 0);
 
@@ -432,7 +448,9 @@ contract IndexWeightingTest is IndexFixture {
     }
 
     function test_numbersAreRefusedForAnIndexThatIsNotCustom() public {
-        for (uint256 i = 0; i < 3; i++) _addStock(DEEP);
+        for (uint256 i = 0; i < 3; i++) {
+            _addStock(DEEP);
+        }
         vm.prank(curator);
         vm.expectRevert(Index.NotACustomIndex.selector);
         factory.create(_settings(IndexWeighting.Equal, 0, 0), _stocks(0, 3), new uint256[](3));
@@ -547,7 +565,9 @@ contract IndexRoundsTest is IndexFixture {
 
     function setUp() public override {
         super.setUp();
-        for (uint256 i = 0; i < 4; i++) _addStock(DEEP);
+        for (uint256 i = 0; i < 4; i++) {
+            _addStock(DEEP);
+        }
         index = _make(_settings(IndexWeighting.Equal, 1000, 0), _stocks(0, 4));
     }
 
@@ -622,7 +642,8 @@ contract IndexRoundsTest is IndexFixture {
 
         // The first stock was 40% of what is invested and should be 25%: some was sold, and the others were topped up
         assertLt(_held(index, 0), before);
-        uint256 total = usdc.balanceOf(address(index)) + (_held(index, 0) * 2) + _held(index, 1) + _held(index, 2) + _held(index, 3);
+        uint256 total = usdc.balanceOf(address(index)) + (_held(index, 0) * 2) + _held(index, 1) + _held(index, 2)
+            + _held(index, 3);
         uint256 invested = total - usdc.balanceOf(address(index));
         assertApproxEqAbs((_held(index, 0) * 2 * 10_000) / invested, 2500, 100);
         assertApproxEqAbs((_held(index, 1) * 10_000) / invested, 2500, 100);
@@ -901,7 +922,9 @@ contract IndexRoundsTest is IndexFixture {
         address spy = makeAddr("SPY");
         bytes32 price = Channels.indicator(Indicator.Price, 0, spy);
         bytes32 average = Channels.indicator(Indicator.Sma, 200, spy);
-        IfBlock strategy = new IfBlock(new ComparisonCondition(price, Op.Greater, average), new IndexBlock(address(index)), new CashBlock());
+        IfBlock strategy = new IfBlock(
+            new ComparisonCondition(price, Op.Greater, average), new IndexBlock(address(index)), new CashBlock()
+        );
 
         readings.set(price, 510e6);
         readings.set(average, 480e6);
@@ -916,7 +939,9 @@ contract IndexRoundsTest is IndexFixture {
 
 contract IndexFactoryTest is IndexFixture {
     function test_aPersonMakesAnIndexAndIsItsCurator() public {
-        for (uint256 i = 0; i < 3; i++) _addStock(DEEP);
+        for (uint256 i = 0; i < 3; i++) {
+            _addStock(DEEP);
+        }
         IndexSettings memory settings = _settings(IndexWeighting.Equal, 0, 0);
         settings.keeper = address(0);
         settings.curator = stranger;
@@ -934,7 +959,9 @@ contract IndexFactoryTest is IndexFixture {
     }
 
     function test_anIndexIsAClone_andItsCopyAndItselfCannotBeSetUpAgain() public {
-        for (uint256 i = 0; i < 3; i++) _addStock(DEEP);
+        for (uint256 i = 0; i < 3; i++) {
+            _addStock(DEEP);
+        }
         vm.prank(alice);
         Index index = factory.create(_settings(IndexWeighting.Equal, 0, 0), _stocks(0, 3), new uint256[](0));
 
@@ -953,7 +980,9 @@ contract IndexFactoryTest is IndexFixture {
     }
 
     function test_twoClonesDoNotShareAnything() public {
-        for (uint256 i = 0; i < 4; i++) _addStock(DEEP);
+        for (uint256 i = 0; i < 4; i++) {
+            _addStock(DEEP);
+        }
         Index first = _make(_settings(IndexWeighting.Equal, 0, 0), _stocks(0, 2));
         Index second = _make(_settings(IndexWeighting.Liquidity, 500, 0), _stocks(2, 4));
 
@@ -977,7 +1006,9 @@ contract IndexFactoryTest is IndexFixture {
     }
 
     function test_twoIndexesFromTheSameRegistryHoldTheirOwnStocks() public {
-        for (uint256 i = 0; i < 6; i++) _addStock(DEEP);
+        for (uint256 i = 0; i < 6; i++) {
+            _addStock(DEEP);
+        }
         Index first = _make(_settings(IndexWeighting.Equal, 0, 0), _stocks(0, 3));
         Index second = _make(_settings(IndexWeighting.Equal, 0, 0), _stocks(3, 6));
 

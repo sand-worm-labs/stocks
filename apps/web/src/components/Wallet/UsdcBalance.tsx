@@ -1,21 +1,21 @@
-"use client"
+"use client";
 
-import { formatAmount } from "@/lib/format"
+import { formatAmount } from "@/lib/format";
 
-import { useWalletUsdc } from "./useWalletUsdc"
+import { useWalletUsdc } from "./useWalletUsdc";
 
-const NONE = "Connect a wallet to see it"
+const NONE = "Connect a wallet to see it";
 
 export function UsdcBalance() {
-  const { connected, chain, reading, isWaiting } = useWalletUsdc()
+  const { connected, chain, reading, isWaiting } = useWalletUsdc();
 
-  if (isWaiting) return <>Checking your wallet…</>
-  if (!connected || !chain) return <>{NONE}</>
-  if (reading === "loading") return <>Checking {chain.name}…</>
-  if (reading === "failed") return <>Couldn&apos;t read it on {chain.name}</>
+  if (isWaiting) return <>Checking your wallet…</>;
+  if (!connected || !chain) return <>{NONE}</>;
+  if (reading === "loading") return <>Checking {chain.name}…</>;
+  if (reading === "failed") return <>Couldn&apos;t read it on {chain.name}</>;
   return (
     <>
       {formatAmount(reading.balance)} USDC on {chain.name}
     </>
-  )
+  );
 }

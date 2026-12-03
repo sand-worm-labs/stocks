@@ -1,30 +1,35 @@
-"use client"
+"use client";
 
-import { PiCircleNotch, PiPaperPlaneTilt } from "react-icons/pi"
+import { PiCircleNotch, PiPaperPlaneTilt } from "react-icons/pi";
 
-import { AgentModelSelect } from "@/components/Agent/AgentModelSelect"
-import { buttonVariants } from "@/components/Button/Button"
-import { PromptBox } from "@/components/PromptBox/PromptBox"
-import { BRIEF_PROMPTS } from "@/constants/flow"
-import { cn } from "@/lib/utils"
+import { AgentModelSelect } from "@/components/Agent/AgentModelSelect";
+import { buttonVariants } from "@/components/Button/Button";
+import { PromptBox } from "@/components/PromptBox/PromptBox";
+import { BRIEF_PROMPTS } from "@/constants/flow";
+import { cn } from "@/lib/utils";
 
-import { useStartStrategy } from "./useStartStrategy"
+import { useStartStrategy } from "./useStartStrategy";
 
 const SEND_CLASSNAME = buttonVariants({
   intent: "create",
   size: "compact",
   className: "min-h-0 rounded-full p-2.5",
-})
+});
 
 type BriefInputProps = {
-  value: string
-  onChange: (value: string) => void
-  canContinue: boolean
-  actionLabel: string
-}
+  value: string;
+  onChange: (value: string) => void;
+  canContinue: boolean;
+  actionLabel: string;
+};
 
-export function BriefInput({ value, onChange, canContinue, actionLabel }: BriefInputProps) {
-  const { start, busy } = useStartStrategy()
+export function BriefInput({
+  value,
+  onChange,
+  canContinue,
+  actionLabel,
+}: BriefInputProps) {
+  const { start, busy } = useStartStrategy();
 
   return (
     <div data-tour="idea-box">
@@ -47,14 +52,19 @@ export function BriefInput({ value, onChange, canContinue, actionLabel }: BriefI
               className={cn(
                 SEND_CLASSNAME,
                 (!canContinue || busy) && "cursor-not-allowed",
-                !canContinue && "bg-disabled dark:bg-disabled border-transparent dark:text-white"
+                !canContinue &&
+                  "bg-disabled dark:bg-disabled border-transparent dark:text-white"
               )}
             >
-              {busy ? <PiCircleNotch size={18} className="animate-spin" /> : <PiPaperPlaneTilt size={18} />}
+              {busy ? (
+                <PiCircleNotch size={18} className="animate-spin" />
+              ) : (
+                <PiPaperPlaneTilt size={18} />
+              )}
             </button>
           </>
         }
       />
     </div>
-  )
+  );
 }

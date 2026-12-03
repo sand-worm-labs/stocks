@@ -1,4 +1,4 @@
-import { MigrationInterface, QueryRunner } from 'typeorm';
+import { MigrationInterface, QueryRunner } from "typeorm";
 
 // The conversation a person has with the agent about one strategy: kept per strategy and per person, so it is the same wherever they open it.
 // `milestone` names a message the app wrote for something that happened to the strategy (it was started, its research came in); a
@@ -15,9 +15,11 @@ export class AgentMessages1764500000000 implements MigrationInterface {
   "milestone" text,
   "created_at" timestamptz NOT NULL DEFAULT now()
 )`);
-    await db.query(`CREATE INDEX "agent_messages_strategy_idx" ON "agent_messages" ("strategy_id", "created_at", "id")`);
     await db.query(
-      `CREATE UNIQUE INDEX "agent_messages_milestone_idx" ON "agent_messages" ("strategy_id", "milestone") WHERE "milestone" IS NOT NULL`,
+      `CREATE INDEX "agent_messages_strategy_idx" ON "agent_messages" ("strategy_id", "created_at", "id")`
+    );
+    await db.query(
+      `CREATE UNIQUE INDEX "agent_messages_milestone_idx" ON "agent_messages" ("strategy_id", "milestone") WHERE "milestone" IS NOT NULL`
     );
   }
 

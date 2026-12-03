@@ -1,4 +1,4 @@
-import { cva } from "class-variance-authority"
+import { cva } from "class-variance-authority";
 
 export const buttonVariants = cva(
   [
@@ -14,7 +14,12 @@ export const buttonVariants = cva(
   {
     variants: {
       intent: {
-        primary: ["bg-primary", "border-primary", "text-primary-foreground", "hover:enabled:bg-primary-710"],
+        primary: [
+          "bg-primary",
+          "border-primary",
+          "text-primary-foreground",
+          "hover:enabled:bg-primary-710",
+        ],
         outline: [
           "bg-inputBg",
           "text-ink-100",
@@ -42,7 +47,12 @@ export const buttonVariants = cva(
           "dark:bg-white",
           "dark:text-black",
         ],
-        danger: ["bg-red-600", "text-white", "border-transparent", "hover:opacity-85"],
+        danger: [
+          "bg-red-600",
+          "text-white",
+          "border-transparent",
+          "hover:opacity-85",
+        ],
         secondary: [
           "bg-transparent",
           "border-primary",
@@ -64,4 +74,4 @@ export const buttonVariants = cva(
       size: "lg",
     },
   }
-)
+);

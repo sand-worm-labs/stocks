@@ -167,7 +167,9 @@ contract StrategyVault is AbstractCallback {
         if (ISlipstreamRouter(setup.router).factory() != pool.factory()) {
             revert RouterIsNotForThisPool(setup.token);
         }
-        if (pool.tickSpacing() != setup.tickSpacing) revert WrongTickSpacing(setup.token, setup.tickSpacing, pool.tickSpacing());
+        if (pool.tickSpacing() != setup.tickSpacing) {
+            revert WrongTickSpacing(setup.token, setup.tickSpacing, pool.tickSpacing());
+        }
 
         stocks[setup.token] = Stock({
             token: IERC20Minimal(setup.token),

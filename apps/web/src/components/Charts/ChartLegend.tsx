@@ -1,4 +1,4 @@
-type LegendItem = { label: string; color: string; dashed?: boolean }
+type LegendItem = { label: string; color: string; dashed?: boolean };
 
 export function ChartLegend({ items }: { items: LegendItem[] }) {
   return (
@@ -8,11 +8,14 @@ export function ChartLegend({ items }: { items: LegendItem[] }) {
           <span
             aria-hidden="true"
             className="h-0 w-4 border-t-2"
-            style={{ borderColor: color, borderStyle: dashed ? "dashed" : "solid" }}
+            style={{
+              borderColor: color,
+              borderStyle: dashed ? "dashed" : "solid",
+            }}
           />
           {label}
         </li>
       ))}
     </ul>
-  )
+  );
 }

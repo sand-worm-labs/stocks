@@ -1,17 +1,17 @@
-import { PiArrowRight } from "react-icons/pi"
+import { PiArrowRight } from "react-icons/pi";
 
-import { AppLink } from "@/components/AppLink/AppLink"
-import { PortfolioIcon } from "@/components/Portfolios/PortfolioIcon"
-import { SectionHeader } from "@/components/SectionHeader/SectionHeader"
-import { Card, CardRow } from "@/components/ui/card"
-import { pluralize } from "@/lib/format"
-import type { AttentionItem } from "@/types/home"
+import { AppLink } from "@/components/AppLink/AppLink";
+import { PortfolioIcon } from "@/components/Portfolios/PortfolioIcon";
+import { SectionHeader } from "@/components/SectionHeader/SectionHeader";
+import { Card, CardRow } from "@/components/ui/card";
+import { pluralize } from "@/lib/format";
+import type { AttentionItem } from "@/types/home";
 
-const SHOWN = 5
+const SHOWN = 5;
 
 export function AttentionList({ items }: { items: AttentionItem[] }) {
-  if (!items.length) return null
-  const more = items.length - SHOWN
+  if (!items.length) return null;
+  const more = items.length - SHOWN;
 
   return (
     <section className="flex flex-col gap-3 select-none">
@@ -51,5 +51,5 @@ export function AttentionList({ items }: { items: AttentionItem[] }) {
         )}
       </Card>
     </section>
-  )
+  );
 }

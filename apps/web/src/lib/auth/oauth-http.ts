@@ -1,7 +1,7 @@
-import { NextResponse } from "next/server"
+import { NextResponse } from "next/server";
 
-import { SCOPE } from "./oauth"
-import { appOrigin } from "./request"
+import { SCOPE } from "./oauth";
+import { appOrigin } from "./request";
 
 // Read by programs, from any site: where an agent finds out how to connect. The endpoints it names are the API's.
 const OPEN = {
@@ -9,14 +9,16 @@ const OPEN = {
   "Access-Control-Allow-Methods": "GET, OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type, Authorization",
   "Cache-Control": "no-store",
-}
+};
 
-export const preflight = () => new NextResponse(null, { status: 204, headers: OPEN })
-export const open = (body: unknown) => NextResponse.json(body, { headers: OPEN })
+export const preflight = () =>
+  new NextResponse(null, { status: 204, headers: OPEN });
+export const open = (body: unknown) =>
+  NextResponse.json(body, { headers: OPEN });
 
 // What an agent reads to find out where to send a person and where to swap what they allowed for a token
 export const authorizationServerMetadata = (request: Request) => {
-  const origin = appOrigin(request)
+  const origin = appOrigin(request);
   return {
     issuer: origin,
     authorization_endpoint: `${origin}/oauth/authorize`,
@@ -27,5 +29,5 @@ export const authorizationServerMetadata = (request: Request) => {
     code_challenge_methods_supported: ["S256"],
     token_endpoint_auth_methods_supported: ["none"],
     scopes_supported: [SCOPE],
-  }
-}
+  };
+};

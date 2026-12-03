@@ -1,11 +1,12 @@
-import { StockAvatar } from "@/components/StockAvatar/StockAvatar"
-import { formatAmount } from "@/lib/format"
-import type { ReviewOrder } from "@/lib/money/review"
-import { cn } from "@/lib/utils"
+import { StockAvatar } from "@/components/StockAvatar/StockAvatar";
+import { formatAmount } from "@/lib/format";
+import type { ReviewOrder } from "@/lib/money/review";
+import { cn } from "@/lib/utils";
 
-const CELL = "border-border-secondary dark:border-border-tertiary border-t py-2.5 text-right tabular-nums"
+const CELL =
+  "border-border-secondary dark:border-border-tertiary border-t py-2.5 text-right tabular-nums";
 
-const HEADINGS = ["Spend", "You get", "At least", "Price impact"]
+const HEADINGS = ["Spend", "You get", "At least", "Price impact"];
 
 export function OrdersTable({ orders }: { orders: ReviewOrder[] }) {
   return (
@@ -16,8 +17,12 @@ export function OrdersTable({ orders }: { orders: ReviewOrder[] }) {
             <th scope="col" className="pb-1.5 text-left font-medium">
               Buy
             </th>
-            {HEADINGS.map((heading) => (
-              <th key={heading} scope="col" className="pb-1.5 text-right font-medium">
+            {HEADINGS.map(heading => (
+              <th
+                key={heading}
+                scope="col"
+                className="pb-1.5 text-right font-medium"
+              >
                 {heading}
               </th>
             ))}
@@ -35,11 +40,15 @@ export function OrdersTable({ orders }: { orders: ReviewOrder[] }) {
               <td className={CELL}>{formatAmount(spend)} USDC</td>
               <td className={CELL}>{receive.toFixed(4)}</td>
               <td className={cn(CELL, "text-ink-200")}>{minimum.toFixed(4)}</td>
-              <td className={cn(CELL, "text-emerald-700 dark:text-emerald-400")}>{(impact * 100).toFixed(2)}%</td>
+              <td
+                className={cn(CELL, "text-emerald-700 dark:text-emerald-400")}
+              >
+                {(impact * 100).toFixed(2)}%
+              </td>
             </tr>
           ))}
         </tbody>
       </table>
     </div>
-  )
+  );
 }

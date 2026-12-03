@@ -1,16 +1,16 @@
-import { Money } from "@/components/Money/Money"
-import { StockAvatar } from "@/components/StockAvatar/StockAvatar"
-import { CardRow } from "@/components/ui/card"
-import { Checkbox } from "@/components/ui/checkbox"
-import type { Stock } from "@/types/markets"
+import { Money } from "@/components/Money/Money";
+import { StockAvatar } from "@/components/StockAvatar/StockAvatar";
+import { CardRow } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
+import type { Stock } from "@/types/markets";
 
 type StockPickRowProps = {
-  stock: Stock
-  checked: boolean
-  onToggle: () => void
+  stock: Stock;
+  checked: boolean;
+  onToggle: () => void;
   // The picked category that already brings this stock in, which then can't be picked or dropped on its own
-  includedWith?: string
-}
+  includedWith?: string;
+};
 
 export function StockPickRow({
   stock: { symbol, name, price = 0, liquidity = 0 },
@@ -32,9 +32,18 @@ export function StockPickRow({
             <Money value={liquidity} compact /> liq.
           </span>
         </span>
-        {includedWith && <span className="text-ink-400 hidden text-xs sm:inline">Included with {includedWith}</span>}
-        <Checkbox checked={checked} disabled={!!includedWith} onChange={onToggle} aria-label={`Pick ${name}`} />
+        {includedWith && (
+          <span className="text-ink-400 hidden text-xs sm:inline">
+            Included with {includedWith}
+          </span>
+        )}
+        <Checkbox
+          checked={checked}
+          disabled={!!includedWith}
+          onChange={onToggle}
+          aria-label={`Pick ${name}`}
+        />
       </label>
     </CardRow>
-  )
+  );
 }

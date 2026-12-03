@@ -1,50 +1,71 @@
-import type { ISeriesApi, UTCTimestamp } from "lightweight-charts"
+import type { ISeriesApi, UTCTimestamp } from "lightweight-charts";
 
-import { FUND_MS, plotted, type View, withAlpha } from "@/lib/charts/trading"
+import { FUND_MS, plotted, type View, withAlpha } from "@/lib/charts/trading";
 
-export type Fund = { series: ISeriesApi<"Line">; color: string; progress: number; wanted: boolean; frame?: number }
+export type Fund = {
+  series: ISeriesApi<"Line">;
+  color: string;
+  progress: number;
+  wanted: boolean;
+  frame?: number;
+};
 
-export function drawFund(fund: Fund, values: number[] | undefined, times: UTCTimestamp[], view: View, base: number) {
-  const shown = Math.round(fund.progress * times.length)
+export function drawFund(
+  fund: Fund,
+  values: number[] | undefined,
+  times: UTCTimestamp[],
+  view: View,
+  base: number
+) {
+  const shown = Math.round(fund.progress * times.length);
   fund.series.setData(
-    times.slice(0, shown).map((time, i) => ({ time, value: plotted(values?.[i] ?? base, base, view) }))
-  )
-  fund.series.applyOptions({ color: withAlpha(fund.color, Math.min(1, fund.progress * 1.8)) })
+    times.slice(0, shown).map((time, i) => ({
+      time,
+      value: plotted(values?.[i] ?? base, base, view),
+    }))
+  );
+  fund.series.applyOptions({
+    color: withAlpha(fund.color, Math.min(1, fund.progress * 1.8)),
+  });
 }
 
 type Slide = {
   // Jump to the end instead of moving there
-  instant: boolean
+  instant: boolean;
   // Draw the line as far along as it is now
-  render: () => void
-  onTick: () => void
-  onDone: () => void
-}
+  render: () => void;
+  onTick: () => void;
+  onDone: () => void;
+};
 
 // Draws a fund's line in (to 1) or out (to 0), easing from where it is now, and stops one that is already moving
-export function slideFund(fund: Fund, to: 0 | 1, { instant, render, onTick, onDone }: Slide) {
-  if (fund.frame) cancelAnimationFrame(fund.frame)
+export function slideFund(
+  fund: Fund,
+  to: 0 | 1,
+  { instant, render, onTick, onDone }: Slide
+) {
+  if (fund.frame) cancelAnimationFrame(fund.frame);
 
   const finish = () => {
-    fund.frame = undefined
-    onDone()
-  }
+    fund.frame = undefined;
+    onDone();
+  };
 
   if (instant) {
-    fund.progress = to
-    render()
-    return finish()
+    fund.progress = to;
+    render();
+    return finish();
   }
 
-  const from = fund.progress
-  const started = performance.now()
+  const from = fund.progress;
+  const started = performance.now();
   const tick = (now: number) => {
-    const elapsed = Math.min((now - started) / FUND_MS, 1)
-    fund.progress = from + (to - from) * (1 - (1 - elapsed) ** 3)
-    render()
-    onTick()
-    if (elapsed < 1) fund.frame = requestAnimationFrame(tick)
-    else finish()
-  }
-  fund.frame = requestAnimationFrame(tick)
+    const elapsed = Math.min((now - started) / FUND_MS, 1);
+    fund.progress = from + (to - from) * (1 - (1 - elapsed) ** 3);
+    render();
+    onTick();
+    if (elapsed < 1) fund.frame = requestAnimationFrame(tick);
+    else finish();
+  };
+  fund.frame = requestAnimationFrame(tick);
 }

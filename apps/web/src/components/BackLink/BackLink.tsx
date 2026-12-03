@@ -1,7 +1,7 @@
-import { PiArrowLeft } from "react-icons/pi"
+import { PiArrowLeft } from "react-icons/pi";
 
-import { AppLink } from "@/components/AppLink/AppLink"
-import { type RouteId, ROUTES } from "@/config/routes"
+import { AppLink } from "@/components/AppLink/AppLink";
+import { type RouteId, ROUTES } from "@/config/routes";
 
 export function BackLink({ route }: { route: RouteId }) {
   return (
@@ -12,5 +12,5 @@ export function BackLink({ route }: { route: RouteId }) {
       <PiArrowLeft aria-hidden="true" />
       {ROUTES[route].label}
     </AppLink>
-  )
+  );
 }

@@ -1,1 +1,1 @@
-export const ALL = "all"
+export const ALL = "all";

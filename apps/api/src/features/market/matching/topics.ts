@@ -4,17 +4,20 @@
 // stocks' names, sectors, industries and descriptions.
 export type Topic = {
   // Sectors by their exact name
-  sectors?: string[]
+  sectors?: string[];
   // Industries by a pattern, since they are named in many ways
-  industries?: RegExp
+  industries?: RegExp;
   // Words in a company's name that say it (a "Coin" in a name is crypto)
-  names?: RegExp
+  names?: RegExp;
   // Categories (kept in the database) that hold what is wanted
-  categories?: string[]
-}
+  categories?: string[];
+};
 
 export const TOPICS: Record<string, Topic> = {
-  oil: { sectors: ["Energy"], industries: /oil|gas|petroleum|coal|uranium|refin/i },
+  oil: {
+    sectors: ["Energy"],
+    industries: /oil|gas|petroleum|coal|uranium|refin/i,
+  },
   "natural gas": { industries: /\bgas\b/i },
   petroleum: { industries: /oil|gas|petroleum/i },
   crude: { industries: /oil|petroleum/i },
@@ -24,7 +27,10 @@ export const TOPICS: Record<string, Topic> = {
   solar: { industries: /solar/i },
   gold: { industries: /gold/i },
   silver: { industries: /silver/i },
-  mining: { industries: /gold|silver|copper|steel|coal|uranium|metals|mining|other industrial metals/i },
+  mining: {
+    industries:
+      /gold|silver|copper|steel|coal|uranium|metals|mining|other industrial metals/i,
+  },
   steel: { industries: /steel/i },
   pharma: { industries: /drug manufacturers|pharma/i },
   pharmaceutical: { industries: /drug manufacturers|pharma/i },
@@ -39,17 +45,34 @@ export const TOPICS: Record<string, Topic> = {
   software: { industries: /software/i },
   tech: { sectors: ["Technology"] },
   technology: { sectors: ["Technology"] },
-  robotics: { categories: ["robotics"], industries: /robot|specialty industrial machinery|electronic equipment/i, names: /robot/i },
-  crypto: { categories: ["crypto"], names: /bitcoin|coin|crypto|digital asset|miner|blockchain/i },
-  bitcoin: { categories: ["crypto"], names: /bitcoin|strategy inc|microstrategy|coin/i },
+  robotics: {
+    categories: ["robotics"],
+    industries: /robot|specialty industrial machinery|electronic equipment/i,
+    names: /robot/i,
+  },
+  crypto: {
+    categories: ["crypto"],
+    names: /bitcoin|coin|crypto|digital asset|miner|blockchain/i,
+  },
+  bitcoin: {
+    categories: ["crypto"],
+    names: /bitcoin|strategy inc|microstrategy|coin/i,
+  },
   quantum: { categories: ["quantum"], names: /quantum|ionq|rigetti|d-wave/i },
   defense: { industries: /aerospace & defense/i },
   space: { categories: ["space"], names: /space|rocket|satellite/i },
-  ev: { categories: ["ev-auto"], industries: /auto manufacturers/i, names: /electric|tesla|rivian|lucid|nio|xpeng/i },
+  ev: {
+    categories: ["ev-auto"],
+    industries: /auto manufacturers/i,
+    names: /electric|tesla|rivian|lucid|nio|xpeng/i,
+  },
   finance: { sectors: ["Financial Services"], categories: ["finance"] },
   banks: { industries: /bank/i },
   insurance: { industries: /insurance/i },
-  consumer: { sectors: ["Consumer Cyclical", "Consumer Defensive"], categories: ["consumer"] },
+  consumer: {
+    sectors: ["Consumer Cyclical", "Consumer Defensive"],
+    categories: ["consumer"],
+  },
   restaurants: { industries: /restaurant/i },
   airlines: { industries: /airline/i },
   shipping: { industries: /marine|shipping/i },
@@ -57,9 +80,12 @@ export const TOPICS: Record<string, Topic> = {
   utilities: { sectors: ["Utilities"] },
   telecom: { industries: /telecom/i, sectors: ["Communication Services"] },
   "real estate": { sectors: ["Real Estate"] },
-  "social media": { names: /meta platforms|snap inc|pinterest|reddit|trump media|bumble|match group|nextdoor|rumble|grindr|weibo|kuaishou/i },
+  "social media": {
+    names:
+      /meta platforms|snap inc|pinterest|reddit|trump media|bumble|match group|nextdoor|rumble|grindr|weibo|kuaishou/i,
+  },
   "big tech": { categories: ["big-tech"] },
-}
+};
 
 // The words a person may use for a topic that is in the table under another
 export const TOPIC_ALIASES: Record<string, string> = {
@@ -83,4 +109,4 @@ export const TOPIC_ALIASES: Record<string, string> = {
   robots: "robotics",
   "electric vehicles": "ev",
   "space exploration": "space",
-}
+};

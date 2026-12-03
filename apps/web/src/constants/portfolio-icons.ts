@@ -1,4 +1,4 @@
-import type { IconType } from "react-icons"
+import type { IconType } from "react-icons";
 import {
   PiBank,
   PiBuildings,
@@ -15,7 +15,7 @@ import {
   PiRocketLaunch,
   PiShieldCheck,
   PiShoppingCart,
-} from "react-icons/pi"
+} from "react-icons/pi";
 
 export const PORTFOLIO_ICONS: { pattern: RegExp; icon: IconType }[] = [
   { pattern: /robot|autonom|automation/i, icon: PiRobot },
@@ -31,7 +31,10 @@ export const PORTFOLIO_ICONS: { pattern: RegExp; icon: IconType }[] = [
   { pattern: /game|gaming|stream|media/i, icon: PiGameController },
   { pattern: /electric|vehicle|\bev\b|car/i, icon: PiCar },
   { pattern: /defen[cs]e|cyber|security/i, icon: PiShieldCheck },
-  { pattern: /big tech|tech|compounder|balanced|small caps/i, icon: PiBuildings },
-]
+  {
+    pattern: /big tech|tech|compounder|balanced|small caps/i,
+    icon: PiBuildings,
+  },
+];
 
-export const DEFAULT_PORTFOLIO_ICON: IconType = PiChartLineUp
+export const DEFAULT_PORTFOLIO_ICON: IconType = PiChartLineUp;

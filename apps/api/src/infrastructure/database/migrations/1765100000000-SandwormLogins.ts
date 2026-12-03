@@ -1,4 +1,4 @@
-import { MigrationInterface, QueryRunner } from 'typeorm';
+import { MigrationInterface, QueryRunner } from "typeorm";
 
 // The person's login on Sandworm, sealed, kept here instead of in a cookie of theirs: a cookie runs out or goes missing, and then they were
 // asked to sign in again

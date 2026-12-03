@@ -1,24 +1,33 @@
-"use client"
+"use client";
 
-import type { ReactNode } from "react"
-import { PiPlus } from "react-icons/pi"
+import type { ReactNode } from "react";
+import { PiPlus } from "react-icons/pi";
 
-import { useTypewriterPlaceholder } from "@/hooks/use-typewriter-placeholder"
-import { cn } from "@/lib/utils"
+import { useTypewriterPlaceholder } from "@/hooks/use-typewriter-placeholder";
+import { cn } from "@/lib/utils";
 
 type PromptBoxProps = {
-  id: string
-  label: string
-  value: string
-  onChange: (value: string) => void
-  onSubmit?: () => void
-  prompts: readonly string[]
-  controls: ReactNode
-  className?: string
-}
+  id: string;
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  onSubmit?: () => void;
+  prompts: readonly string[];
+  controls: ReactNode;
+  className?: string;
+};
 
-export function PromptBox({ id, label, value, onChange, onSubmit, prompts, controls, className }: PromptBoxProps) {
-  const placeholder = useTypewriterPlaceholder(prompts, value.length === 0)
+export function PromptBox({
+  id,
+  label,
+  value,
+  onChange,
+  onSubmit,
+  prompts,
+  controls,
+  className,
+}: PromptBoxProps) {
+  const placeholder = useTypewriterPlaceholder(prompts, value.length === 0);
 
   return (
     <div
@@ -42,11 +51,11 @@ export function PromptBox({ id, label, value, onChange, onSubmit, prompts, contr
       <textarea
         id={id}
         value={value}
-        onChange={(event) => onChange(event.target.value)}
-        onKeyDown={(event) => {
+        onChange={event => onChange(event.target.value)}
+        onKeyDown={event => {
           if (event.key === "Enter" && !event.shiftKey) {
-            event.preventDefault()
-            onSubmit?.()
+            event.preventDefault();
+            onSubmit?.();
           }
         }}
         className="field-sizing-content max-h-64 min-h-[4.5rem] w-full resize-none bg-transparent px-5 pt-4 pb-2 text-sm outline-none"
@@ -63,5 +72,5 @@ export function PromptBox({ id, label, value, onChange, onSubmit, prompts, contr
         <div className="flex min-w-0 items-center gap-2">{controls}</div>
       </div>
     </div>
-  )
+  );
 }

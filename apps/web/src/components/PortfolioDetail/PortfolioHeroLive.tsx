@@ -1,37 +1,46 @@
-"use client"
+"use client";
 
-import { PiChartLineUp, PiPiggyBank, PiWallet } from "react-icons/pi"
+import { PiChartLineUp, PiPiggyBank, PiWallet } from "react-icons/pi";
 
-import { CountUp } from "@/components/Home/CountUp"
-import { ProfitLine } from "@/components/Money/ProfitLine"
-import { useLivePortfolios } from "@/components/Portfolios/useLivePortfolios"
-import { StockAvatar } from "@/components/StockAvatar/StockAvatar"
-import { Card } from "@/components/ui/card"
-import { UsdcMark } from "@/components/UsdcMark/UsdcMark"
-import { TONE_TEXT_CLASSNAME } from "@/constants/tone"
-import { formatPercent } from "@/lib/format"
-import { deposited, profit } from "@/lib/money/performance"
-import { portfolioValue } from "@/lib/portfolios/portfolio"
-import { changeTone } from "@/lib/tone"
-import { cn } from "@/lib/utils"
-import type { Portfolio } from "@/types/portfolios"
+import { CountUp } from "@/components/Home/CountUp";
+import { ProfitLine } from "@/components/Money/ProfitLine";
+import { useLivePortfolios } from "@/components/Portfolios/useLivePortfolios";
+import { StockAvatar } from "@/components/StockAvatar/StockAvatar";
+import { Card } from "@/components/ui/card";
+import { UsdcMark } from "@/components/UsdcMark/UsdcMark";
+import { TONE_TEXT_CLASSNAME } from "@/constants/tone";
+import { formatPercent } from "@/lib/format";
+import { deposited, profit } from "@/lib/money/performance";
+import { portfolioValue } from "@/lib/portfolios/portfolio";
+import { changeTone } from "@/lib/tone";
+import { cn } from "@/lib/utils";
+import type { Portfolio } from "@/types/portfolios";
 
-type PortfolioHeroLiveProps = { portfolio: Portfolio; addresses: Record<string, string> }
+type PortfolioHeroLiveProps = {
+  portfolio: Portfolio;
+  addresses: Record<string, string>;
+};
 
-export function PortfolioHeroLive({ portfolio, addresses }: PortfolioHeroLiveProps) {
-  const [live] = useLivePortfolios([portfolio], addresses)
-  const now = live ?? portfolio
-  const value = portfolioValue(now) ?? 0
-  const gained = profit(now)
+export function PortfolioHeroLive({
+  portfolio,
+  addresses,
+}: PortfolioHeroLiveProps) {
+  const [live] = useLivePortfolios([portfolio], addresses);
+  const now = live ?? portfolio;
+  const value = portfolioValue(now) ?? 0;
+  const gained = profit(now);
   const best = now.holdings
-    .map(({ symbol, value: held, cost }) => ({ symbol, rate: cost ? held / cost - 1 : 0 }))
-    .sort((a, b) => b.rate - a.rate)[0]
+    .map(({ symbol, value: held, cost }) => ({
+      symbol,
+      rate: cost ? held / cost - 1 : 0,
+    }))
+    .sort((a, b) => b.rate - a.rate)[0];
 
   const tiles = [
     { label: "Invested", amount: deposited(now), icon: PiPiggyBank },
     { label: "In stocks", amount: value - now.cash, icon: PiChartLineUp },
     { label: "Cash ready", amount: now.cash, icon: PiWallet },
-  ]
+  ];
 
   return (
     <Card className="overflow-hidden bg-[radial-gradient(60%_70%_at_100%_0%,var(--mark-soft),transparent),radial-gradient(45%_50%_at_0%_100%,rgba(16,185,129,0.08),transparent)]">
@@ -77,7 +86,12 @@ export function PortfolioHeroLive({ portfolio, addresses }: PortfolioHeroLivePro
                 <dt className="text-ink-400 text-xs">Best stock</dt>
                 <dd className="flex items-center gap-2 text-lg leading-6">
                   {best.symbol}
-                  <span className={cn("text-sm tabular-nums", TONE_TEXT_CLASSNAME[changeTone(best.rate)])}>
+                  <span
+                    className={cn(
+                      "text-sm tabular-nums",
+                      TONE_TEXT_CLASSNAME[changeTone(best.rate)]
+                    )}
+                  >
                     {formatPercent(best.rate, { signed: true })}
                   </span>
                 </dd>
@@ -87,5 +101,5 @@ export function PortfolioHeroLive({ portfolio, addresses }: PortfolioHeroLivePro
         </dl>
       </div>
     </Card>
-  )
+  );
 }

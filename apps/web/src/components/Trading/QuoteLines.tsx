@@ -1,10 +1,15 @@
-import { PiCircleNotch } from "react-icons/pi"
+import { PiCircleNotch } from "react-icons/pi";
 
-import { StockAvatar } from "@/components/StockAvatar/StockAvatar"
-import { formatAmount } from "@/lib/format"
-import type { WalletTradePlan } from "@/lib/strategies/client"
+import { StockAvatar } from "@/components/StockAvatar/StockAvatar";
+import { formatAmount } from "@/lib/format";
+import { TRADE_SIDE } from "@/lib/money/trade.constants";
+import type { WalletTradePlan } from "@/lib/strategies/client";
 
-type QuoteLinesProps = { plan?: WalletTradePlan; error?: string; isLoading: boolean }
+type QuoteLinesProps = {
+  plan?: WalletTradePlan;
+  error?: string;
+  isLoading: boolean;
+};
 
 // What the pools quote for a trade, a line a stock, with what comes to the wallet or leaves it
 export function QuoteLines({ plan, error, isLoading }: QuoteLinesProps) {
@@ -13,17 +18,24 @@ export function QuoteLines({ plan, error, isLoading }: QuoteLinesProps) {
       <p role="alert" className="text-error text-[13px] leading-5">
         {error}
       </p>
-    )
+    );
   if (isLoading)
     return (
-      <p role="status" className="text-ink-400 flex items-center gap-2 text-[13px]">
-        <PiCircleNotch size={16} aria-hidden="true" className="motion-safe:animate-spin" />
+      <p
+        role="status"
+        className="text-ink-400 flex items-center gap-2 text-[13px]"
+      >
+        <PiCircleNotch
+          size={16}
+          aria-hidden="true"
+          className="motion-safe:animate-spin"
+        />
         Getting the price from the pools…
       </p>
-    )
-  if (!plan) return null
+    );
+  if (!plan) return null;
 
-  const isBuy = plan.legs[0]?.side === "buy"
+  const isBuy = plan.legs[0]?.side === TRADE_SIDE.buy;
 
   return (
     <dl className="text-[13px]">
@@ -42,7 +54,9 @@ export function QuoteLines({ plan, error, isLoading }: QuoteLinesProps) {
                 ? `${units.toFixed(4)} for ${formatAmount(usdc)} USDC`
                 : `${units.toFixed(4)} for about ${formatAmount(usdc)} USDC`}
             </span>
-            <span className="text-ink-400 text-xs">price impact {(impact * 100).toFixed(2)}%</span>
+            <span className="text-ink-400 text-xs">
+              price impact {(impact * 100).toFixed(2)}%
+            </span>
           </dd>
         </div>
       ))}
@@ -51,5 +65,5 @@ export function QuoteLines({ plan, error, isLoading }: QuoteLinesProps) {
         <dd className="tabular-nums">{formatAmount(plan.total)} USDC</dd>
       </div>
     </dl>
-  )
+  );
 }

@@ -19,7 +19,9 @@ contract ChannelWeightedGroup is IBlock {
     Weighting public immutable weighting;
 
     constructor(IBlock[] memory children_, bytes32[] memory channels_, Weighting weighting_) {
-        if (children_.length == 0 || children_.length > MOST_CHILDREN) revert CountOutOfRange(children_.length, MOST_CHILDREN);
+        if (children_.length == 0 || children_.length > MOST_CHILDREN) {
+            revert CountOutOfRange(children_.length, MOST_CHILDREN);
+        }
         if (children_.length != channels_.length) revert ChannelForEachChild();
         if (weighting_ == Weighting.Equal) revert UseEqualGroup();
         weighting = weighting_;

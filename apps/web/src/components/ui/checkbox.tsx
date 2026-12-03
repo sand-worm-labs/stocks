@@ -1,18 +1,29 @@
-"use client"
+"use client";
 
-import { cn } from "@/lib/utils"
+import { cn } from "@/lib/utils";
 
 type CheckboxProps = {
-  checked: boolean
-  onChange: () => void
-  "aria-label": string
-  disabled?: boolean
-  className?: string
-}
+  checked: boolean;
+  onChange: () => void;
+  "aria-label": string;
+  disabled?: boolean;
+  className?: string;
+};
 
-export function Checkbox({ checked, onChange, disabled, className, ...rest }: CheckboxProps) {
+export function Checkbox({
+  checked,
+  onChange,
+  disabled,
+  className,
+  ...rest
+}: CheckboxProps) {
   return (
-    <span className={cn("relative inline-flex size-4 shrink-0 items-center justify-center", className)}>
+    <span
+      className={cn(
+        "relative inline-flex size-4 shrink-0 items-center justify-center",
+        className
+      )}
+    >
       <input
         type="checkbox"
         checked={checked}
@@ -43,5 +54,5 @@ export function Checkbox({ checked, onChange, disabled, className, ...rest }: Ch
         )}
       </span>
     </span>
-  )
+  );
 }

@@ -79,7 +79,7 @@ export function gateDestructive<Tool extends object>(
 
     // The same tool, with only what it does changed
     const gated: Gated = Object.assign(
-      Object.create(Object.getPrototypeOf(tool)),
+      Object.create(Object.getPrototypeOf(tool) as object | null) as object,
       tool,
       { execute: propose }
     );

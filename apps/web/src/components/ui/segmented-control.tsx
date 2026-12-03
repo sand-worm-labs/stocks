@@ -1,18 +1,18 @@
-"use client"
+"use client";
 
-import { cn } from "@/lib/utils"
+import { cn } from "@/lib/utils";
 
 type SegmentedControlProps<T extends string> = {
-  label: string
-  options: { value: T; label: string }[]
-  value?: T
+  label: string;
+  options: { value: T; label: string }[];
+  value?: T;
   // More than one can be chosen: these are the chosen ones, and `onChange` says which was pressed
-  selected?: T[]
-  onChange: (value: T) => void
-  fullWidth?: boolean
+  selected?: T[];
+  onChange: (value: T) => void;
+  fullWidth?: boolean;
   // Fills the chosen option with the brand colour, for a control that is the point of its panel
-  isBold?: boolean
-}
+  isBold?: boolean;
+};
 
 export function SegmentedControl<T extends string>({
   label,
@@ -33,14 +33,18 @@ export function SegmentedControl<T extends string>({
         fullWidth ? "flex w-full" : "inline-flex flex-wrap self-start"
       )}
     >
-      {options.map((option) => {
-        const isSelected = selected ? selected.includes(option.value) : option.value === value
+      {options.map(option => {
+        const isSelected = selected
+          ? selected.includes(option.value)
+          : option.value === value;
 
         return (
           <button
             key={option.value}
             type="button"
-            {...(selected ? { "aria-pressed": isSelected } : { role: "radio", "aria-checked": isSelected })}
+            {...(selected
+              ? { "aria-pressed": isSelected }
+              : { role: "radio", "aria-checked": isSelected })}
             onClick={() => onChange(option.value)}
             className={cn(
               fullWidth && "flex-1",
@@ -54,8 +58,8 @@ export function SegmentedControl<T extends string>({
           >
             {option.label}
           </button>
-        )
+        );
       })}
     </div>
-  )
+  );
 }

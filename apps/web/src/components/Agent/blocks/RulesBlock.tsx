@@ -1,11 +1,12 @@
-import { PiLockKey, PiWarningCircleFill } from "react-icons/pi"
+import { PiLockKey, PiWarningCircleFill } from "react-icons/pi";
 
-import { RuleNumber } from "@/components/Rules/RuleNumber"
-import type { AgentBlock } from "@/types/agent"
+import { RuleNumber } from "@/components/Rules/RuleNumber";
+import type { AgentBlock } from "@/types/agent";
 
-import { BlockFrame } from "./BlockFrame"
+import { BlockFrame } from "./BlockFrame";
+import { RULE_STATE } from "@/constants/rules";
 
-type RulesBlockProps = { block: Extract<AgentBlock, { type: "rules" }> }
+type RulesBlockProps = { block: Extract<AgentBlock, { type: "rules" }> };
 
 export function RulesBlock({ block: { title, note, rules } }: RulesBlockProps) {
   return (
@@ -23,7 +24,7 @@ export function RulesBlock({ block: { title, note, rules } }: RulesBlockProps) {
           <li
             key={id}
             data-item
-            className="border-border-secondary dark:border-border-tertiary flex items-center justify-between gap-3 border-t px-3 py-2 text-[13px] first:border-t-0"
+            className="flex items-center justify-between gap-3 px-3 py-1.5 text-[13px]"
           >
             <span className="flex items-center gap-2.5">
               <RuleNumber>{id}</RuleNumber>
@@ -31,7 +32,7 @@ export function RulesBlock({ block: { title, note, rules } }: RulesBlockProps) {
             </span>
             <span className="flex items-center gap-1.5">
               {detail && <span className="text-ink-400 text-xs">{detail}</span>}
-              {state === "broken" && (
+              {state === RULE_STATE.broken && (
                 <PiWarningCircleFill
                   aria-label="Can't be met"
                   data-check
@@ -44,5 +45,5 @@ export function RulesBlock({ block: { title, note, rules } }: RulesBlockProps) {
         ))}
       </ol>
     </BlockFrame>
-  )
+  );
 }

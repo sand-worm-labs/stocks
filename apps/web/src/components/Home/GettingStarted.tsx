@@ -1,16 +1,19 @@
-"use client"
+"use client";
 
-import { StatusMark } from "@/components/Check/CheckRow"
-import { Card } from "@/components/ui/card"
-import { useWallet } from "@/components/Wallet/WalletContext"
-import { buildGettingStarted } from "@/lib/home/gettingStarted"
-import { cn } from "@/lib/utils"
+import { StatusMark } from "@/components/Check/CheckRow";
+import { Card } from "@/components/ui/card";
+import { useWallet } from "@/components/Wallet/WalletContext";
+import { buildGettingStarted } from "@/lib/home/gettingStarted";
+import { cn } from "@/lib/utils";
 
-type Progress = { hasPortfolio: boolean; hasBought: boolean }
+type Progress = { hasPortfolio: boolean; hasBought: boolean };
 
-function Steps({ walletConnected, ...progress }: Progress & { walletConnected: boolean }) {
-  const steps = buildGettingStarted({ walletConnected, ...progress })
-  if (steps.every(({ done }) => done)) return null
+function Steps({
+  walletConnected,
+  ...progress
+}: Progress & { walletConnected: boolean }) {
+  const steps = buildGettingStarted({ walletConnected, ...progress });
+  if (steps.every(({ done }) => done)) return null;
 
   return (
     <Card className="bg-[radial-gradient(80%_55%_at_100%_30%,var(--mark-soft),transparent)] p-5">
@@ -31,23 +34,37 @@ function Steps({ walletConnected, ...progress }: Progress & { walletConnected: b
             )}
             <StatusMark
               status={done ? "pass" : "warn"}
-              className={cn("size-7", current && "border-ink-100 dark:border-ink-100 border-2")}
+              className={cn(
+                "size-7",
+                current && "border-ink-100 dark:border-ink-100 border-2"
+              )}
             />
             <div className="flex min-w-0 flex-1 flex-col gap-1 pt-0.5">
-              <span className={cn("text-base", current ? "font-medium" : done ? "text-ink-400" : "text-ink-200")}>
+              <span
+                className={cn(
+                  "text-base",
+                  current
+                    ? "font-medium"
+                    : done
+                      ? "text-ink-400"
+                      : "text-ink-200"
+                )}
+              >
                 {title}
               </span>
-              {current && <span className="text-ink-400 text-sm">{description}</span>}
+              {current && (
+                <span className="text-ink-400 text-sm">{description}</span>
+              )}
             </div>
           </li>
         ))}
       </ol>
     </Card>
-  )
+  );
 }
 
 export function GettingStarted(progress: Progress) {
-  const { address } = useWallet()
+  const { address } = useWallet();
 
-  return <Steps walletConnected={Boolean(address)} {...progress} />
+  return <Steps walletConnected={Boolean(address)} {...progress} />;
 }

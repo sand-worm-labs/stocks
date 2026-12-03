@@ -1,35 +1,40 @@
-"use client"
+"use client";
 
-import { useTheme } from "next-themes"
-import { useEffect, useRef } from "react"
+import { useTheme } from "next-themes";
+import { useEffect, useRef } from "react";
 
-import { cn } from "@/lib/utils"
+import { cn } from "@/lib/utils";
 
-const WIDGET_SCRIPT = "https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js"
+const WIDGET_SCRIPT =
+  "https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js";
 
 type TradingViewChartProps = {
-  symbol: string
-  label: string
-  className?: string
-}
+  symbol: string;
+  label: string;
+  className?: string;
+};
 
 // TradingView's own chart, with its real market data. It reads the theme once it is mounted, so it is rebuilt on a change.
-export function TradingViewChart({ symbol, label, className }: TradingViewChartProps) {
-  const container = useRef<HTMLDivElement>(null)
-  const { resolvedTheme } = useTheme()
+export function TradingViewChart({
+  symbol,
+  label,
+  className,
+}: TradingViewChartProps) {
+  const container = useRef<HTMLDivElement>(null);
+  const { resolvedTheme } = useTheme();
 
   useEffect(() => {
-    const host = container.current
-    if (!host) return
+    const host = container.current;
+    if (!host) return;
 
-    const widget = document.createElement("div")
-    widget.className = "tradingview-widget-container__widget"
-    widget.style.height = "100%"
-    widget.style.width = "100%"
+    const widget = document.createElement("div");
+    widget.className = "tradingview-widget-container__widget";
+    widget.style.height = "100%";
+    widget.style.width = "100%";
 
-    const script = document.createElement("script")
-    script.src = WIDGET_SCRIPT
-    script.async = true
+    const script = document.createElement("script");
+    script.src = WIDGET_SCRIPT;
+    script.async = true;
     script.textContent = JSON.stringify({
       autosize: true,
       symbol,
@@ -49,16 +54,20 @@ export function TradingViewChart({ symbol, label, className }: TradingViewChartP
       save_image: false,
       backgroundColor: resolvedTheme === "dark" ? "#1A1A1A" : "#FFFFFF",
       support_host: "https://www.tradingview.com",
-    })
+    });
 
-    host.append(widget, script)
+    host.append(widget, script);
 
-    return () => host.replaceChildren()
-  }, [symbol, resolvedTheme])
+    return () => host.replaceChildren();
+  }, [symbol, resolvedTheme]);
 
   return (
     <div className={cn("flex flex-col gap-2", className)}>
-      <div role="img" aria-label={label} className="h-[420px] w-full overflow-hidden md:h-[560px]">
+      <div
+        role="img"
+        aria-label={label}
+        className="h-[420px] w-full overflow-hidden md:h-[560px]"
+      >
         <div ref={container} className="tradingview-widget-container" />
       </div>
       <a
@@ -70,5 +79,5 @@ export function TradingViewChart({ symbol, label, className }: TradingViewChartP
         Chart by TradingView ↗
       </a>
     </div>
-  )
+  );
 }

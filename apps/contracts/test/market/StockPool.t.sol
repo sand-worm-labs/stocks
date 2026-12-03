@@ -240,7 +240,9 @@ contract StockPoolTest is Test {
         TestUSDC(deep.token0()).mint(trader, 100_000e6);
         vm.startPrank(trader);
         TestUSDC(deep.token0()).approve(address(router), 100_000e6);
-        router.exactInputSingle(ISlipstreamRouter.ExactInputSingleParams(deep.token0(), deep.token1(), 60, trader, 0, 100_000e6, 0, 0));
+        router.exactInputSingle(
+            ISlipstreamRouter.ExactInputSingleParams(deep.token0(), deep.token1(), 60, trader, 0, 100_000e6, 0, 0)
+        );
         vm.stopPrank();
         (uint160 shallowAfter,,,,,) = pool.slot0();
         (uint160 deepAfter,,,,,) = deep.slot0();
@@ -259,7 +261,9 @@ contract StockPoolTest is Test {
         TestUSDC(token0).approve(address(router), 100_000e6);
         vm.expectRevert(StockRouter.PriceLimit.selector);
         router.exactInputSingle(
-            ISlipstreamRouter.ExactInputSingleParams(token0, token1, TICK_SPACING, trader, 0, 100_000e6, 0, root - uint160(Q96 / 1000))
+            ISlipstreamRouter.ExactInputSingleParams(
+                token0, token1, TICK_SPACING, trader, 0, 100_000e6, 0, root - uint160(Q96 / 1000)
+            )
         );
         vm.stopPrank();
     }
@@ -272,7 +276,9 @@ contract StockPoolTest is Test {
         vm.startPrank(trader);
         TestUSDC(token0).approve(address(router), 1000e6);
         vm.expectPartialRevert(StockRouter.TooLittleReceived.selector);
-        router.exactInputSingle(ISlipstreamRouter.ExactInputSingleParams(token0, token1, TICK_SPACING, trader, 0, 1000e6, 1000e6, 0));
+        router.exactInputSingle(
+            ISlipstreamRouter.ExactInputSingleParams(token0, token1, TICK_SPACING, trader, 0, 1000e6, 1000e6, 0)
+        );
         vm.stopPrank();
     }
 
@@ -351,7 +357,8 @@ contract StockPoolTest is Test {
     // ------------------------------------------------------------------------------------------------------------------------ the vault reads it
     function _listed() private view returns (Stock memory) {
         // tokenB stands for the stock and tokenA for USDC
-        return Stock(address(tokenB), address(pool), address(router), TICK_SPACING, pool.token0() == address(tokenA), true);
+        return
+            Stock(address(tokenB), address(pool), address(router), TICK_SPACING, pool.token0() == address(tokenA), true);
     }
 
     function test_theVaultsOwnPriceCheckTrustsAPoolThatHasSettled() public {
@@ -398,13 +405,16 @@ contract StockPoolTest is Test {
         vm.prank(address(odd));
         tokenA.approve(address(router), type(uint256).max);
         bytes memory again = abi.encodeCall(
-            router.exactInputSingle, (ISlipstreamRouter.ExactInputSingleParams(address(tokenA), address(odd), 200, trader, 0, 1e6, 0, 0))
+            router.exactInputSingle,
+            (ISlipstreamRouter.ExactInputSingleParams(address(tokenA), address(odd), 200, trader, 0, 1e6, 0, 0))
         );
         odd.arm(address(router), again);
 
         vm.startPrank(trader);
         odd.approve(address(router), 1000e6);
-        router.exactInputSingle(ISlipstreamRouter.ExactInputSingleParams(address(odd), address(tokenA), 200, trader, 0, 1000e6, 0, 0));
+        router.exactInputSingle(
+            ISlipstreamRouter.ExactInputSingleParams(address(odd), address(tokenA), 200, trader, 0, 1000e6, 0, 0)
+        );
         vm.stopPrank();
 
         assertTrue(odd.wasBlocked());
@@ -440,7 +450,9 @@ contract StockPoolTest is Test {
         odd.arm(address(oddPool), abi.encodeCall(oddPool.sync, ()));
         vm.startPrank(trader);
         odd.approve(address(router), 1000e6);
-        router.exactInputSingle(ISlipstreamRouter.ExactInputSingleParams(address(odd), address(tokenA), 200, trader, 0, 1000e6, 0, 0));
+        router.exactInputSingle(
+            ISlipstreamRouter.ExactInputSingleParams(address(odd), address(tokenA), 200, trader, 0, 1000e6, 0, 0)
+        );
         vm.stopPrank();
 
         assertTrue(odd.wasBlocked());
@@ -460,7 +472,9 @@ contract StockPoolTest is Test {
         odd.arm(address(oddPool), abi.encodeCall(oddPool.slot0, ()));
         vm.startPrank(trader);
         odd.approve(address(router), 1000e6);
-        router.exactInputSingle(ISlipstreamRouter.ExactInputSingleParams(address(odd), address(tokenA), 200, trader, 0, 1000e6, 0, 0));
+        router.exactInputSingle(
+            ISlipstreamRouter.ExactInputSingleParams(address(odd), address(tokenA), 200, trader, 0, 1000e6, 0, 0)
+        );
         vm.stopPrank();
 
         assertTrue(odd.wasBlocked());
@@ -492,7 +506,9 @@ contract StockPoolTest is Test {
         quiet.mint(trader, 1000e6);
         vm.startPrank(trader);
         quiet.approve(address(router), 1000e6);
-        uint256 got = router.exactInputSingle(ISlipstreamRouter.ExactInputSingleParams(address(quiet), address(tokenA), 200, trader, 0, 1000e6, 0, 0));
+        uint256 got = router.exactInputSingle(
+            ISlipstreamRouter.ExactInputSingleParams(address(quiet), address(tokenA), 200, trader, 0, 1000e6, 0, 0)
+        );
         vm.stopPrank();
         assertGt(got, 0);
 

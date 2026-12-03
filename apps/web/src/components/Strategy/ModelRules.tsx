@@ -1,12 +1,13 @@
-import { type ReactNode, useState } from "react"
-import { PiCaretDown } from "react-icons/pi"
+import { type ReactNode, useState } from "react";
+import { PiCaretDown } from "react-icons/pi";
 
-import { isExit, type RuleReading } from "@/lib/rules/readings"
-import { explainStrategy, termsOf } from "@/lib/strategy/explain"
-import { cn } from "@/lib/utils"
-import type { Strategy } from "@/types/strategy"
+import { isExit, type RuleReading } from "@/lib/rules/readings";
+import { explainStrategy, termsOf } from "@/lib/strategy/explain";
+import { cn } from "@/lib/utils";
+import type { Strategy } from "@/types/strategy";
 
-import { RuleLine, StepLine } from "./RuleLines"
+import { RuleLine, StepLine } from "./RuleLines";
+import { RULE_STATE } from "@/constants/rules";
 
 function Fold({
   title,
@@ -15,13 +16,13 @@ function Fold({
   tour,
   children,
 }: {
-  title: string
-  count?: number
-  open?: boolean
-  tour?: string
-  children: ReactNode
+  title: string;
+  count?: number;
+  open?: boolean;
+  tour?: string;
+  children: ReactNode;
 }) {
-  const [open, setOpen] = useState(startOpen)
+  const [open, setOpen] = useState(startOpen);
 
   return (
     <section data-tour={tour} className="flex flex-col">
@@ -34,28 +35,46 @@ function Fold({
         <PiCaretDown
           aria-hidden="true"
           size={12}
-          className={cn("flex-none transition-transform", !open && "-rotate-90")}
+          className={cn(
+            "flex-none transition-transform",
+            !open && "-rotate-90"
+          )}
         />
         {title}
         {count !== undefined && (
-          <span className="bg-hover-bg rounded-full px-1.5 normal-case tabular-nums dark:bg-white/10">{count}</span>
+          <span className="bg-hover-bg rounded-full px-1.5 normal-case tabular-nums dark:bg-white/10">
+            {count}
+          </span>
         )}
       </button>
       {open && children}
     </section>
-  )
+  );
 }
 
-export function ModelRules({ strategy, readings }: { strategy: Strategy; readings: RuleReading[] }) {
-  const { steps } = explainStrategy(strategy)
-  const terms = termsOf(strategy)
-  const broken = readings.some((reading) => !isExit(reading) && reading.rule.state === "broken")
+export function ModelRules({
+  strategy,
+  readings,
+}: {
+  strategy: Strategy;
+  readings: RuleReading[];
+}) {
+  const { steps } = explainStrategy(strategy);
+  const terms = termsOf(strategy);
+  const broken = readings.some(
+    reading => !isExit(reading) && reading.rule.state === RULE_STATE.broken
+  );
 
-  const exits = readings.filter(isExit)
-  const others = readings.filter((reading) => !isExit(reading))
-  const [first] = steps
-  const lifted = first?.kind === "keep" && first.depth === 0 ? first : undefined
-  const decides = lifted ? steps.slice(1).map((step) => ({ ...step, depth: Math.max(step.depth - 1, 0) })) : steps
+  const exits = readings.filter(isExit);
+  const others = readings.filter(reading => !isExit(reading));
+  const [first] = steps;
+  const lifted =
+    first?.kind === "keep" && first.depth === 0 ? first : undefined;
+  const decides = lifted
+    ? steps
+        .slice(1)
+        .map(step => ({ ...step, depth: Math.max(step.depth - 1, 0) }))
+    : steps;
 
   return (
     <div className="flex flex-col gap-5">
@@ -99,19 +118,24 @@ export function ModelRules({ strategy, readings }: { strategy: Strategy; reading
         )}
       </div>
 
-      {broken && <p className="text-error text-sm">A rule is broken, so no orders go out until it holds again.</p>}
+      {broken && (
+        <p className="text-error text-sm">
+          A rule is broken, so no orders go out until it holds again.
+        </p>
+      )}
 
       {terms.length > 0 && (
         <Fold title="What the words mean" count={terms.length} open={false}>
           <dl className="bg-hover-bg mt-3 flex flex-col gap-1.5 rounded-xl p-4 dark:bg-white/5">
             {terms.map(({ term, meaning }) => (
               <div key={term} className="text-[13px] leading-5">
-                <dt className="inline font-medium">{term}</dt> <dd className="text-ink-400 inline">{meaning}</dd>
+                <dt className="inline font-medium">{term}</dt>{" "}
+                <dd className="text-ink-400 inline">{meaning}</dd>
               </div>
             ))}
           </dl>
         </Fold>
       )}
     </div>
-  )
+  );
 }

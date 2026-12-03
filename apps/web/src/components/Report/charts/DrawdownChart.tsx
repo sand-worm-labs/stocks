@@ -1,33 +1,63 @@
-"use client"
+"use client";
 
-import { Area, CartesianGrid, ComposedChart, Line, ReferenceLine, Tooltip, XAxis, YAxis } from "recharts"
+import {
+  Area,
+  CartesianGrid,
+  ComposedChart,
+  Line,
+  ReferenceLine,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 
-import { ChartFrame } from "@/components/Charts/ChartFrame"
-import { ChartTooltip } from "@/components/Charts/ChartTooltip"
-import { ResponsiveChart } from "@/components/Charts/ResponsiveChart"
-import { CHART_ANIMATION, CHART_COLORS } from "@/constants/chart"
-import { formatPercent } from "@/lib/format"
-import type { DrawdownRow } from "@/lib/report/performance"
+import { ChartFrame } from "@/components/Charts/ChartFrame";
+import { ChartTooltip } from "@/components/Charts/ChartTooltip";
+import { ResponsiveChart } from "@/components/Charts/ResponsiveChart";
+import { CHART_ANIMATION, CHART_COLORS } from "@/constants/chart";
+import { formatPercent } from "@/lib/format";
+import type { DrawdownRow } from "@/lib/report/performance";
 
-const GRADIENT_ID = "drawdown-fill"
+const GRADIENT_ID = "drawdown-fill";
 
-type DrawdownChartProps = { rows: DrawdownRow[]; panic: number }
+type DrawdownChartProps = { rows: DrawdownRow[]; panic: number };
 
 export function DrawdownChart({ rows, panic }: DrawdownChartProps) {
-  const floor = Math.floor(Math.min(panic, ...rows.map(({ portfolio }) => portfolio)) * 10) / 10
+  const floor =
+    Math.floor(
+      Math.min(panic, ...rows.map(({ portfolio }) => portfolio)) * 10
+    ) / 10;
 
   return (
-    <ChartFrame height={240} label="How far below its peak the strategy was, against the loss you said you'd panic at">
-      {(animate) => (
+    <ChartFrame
+      height={240}
+      label="How far below its peak the strategy was, against the loss you said you'd panic at"
+    >
+      {animate => (
         <ResponsiveChart>
-          <ComposedChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
+          <ComposedChart
+            data={rows}
+            margin={{ top: 8, right: 8, bottom: 0, left: 0 }}
+          >
             <defs>
               <linearGradient id={GRADIENT_ID} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor={CHART_COLORS.negative} stopOpacity={0} />
-                <stop offset="100%" stopColor={CHART_COLORS.negative} stopOpacity={0.3} />
+                <stop
+                  offset="0%"
+                  stopColor={CHART_COLORS.negative}
+                  stopOpacity={0}
+                />
+                <stop
+                  offset="100%"
+                  stopColor={CHART_COLORS.negative}
+                  stopOpacity={0.3}
+                />
               </linearGradient>
             </defs>
-            <CartesianGrid vertical={false} stroke={CHART_COLORS.grid} strokeDasharray="3 4" />
+            <CartesianGrid
+              vertical={false}
+              stroke={CHART_COLORS.grid}
+              strokeDasharray="3 4"
+            />
             <XAxis
               dataKey="label"
               tickLine={false}
@@ -60,13 +90,17 @@ export function DrawdownChart({ rows, panic }: DrawdownChartProps) {
               animationDuration={120}
               cursor={{ stroke: CHART_COLORS.muted, strokeDasharray: "3 3" }}
               content={({ active, payload }) => {
-                const row = payload?.[0]?.payload as DrawdownRow | undefined
-                if (!active || !row) return null
+                const row = payload?.[0]?.payload as DrawdownRow | undefined;
+                if (!active || !row) return null;
                 return (
                   <ChartTooltip
                     title={row.label}
                     rows={[
-                      { label: "This strategy", value: formatPercent(row.portfolio), color: CHART_COLORS.negative },
+                      {
+                        label: "This strategy",
+                        value: formatPercent(row.portfolio),
+                        color: CHART_COLORS.negative,
+                      },
                       {
                         label: "S&P 500",
                         value: formatPercent(row.benchmark),
@@ -74,9 +108,13 @@ export function DrawdownChart({ rows, panic }: DrawdownChartProps) {
                         dashed: true,
                       },
                     ]}
-                    footer={row.portfolio < panic ? "Past the loss you'd panic at" : undefined}
+                    footer={
+                      row.portfolio < panic
+                        ? "Past the loss you'd panic at"
+                        : undefined
+                    }
                   />
-                )
+                );
               }}
             />
             <Area
@@ -106,5 +144,5 @@ export function DrawdownChart({ rows, panic }: DrawdownChartProps) {
         </ResponsiveChart>
       )}
     </ChartFrame>
-  )
+  );
 }

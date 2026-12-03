@@ -1,7 +1,7 @@
-import { EASE } from "@/constants/components/tour/product-tour"
-import { cn } from "@/lib/utils"
+import { EASE } from "@/constants/components/tour/product-tour";
+import { cn } from "@/lib/utils";
 
-import { CHAPTERS } from "./steps"
+import { CHAPTERS } from "./steps";
 
 // One dot for each chapter: the one the tour is in is long, the ones done are tinted
 export function TourDots({ chapter }: { chapter: number }) {
@@ -24,5 +24,5 @@ export function TourDots({ chapter }: { chapter: number }) {
         />
       ))}
     </ol>
-  )
+  );
 }

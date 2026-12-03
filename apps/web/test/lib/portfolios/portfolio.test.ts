@@ -1,7 +1,12 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "vitest";
 
-import { exposureTo, heldSymbols, portfolioValue, statusText } from "@/lib/portfolios/portfolio"
-import type { Portfolio } from "@/types/portfolios"
+import {
+  exposureTo,
+  heldSymbols,
+  portfolioValue,
+  statusText,
+} from "@/lib/portfolios/portfolio";
+import type { Portfolio } from "@/types/portfolios";
 
 const live: Portfolio = {
   id: "a",
@@ -16,7 +21,7 @@ const live: Portfolio = {
   cash: 50,
   rules: { passing: 4, total: 4, checkedAt: "2026-11-20T09:00:00" },
   series: [],
-}
+};
 const draft: Portfolio = {
   id: "b",
   name: "AI",
@@ -26,35 +31,35 @@ const draft: Portfolio = {
   holdings: [],
   cash: 0,
   series: [],
-}
+};
 const unbuildable: Portfolio = {
   ...draft,
   id: "c",
   status: "unbuildable",
   rules: { passing: 3, total: 4, checkedAt: "2026-11-20T09:00:00" },
-}
+};
 
 describe("portfolio", () => {
   it("values a live portfolio as its holdings plus cash, and a draft as nothing", () => {
-    expect(portfolioValue(live)).toBe(200)
-    expect(portfolioValue(draft)).toBeUndefined()
-  })
+    expect(portfolioValue(live)).toBe(200);
+    expect(portfolioValue(draft)).toBeUndefined();
+  });
 
   it("collects the stocks held in live portfolios only", () => {
-    expect(Array.from(heldSymbols([live, draft]))).toEqual(["NVDAc", "TSLAc"])
-  })
+    expect(Array.from(heldSymbols([live, draft]))).toEqual(["NVDAc", "TSLAc"]);
+  });
 
   it("says what each status is waiting on", () => {
-    expect(statusText(live)).toBe("Live")
-    expect(statusText(draft)).toBe("Waiting for you to confirm rules")
-    expect(statusText(unbuildable)).toBe("Can't be built")
-  })
+    expect(statusText(live)).toBe("Live");
+    expect(statusText(draft)).toBe("Waiting for you to confirm rules");
+    expect(statusText(unbuildable)).toBe("Can't be built");
+  });
 
   it("finds where a stock is held and how it has done", () => {
-    const [exposure] = exposureTo([live, draft], "NVDAc")
+    const [exposure] = exposureTo([live, draft], "NVDAc");
 
-    expect(exposure).toMatchObject({ value: 90, weight: 0.45, gain: 10 })
-    expect(exposure?.gainRate).toBeCloseTo(0.125)
-    expect(exposureTo([live, draft], "AAPLc")).toEqual([])
-  })
-})
+    expect(exposure).toMatchObject({ value: 90, weight: 0.45, gain: 10 });
+    expect(exposure?.gainRate).toBeCloseTo(0.125);
+    expect(exposureTo([live, draft], "AAPLc")).toEqual([]);
+  });
+});

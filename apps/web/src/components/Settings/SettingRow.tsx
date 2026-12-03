@@ -1,16 +1,21 @@
-import type { ReactNode } from "react"
+import type { ReactNode } from "react";
 
-import { Badge } from "@/components/ui/badge"
-import { CardRow } from "@/components/ui/card"
+import { Badge } from "@/components/ui/badge";
+import { CardRow } from "@/components/ui/card";
 
 type SettingRowProps = {
-  title: string
-  description: ReactNode
-  tag?: string
-  children: ReactNode
-}
+  title: string;
+  description: ReactNode;
+  tag?: string;
+  children: ReactNode;
+};
 
-export function SettingRow({ title, description, tag, children }: SettingRowProps) {
+export function SettingRow({
+  title,
+  description,
+  tag,
+  children,
+}: SettingRowProps) {
   return (
     <CardRow className="flex items-center justify-between gap-4 p-4">
       <div className="flex min-w-0 flex-col">
@@ -22,5 +27,5 @@ export function SettingRow({ title, description, tag, children }: SettingRowProp
       </div>
       {children}
     </CardRow>
-  )
+  );
 }

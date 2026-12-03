@@ -1,7 +1,7 @@
-import { CheckRow } from "@/components/Check/CheckRow"
-import { countryName, isRegionSupported } from "@/lib/region/countries"
+import { CheckRow } from "@/components/Check/CheckRow";
+import { countryName, isRegionSupported } from "@/lib/region/countries";
 
-import { RegionPicker } from "./RegionPicker"
+import { RegionPicker } from "./RegionPicker";
 
 export function RegionCheckRow({ region }: { region?: string }) {
   if (!region) {
@@ -12,11 +12,11 @@ export function RegionCheckRow({ region }: { region?: string }) {
         description="Tokenized stocks are offered outside the US. Tell me once."
         action={<RegionPicker />}
       />
-    )
+    );
   }
 
-  const supported = isRegionSupported(region)
-  const name = countryName(region)
+  const supported = isRegionSupported(region);
+  const name = countryName(region);
 
   return (
     <CheckRow
@@ -29,5 +29,5 @@ export function RegionCheckRow({ region }: { region?: string }) {
       }
       action={<RegionPicker region={region} />}
     />
-  )
+  );
 }

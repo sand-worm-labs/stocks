@@ -1,11 +1,11 @@
-import { AppLink } from "@/components/AppLink/AppLink"
-import { cn } from "@/lib/utils"
-import type { HoldingsTab } from "@/types/ui"
+import { AppLink } from "@/components/AppLink/AppLink";
+import { cn } from "@/lib/utils";
+import type { HoldingsTab } from "@/types/ui";
 
 const TABS: { id: HoldingsTab; label: string }[] = [
   { id: "list", label: "List" },
   { id: "summary", label: "Summary" },
-]
+];
 
 export function HoldingsTabs({ current }: { current: HoldingsTab }) {
   return (
@@ -30,5 +30,5 @@ export function HoldingsTabs({ current }: { current: HoldingsTab }) {
         </AppLink>
       ))}
     </nav>
-  )
+  );
 }

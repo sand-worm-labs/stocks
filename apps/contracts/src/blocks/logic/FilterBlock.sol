@@ -1,7 +1,14 @@
 // SPDX-License-Identifier: UNLICENSED
 pragma solidity ^0.8.20;
 
-import {CountOutOfRange, NoStock, PickOutOfRange, ScoreChannelForEachStock, StockTwice, WeightChannelForEachStock} from "../BlockErrors.sol";
+import {
+    CountOutOfRange,
+    NoStock,
+    PickOutOfRange,
+    ScoreChannelForEachStock,
+    StockTwice,
+    WeightChannelForEachStock
+} from "../BlockErrors.sol";
 import {Allocations} from "../Allocations.sol";
 import {IBlock} from "../interfaces/IBlock.sol";
 import {IReadings} from "../interfaces/IReadings.sol";

@@ -6,7 +6,6 @@ import { PiDotsThree } from "react-icons/pi";
 import { toast } from "sonner";
 
 import { buttonVariants } from "@/components/Button/Button";
-import { buttonClassName } from "@/components/ui/button";
 import {
   Dialog,
   DialogClose,
@@ -47,8 +46,6 @@ type StrategyManageProps = {
   cash?: number;
   // Bought with the wallet's USDC, so closing is sales the wallet signs
   isWallet?: boolean;
-  // Only the three dots, for beside a page's main button, which it is not to compete with
-  isIconOnly?: boolean;
 };
 
 type Dialogs = "rename" | "close" | "delete";
@@ -63,7 +60,6 @@ export function StrategyManage({
   value = 0,
   cash = 0,
   isWallet,
-  isIconOnly,
 }: StrategyManageProps) {
   const [open, setOpen] = useState<Dialogs>();
   const isTrading = status === "live";
@@ -72,24 +68,15 @@ export function StrategyManage({
     <>
       <DropdownMenu>
         <DropdownMenuTrigger
-          className={
-            isIconOnly
-              ? buttonClassName({ variant: "secondary", size: "icon" })
-              : buttonVariants({
-                  intent: "outline",
-                  size: "compact",
-                  className: "gap-1.5",
-                })
-          }
+          className={buttonVariants({
+            intent: "outline",
+            size: "compact",
+            className: "gap-1.5",
+          })}
           aria-label={`Manage ${name}`}
-          title={isIconOnly ? "Manage" : undefined}
         >
-          <PiDotsThree
-            size={isIconOnly ? 22 : 18}
-            aria-hidden="true"
-            className="flex-none"
-          />
-          {!isIconOnly && "Manage"}
+          <PiDotsThree size={18} aria-hidden="true" />
+          Manage
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-64">
           <DropdownMenuItem onSelect={() => setOpen("rename")}>

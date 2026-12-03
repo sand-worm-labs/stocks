@@ -51,8 +51,51 @@ export type AgentStep = {
 
 // What an agent message is made of. A new kind of thing the agent can show is a new member here, a component in
 // components/Agent/blocks and an entry in its registry.
+// A question the agent asks with its answers offered, as the API keeps it (apps/api/src/features/agent/types/question.types.ts)
+export type QuestionOption = { value: string; label: string; hint?: string };
+
+export type QuestionInput =
+  | { kind: "choice"; options: QuestionOption[]; allowsOther: boolean }
+  | { kind: "stocks"; options: QuestionOption[] }
+  | {
+      kind: "money";
+      currency: "USDC";
+      min: number;
+      max?: number;
+      suggestions: number[];
+    }
+  // Fractions, so 0.2 is 20%
+  | { kind: "percent"; min: number; max: number; suggestions: number[] };
+
+export type AnswerValue = string | number | string[];
+
+export type Question = {
+  id: string;
+  field: string;
+  prompt: string;
+  why?: string;
+  input: QuestionInput;
+  recommendation?: { value: AnswerValue; reason?: string };
+};
+
+export type Answer = { questionId: string; value: AnswerValue };
+
+export type QuestionsStatus =
+  | "open"
+  | "answered"
+  | "skipped"
+  | "superseded"
+  | "locked";
+
 export type AgentBlock =
   | { type: "text"; text: string }
+  // A card of questions. `id` is the message it is in.
+  | {
+      type: "questions";
+      id: string;
+      items: Question[];
+      status: QuestionsStatus;
+    }
   | { type: "steps"; title?: string; steps: AgentStep[] }
   | { type: "facts"; title: string; rows: StrategyRow[] }
   | { type: "rules"; title: string; note?: string; rules: Rule[] }

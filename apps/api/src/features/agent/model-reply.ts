@@ -11,9 +11,16 @@ import { reply, say } from "./conversation/replies";
 import type { AgentMessageRow } from "./entities/agent-message.entity";
 import type { Reply } from "./types/agent-message.types";
 
-const textOf = (blocks: AgentMessageRow["blocks"]) =>
-  blocks
-    .map(block => (block.type === "text" ? block.text : ""))
+type Said = Pick<AgentMessageRow, "author" | "blocks"> & {
+  questions?: AgentMessageRow["questions"];
+};
+
+// The words of a message, with what was asked on its card, so a reply typed to a question reads as one
+const textOf = ({ blocks, questions }: Said) =>
+  [
+    ...blocks.map(block => (block.type === "text" ? block.text : "")),
+    ...(questions?.items ?? []).map(({ prompt }) => prompt),
+  ]
     .filter(Boolean)
     .join("\n")
     .trim();
@@ -21,11 +28,9 @@ const textOf = (blocks: AgentMessageRow["blocks"]) =>
 /// What was said before, as the model reads a conversation: what the person and the agent said in words, oldest first. The
 /// steps and cards between are left out, since the model gets its own tools to look at the strategy again, and the figures
 /// in them go stale.
-export function earlierTurns(
-  rows: Pick<AgentMessageRow, "author" | "blocks">[]
-): Turn[] {
+export function earlierTurns(rows: Said[]): Turn[] {
   const turns = rows.flatMap((row): Turn[] => {
-    const content = textOf(row.blocks).slice(0, HISTORY_TURN_CHARS);
+    const content = textOf(row).slice(0, HISTORY_TURN_CHARS);
     if (!content) return [];
     return [{ role: row.author === "user" ? "user" : "assistant", content }];
   });

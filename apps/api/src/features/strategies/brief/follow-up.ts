@@ -5,6 +5,7 @@ import type { StrategyRow } from "@/features/strategies/types/rules.types";
 import { symbolsOf } from "@/features/strategies/language/evaluate";
 import type { Market } from "@/features/strategies/design/pipeline.types";
 import type { Strategy } from "@/features/strategies/types/strategy.types";
+import type { SettingField } from "./brief.types";
 import { namedBy } from "./idea-coverage";
 import { mentionedStocks } from "./mentioned";
 import { parseBrief } from "./parse";
@@ -16,7 +17,7 @@ export const HORIZON_ROW = "Horizon";
 export const GOAL_ROW = "Goal";
 export const INCLUDE_ROW = "Include";
 
-type Settings = {
+export type Settings = {
   rules: RuleSpec[];
   summary: StrategyRow[];
   strategy?: Strategy;
@@ -38,45 +39,33 @@ const hasRow = (summary: StrategyRow[], row: string) =>
 const hasStocks = ({ strategy }: Settings) =>
   !strategy || symbolsOf(strategy.root).length > 0;
 
-// The things a person should have chosen before the rules are confirmed, each with how it is asked
-const SETTINGS = [
-  { isSet: hasStocks, ask: "**Include**: what do you want to invest in?" },
+// The things a person should have chosen before the rules are confirmed, in the order they are asked
+const SETTINGS: {
+  field: SettingField;
+  isSet: (settings: Settings) => boolean;
+}[] = [
+  { field: "stocks", isSet: hasStocks },
   {
-    isSet: ({ rules }: Settings) => has(rules, RULE_TYPE.budget),
-    ask: "**Budget**: how much USDC do you want to invest?",
+    field: "budget",
+    isSet: ({ rules }) => has(rules, RULE_TYPE.budget),
+  },
+  { field: "goal", isSet: ({ summary }) => hasRow(summary, GOAL_ROW) },
+  { field: "horizon", isSet: ({ summary }) => hasRow(summary, HORIZON_ROW) },
+  {
+    field: "portfolio-stop",
+    isSet: ({ rules }) => has(rules, RULE_TYPE.portfolioStop),
   },
   {
-    isSet: ({ summary }: Settings) => hasRow(summary, GOAL_ROW),
-    ask: "**Goal**: what do you want from it, such as growth or income?",
-  },
-  {
-    isSet: ({ summary }: Settings) => hasRow(summary, HORIZON_ROW),
-    ask: "**Horizon**: how long will you keep the money in?",
-  },
-  {
-    isSet: ({ rules }: Settings) => has(rules, RULE_TYPE.portfolioStop),
-    ask: "**Loss limit**: how far can the whole strategy fall before it sells everything?",
-  },
-  {
-    isSet: ({ rules }: Settings) => has(rules, RULE_TYPE.maxWeight),
-    ask: "**Per stock**: what is the most that can go into any one stock?",
+    field: "max-weight",
+    isSet: ({ rules }) => has(rules, RULE_TYPE.maxWeight),
   },
 ];
 
-const missingFrom = (settings: Settings) =>
-  SETTINGS.filter(({ isSet }) => !isSet(settings));
+export const missingFields = (settings: Settings) =>
+  SETTINGS.filter(({ isSet }) => !isSet(settings)).map(({ field }) => field);
 
 export const isMissingSettings = (settings: Settings) =>
-  missingFrom(settings).length > 0;
-
-/// What to ask for what is still not set, or nothing when it all is
-export function followUpQuestion(settings: Settings) {
-  const missing = missingFrom(settings);
-  if (!missing.length) return undefined;
-
-  const questions = missing.map(({ ask }) => `- ${ask}`).join("\n");
-  return `I haven't chosen these for you. Tell me before you confirm:\n\n${questions}\n\nYou can answer in one message, written like this: “500 USDC in big tech, to grow over 3 years, sell everything at −20%, max 30% per stock”, with your own choices.`;
-}
+  missingFields(settings).length > 0;
 
 function rulesIn(text: string): RuleSpec[] {
   const { budget, loss, maxPerStock } = parseBrief(text);
@@ -99,7 +88,7 @@ function rulesIn(text: string): RuleSpec[] {
   });
 }
 
-/// What a reply to the follow-up settles: only what was still not set, so it never changes a rule the person already has. Nothing when the
+/// What something the person typed settles: only what was still not set, so it never changes a rule the person already has. Nothing when the
 /// reply settles none of it, or is a question of the person's own.
 export function answersIn(
   text: string,

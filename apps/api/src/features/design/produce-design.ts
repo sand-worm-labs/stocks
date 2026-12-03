@@ -1,4 +1,5 @@
-import { followUpQuestion } from "@/features/strategies/brief/follow-up";
+import { questionsFor } from "@/features/agent/questions/build-questions";
+import type { Question } from "@/features/agent/types/question.types";
 import { assembleDesign } from "@/features/strategies/design/assemble";
 import { draftFromIdea } from "@/features/strategies/design/draft-from-idea";
 import type {
@@ -23,7 +24,7 @@ import type { DesignStep } from "./types/design-step.types";
 export type DesignReply = {
   said: string;
   steps: ToolStep[];
-  question?: string;
+  questions?: Question[];
 };
 
 // What a design is made with. Each is a function, so the design can be made without a model or a database (test/features/design).
@@ -100,13 +101,14 @@ export async function produceDesign(
   }
   missing.forEach(publish);
 
-  const design = assembleDesign(deps.brief, draft, await deps.market());
+  const market = await deps.market();
+  const design = assembleDesign(deps.brief, draft, market);
   await deps.finish(design);
-  const question = followUpQuestion(design);
+  const questions = questionsFor(design, market);
   await deps.keepReply({
     said: fromAi.draft.said.trim(),
     steps: activity,
-    question,
+    questions,
   });
   publish({ type: "done" });
 }

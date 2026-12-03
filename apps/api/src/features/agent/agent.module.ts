@@ -7,11 +7,12 @@ import { StrategiesModule } from "@/features/strategies/strategies.module";
 import { AgentController } from "./agent.controller";
 import { AgentThread } from "./agent-thread.service";
 import { ModelChat } from "./model-chat.service";
+import { AgentQuestions } from "./questions/agent-questions.service";
 
 @Module({
   imports: [AuthModule, StrategiesModule, MarketModule],
   controllers: [AgentController],
-  providers: [AgentThread, ModelChat],
+  providers: [AgentThread, ModelChat, AgentQuestions],
   exports: [AgentThread],
 })
 export class AgentModule {}

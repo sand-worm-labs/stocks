@@ -2,7 +2,12 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { decideStep, loadThread, sendMessage } from "@/lib/agent/client";
+import {
+  answerQuestions,
+  decideStep,
+  loadThread,
+  sendMessage,
+} from "@/lib/agent/client";
 import { useAgentModel } from "@/lib/agent/model";
 import {
   hasRunningWork,
@@ -12,7 +17,7 @@ import {
   withProposalStatus,
 } from "@/lib/agent/thread";
 import { errorMessage } from "@/lib/strategies/client";
-import type { AgentMessage } from "@/types/agent";
+import type { AgentMessage, Answer } from "@/types/agent";
 
 export type ThreadState = "loading" | "ready" | "failed";
 
@@ -141,5 +146,36 @@ export function useAgentThread(strategyId: string) {
     [strategyId]
   );
 
-  return { messages, suggestions, state, thinking, send, decide, retry: load };
+  // What was picked on a card of questions. A failure is thrown, so the card can say it and keep the picks.
+  const answer = useCallback(
+    async (messageId: string, answers: Answer[]) => {
+      isBusy.current = true;
+      try {
+        const { messages: kept } = await answerQuestions(
+          strategyId,
+          messageId,
+          answers
+        );
+        setMessages(shown => kept.reduce(withMessage, shown));
+      } catch (error) {
+        // The card may have been closed from elsewhere, so the conversation is read again
+        void load();
+        throw error;
+      } finally {
+        isBusy.current = false;
+      }
+    },
+    [strategyId, load]
+  );
+
+  return {
+    messages,
+    suggestions,
+    state,
+    thinking,
+    send,
+    decide,
+    answer,
+    retry: load,
+  };
 }

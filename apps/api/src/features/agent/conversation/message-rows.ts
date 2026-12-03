@@ -2,6 +2,7 @@ import type { EntityManager } from "typeorm";
 
 import type { AgentMessageRow } from "../entities/agent-message.entity";
 import type {
+  AgentBlock,
   AgentMessage,
   ProposalStatus,
   Reply,
@@ -19,25 +20,27 @@ export async function idsChangedBy(
   return rows.map(({ id }) => id);
 }
 
+// The cards a message keeps apart from its blocks, as blocks after them
+function cardsOf({ id, proposal, questions }: AgentMessageRow): AgentBlock[] {
+  const cards: AgentBlock[] = [];
+  if (questions) cards.push({ type: "questions", id, ...questions });
+  if (proposal)
+    cards.push({
+      type: "proposal",
+      id,
+      title: proposal.title,
+      rows: proposal.rows,
+      status: proposal.status,
+      confirmLabel: proposal.confirmLabel,
+    });
+  return cards;
+}
+
 export function toMessage(row: AgentMessageRow): AgentMessage {
-  const proposal = row.proposal;
-  const blocks = proposal
-    ? [
-        ...row.blocks,
-        {
-          type: "proposal" as const,
-          id: row.id,
-          title: proposal.title,
-          rows: proposal.rows,
-          status: proposal.status,
-          confirmLabel: proposal.confirmLabel,
-        },
-      ]
-    : row.blocks;
   return {
     id: row.id,
     from: row.author,
-    blocks,
+    blocks: [...row.blocks, ...cardsOf(row)],
     at: row.createdAt.toISOString(),
   };
 }
@@ -68,6 +71,16 @@ export function rowOf(
     proposal: proposal ?? null,
     createdAt,
   };
+}
+
+/// An older card of questions is off the table once a new one is asked, so only one is ever open
+export function supersedeQuestions(manager: EntityManager, strategyId: string) {
+  return idsChangedBy(
+    manager,
+    `UPDATE "agent_messages" SET "questions" = jsonb_set("questions", '{status}', '"superseded"')
+     WHERE "strategy_id" = $1 AND "questions"->>'status' = 'open' RETURNING "id"`,
+    [strategyId]
+  );
 }
 
 /// Older steps still waiting for a confirm are off the table once a new one is proposed, so only one button is ever live. Says which

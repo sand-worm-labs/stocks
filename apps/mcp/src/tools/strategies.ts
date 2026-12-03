@@ -140,6 +140,39 @@ export function addStrategyTools(server: McpServer, api: Api) {
 
   addTool(
     server,
+    "get_questions",
+    "What the app is still asking the person about a strategy, with the answers it offers. Ask them these, and don't answer for them.",
+    { strategyId },
+    ({ strategyId: id }) => api.get(`/strategies/${path(id)}/agent/questions`)
+  );
+
+  addTool(
+    server,
+    "answer_questions",
+    [
+      "Answer the questions get_questions gave, only with what the person chose. Each answer is {questionId, value}: a number of USDC for money, a fraction for percent (0.2 is 20%), a string for a choice, a list of symbols for stocks.",
+      "Pass the messageId get_questions gave. An empty list closes the questions with nothing set. A bad value saves nothing and says which.",
+    ].join(" "),
+    {
+      strategyId,
+      messageId: z.string(),
+      answers: z
+        .array(
+          z.object({
+            questionId: z.string(),
+            value: z.union([z.string(), z.number(), z.array(z.string())]),
+          })
+        )
+        .max(10),
+    },
+    ({ strategyId: id, messageId, answers }) =>
+      api.post(`/strategies/${path(id)}/agent/questions/${path(messageId)}`, {
+        answers,
+      })
+  );
+
+  addTool(
+    server,
     "add_rule",
     [
       "Add one rule to a strategy that is still being looked over (before confirm_rules), the others left as they are.",

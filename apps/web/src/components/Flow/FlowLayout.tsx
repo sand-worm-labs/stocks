@@ -1,12 +1,9 @@
 import type { ReactNode } from "react";
 
-import { cn } from "@/lib/utils";
+import { AgentSpace } from "@/components/Agent/window/AgentSpace";
+import { AgentWindow } from "@/components/Agent/window/AgentWindow";
 
 import { AgentDock } from "./AgentDock";
-
-const PANEL_WIDTH = "26rem";
-
-const PANEL_VARS = { "--panel": PANEL_WIDTH } as React.CSSProperties;
 
 type FlowLayoutProps = {
   steps?: ReactNode;
@@ -21,29 +18,29 @@ export function FlowLayout({
   agent = "open",
   children,
 }: FlowLayoutProps) {
-  if (aside && agent === "on-demand") {
+  if (!aside) {
     return (
-      <div style={PANEL_VARS}>
-        <AgentDock aside={aside}>
-          {steps}
-          {children}
-        </AgentDock>
+      <div className="flex flex-col gap-6">
+        {steps}
+        {children}
       </div>
     );
   }
 
+  if (agent === "on-demand") {
+    return (
+      <AgentDock aside={aside}>
+        {steps}
+        {children}
+      </AgentDock>
+    );
+  }
+
   return (
-    <div
-      style={aside ? PANEL_VARS : undefined}
-      className={cn("flex flex-col gap-6", aside && "lg:pr-panel")}
-    >
+    <AgentSpace isOpen>
       {steps}
       {children}
-      {aside && (
-        <div className="max-lg:h-[36rem] lg:fixed lg:inset-y-0 lg:top-[var(--shell-top)] lg:right-0 lg:z-30 lg:w-[var(--panel)]">
-          {aside}
-        </div>
-      )}
-    </div>
+      <AgentWindow>{aside}</AgentWindow>
+    </AgentSpace>
   );
 }

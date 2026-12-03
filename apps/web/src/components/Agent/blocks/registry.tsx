@@ -7,6 +7,7 @@ import { ChipsBlock } from "./ChipsBlock";
 import { FactsBlock } from "./FactsBlock";
 import { NoteBlock } from "./NoteBlock";
 import { ProposalBlock } from "./ProposalBlock";
+import { QuestionsBlock } from "./QuestionsBlock";
 import { RulesBlock } from "./RulesBlock";
 import { SandwormRunBlock } from "./SandwormRunBlock";
 import { StepsBlock } from "./StepsBlock";
@@ -28,6 +29,7 @@ const RENDERERS: Renderers = {
   chips: ChipsBlock,
   actions: ActionsBlock,
   proposal: ProposalBlock,
+  questions: QuestionsBlock,
   "sandworm-run": SandwormRunBlock,
   "tool-run": ToolRunBlock,
 };

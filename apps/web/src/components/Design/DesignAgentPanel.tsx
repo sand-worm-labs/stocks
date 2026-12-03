@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { PiArrowClockwise, PiCheck, PiWarningCircle } from "react-icons/pi";
+import { PiArrowClockwise, PiWarningCircle } from "react-icons/pi";
 
 import { AgentHeader } from "@/components/Agent/AgentHeader";
+import { ToolRunBlock } from "@/components/Agent/blocks/ToolRunBlock";
 import { BriefOrb } from "@/components/Brief/BriefOrb";
 import type { DesignState } from "@/types/design";
 
@@ -87,20 +88,10 @@ export function DesignAgentPanel({
           )}
 
           {actions.length > 0 && (
-            <ol aria-label="What it has done" className="flex flex-col gap-1.5">
-              {actions.map(({ id, text }) => (
-                <li
-                  key={id}
-                  className="animate-fade-up text-ink-300 flex items-start gap-2 text-[13px]"
-                >
-                  <PiCheck
-                    aria-hidden="true"
-                    className="mt-0.5 flex-none text-emerald-600 dark:text-emerald-400"
-                  />
-                  <span>{text}</span>
-                </li>
-              ))}
-            </ol>
+            <ToolRunBlock
+              block={{ type: "tool-run", steps: actions }}
+              isWorking={isWorking}
+            />
           )}
 
           {phase === "failed" && (

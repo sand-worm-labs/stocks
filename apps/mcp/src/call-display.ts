@@ -78,6 +78,8 @@ const SAYS: Record<string, (args: Args, result: Result) => string> = {
   get_status: () => "Checked how it is doing",
   get_strategy: () => "Read the strategy and its rules",
   get_rules: () => "Read the rules",
+  get_questions: () => "Read what is still to be chosen",
+  answer_questions: () => "Answered the questions",
   get_report: () => "Read the whole report",
   get_activity: () => "Read the activity",
   get_market: () => "Looked at the stocks the idea can use",

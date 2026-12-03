@@ -1,3 +1,4 @@
+import type { Question, QuestionSetStatus } from "./question.types";
 import type {
   RunPart,
   RunStatus,
@@ -57,6 +58,14 @@ export type AgentBlock =
     }
   // What an agent from outside (Claude, through the Stocks MCP) did on the strategy in one turn, a step at a time as it went
   | { type: "tool-run"; client?: string; steps: ToolStep[] }
+  // Questions with their answers offered. Stored on the message, apart from its blocks; `id` is the message's own. `locked` is a card
+  // whose strategy can no longer be changed.
+  | {
+      type: "questions";
+      id: string;
+      items: Question[];
+      status: QuestionSetStatus | "locked";
+    }
   // A money step the agent asks the person to confirm. Stored without its `status` and `id`, which are the message's own.
   | {
       type: "proposal";

@@ -3,6 +3,10 @@ import type { BRIEF_GOALS, BRIEF_HORIZONS } from "./brief.constants";
 export type Goal = (typeof BRIEF_GOALS)[number];
 export type Horizon = (typeof BRIEF_HORIZONS)[number];
 
+// The things a person should have chosen before the rules are confirmed
+export type SettingField =
+  "stocks" | "budget" | "goal" | "horizon" | "portfolio-stop" | "max-weight";
+
 // Where in the brief's text something was read, so that changing it can change those words and no others
 export type Span = { start: number; end: number };
 

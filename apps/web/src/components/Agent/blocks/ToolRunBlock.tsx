@@ -2,6 +2,7 @@
 
 import type { ComponentType } from "react";
 import {
+  PiCircleNotch,
   PiCoins,
   PiEye,
   PiPencilSimple,
@@ -12,7 +13,11 @@ import type { AgentBlock, ToolStep } from "@/types/agent";
 
 import { PILL } from "./SandwormRunBlock";
 
-type ToolRunBlockProps = { block: Extract<AgentBlock, { type: "tool-run" }> };
+type ToolRunBlockProps = {
+  block: Extract<AgentBlock, { type: "tool-run" }>;
+  // The agent hasn't finished: its newest step turns until the next one lands
+  isWorking?: boolean;
+};
 type Icon = ComponentType<{
   size?: number;
   className?: string;
@@ -27,7 +32,9 @@ const KIND: Record<ToolStep["kind"], { label: string; icon: Icon }> = {
   destructive: { label: "Money", icon: PiCoins },
 };
 
-function StepRow({ step: { kind, text, isError } }: { step: ToolStep }) {
+type StepRowProps = { step: ToolStep; isRunning: boolean };
+
+function StepRow({ step: { kind, text, isError }, isRunning }: StepRowProps) {
   const { label, icon: Icon } = KIND[kind];
 
   if (isError) {
@@ -47,7 +54,16 @@ function StepRow({ step: { kind, text, isError } }: { step: ToolStep }) {
       className="bg-hover-bg flex items-center gap-3 rounded-xl px-3 py-1.5 dark:bg-white/5"
     >
       <span className="bg-block-surface flex size-6 flex-none items-center justify-center rounded-lg border border-[#B1DDE8] dark:border-[#1A3A52]">
-        <Icon size={14} aria-hidden className="text-ink-200" />
+        {isRunning ? (
+          <PiCircleNotch
+            size={14}
+            role="img"
+            aria-label="Working"
+            className="text-ink-400 animate-spin"
+          />
+        ) : (
+          <Icon size={14} aria-hidden className="text-ink-200" />
+        )}
       </span>
       <span className="min-w-0 flex-1 text-[12.5px] font-medium [overflow-wrap:anywhere]">
         {text}
@@ -59,7 +75,10 @@ function StepRow({ step: { kind, text, isError } }: { step: ToolStep }) {
 
 // What an agent from outside (Claude, through the Stocks MCP) did on this strategy in one turn, a step at a time and in plain words, drawn like
 // Sandworm's own agent at work so the two read as one conversation.
-export function ToolRunBlock({ block: { client, steps } }: ToolRunBlockProps) {
+export function ToolRunBlock({
+  block: { client, steps },
+  isWorking,
+}: ToolRunBlockProps) {
   return (
     <section
       data-block
@@ -78,7 +97,11 @@ export function ToolRunBlock({ block: { client, steps } }: ToolRunBlockProps) {
       </header>
       <ol className="flex flex-col gap-1.5">
         {steps.map((step, index) => (
-          <StepRow key={index} step={step} />
+          <StepRow
+            key={index}
+            step={step}
+            isRunning={Boolean(isWorking) && index === steps.length - 1}
+          />
         ))}
       </ol>
     </section>

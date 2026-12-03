@@ -75,6 +75,8 @@ export const TEXT = {
     horizon: (value: string) => `Horizon ${value}`,
     goal: (value: string) => `Goal ${value}`,
     stocks: (symbols: string) => `Stocks ${symbols}`,
+    alreadySet: "That was already set, so nothing changed.",
+    stillToChoose: (what: string) => `Still to choose: ${what}.`,
     ready:
       "That is everything I needed. Check it, then press Confirm rules at the top to start the research. The rules lock when you do.",
   },

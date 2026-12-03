@@ -1,7 +1,7 @@
 import {
   answersIn,
-  followUpQuestion,
   HORIZON_ROW,
+  missingFields,
   NOT_SET,
   withRow,
 } from "@/features/strategies/brief/follow-up";
@@ -32,9 +32,13 @@ describe("an idea that gives no numbers", () => {
   });
 
   it("is asked for each of them", () => {
-    const question = followUpQuestion(design);
-    for (const asked of ["Budget", "Horizon", "Loss limit", "Per stock"])
-      expect(question).toContain(asked);
+    expect(missingFields(design)).toEqual([
+      "stocks",
+      "budget",
+      "horizon",
+      "portfolio-stop",
+      "max-weight",
+    ]);
   });
 
   it("takes them all from one reply", () => {
@@ -54,17 +58,17 @@ describe("an idea that gives no numbers", () => {
       rules: answers!.rules,
       summary: withRow(design.summary, HORIZON_ROW, answers!.horizon!),
     };
-    expect(followUpQuestion(filled)).toBeUndefined();
+    expect(missingFields(filled)).toEqual([]);
   });
 
   it("asks again only for what a reply left out", () => {
     const answers = answersIn("500 USDC", design)!;
-    const question = followUpQuestion({
+    const missing = missingFields({
       rules: answers.rules,
       summary: design.summary,
     });
-    expect(question).not.toContain("Budget");
-    expect(question).toContain("Horizon");
+    expect(missing).not.toContain("budget");
+    expect(missing).toContain("horizon");
   });
 
   it("leaves a question, and a rule already set, alone", () => {
@@ -79,8 +83,9 @@ describe("an idea that gives no numbers", () => {
 
   it("takes what to invest in and what it is for from a reply", () => {
     const empty = assembleDesign("200 usdc", draftFromIdea("200 usdc"), market);
-    for (const asked of ["Include", "Goal"])
-      expect(followUpQuestion(empty)).toContain(asked);
+    expect(missingFields(empty)).toEqual(
+      expect.arrayContaining(["stocks", "goal"])
+    );
     const answers = answersIn(
       "put it in tesla and apple, to grow",
       empty,

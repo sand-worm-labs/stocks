@@ -77,6 +77,17 @@ describe("a design being drawn", () => {
     ]);
   });
 
+  it("lists each step as the chat keeps it, so the card is the same afterwards", () => {
+    const design = play(
+      { type: "search", query: "oil", found: 0 },
+      { type: "fallback", reason: "Your AI isn't connected" }
+    );
+    expect(design.actions).toMatchObject([
+      { tool: "search", kind: "read", isError: false },
+      { tool: "fallback", kind: "write", isError: true },
+    ]);
+  });
+
   it("says plainly when nothing on Base fits", () => {
     const design = play({ type: "stocks", symbols: [], reason: "" });
     expect(design.actions.map(({ text }) => text)).toEqual([

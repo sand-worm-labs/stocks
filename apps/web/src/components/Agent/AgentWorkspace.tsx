@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PiArrowDown } from "react-icons/pi";
 
@@ -7,13 +8,16 @@ import { AgentComposer } from "@/components/Flow/AgentComposer";
 import { useAgentConversation } from "@/hooks/use-agent-conversation";
 import { useAgentMotion } from "@/hooks/use-agent-motion";
 import { type ThreadState, useAgentThread } from "@/hooks/use-agent-thread";
-import type { AgentMessage, AgentScript } from "@/types/agent";
+import { openCard } from "@/lib/agent/questions";
+import { pluralize } from "@/lib/format";
+import type { AgentMessage, AgentScript, Answer } from "@/types/agent";
 
 import { AgentContext } from "./AgentContext";
 import { AgentHeader } from "./AgentHeader";
 import { AgentMessageView } from "./AgentMessageView";
 import { AgentSuggestions } from "./AgentSuggestions";
 import { AgentThinking } from "./AgentThinking";
+import { WalletQuestionCard } from "./questions/WalletQuestionCard";
 import { ThreadStatus } from "./ThreadStatus";
 
 const BOTTOM_SLACK_PX = 48;
@@ -23,6 +27,7 @@ type Conversation = {
   thinking: boolean;
   send: (message: string) => void;
   decide?: (messageId: string, decision: "confirm" | "cancel") => void;
+  answer?: (messageId: string, answers: Answer[]) => Promise<void>;
   suggestions?: string[];
   state?: ThreadState;
   retry?: () => void;
@@ -64,11 +69,17 @@ function StoredAgent({
   strategyId: string;
 }) {
   const thread = useAgentThread(strategyId);
+  const router = useRouter();
+  // The page is asked for again, so its rules show what was just set
+  const answer = async (messageId: string, answers: Answer[]) => {
+    await thread.answer(messageId, answers);
+    router.refresh();
+  };
   return (
     <AgentPanel
       script={{ ...script, messages: [] }}
       intro={script.messages}
-      conversation={thread}
+      conversation={{ ...thread, answer }}
     />
   );
 }
@@ -91,6 +102,7 @@ function AgentPanel({
     thinking,
     send,
     decide,
+    answer,
     suggestions = [],
     state = "ready",
     retry,
@@ -106,6 +118,11 @@ function AgentPanel({
     : undefined;
 
   useAgentMotion(stream, messages.length);
+
+  // The questions still waiting take the message box's place, until the person would rather type
+  const card = openCard(messages);
+  const [closedCard, setClosedCard] = useState<string>();
+  const isAsking = Boolean(card) && card?.id !== closedCard && !thinking;
 
   const scrollToBottom = useCallback(() => {
     stream.current?.scrollTo({
@@ -177,14 +194,36 @@ function AgentPanel({
           )}
         </div>
         <div className="flex flex-col gap-2.5 p-3">
-          {state === "ready" && !thinking && (
-            <AgentSuggestions suggestions={suggestions} onPick={send} />
+          {card && answer && (
+            <WalletQuestionCard
+              key={card.id}
+              questions={card.items}
+              isHidden={!isAsking}
+              onApply={answers => answer(card.id, answers)}
+              onClose={() => setClosedCard(card.id)}
+            />
           )}
-          <AgentComposer
-            onSend={send}
-            prompts={suggestions}
-            isDisabled={thinking || state === "loading"}
-          />
+          {!isAsking && (
+            <>
+              {card && card.id === closedCard && (
+                <button
+                  type="button"
+                  onClick={() => setClosedCard(undefined)}
+                  className="border-border hover:bg-hover-bg dark:border-border-tertiary self-start rounded-full border px-3 py-1 text-xs font-medium"
+                >
+                  Answer {pluralize(card.items.length, "question")}
+                </button>
+              )}
+              {state === "ready" && !thinking && (
+                <AgentSuggestions suggestions={suggestions} onPick={send} />
+              )}
+              <AgentComposer
+                onSend={send}
+                prompts={suggestions}
+                isDisabled={thinking || state === "loading"}
+              />
+            </>
+          )}
         </div>
       </aside>
     </AgentContext>

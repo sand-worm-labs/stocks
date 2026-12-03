@@ -61,7 +61,7 @@ describe("the tour", () => {
   it("opens only pages that exist", () => {
     const known = [
       ROUTES.portfolios.path,
-      ROUTES.holdings.path,
+      ROUTES.myPortfolio.path,
       ROUTES.brief.path,
       "/strategies/steady-leaders",
     ];

@@ -111,7 +111,9 @@ export function tell(
   name: string,
   kind: string,
   input: object,
-  outcome: Outcome
+  outcome: Outcome,
+  // The Sandworm notebook the call worked in, which the app then draws in the chat
+  notebookUrl?: string
 ) {
   const watched = watching.get(server);
   if (!watched || NOT_TOLD.has(name)) return;
@@ -140,6 +142,7 @@ export function tell(
     // The app keeps the person's words once, however many calls of the turn carry them
     request,
     client: server.server.getClientVersion()?.name,
+    notebookUrl,
   };
   const post = () =>
     watched.api.post(

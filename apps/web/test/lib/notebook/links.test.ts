@@ -1,0 +1,53 @@
+import { describe, expect, it } from "vitest";
+
+import { isBeingResearched, notebooksByMessage } from "@/lib/notebook/links";
+import type { AgentMessage } from "@/types/agent";
+
+const WORKSPACE = "11111111-1111-1111-1111-111111111111";
+const DOCUMENT = "22222222-2222-2222-2222-222222222222";
+const URL = `https://app.test/workspace/${WORKSPACE}/documents/${DOCUMENT}/notebook/edit`;
+
+const message = (
+  id: string,
+  blocks: AgentMessage["blocks"],
+  from: AgentMessage["from"] = "agent"
+): AgentMessage => ({ id, from, blocks });
+
+describe("the notebooks of a conversation", () => {
+  it("draws each once, after the last message about it", () => {
+    const placed = notebooksByMessage([
+      message("a", [{ type: "tool-run", notebookUrl: URL, steps: [] }]),
+      message("b", [{ type: "text", text: `It is [here](${URL}).` }]),
+    ]);
+
+    expect([...placed.keys()]).toEqual(["b"]);
+    expect(placed.get("b")).toEqual([
+      { url: URL, workspaceId: WORKSPACE, documentId: DOCUMENT },
+    ]);
+  });
+
+  it("does not draw a link the person typed", () => {
+    const placed = notebooksByMessage([
+      message("a", [{ type: "text", text: URL }], "user"),
+    ]);
+
+    expect(placed.size).toBe(0);
+  });
+
+  it("knows when Sandworm's agent is still in one", () => {
+    const messages = [
+      message("a", [
+        {
+          type: "sandworm-run",
+          status: "running",
+          notebookUrl: URL,
+          parts: [],
+        },
+      ]),
+    ];
+    const ref = { workspaceId: WORKSPACE, documentId: DOCUMENT };
+
+    expect(isBeingResearched(messages, ref)).toBe(true);
+    expect(isBeingResearched([], ref)).toBe(false);
+  });
+});

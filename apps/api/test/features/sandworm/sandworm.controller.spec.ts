@@ -1,3 +1,4 @@
+import type { NotebookViewService } from "@/features/sandworm/notebook/notebook-view.service";
 import type { FastifyReply, FastifyRequest } from "fastify";
 
 import type { SandwormApi } from "@/features/auth/sandworm/sandworm-api.service";
@@ -6,7 +7,11 @@ import { SandwormError } from "@/infrastructure/sandworm/sandworm.client";
 
 const forward = jest.fn();
 const as = jest.fn();
-const controller = new SandwormController({ as } as unknown as SandwormApi);
+// The notebook view is a service of its own, with its own tests
+const controller = new SandwormController(
+  { as } as unknown as SandwormApi,
+  {} as NotebookViewService
+);
 
 const ME = { ownerId: "user-1", isAgent: false };
 const asked = (method: string, url: string) =>

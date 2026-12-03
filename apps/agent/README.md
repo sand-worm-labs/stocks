@@ -20,6 +20,10 @@ The model is sent with every message; the app keeps none. The answer is `{ "text
 
 What is attached to a message: the person (asked of the API's `/oauth/whoami`, which also finds a bad token before any model is paid for), the strategy whose chat it is, and the model they chose. The model is run through Sandworm as the person (their login travels in `X-Sandworm-Token`), so their key, spending limit and workspace stay Sandworm's. OpenRouter is told a hash of the person, never their id.
 
+## Sandworm's tools
+
+With `SANDWORM_MCP_URL` set on the API (`https://mcp.sandwormlab.xyz/mcp`), the Stocks MCP lists every one of Sandworm's own tools beside its own, as the person, once they have connected Sandworm in the app. The agent needs no setting for it.
+
 ## Research
 
 It searches the web first, then runs SQL or Python for harder questions, answers as a short brief and lists every source. Findings go in a Sandworm notebook. Research only reports: it never trades because of what it found.
@@ -65,4 +69,4 @@ Laid out as a [Mastra](https://mastra.ai) project is, and a test sits under `tes
 
 ## Tools that move money
 
-The model has every tool the MCP offers. The seven that move money or remove something (`sell`, `change_funds`, `rebalance`, `switch_to_revision`, `close_strategy`, `delete_strategy`, `purge_strategy`, found by the server's `destructiveHint`) do not run when it calls them: `/chat` returns each as a `proposals` entry with its arguments spelled out, and the API shows it as the confirm card. Only when the person confirms does the API call `POST /tool`, which runs that one tool through the MCP as them. `/tool` refuses any tool that isn't one of those seven. The MCP and API check every call too (a rebalance still needs the approval its preview gave).
+The model has every tool the MCP offers. The seven Stocks tools that move money or remove something (`sell`, `change_funds`, `rebalance`, `switch_to_revision`, `close_strategy`, `delete_strategy`, `purge_strategy`, found by the server's `destructiveHint`), and Sandworm's that delete, publish, schedule or set a secret (named in `src/constants.ts`, as Sandworm doesn't mark them), do not run when it calls them: `/chat` returns each as a `proposals` entry with its arguments spelled out, and the API shows it as the confirm card. Only when the person confirms does the API call `POST /tool`, which runs that one tool through the MCP as them. `/tool` refuses any tool that isn't one of those. The MCP and API check every call too (a rebalance still needs the approval its preview gave).

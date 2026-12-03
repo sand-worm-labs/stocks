@@ -4,6 +4,7 @@ import {
   Controller,
   Get,
   HttpCode,
+  Param,
   Post,
   Req,
   Res,
@@ -18,7 +19,10 @@ import { ZodPipe } from "@/core/pipes/zod.pipe";
 import { SandwormApi } from "@/features/auth/sandworm/sandworm-api.service";
 import { SandwormError } from "@/infrastructure/sandworm/sandworm.client";
 
+import { NotebookViewService } from "./notebook/notebook-view.service";
 import { sandwormPathOf } from "./sandworm-path";
+
+const idSchema = z.string().uuid();
 
 const graphqlSchema = z.object({
   query: z.string().min(1).max(100_000),
@@ -32,7 +36,20 @@ const graphqlSchema = z.object({
 @ForPeople()
 @Controller("sandworm")
 export class SandwormController {
-  constructor(private readonly sandworm: SandwormApi) {}
+  constructor(
+    private readonly sandworm: SandwormApi,
+    private readonly notebooks: NotebookViewService
+  ) {}
+
+  // A research notebook's cells and what they put out, for the app to draw while the research goes on
+  @Get("notebooks/:workspaceId/:documentId/view")
+  view(
+    @Asking() { ownerId }: Caller,
+    @Param("workspaceId", new ZodPipe(idSchema)) workspaceId: string,
+    @Param("documentId", new ZodPipe(idSchema)) documentId: string
+  ) {
+    return this.notebooks.of(ownerId, { workspaceId, documentId });
+  }
 
   // For the Stocks MCP server: how to open Sandworm's own MCP server as this person, so an agent has every Sandworm tool beside the Stocks ones
   // with no second sign-in

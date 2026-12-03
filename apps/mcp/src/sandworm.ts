@@ -15,6 +15,8 @@ import type {
 } from "@modelcontextprotocol/sdk/types.js";
 
 import { ApiError, type Api } from "./api";
+import { tell } from "./mirror";
+import { notebookUrlIn, SHOWS_IN_CHAT } from "./notebook-calls";
 
 // What this needs of Sandworm's MCP server: its tools, and to call one
 export type SandwormTools = {
@@ -134,6 +136,26 @@ export function addSandwormTools(
     }
   );
 
+  function tellChat(
+    name: string,
+    { params }: CallToolRequest,
+    answer: CallToolResult
+  ) {
+    const content = answer.content.flatMap(part =>
+      part.type === "text" ? [{ text: part.text }] : []
+    );
+    const url = notebookUrlIn(content[0]?.text ?? "");
+    if (!url) return;
+    tell(
+      server,
+      name,
+      "write",
+      params.arguments ?? {},
+      { isError: Boolean(answer.isError), content },
+      url
+    );
+  }
+
   server.server.setRequestHandler(
     CallToolRequestSchema,
     async (request, extra) => {
@@ -153,7 +175,12 @@ export function addSandwormTools(
         taken.has(name.slice(SANDWORM_PREFIX.length))
           ? name.slice(SANDWORM_PREFIX.length)
           : name;
-      return theirs.callTool({ ...request.params, name: original });
+      const answer = await theirs.callTool({
+        ...request.params,
+        name: original,
+      });
+      if (SHOWS_IN_CHAT.has(original)) tellChat(original, request, answer);
+      return answer;
     }
   );
 }

@@ -1,7 +1,15 @@
-import { Column, Entity, PrimaryColumn } from "typeorm";
+import {
+  Column,
+  CreateDateColumn,
+  Entity,
+  JoinColumn,
+  ManyToOne,
+  PrimaryColumn,
+} from "typeorm";
 
 import { numeric } from "@/common/utils/transformers/numeric.transformer";
 import { type LedgerKind } from "@/features/money/trade.constants";
+import { Strategy } from "@/features/strategies/entities/strategy.entity";
 
 // Everything that happened to a strategy's money, added to and never changed
 @Entity("ledger")
@@ -13,6 +21,9 @@ export class LedgerEntry {
   })
   id: number;
   @Column("text", { name: "strategy_id" }) strategyId: string;
+  @ManyToOne(() => Strategy)
+  @JoinColumn({ name: "strategy_id" })
+  strategy?: Strategy;
   @Column("text") kind: LedgerKind;
   @Column("text", { nullable: true }) symbol: string | null;
   @Column("numeric", {
@@ -50,5 +61,5 @@ export class LedgerEntry {
     number | null;
   // The wallet that sent a trade made on the chain
   @Column("text", { nullable: true }) wallet: string | null;
-  @Column("timestamptz", { default: () => "now()" }) at: Date;
+  @CreateDateColumn({ type: "timestamptz" }) at: Date;
 }

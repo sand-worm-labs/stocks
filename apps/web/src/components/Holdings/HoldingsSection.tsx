@@ -19,12 +19,9 @@ import { buildAllocation } from "@/lib/home/allocation";
 import { changeTone } from "@/lib/tone";
 import type { Portfolio } from "@/types/portfolios";
 
-import type { HoldingsTab } from "@/types/ui";
 import { AllStocksTable } from "./AllStocksTable";
-import { HoldingsEmpty } from "./HoldingsEmpty";
 import { HoldingsSummary } from "./HoldingsSummary";
 import { HoldingsSwarm } from "./HoldingsSwarm";
-import { HoldingsTabs } from "./HoldingsTabs";
 import { HoldingsViewTabs } from "./HoldingsViewTabs";
 import { ModelHoldingsCard } from "./ModelHoldingsCard";
 
@@ -34,100 +31,96 @@ const MODELS_PER_PAGE = 10;
 
 const STOCKS_PER_PAGE = 25;
 
-type HoldingsLiveProps = {
+type HoldingsSectionProps = {
   portfolios: Portfolio[];
   addresses: Record<string, string>;
   names: { symbol: string; name: string }[];
-  tab: HoldingsTab;
   view: "models" | "stocks";
   query: string;
 };
 
-export function HoldingsLive({
+// Every stock held: what it comes to, drawn, then listed. With nothing held there is nothing here: the page says so higher up.
+export function HoldingsSection({
   portfolios,
   addresses,
   names,
-  tab,
   view,
   query,
-}: HoldingsLiveProps) {
+}: HoldingsSectionProps) {
   const live = useLivePortfolios(portfolios, addresses);
   const models = groupHoldingsByModel(live, names);
   const searching = query.trim() !== "";
+
+  if (models.length === 0 && !searching) return null;
+
   const { value, gain, gainRate, ...counts } = summarizeHoldings(models);
   const slices = buildAllocation(live).filter(({ id }) => id !== "cash");
-
-  if (models.length === 0 && !searching) return <HoldingsEmpty />;
+  const figures = [
+    {
+      id: "stocks",
+      label: "Stocks",
+      value: String(counts.stocks),
+      caption: "different ones, once each",
+    },
+    {
+      id: "models",
+      label: "Strategies",
+      value: String(counts.models),
+      caption: "holding them",
+    },
+    {
+      id: "gain",
+      label: "Profit / loss",
+      value: formatSignedAmount(gain),
+      caption: `${formatPercent(gainRate, { signed: true })} on what you paid`,
+      tone: changeTone(gain),
+    },
+    {
+      id: "paid",
+      label: "You paid",
+      value: formatAmount(value - gain),
+      caption: "USDC, for what you hold",
+    },
+  ];
+  const matching = aggregateStocks(models).filter(stock =>
+    matchesSearch(stock, query)
+  );
+  const matchingModels = models
+    .map(model => ({
+      ...model,
+      rows: model.rows.filter(row => matchesSearch(row, query)),
+    }))
+    .filter(({ rows }) => rows.length > 0);
 
   return (
-    <>
-      <HoldingsTabs current={tab} />
-      {tab === "summary" ? (
-        <>
-          <HoldingsSummary
-            value={value}
-            gain={gain}
-            gainRate={gainRate}
-            slices={slices}
-            figures={[
-              {
-                id: "stocks",
-                label: "Stocks",
-                value: String(counts.stocks),
-                caption: "different ones, once each",
-              },
-              {
-                id: "models",
-                label: "Strategies",
-                value: String(counts.models),
-                caption: "holding them",
-              },
-              {
-                id: "gain",
-                label: "Profit / loss",
-                value: formatSignedAmount(gain),
-                caption: `${formatPercent(gainRate, { signed: true })} on what you paid`,
-                tone: changeTone(gain),
-              },
-              {
-                id: "paid",
-                label: "You paid",
-                value: formatAmount(value - gain),
-                caption: "USDC, for what you hold",
-              },
-            ]}
-          />
-          <Reveal index={1}>
-            <HoldingsSwarm stocks={aggregateStocks(models)} />
-          </Reveal>
-        </>
-      ) : (
-        <>
-          <div className="flex flex-wrap items-center gap-3">
-            <HoldingsViewTabs view={view} query={query} />
-            <SearchInput
-              param="q"
-              label="Search your portfolio"
-              placeholder="Search stocks you hold..."
-            />
-          </div>
-          <PagedList
-            key={`${view}-${query}`}
-            view={view}
-            stocks={aggregateStocks(models).filter(stock =>
-              matchesSearch(stock, query)
-            )}
-            models={models
-              .map(model => ({
-                ...model,
-                rows: model.rows.filter(row => matchesSearch(row, query)),
-              }))
-              .filter(({ rows }) => rows.length > 0)}
-            searching={searching}
-          />
-        </>
-      )}
-    </>
+    <section aria-label="Holdings" className="flex flex-col gap-6">
+      <h2 className="text-xl font-medium">Holdings</h2>
+      <HoldingsSummary
+        value={value}
+        gain={gain}
+        gainRate={gainRate}
+        slices={slices}
+        figures={figures}
+      />
+      <Reveal index={1}>
+        <HoldingsSwarm stocks={aggregateStocks(models)} />
+      </Reveal>
+      <div className="flex flex-wrap items-center gap-3">
+        <HoldingsViewTabs view={view} query={query} />
+        <SearchInput
+          param="q"
+          label="Search your portfolio"
+          placeholder="Search stocks you hold..."
+        />
+      </div>
+      <PagedList
+        key={`${view}-${query}`}
+        view={view}
+        stocks={matching}
+        models={matchingModels}
+        searching={searching}
+      />
+    </section>
   );
 }
 

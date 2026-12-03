@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import type { Strategy } from "@/types/strategy";
 
 import { RuleLine, StepLine } from "./RuleLines";
+import type { RuleEditing } from "./StrategyCanvas";
 import { RULE_STATE } from "@/constants/rules";
 
 function Fold({
@@ -55,9 +56,12 @@ function Fold({
 export function ModelRules({
   strategy,
   readings,
+  onRule,
 }: {
   strategy: Strategy;
   readings: RuleReading[];
+  // Given, the exits and limits can be changed where they are written
+  onRule?: RuleEditing;
 }) {
   const { steps } = explainStrategy(strategy);
   const terms = termsOf(strategy);
@@ -83,7 +87,7 @@ export function ModelRules({
           <Fold title="Exits" count={exits.length}>
             <ul className="flex flex-col">
               {exits.map(({ rule }) => (
-                <RuleLine key={rule.id} rule={rule} />
+                <RuleLine key={rule.id} rule={rule} onRule={onRule} />
               ))}
             </ul>
           </Fold>
@@ -101,7 +105,7 @@ export function ModelRules({
           <Fold title="Limits" count={others.length} tour="rules-limits">
             <ul className="flex flex-col">
               {others.map(({ rule }) => (
-                <RuleLine key={rule.id} rule={rule} />
+                <RuleLine key={rule.id} rule={rule} onRule={onRule} />
               ))}
             </ul>
           </Fold>

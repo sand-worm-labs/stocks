@@ -61,11 +61,13 @@ export class StrategiesService {
   async heldSymbols(): Promise<string[]> {
     const rows = await this.dataSource.manager
       .createQueryBuilder(LedgerEntry, "ledger")
-      .innerJoin(Strategy, "strategy", "strategy.id = ledger.strategyId")
-      .select("DISTINCT ledger.symbol", "symbol")
-      .where("ledger.symbol IS NOT NULL")
-      .andWhere("strategy.deletedAt IS NULL")
-      .andWhere("strategy.closedAt IS NULL")
+      .innerJoin("ledger.strategy", "strategy")
+      .select("ledger.symbol", "symbol")
+      .distinct(true)
+      .where({
+        symbol: Not(IsNull()),
+        strategy: { deletedAt: IsNull(), closedAt: IsNull() },
+      })
       .orderBy("ledger.symbol")
       .getRawMany<{ symbol: string }>();
     return rows.map(({ symbol }) => symbol);
@@ -101,23 +103,24 @@ export class StrategiesService {
   /// The strategies whose research Sandworm is doing from this server and has not finished or failed. Such a run lives in this process, so
   /// when the server starts, whatever is listed was left behind by the one before it.
   async sandwormRunsInProgress(): Promise<{ id: string; ownerId: string }[]> {
-    return this.dataSource.manager
-      .createQueryBuilder(ResearchRun, "run")
-      .innerJoin(
-        Strategy,
-        "strategy",
-        "strategy.id = run.strategyId AND strategy.currentVersion = run.version"
-      )
-      .select("strategy.id", "id")
-      .addSelect("strategy.ownerId", "ownerId")
-      .where({
+    const unfinished = await this.dataSource.manager.find(ResearchRun, {
+      where: {
         mode: "waiting",
         status: "running",
         source: "sandworm",
         error: IsNull(),
         result: IsNull(),
-      })
-      .getRawMany<{ id: string; ownerId: string }>();
+      },
+      relations: { strategy: true },
+    });
+    // A strategy that has moved on to a newer version is no longer waiting for an older version's run
+    const current = unfinished.filter(
+      ({ version, strategy }) => version === strategy!.currentVersion
+    );
+    return current.map(({ strategy }) => ({
+      id: strategy!.id,
+      ownerId: strategy!.ownerId,
+    }));
   }
 
   /// Keeps the record, and says which revision it now is. Refused (409) if the strategy has been saved since the revision the record carries,

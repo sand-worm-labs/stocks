@@ -8,6 +8,7 @@ import FundsPage from "@/app/(app)/funds/page";
 import MarketsPage from "@/app/(app)/markets/(list)/page";
 import StockPage from "@/app/(app)/markets/[symbol]/page";
 import MarketSummaryPage from "@/app/(app)/markets/summary/page";
+import PortfolioPage from "@/app/(app)/portfolio/page";
 import SettingsPage from "@/app/(app)/settings/page";
 import PortfoliosPage from "@/app/(app)/strategies/(list)/page";
 import { LiveMarketProvider } from "@/components/Markets/LiveMarket";
@@ -137,12 +138,21 @@ const render = async (page: Promise<React.ReactElement>) => {
 };
 
 describe("app screens", () => {
-  it("renders the home screen from the mock data", async () => {
-    const html = await render(HomePage());
+  it("renders home as the text box alone", async () => {
+    const html = await render(Promise.resolve(<HomePage />));
 
-    expect(html).toContain("GM");
-    expect(html).toContain("Emmanuel");
+    expect(html).toContain("Describe your stock trading strategy");
+    expect(html).not.toContain("Total value");
+  });
+
+  it("renders everything held on the portfolio screen, summary and list together", async () => {
+    const html = await render(
+      PortfolioPage({ searchParams: Promise.resolve({}) })
+    );
+
     expect(html).toContain("Total value");
+    expect(html).toContain("Held in stocks");
+    expect(html).toContain("By strategy");
     expect(html).toContain("Continue");
     expect(html).toContain("What the agent did");
   });

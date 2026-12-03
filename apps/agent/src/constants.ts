@@ -38,6 +38,23 @@ export const ANONYMOUS_ID_LENGTH = 24;
 export const MCP_SERVER_NAME = "stocks";
 export const TOOL_PREFIX = `${MCP_SERVER_NAME}_`;
 
+// A Sandworm tool with the name of one of the Stocks tools is listed with this in front of it
+export const SANDWORM_PREFIX = "sandworm_";
+// Sandworm's own tools, which the Stocks MCP lists beside its own, don't say which of them can't be taken back, so they are named here:
+// these delete, overwrite a secret, make something public or keep spending credits.
+export const SANDWORM_ASKS_FIRST = new Set([
+  "delete_notebook",
+  "delete_cell",
+  "delete_file",
+  "delete_comment",
+  "delete_env_var",
+  "set_env_vars",
+  "publish_notebook",
+  "schedule_notebook",
+]);
+// A tool whose values are secrets shows only their names on the card
+export const SECRET_SETTING_TOOL = "set_env_vars";
+
 // A tool name as the MCP writes it, and the most a value is shown of on the card the person confirms
 export const TOOL_NAME_PATTERN = /^[a-z][a-z_]*$/;
 export const MAX_TOOL_NAME_CHARS = 60;

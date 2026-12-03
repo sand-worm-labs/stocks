@@ -76,6 +76,8 @@ export const NOT_FOR_AGENTS = {
     "Buying, selling and closing with real test USDC is signed by the person's own wallet in the app, which an agent can't do for them",
   "POST /strategies/:id/wallet-trade/confirm":
     "Records a transaction the person's wallet has just sent from the app",
+  "GET /sandworm/notebooks/:workspaceId/:documentId/view":
+    "A screen: it draws a research notebook in the chat. An agent reads one with Sandworm's get_notebook, get_dashboard and get_run_results",
   "GET /sandworm/mcp-access":
     "This server's own way of opening Sandworm's MCP server as the person, so an agent has every Sandworm tool here; a tool would only hand the agent their login",
   "POST /sandworm/graphql":

@@ -1,4 +1,9 @@
-import { Column, Entity, PrimaryGeneratedColumn } from "typeorm";
+import {
+  Column,
+  CreateDateColumn,
+  Entity,
+  PrimaryGeneratedColumn,
+} from "typeorm";
 
 @Entity("chat_messages")
 export class ChatMessage {
@@ -7,5 +12,5 @@ export class ChatMessage {
   @Column("uuid", { name: "user_id" }) userId: string;
   @Column("text") name: string;
   @Column("text") text: string;
-  @Column("timestamptz", { default: () => "now()" }) at: Date;
+  @CreateDateColumn({ type: "timestamptz" }) at: Date;
 }

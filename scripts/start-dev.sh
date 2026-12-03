@@ -2,6 +2,7 @@
 # Starts everything Sandworm Stocks needs in one go: the database (Docker, nothing else), then the API, the web app, the MCP server, the agent and the
 # realtime server, all run on this machine. The API used to run in Docker too; that built an image and kept a second Node in a VM.
 # Run it from anywhere: ./scripts/start-dev.sh   (or: pnpm dev)
+# With --built it runs what `pnpm build` made instead, which is much faster to use but does not follow changes (or: pnpm start)
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
@@ -13,10 +14,11 @@ CLEAN_VOLUMES=false
 ONLY_APPS=false
 CLEAN_CACHE=false
 LITE=false
+BUILT=false
 
 usage() {
   cat <<USAGE
-Usage: $0 [--only] [--clean-volumes] [--clean-cache] [--lite]
+Usage: $0 [--only] [--clean-volumes] [--clean-cache] [--lite] [--built]
 
 Starts the database (Docker), then the API, web app, MCP server, agent and realtime server on this machine.
 
@@ -24,6 +26,7 @@ Starts the database (Docker), then the API, web app, MCP server, agent and realt
   --clean-volumes  throw the local database away first (alias --nuke); the API makes the tables again when it starts
   --clean-cache    delete the web app's build folder (apps/web/.next) first, for stale or broken build output
   --lite           start only the API, web app and MCP server, to save memory: no agent or realtime server (no chat, no live prices)
+  --built          run what `pnpm build` made, not the dev servers: faster, and a change needs another build
 USAGE
 }
 
@@ -33,6 +36,7 @@ while [[ $# -gt 0 ]]; do
     --clean-volumes|--nuke) CLEAN_VOLUMES=true; shift ;;
     --clean-cache) CLEAN_CACHE=true; shift ;;
     --lite) LITE=true; shift ;;
+    --built) BUILT=true; shift ;;
     -h|--help) usage; exit 0 ;;
     *) echo "Unknown flag: $1"; usage; exit 1 ;;
   esac
@@ -66,6 +70,7 @@ fi
 
 # Next keeps what it has compiled in this folder, so deleting it makes the next start compile everything again. Only for when it has gone wrong.
 if [ "$CLEAN_CACHE" = true ]; then
+  [ "$BUILT" = false ] || fail "--clean-cache would delete the build that --built runs"
   echo "▶ Deleting the web build cache..."
   rm -rf apps/web/.next
 fi
@@ -76,6 +81,11 @@ echo "▶ Checking node_modules..."
 for dir in . apps/web apps/api apps/mcp apps/agent; do
   [ -d "$dir/node_modules" ] || { echo "  Installing..."; pnpm install; break; }
 done
+
+# Only the web app and the API are built; the others run from their source
+if [ "$BUILT" = true ]; then
+  [ -f apps/web/.next/BUILD_ID ] && [ -f apps/api/dist/main.js ] || fail "Nothing is built yet. Run pnpm build first"
+fi
 
 # ─── DATABASE ────────────────────────────────────────────────────────────────
 if [ "$ONLY_APPS" = false ]; then
@@ -95,12 +105,15 @@ if lsof -iTCP:"$API_PORT" -sTCP:LISTEN -n -P > /dev/null 2>&1; then
 fi
 
 # ─── THE APPS ────────────────────────────────────────────────────────────────
-# Turborepo runs each app's `dev` (the API, web, MCP server and agent) and the realtime server, in one terminal with a list of what is running.
+# Turborepo runs each app's `dev` (`serve` with --built: the API, web, MCP server and agent) and the realtime server, in one terminal with a list of what is running.
 # What the API is given is set in apps/api/scripts/dev.sh.
+TASK=dev
+[ "$BUILT" = false ] || TASK=serve
+
 if [ "$LITE" = true ]; then
   echo "▶ Starting the API (:$API_PORT), web (:$WEB_PORT) and MCP only..."
-  exec pnpm exec turbo run dev --filter=@sandworm/stocks-api --filter=@sandworm/stocks-web --filter=@sandworm/stocks-mcp
+  exec pnpm exec turbo run "$TASK" --filter=@sandworm/stocks-api --filter=@sandworm/stocks-web --filter=@sandworm/stocks-mcp
 fi
 
 echo "▶ Starting the API (:$API_PORT), web (:$WEB_PORT), MCP, agent and realtime... (Ctrl+C stops them; 'pnpm stop' stops the database)"
-exec pnpm exec turbo run dev realtime
+exec pnpm exec turbo run "$TASK" realtime

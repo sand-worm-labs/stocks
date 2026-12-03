@@ -7,7 +7,6 @@ import {
   PiClockCounterClockwise,
   PiCoins,
   PiHouse,
-  PiPlus,
 } from "react-icons/pi";
 
 import type { RouteId } from "@/config/routes";
@@ -18,7 +17,7 @@ const HOME: NavTab = { route: "home", icon: PiHouse };
 const PORTFOLIOS: NavTab = { route: "portfolios", icon: PiBriefcase };
 const BASKETS: NavTab = { route: "baskets", icon: PiBasket };
 const FUNDS: NavTab = { route: "funds", icon: PiChartPieSlice };
-const HOLDINGS: NavTab = { route: "holdings", icon: PiCoins };
+const MY_PORTFOLIO: NavTab = { route: "myPortfolio", icon: PiCoins };
 const MARKETS: NavTab = { route: "markets", icon: PiChartLineUp };
 const ACTIVITY: NavTab = {
   route: "activity",
@@ -28,18 +27,19 @@ const ACTIVITY: NavTab = {
 
 export const SECTIONS: NavTab[] = [
   HOME,
+  MY_PORTFOLIO,
   PORTFOLIOS,
   BASKETS,
   FUNDS,
-  HOLDINGS,
   MARKETS,
   ACTIVITY,
 ];
 
+// Home is where a strategy is started, so a phone needs no tab of its own for that
 export const MOBILE_TABS: NavTab[] = [
   HOME,
+  MY_PORTFOLIO,
   PORTFOLIOS,
-  { route: "newPortfolio", icon: PiPlus },
   MARKETS,
   ACTIVITY,
 ];

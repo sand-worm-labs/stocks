@@ -108,6 +108,21 @@ describe("designing a strategy in front of the person", () => {
     expect(steps.map(({ type }) => type)).toContain("fallback");
   });
 
+  it("doesn't ask again for an amount the idea says and the AI left out", async () => {
+    const { run, kept } = design(() =>
+      agentSaying(
+        { type: "name", name: "Food" },
+        { type: "focus", focus: { include: ["food"], avoid: [] } },
+        { type: "rule", rule: { type: "max-weight", limit: 0.25 } }
+      )
+    );
+    await run();
+
+    expect(kept.design?.budget).toBe(500);
+    const asked = kept.reply?.questions?.map(({ field }) => field);
+    expect(asked).not.toContain("budget");
+  });
+
   it("drops a step the app wouldn't take, and doesn't show a second rule of a kind", async () => {
     const { run, steps } = design(() =>
       agentSaying(

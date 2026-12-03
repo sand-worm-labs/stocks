@@ -104,6 +104,8 @@ export function StrategyManage({
       </DropdownMenu>
 
       <RenameDialog
+        // Starts again from the new name when the strategy is renamed from somewhere else
+        key={name}
         id={id}
         name={name}
         open={open === "rename"}

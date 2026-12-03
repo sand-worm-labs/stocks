@@ -14,6 +14,8 @@ type PromptBoxProps = {
   onSubmit?: () => void;
   prompts: readonly string[];
   controls: ReactNode;
+  // Buttons for what can be asked in one tap, kept inside the box
+  actions?: ReactNode;
   className?: string;
   // A conversation's box: on a phone it is one line that grows, as in a messaging app, under a hint that stays still
   isChat?: boolean;
@@ -33,6 +35,7 @@ export function PromptBox({
   onSubmit,
   prompts,
   controls,
+  actions,
   className,
   isChat = false,
 }: PromptBoxProps) {
@@ -43,6 +46,8 @@ export function PromptBox({
       className={cn(
         "border-hover-border bg-block-surface dark:border-chat-input-border dark:bg-chat-input-bg focus-within:border-primary relative flex min-h-[120px] w-full flex-col rounded-3xl border-[1.5px] shadow-[0_3.5px_24px_rgba(120,147,208,0.09)] transition-all duration-300 dark:shadow-none",
         isChat && "max-lg:min-h-0 max-lg:flex-row max-lg:items-end",
+        // On a phone the buttons take a line of their own under what is typed
+        isChat && Boolean(actions) && "max-lg:flex-wrap",
         className
       )}
     >
@@ -82,6 +87,16 @@ export function PromptBox({
             "max-lg:max-h-32 max-lg:min-h-12 max-lg:min-w-0 max-lg:flex-1 max-lg:py-3 max-lg:pr-1 max-lg:pl-4"
         )}
       />
+      {actions && (
+        <div
+          className={cn(
+            "flex flex-wrap gap-2 px-4 pb-2",
+            isChat && "max-lg:order-last max-lg:w-full max-lg:px-3"
+          )}
+        >
+          {actions}
+        </div>
+      )}
       <div
         className={cn(
           "flex items-center justify-between gap-2 px-4 pb-3",

@@ -1,0 +1,53 @@
+import type { AgentMessage } from "@/types/agent";
+
+import type { NotebookRef } from "./view";
+
+const NOTEBOOK =
+  /https?:\/\/[^\s)\]]+\/workspace\/([0-9a-f-]{36})\/documents\/([0-9a-f-]{36})[^\s)\]]*/gi;
+
+export type NotebookLink = NotebookRef & { url: string };
+
+const linksIn = (text: string): NotebookLink[] =>
+  [...text.matchAll(NOTEBOOK)].map(([url, workspaceId, documentId]) => ({
+    url,
+    workspaceId: workspaceId!,
+    documentId: documentId!,
+  }));
+
+// What a message says about notebooks: the one an agent worked in, and any it links to
+function textsOf({ from, blocks }: AgentMessage) {
+  if (from !== "agent") return [];
+  return blocks.flatMap(block => {
+    if (block.type === "text") return [block.text];
+    if (block.type === "sandworm-run" || block.type === "tool-run")
+      return block.notebookUrl ? [block.notebookUrl] : [];
+    return [];
+  });
+}
+
+/// Where each notebook of a conversation is drawn: once, after the last message that is about it
+export function notebooksByMessage(messages: AgentMessage[]) {
+  const latest = new Map<string, NotebookLink & { messageId: string }>();
+  for (const message of messages)
+    for (const link of textsOf(message).flatMap(linksIn))
+      latest.set(link.documentId, { ...link, messageId: message.id });
+
+  const placed = new Map<string, NotebookLink[]>();
+  for (const { messageId, ...link } of latest.values())
+    placed.set(messageId, [...(placed.get(messageId) ?? []), link]);
+  return placed;
+}
+
+/// Whether Sandworm's agent is still working in this notebook
+export const isBeingResearched = (
+  messages: AgentMessage[],
+  { documentId }: NotebookRef
+) =>
+  messages.some(({ blocks }) =>
+    blocks.some(
+      block =>
+        block.type === "sandworm-run" &&
+        block.status === "running" &&
+        Boolean(block.notebookUrl?.includes(documentId))
+    )
+  );

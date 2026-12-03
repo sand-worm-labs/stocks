@@ -4,11 +4,9 @@ import { DataSource } from "typeorm";
 // them under another
 export async function ownDatabase(url: string, name: string) {
   const server = await new DataSource({ type: "postgres", url }).initialize();
-  const found: unknown[] = await server.query(
-    "select 1 from pg_database where datname = $1",
-    [name]
-  );
-  if (!found.length) await server.query(`create database ${name}`);
+  const runner = server.createQueryRunner();
+  await runner.createDatabase(name, true);
+  await runner.release();
   await server.destroy();
 
   const own = new URL(url);

@@ -30,13 +30,11 @@ type DraftHeaderProps = {
     isBusy: boolean;
     isBlocked: boolean;
   };
-  // Gets it ready to buy without research
-  onSkip?: () => void;
   // What takes the main button's place once the results are in
   actions?: ReactNode;
 };
 
-// The head of a strategy that is being made: where it has got to, what it is, and the one thing to do next
+// The head of a strategy that is being made: where it has got to, what it is, and at most two buttons: Manage and the one thing to do next
 export function DraftHeader({
   id,
   name,
@@ -45,7 +43,6 @@ export function DraftHeader({
   phase,
   status,
   confirm,
-  onSkip,
   actions,
 }: DraftHeaderProps) {
   return (
@@ -76,30 +73,12 @@ export function DraftHeader({
         {isReal && phase !== "researching" && (
           <StrategyManage id={id} name={name} status="draft" />
         )}
-        {phase === "rules" && onSkip && (
-          <button
-            type="button"
-            onClick={onSkip}
-            disabled={confirm.isBusy || confirm.isBlocked}
-            className={MAIN_BUTTON}
-          >
-            Buy without research
-          </button>
-        )}
         {phase === "rules" && (
           <button
             type="button"
             onClick={confirm.onConfirm}
             disabled={confirm.isBusy || confirm.isBlocked}
-            className={
-              onSkip
-                ? buttonVariants({
-                    intent: "outline",
-                    size: "compact",
-                    className: "h-11 gap-2 px-5 disabled:opacity-70",
-                  })
-                : MAIN_BUTTON
-            }
+            className={MAIN_BUTTON}
           >
             {confirm.isBusy && (
               <PiCircleNotch aria-hidden="true" className="animate-spin" />

@@ -88,6 +88,13 @@ const changesText = (result: Result) => {
 };
 
 const SAYS: Record<string, (args: Args, result: Result) => string> = {
+  create_notebook: () => "Started a research notebook",
+  add_cell: args =>
+    str(args.title) ? `Added ${quoted(str(args.title))}` : "Added a cell",
+  update_cell: () => "Changed a cell",
+  delete_cell: () => "Removed a cell",
+  run_notebook: () => "Ran the notebook",
+  set_dashboard: () => "Picked the highlights",
   get_attention: () => "Checked what needs attention",
   list_strategies: () => "Listed the strategies",
   list_trash: () => "Looked in the trash",

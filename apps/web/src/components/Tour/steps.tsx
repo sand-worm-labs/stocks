@@ -89,10 +89,10 @@ export const TOUR_STEPS: TourStep[] = [
   {
     id: "holdings",
     chapter: 4,
-    route: "/holdings",
-    target: "nav-holdings",
+    route: "/portfolio",
+    target: "nav-myPortfolio",
     title: "Everything you own, in one place",
-    text: "After you trade, each strategy keeps its own page with its value, what it holds and every check it makes. Holdings adds up every stock across all of them.",
+    text: "After you trade, each strategy keeps its own page with its value, what it holds and every check it makes. Portfolio adds up every stock across all of them.",
   },
   {
     id: "go",

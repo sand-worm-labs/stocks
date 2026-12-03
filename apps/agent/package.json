@@ -10,6 +10,7 @@
   "description": "The agent in the Stocks app's chat. A Mastra agent that works through the Stocks MCP server, as any outside agent does, so it can do what the person can and no more.",
   "scripts": {
     "start": "tsx --env-file-if-exists=.env src/index.ts",
+    "serve": "bash ../../scripts/wait-for-api.sh; while true; do tsx --env-file-if-exists=.env src/index.ts; echo 'The agent stopped; starting it again'; sleep 2; done",
     "dev": "bash ../../scripts/wait-for-api.sh; while true; do tsx watch --env-file-if-exists=.env src/index.ts; echo 'The agent stopped; starting it again'; sleep 2; done",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src test",

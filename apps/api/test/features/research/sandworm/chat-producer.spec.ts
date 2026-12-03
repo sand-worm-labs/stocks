@@ -98,9 +98,10 @@ function fakeChat(
   streams: ChatEvent[][] = [said("Testing the plan.\nBuilding the backtest")]
 ) {
   const calls = {
-    cells: [] as { title: string; content: string }[],
+    cells: [] as { title: string; content: string; isHidden?: boolean }[],
     messages: [] as string[],
     focused: [] as unknown[],
+    ran: [] as string[][],
     resultsRead: 0,
   };
   const client: ChatClient = {
@@ -113,6 +114,10 @@ function fakeChat(
     addCells: async (_ws, _id, cells) => {
       calls.cells.push(...cells);
       return cells.map(({ type }, i) => ({ id: `c${i}`, kind: type }));
+    },
+    run: async (_ws, _id, cellIds) => {
+      calls.ran.push(cellIds);
+      return [];
     },
     startChat: async (_ws, _id, message, _model, focused) => {
       calls.messages.push(message);
@@ -169,6 +174,13 @@ describe("the Sandworm chat producer", () => {
     ]);
     expect(calls.cells[1]?.content).toContain("Max 50% in any one stock");
     expect(calls.cells[2]?.content).toContain("DATA = json.loads");
+    // The brief and the data are the agent's to work from, not the person's to read
+    expect(calls.cells.map(({ isHidden }) => isHidden ?? false)).toEqual([
+      false,
+      true,
+      true,
+    ]);
+    expect(calls.ran).toEqual([["c2"]]);
     // One message, which points at the brief cell
     expect(calls.messages).toHaveLength(1);
     expect(calls.focused[0]).toEqual([

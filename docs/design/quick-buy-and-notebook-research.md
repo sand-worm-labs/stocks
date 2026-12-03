@@ -32,8 +32,19 @@ required.
 
 ## What Stocks shows
 
-The notebook holds everything. Stocks shows what was said, the charts and analysis steps, and errors. It doesn't show the agent's
-thinking, or cells that only set up, import or load (titled "Setup: …"). The rule is in `apps/api/src/features/research/shown-parts.ts`.
+The strategy's chat draws the notebook itself while the agent works in it, so nothing waits for the research to finish. Stocks has no
+rule of its own about which cells matter: the agent decides, with what Sandworm already has.
+
+- **Notebook**: every cell with something to read, in order, less those the agent hid (`update_cell`, `hiddenInPublished`).
+- **Highlights**: what the agent put on the notebook's dashboard (`set_dashboard`). Shown first when there is any.
+- A cell's code stays in the notebook. A failed cell says it failed; its traceback isn't passed on.
+
+The API reads the live notebook over Sandworm's editing socket (`apps/api/src/infrastructure/sandworm/notebook-doc.ts`), as the person,
+and only reads. Sandworm's REST API gives a chart's title but not its data. The cost: Stocks depends on how Sandworm stores a notebook
+(`apps/api/src/features/sandworm/notebook`). The socket is `/yjs` beside `SANDWORM_API_URL`, or `SANDWORM_WS_URL`.
+
+The chat learns which notebook from the MCP server, which tells it after each Sandworm call that changes one, and from a Sandworm
+research run's own link.
 
 ## Not yet
 

@@ -1,4 +1,9 @@
-import { Column, Entity, PrimaryGeneratedColumn } from "typeorm";
+import {
+  Column,
+  CreateDateColumn,
+  Entity,
+  PrimaryGeneratedColumn,
+} from "typeorm";
 
 import type {
   AgentBlock,
@@ -20,6 +25,6 @@ export class AgentMessageRow {
   // Null on a message no model wrote
   @Column("jsonb", { nullable: true }) suggestions: Suggestions | null;
   @Column("text", { nullable: true }) milestone: string | null;
-  @Column("timestamptz", { name: "created_at", default: () => "now()" })
+  @CreateDateColumn({ name: "created_at", type: "timestamptz" })
   createdAt: Date;
 }

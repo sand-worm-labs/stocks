@@ -17,6 +17,8 @@ export type NotebookCell = {
   type: "python" | "markdown";
   title: string;
   content: string;
+  // Left out of what a reader is shown: Sandworm's "hidden in published report"
+  isHidden?: boolean;
 };
 export type RunOutput = { type: string; text?: string };
 export type RunCell = {
@@ -204,10 +206,11 @@ export function createSandwormClient({
         "POST",
         `${documentPath(workspaceId, notebookId)}/blocks`,
         {
-          blocks: cells.map(({ type, title, content }) => ({
+          blocks: cells.map(({ type, title, content, isHidden }) => ({
             kind: type,
             title,
             source: content,
+            ...(isHidden && { hiddenInPublished: true }),
           })),
         }
       );

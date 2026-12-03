@@ -2,10 +2,11 @@ import {
   CARD_VALUE_CHARS,
   MAX_CARD_ROWS,
   MESSAGES,
+  SECRET_SETTING_TOOL,
   TOOL_PREFIX,
 } from "../../constants";
 import { logger } from "../../lib/log";
-import { isDestructive } from "../mcp/stocks-mcp";
+import { isSandwormRisk, waitsForConfirm } from "../mcp/stocks-mcp";
 
 const log = logger("approvals");
 
@@ -35,11 +36,22 @@ const shown = (value: unknown) => {
     : text;
 };
 
+// Secrets are named on a card, never shown
+const namesOnly = (variables: unknown) =>
+  Array.isArray(variables)
+    ? variables.map(each => (each as { name?: unknown }).name).join(", ")
+    : "";
+
+const shownArgs = (tool: string, args: Record<string, unknown>) =>
+  tool === SECRET_SETTING_TOOL
+    ? { ...args, variables: namesOnly(args.variables) }
+    : args;
+
 /// What the person is asked to confirm, spelled out from the call itself and
 /// never from what the model says about it, so the card can't differ from what
 /// would be done
 export function summarize(tool: string, args: Record<string, unknown>) {
-  const rows = Object.entries(args)
+  const rows = Object.entries(shownArgs(tool, args))
     .filter(([, value]) => value !== undefined && value !== null)
     .slice(0, MAX_CARD_ROWS)
     .map(([label, value]) => ({ label: humanize(label), value: shown(value) }));
@@ -59,10 +71,11 @@ export function gateDestructive<Tool extends object>(
   proposals: Proposal[]
 ) {
   const entries = Object.entries(tools).map(([key, tool]) => {
-    if (!isDestructive(tool)) return [key, tool] as const;
+    if (!waitsForConfirm(key, tool)) return [key, tool] as const;
 
     const propose = async (input: Record<string, unknown>) => {
-      const args = { strategyId, ...input };
+      // Only a Stocks tool is about a strategy
+      const args = isSandwormRisk(key) ? input : { strategyId, ...input };
       const proposal: Proposal = {
         tool: nameOf(key),
         args,

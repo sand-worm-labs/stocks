@@ -5,6 +5,8 @@
   "concurrency": "10",
   "tasks": {
     "dev": { "cache": false, "persistent": true },
+    "build": { "cache": false },
+    "serve": { "cache": false, "persistent": true },
     "realtime": { "cache": false, "persistent": true }
   }
 }

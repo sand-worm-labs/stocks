@@ -168,6 +168,13 @@ pnpm dev     # the database and API (Docker), the web app, the MCP server and th
 pnpm stop    # stops the database and API
 ```
 
+Faster to use, when you are not changing code: stop `pnpm dev`, then
+
+```bash
+pnpm build   # the web app and the API; run it again after a change
+pnpm start   # everything, from the build
+```
+
 | Server | Where |
 |---|---|
 | Web app | http://localhost:3001 |

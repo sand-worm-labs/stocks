@@ -21,7 +21,8 @@ import type { Printed } from "./template-producer";
 const fraction = "a fraction (0.12 is 12%)";
 
 const CONTRACT = `
-Print one line for each of these, each starting with \`${RESULT_MARKER}\` followed by JSON on the same line, each under 3,000 characters:
+Print one line for each of these, each starting with \`${RESULT_MARKER}\` followed by JSON on the same line, each under 3,000 characters.
+Build each as a Python dict and print it with \`print("${RESULT_MARKER} " + json.dumps(result, default=float))\`. Never write the JSON inside an f-string: its braces and quotes are a syntax error. Import what a cell uses, run the cells in order, and fix a cell that fails before going on:
 
 1. \`{"kind":"backtest","years":3.0,"from":"2023-11-27","to":"2026-11-24","cagr":0.2,"benchCagr":0.17,"sharpe":0.8,"beta":0.9,"alpha":0.03,"recent":{"strategy":0.09,"bench":0.12},"stops":0,"volatility":0.3,"positiveMonths":0.6,"year":{"bad":-0.18,"typical":0.14,"good":0.52}}\`
    The strategy's growth a year (cagr) and the S&P 500's (benchCagr), the Sharpe ratio, its beta and alpha against the S&P 500, the last 12 months of each, how many times the portfolio stop sold everything, its yearly volatility, the share of months that were up, and a bad, typical and good 12-month stretch (the 5th, 50th and 95th percentile; null if the test is too short). All ${fraction}.
@@ -65,7 +66,7 @@ export function briefMarkdown(
 
 // The first message of the chat, which has to be short. It points at the brief and says what to leave alone.
 export const askForResearch = (name: string) =>
-  `Do the research for "${name}" in this notebook, and only in this one. Read the Brief cell first. Lay the notebook out as the Brief says: a "Start here" cell, then the numbered parts, each with a heading cell titled exactly as given, in that order. Build their python cells so they read DATA from the Prices and plan cell, run them, and make them print what the Brief asks for. Start the title of a cell that only imports, loads or gets things ready with "Setup:", and print no findings from it. Leave the Brief and the Prices and plan cells as they are.`;
+  `Do the research for "${name}" in this notebook, and only in this one. Read the Brief cell first. Lay the notebook out as the Brief says: a "Start here" cell, then the numbered parts, each with a heading cell titled exactly as given, in that order. Build their python cells so they read DATA from the Prices and plan cell, run them, and make them print what the Brief asks for. Leave the Brief and the Prices and plan cells as they are.`;
 
 export const askToFix = (problems: string[]) =>
   `The notebook isn't done: ${problems.join("; ")}. Fix the cells, run them again, and print those lines exactly as the Brief describes.`;

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { StrategyNotebook } from "@/components/Notebook/StrategyNotebook";
 import { AgentWorkspace } from "@/components/Agent/AgentWorkspace";
 import { FlowLayout } from "@/components/Flow/FlowLayout";
 import { PortfolioBreadcrumb } from "@/components/Flow/PortfolioBreadcrumb";
@@ -82,6 +83,8 @@ export async function PortfolioShell({
       />
       <PriceWarnings portfolios={[portfolio]} />
       {children}
+      {/* Research asked for in the chat of a strategy that is already running */}
+      {portfolio.own && <StrategyNotebook strategyId={portfolio.id} />}
     </FlowLayout>
   );
 }

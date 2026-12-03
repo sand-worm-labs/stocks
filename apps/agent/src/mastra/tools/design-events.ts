@@ -1,35 +1,28 @@
 import { z } from "zod";
-import { RULE_TYPE } from "./rules.constants";
+import { CONDITION_MODE, RULE_TYPE } from "./rules.constants";
 
 // What designing a strategy streams back, one JSON object a line, in the order it happens. The API reads these (its design/agent-stream),
 // checks each, keeps it and passes it on to the page. A new kind of step is a new member here and a tool in tools.ts.
 
-export const RULE_TYPES = [
-  RULE_TYPE.budget,
-  RULE_TYPE.maxWeight,
-  RULE_TYPE.minLiquidity,
-  RULE_TYPE.approval,
-  RULE_TYPE.stopLoss,
-  RULE_TYPE.takeProfit,
-  RULE_TYPE.portfolioStop,
-  RULE_TYPE.schedule,
-] as const;
+export const RULE_TYPES = Object.values(RULE_TYPE);
 
 // A rule as the model writes it. It is flat, not one shape a type, as every model provider takes a flat tool input; what each type
-// needs is checked when it is called (tools.ts), and the API checks it again against the real rules.
+// needs is checked when it is called (rule-check.ts), and the API checks it again against the real rules.
 export const ruleInputSchema = z.object({
   type: z.enum(RULE_TYPES),
   amount: z
     .number()
     .positive()
     .optional()
-    .describe("In USDC. Only for budget and min-liquidity."),
+    .describe(
+      "In USDC. Only for budget, min-liquidity, max-per-buy and max-invested."
+    ),
   limit: z
     .number()
     .positive()
     .optional()
     .describe(
-      "A fraction, so 0.2 is 20%. Only for max-weight, stop-loss, take-profit and portfolio-stop."
+      "A fraction, so 0.2 is 20%. Only for max-weight, stop-loss, take-profit, portfolio-stop and trailing-stop."
     ),
   every: z
     .enum(["day", "week", "month", "quarter", "year"])
@@ -69,6 +62,50 @@ export const ruleInputSchema = z.object({
     .optional()
     .describe(
       "Only for a schedule with interval over 1: the date to count from, as 2026-12-07."
+    ),
+  symbol: z
+    .string()
+    .max(32)
+    .optional()
+    .describe("Only for limit-buy and limit-sell: the stock's ticker."),
+  price: z
+    .number()
+    .positive()
+    .optional()
+    .describe(
+      "Only for limit-buy and limit-sell: the price of one token, in USDC."
+    ),
+  fall: z
+    .number()
+    .positive()
+    .optional()
+    .describe("Only for buy-dip: how far below its high, as a fraction."),
+  days: z
+    .number()
+    .int()
+    .min(1)
+    .max(1000)
+    .optional()
+    .describe(
+      "Only for buy-dip (the trading days the high is taken over) and min-hold."
+    ),
+  date: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .optional()
+    .describe("Only for sell-by: the date, as 2027-03-31."),
+  mode: z
+    .enum([CONDITION_MODE.never, CONDITION_MODE.only])
+    .optional()
+    .describe(
+      "Only for condition: never buy while it is true, or only buy while it is."
+    ),
+  // Nested conditions are not a flat input, so any object is taken here and its shape is checked when the tool is called
+  condition: z
+    .record(z.string(), z.unknown())
+    .optional()
+    .describe(
+      'Only for condition, buy-when and sell-when. Either {"left": {"symbol", "indicator"}, "op": ">" or "<", "right": {"symbol", "indicator"} or {"value"}}, or {"all": [conditions]} or {"any": [conditions]}. An indicator is {"kind": "price"}, or {"kind", "days"} with kind sma, ema, sma-return, rsi, return, volatility, drawdown or std-price.'
     ),
 });
 export type RuleInput = z.infer<typeof ruleInputSchema>;

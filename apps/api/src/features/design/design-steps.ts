@@ -1,3 +1,5 @@
+import { isDeepStrictEqual } from "node:util";
+
 import { z } from "zod";
 
 import { NOT_SET } from "@/features/strategies/brief/follow-up";
@@ -121,7 +123,20 @@ export function stepsOfDraft({
   ];
 }
 
-// The draft as the steps so far have made it. A kind of rule is taken once: the first of each stands.
+// A limit price is about one stock, and conditions can say different things, so those may come more than once. Of every other kind the
+// first stands.
+function saysAgain(kept: RuleSpec, added: RuleSpec) {
+  if (kept.type !== added.type) return false;
+  if ("symbol" in kept && "symbol" in added)
+    return kept.symbol.toLowerCase() === added.symbol.toLowerCase();
+  if ("condition" in kept) return isDeepStrictEqual(kept, added);
+  return true;
+}
+
+const isNewTo = (rules: RuleSpec[], added: RuleSpec) =>
+  !rules.some(kept => saysAgain(kept, added));
+
+// The draft as the steps so far have made it
 export type PartialDraft = Partial<Omit<DesignDraft, "rules" | "by">> & {
   rules: RuleSpec[];
   said: string;
@@ -144,7 +159,7 @@ export function applyStep(draft: PartialDraft, step: DesignStep): PartialDraft {
         avoid: step.avoid,
       };
     case "rule":
-      if (draft.rules.some(({ type }) => type === step.rule.type)) return draft;
+      if (!isNewTo(draft.rules, step.rule)) return draft;
       return { ...draft, rules: [...draft.rules, step.rule] };
     case "note":
       return { ...draft, note: step.text };
@@ -155,10 +170,9 @@ export function applyStep(draft: PartialDraft, step: DesignStep): PartialDraft {
   }
 }
 
-/// Whether a step changes the draft, and so is worth passing on. A second rule of a kind changes nothing and isn't shown.
+/// Whether a step changes the draft, and so is worth passing on. A rule already said changes nothing and isn't shown.
 export const changesDraft = (draft: PartialDraft, step: DesignStep) =>
-  step.type !== "rule" ||
-  !draft.rules.some(({ type }) => type === step.rule.type);
+  step.type !== "rule" || isNewTo(draft.rules, step.rule);
 
 /// What the AI left out, from the draft read by fixed rules: the steps to tell for it, and the whole draft with them in
 export function filledFrom(draft: PartialDraft, fallback: DesignDraft) {

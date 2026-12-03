@@ -51,7 +51,7 @@ const ruleSetting = z.object({
 });
 
 const TRADE_RULES_HELP =
-  "Rules for one side of a trade: max-per-buy {amount}, max-invested {amount}, limit-buy {symbol, price}, buy-dip {fall: 0 to 1, days}, buy-when {condition}, trailing-stop {limit}, limit-sell {symbol, price}, min-hold {days}, sell-by {date: YYYY-MM-DD}, sell-when {condition}. A price is of one token in USDC. The buy rules refuse a buy. The sell rules, like stop-loss, take-profit and portfolio-stop, never sell by themselves: they say when to, and the person signs the sale. Tell the person that when you set one.";
+  "Rules for one side of a trade: max-per-buy {amount}, max-invested {amount}, limit-buy {symbol, price}, buy-dip {fall: 0 to 1, days}, buy-when {condition}, trailing-stop {limit}, limit-sell {symbol, price}, min-hold {days}, sell-by {date: YYYY-MM-DD}, sell-when {condition}. A price is of one token in USDC. The buy rules refuse a buy. So do budget (and max-invested) once that much is in, min-liquidity for a thinner pool, and condition while it says not to; none of them refuses a sale. The sell rules, like stop-loss, take-profit and portfolio-stop, never sell by themselves: they say when to, and the person signs the sale. Tell the person that when you set one.";
 
 // What a person does with their strategies in the app, from making one to getting its research back and sharing the report. Each tool is one
 // of the app's own API calls (the same ones its pages make), so what is allowed and what is refused is the same in both.

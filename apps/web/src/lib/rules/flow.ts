@@ -38,6 +38,8 @@ export type CheckData = {
   word?: string;
   // What a rule is, and the number it is set by, so the diagram can be where it is set. `onField` and `onRemove` are there only when it can be.
   ruleType?: RuleSpec["type"];
+  // Which rule it is, as there can be several of a kind
+  ruleId?: number;
   field?: { value: number; unit: "USDC" | "%" | "$" };
   onField?: (value: number) => void;
   onRemove?: () => void;
@@ -67,7 +69,12 @@ function editorOf(rule: Parameters<typeof specOf>[0]) {
   const spec = specOf(rule);
   if (!spec) return {};
   const schedule = spec.type === RULE_TYPE.schedule ? spec : undefined;
-  return { ruleType: spec.type, field: fieldOf(spec), schedule };
+  return {
+    ruleType: spec.type,
+    ruleId: rule.id,
+    field: fieldOf(spec),
+    schedule,
+  };
 }
 
 const stateOf = (closeness?: number): CheckState =>
@@ -133,7 +140,11 @@ export function toChecks(all: RuleReading[], from: string, top: number) {
             rule.mode === CONDITION_MODE.never
               ? rule.label.replace(/^No trading/, "Trade")
               : rule.label,
-          detail: rule.kind === RULE_KIND.schedule ? reading : near,
+          // A trading day or a rule about buying says where it stands; the others how near their line they are
+          detail:
+            rule.kind === RULE_KIND.schedule || rule.trade
+              ? reading || near
+              : near,
           lead: spec ? explainRule(spec).lead : ("Always" as const),
           state:
             rule.state === RULE_STATE.broken
@@ -189,26 +200,28 @@ export function toExits(all: RuleReading[], from: string, top: number) {
       },
     },
     ...readings.map(({ rule, closeness }) => {
-      const triggered = closeness !== undefined && closeness > 1;
+      // A date or a condition is reached with no line to be past, so the rule's own state counts too
+      const triggered =
+        rule.state === RULE_STATE.broken ||
+        (closeness !== undefined && closeness > 1);
       return {
         id: `${EXITS_ID}.${rule.id}`,
         indent: 2,
         data: {
           kind: "rule" as const,
           title: rule.label,
-          detail:
-            closeness === undefined
+          detail: triggered
+            ? "Reached: time to sell"
+            : closeness === undefined
               ? undefined
-              : triggered
-                ? "Past its line, so it sells"
-                : `${Math.round(closeness * 100)}% of the way to selling`,
+              : `${Math.round(closeness * 100)}% of the way to selling`,
           lead: "Always" as const,
           state: triggered
             ? WATCHING
             : stateOf(closeness) === WATCHING
               ? WATCHING
               : RULE_STATE.holds,
-          word: triggered ? "Sells" : "Watching",
+          word: triggered ? "Sell now" : "Watching",
           exit: true,
           closeness,
           ...editorOf(rule),

@@ -60,6 +60,9 @@ const marketOf =
   async () =>
     Object.fromEntries([...tokens.keys()].map(symbol => [symbol, 100]));
 
+const marketStocks = async () =>
+  market.stocks.map(stock => ({ ...stock, series: [100, 100] }));
+
 async function setUp() {
   const draft = await service.create("u1", BRIEF);
   await service.confirmRules("u1", draft.id);
@@ -73,13 +76,32 @@ async function setUp() {
       "u1",
       record.id,
       request,
-      NOW
+      NOW,
+      marketStocks
     );
   const confirm = (hash: Hex, isClosing?: boolean) =>
     confirmTrade(service, fake.chain, "u1", record.id, { hash, isClosing });
   const spendable = record.orders!.reduce((sum, { spend }) => sum + spend, 0);
   return { ...fake, record, id: record.id, plan, confirm, spendable };
 }
+
+// A plan for a strategy as given, with the rules a test put on it
+const planAs = (
+  record: Awaited<ReturnType<typeof setUp>>["record"],
+  request: PlanRequest
+) => {
+  const fake = fakeChain(record.orders!.map(({ symbol }) => symbol));
+  return planTrade(
+    { ...service, owned: async () => record },
+    fake.chain,
+    marketOf(fake),
+    "u1",
+    record.id,
+    request,
+    NOW,
+    marketStocks
+  );
+};
 
 // What the chain would say the planned trade did: each leg swapped at its quote
 function mined(
@@ -234,7 +256,8 @@ describe("planning a purchase from a wallet", () => {
         "u1",
         id,
         request,
-        tuesday
+        tuesday,
+        marketStocks
       );
 
     await expect(
@@ -243,6 +266,28 @@ describe("planning a purchase from a wallet", () => {
     await expect(asked({ action: "sell", wallet: ME })).resolves.toMatchObject({
       legs: expect.any(Array),
     });
+  });
+
+  it("never lets a buy fill above a limit price", async () => {
+    const { plan, record } = await setUp();
+    const symbol = record.orders![0]!.symbol;
+
+    // The pool says 100, but the fee makes what is really paid a little more
+    record.rules.push({ type: "limit-buy", symbol, price: 100 });
+    await service.owned("u1", record.id);
+    await expect(
+      planAs(record, { action: "buy", wallet: ME, amount: 100 })
+    ).rejects.toThrow(/or less.*100\.0\d now/);
+
+    record.rules = [{ type: "limit-buy", symbol, price: 100.5 }];
+    const planned = await planAs(record, {
+      action: "buy",
+      wallet: ME,
+      amount: 100,
+    });
+    const leg = planned.legs.find(one => one.symbol === symbol)!;
+    // The least the chain may hand over keeps the price at the limit, whatever the slippage allowed
+    expect(leg.usdc / leg.minimum).toBeLessThanOrEqual(100.5 + 1e-4);
   });
 
   it("records nothing by itself", async () => {
@@ -314,6 +359,18 @@ describe("trading a strategy bought from a wallet", () => {
     const after = await service.owned("u1", id);
     expect(after.funding!.amount).toBeGreaterThan(record.funding!.amount);
     expect(after.cash).toBe(0);
+  });
+
+  it("is refused more money than the budget has room for", async () => {
+    const { plan, record } = await bought();
+    const room = record.budget - 100;
+
+    await expect(
+      plan({ action: "buy", wallet: ME, amount: room + 1 })
+    ).rejects.toThrow(/Budget 500 USDC.*already is/);
+    await expect(
+      plan({ action: "buy", wallet: ME, amount: room - 1 })
+    ).resolves.toMatchObject({ legs: expect.any(Array) });
   });
 
   it("spreads more money as the strategy is spread, passing over a stock that has grown past the cap", () => {

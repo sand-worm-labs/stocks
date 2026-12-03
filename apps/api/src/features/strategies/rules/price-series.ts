@@ -1,4 +1,5 @@
 import { holds } from "@/features/strategies/language/evaluate";
+import { read } from "@/features/strategies/language/indicators";
 import type { Stock } from "@/features/market/types/market.types";
 import type {
   Condition,
@@ -7,19 +8,24 @@ import type {
 
 export type Series = Pick<Stock, "symbol" | "series">;
 
-const symbolsIn = (condition: Condition): string[] => {
-  if ("all" in condition) return condition.all.flatMap(symbolsIn);
-  if ("any" in condition) return condition.any.flatMap(symbolsIn);
+type Reading = Extract<Condition, { op: unknown }>["left"];
+
+// Everything a condition has to read to be worked out
+const readingsIn = (condition: Condition): Reading[] => {
+  if ("all" in condition) return condition.all.flatMap(readingsIn);
+  if ("any" in condition) return condition.any.flatMap(readingsIn);
   const { left, right } = condition;
-  return "symbol" in right ? [left.symbol, right.symbol] : [left.symbol];
+  return "symbol" in right ? [left, right] : [left];
 };
 
-// Whether a condition is true on the latest prices, or nothing when a stock it reads has none
+// Whether a condition is true on the latest prices, or nothing when a stock it reads has none, or too few days of them. An unread
+// condition must not pass for a false one: a "never trade while" rule would then let every buy through.
 export function conditionNow(
   condition: Condition,
   stocks: Series[]
 ): boolean | undefined {
-  const symbols = [...new Set(symbolsIn(condition))];
+  const readings = readingsIn(condition);
+  const symbols = [...new Set(readings.map(({ symbol }) => symbol))];
   const series = symbols.map(
     symbol => stocks.find(stock => stock.symbol === symbol)?.series
   );
@@ -28,7 +34,13 @@ export function conditionNow(
   const history: History = Object.fromEntries(
     symbols.map((symbol, i) => [symbol, (series[i] ?? []).slice(-length)])
   );
-  return holds(condition, history, length - 1);
+  const latest = length - 1;
+  const isUnread = readings.some(
+    ({ symbol, indicator }) =>
+      read(history[symbol], latest, indicator) === undefined
+  );
+  if (isUnread) return undefined;
+  return holds(condition, history, latest);
 }
 
 // How far the latest price is below the highest of the last `days` closes, as a fraction. Both come from one series, so two markets'

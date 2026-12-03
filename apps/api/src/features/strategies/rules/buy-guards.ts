@@ -1,43 +1,104 @@
-import { formatPercent } from "@/common/utils/format";
+import { formatCompactUsd, formatPercent } from "@/common/utils/format";
+import type { Stock } from "@/features/market/types/market.types";
 import {
   conditionNow,
   fallFromHigh,
   type Series,
 } from "@/features/strategies/rules/price-series";
-import { RULE_TYPE } from "@/features/strategies/rules/rules.constants";
-import type { RuleSpec } from "@/features/strategies/rules/spec";
-import { describeTradeRule } from "@/features/strategies/rules/trade-rules";
+import {
+  CONDITION_MODE,
+  RULE_TYPE,
+} from "@/features/strategies/rules/rules.constants";
+import { describeRule, type RuleSpec } from "@/features/strategies/rules/spec";
+
+// A stock as the market lists it, with what a rule may ask about it
+export type Listed = Series & Pick<Stock, "liquidity">;
 
 export type Purchase = {
   // The USDC this buy puts in
   amount: number;
   // What the stocks already held cost
   invested: number;
-  // Each stock being bought, at the price of the market it is bought in
+  // Each stock being bought, at what one token of it would really cost: the pool's fee and the buy's own size included
   legs: { symbol: string; price: number }[];
 };
 
-// Rules that can't be checked without price history
-export const needsHistory = (rules: RuleSpec[]) =>
-  rules.some(
-    ({ type }) => type === RULE_TYPE.buyDip || type === RULE_TYPE.buyWhen
+const READS_THE_MARKET: RuleSpec["type"][] = [
+  RULE_TYPE.buyDip,
+  RULE_TYPE.buyWhen,
+  RULE_TYPE.condition,
+  RULE_TYPE.minLiquidity,
+];
+
+// Rules that can't be checked without the market's prices and pools
+export const needsMarket = (rules: RuleSpec[]) =>
+  rules.some(({ type }) => READS_THE_MARKET.includes(type));
+
+// The same stock, however a rule spells it
+const isStock = (symbol: string, named: string) =>
+  symbol.toLowerCase() === named.toLowerCase();
+
+// The most one token of this stock may cost, from the strictest limit on it, or nothing when there is none
+export function limitPriceOf(rules: RuleSpec[], symbol: string) {
+  const limits = rules.flatMap(rule =>
+    rule.type === RULE_TYPE.limitBuy && isStock(symbol, rule.symbol)
+      ? [rule.price]
+      : []
   );
+  return limits.length ? Math.min(...limits) : undefined;
+}
+
+// What is already put in leaves no room for this much more
+function pastCap(rule: RuleSpec, cap: number, purchase: Purchase) {
+  const { amount, invested } = purchase;
+  if (invested + amount <= cap + 0.005) return undefined;
+  return `${describeRule(rule)}, and ${invested.toFixed(2)} USDC already is`;
+}
+
+// A pool thinner than the floor, or one that couldn't be read
+function thinPool(
+  rule: RuleSpec,
+  least: number,
+  legs: Purchase["legs"],
+  stocks: Listed[]
+) {
+  const liquidityOf = (symbol: string) =>
+    stocks.find(stock => isStock(stock.symbol, symbol))?.liquidity;
+  const thin = legs.find(({ symbol }) => (liquidityOf(symbol) ?? -1) < least);
+  if (!thin) return undefined;
+  const liquidity = liquidityOf(thin.symbol);
+  const now =
+    liquidity === undefined
+      ? "couldn't be read"
+      : `holds ${formatCompactUsd(liquidity)}`;
+  return `${describeRule(rule)}, and ${thin.symbol}'s pool ${now}`;
+}
 
 // Why one rule refuses this buy, or nothing when it allows it. A rule that can't be checked refuses: letting the buy through would break
 // it without anyone knowing.
-function reasonOf(rule: RuleSpec, purchase: Purchase, stocks: Series[]) {
-  const { amount, invested, legs } = purchase;
+function reasonOf(rule: RuleSpec, purchase: Purchase, stocks: Listed[]) {
+  const { amount, legs } = purchase;
   switch (rule.type) {
+    case RULE_TYPE.budget:
+    case RULE_TYPE.maxInvested:
+      return pastCap(rule, rule.amount, purchase);
     case RULE_TYPE.maxPerBuy:
       if (amount <= rule.amount) return undefined;
-      return describeTradeRule(rule);
-    case RULE_TYPE.maxInvested:
-      if (invested + amount <= rule.amount + 0.005) return undefined;
-      return `${describeTradeRule(rule)}, and ${invested.toFixed(2)} USDC already is`;
+      return describeRule(rule);
+    case RULE_TYPE.minLiquidity:
+      return thinPool(rule, rule.amount, legs, stocks);
     case RULE_TYPE.limitBuy: {
-      const leg = legs.find(({ symbol }) => symbol === rule.symbol);
+      const leg = legs.find(({ symbol }) => isStock(symbol, rule.symbol));
       if (!leg || leg.price <= rule.price) return undefined;
-      return `${describeTradeRule(rule)}, and it is ${leg.price.toFixed(2)} now`;
+      return `${describeRule(rule)}, and it is ${leg.price.toFixed(2)} now`;
+    }
+    case RULE_TYPE.condition: {
+      const isMet = conditionNow(rule.condition, stocks);
+      const isAllowed = isMet === (rule.mode === CONDITION_MODE.only);
+      if (isAllowed) return undefined;
+      const state = isMet ? "is true" : "isn't true";
+      const now = isMet === undefined ? "can't be checked" : state;
+      return `${describeRule(rule)}, which ${now} right now`;
     }
     case RULE_TYPE.buyDip: {
       const early = legs.find(({ symbol }) => {
@@ -50,13 +111,13 @@ function reasonOf(rule: RuleSpec, purchase: Purchase, stocks: Series[]) {
         fall === undefined
           ? "has no price history to check"
           : `is ${formatPercent(fall)} below it`;
-      return `${describeTradeRule(rule)}, and ${early.symbol} ${now}`;
+      return `${describeRule(rule)}, and ${early.symbol} ${now}`;
     }
     case RULE_TYPE.buyWhen: {
       const isMet = conditionNow(rule.condition, stocks);
       if (isMet) return undefined;
       const now = isMet === undefined ? "can't be checked" : "isn't true";
-      return `${describeTradeRule(rule)}, which ${now} right now`;
+      return `${describeRule(rule)}, which ${now} right now`;
     }
     default:
       return undefined;
@@ -67,7 +128,7 @@ function reasonOf(rule: RuleSpec, purchase: Purchase, stocks: Series[]) {
 export function buyRefusal(
   rules: RuleSpec[],
   purchase: Purchase,
-  stocks: Series[]
+  stocks: Listed[]
 ) {
   for (const rule of rules) {
     const reason = reasonOf(rule, purchase, stocks);

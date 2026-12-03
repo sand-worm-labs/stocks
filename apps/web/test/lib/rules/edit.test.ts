@@ -60,7 +60,13 @@ describe("setting rules one at a time", () => {
     const added = withRule([], { type: "budget", amount: 500 });
     const changed = withRule(added, { type: "budget", amount: 800 });
     expect(changed).toEqual([{ type: "budget", amount: 800 }]);
-    expect(withoutRule(changed, "budget")).toEqual([]);
+    expect(withoutRule(changed, 0)).toEqual([]);
+  });
+
+  it("removes only the rule asked for, however many there are of its kind", () => {
+    const apple = { type: "limit-buy", symbol: "AAPLc", price: 90 } as const;
+    const nvidia = { type: "limit-buy", symbol: "NVDAc", price: 80 } as const;
+    expect(withoutRule([apple, nvidia], 1)).toEqual([apple]);
   });
 
   it("keeps how long a portfolio stop pauses when its limit changes", () => {

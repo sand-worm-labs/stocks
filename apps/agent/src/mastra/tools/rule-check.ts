@@ -1,0 +1,120 @@
+import { isDeepStrictEqual } from "node:util";
+
+import { conditionSchema } from "./condition";
+import type { RuleInput } from "./design-events";
+import { RULE_TYPE } from "./rules.constants";
+
+// What a rule the model writes has to have, and what of it is passed on
+
+type Field = Exclude<keyof RuleInput, "type">;
+
+// A schedule's fields depend on how often it buys, so it is checked on its own
+const FIELDS: Record<RuleInput["type"], Field[]> = {
+  [RULE_TYPE.budget]: ["amount"],
+  [RULE_TYPE.maxWeight]: ["limit"],
+  [RULE_TYPE.minLiquidity]: ["amount"],
+  [RULE_TYPE.approval]: [],
+  [RULE_TYPE.stopLoss]: ["limit"],
+  [RULE_TYPE.takeProfit]: ["limit"],
+  [RULE_TYPE.portfolioStop]: ["limit"],
+  [RULE_TYPE.condition]: ["mode", "condition"],
+  [RULE_TYPE.schedule]: [],
+  [RULE_TYPE.maxPerBuy]: ["amount"],
+  [RULE_TYPE.maxInvested]: ["amount"],
+  [RULE_TYPE.limitBuy]: ["symbol", "price"],
+  [RULE_TYPE.buyDip]: ["fall", "days"],
+  [RULE_TYPE.buyWhen]: ["condition"],
+  [RULE_TYPE.trailingStop]: ["limit"],
+  [RULE_TYPE.limitSell]: ["symbol", "price"],
+  [RULE_TYPE.minHold]: ["days"],
+  [RULE_TYPE.sellBy]: ["date"],
+  [RULE_TYPE.sellWhen]: ["condition"],
+};
+
+// What a schedule is missing for how often it says it buys
+function problemWithSchedule({
+  every,
+  weekdays,
+  day,
+  month,
+  interval,
+  from,
+}: RuleInput) {
+  if (!every)
+    return "A schedule rule needs every: day, week, month, quarter or year.";
+  if (every === "week" && !weekdays?.length) {
+    return "A weekly schedule needs weekdays, as numbers: 1 is Monday.";
+  }
+  if ((every === "month" || every === "quarter") && !day) {
+    return `A ${every} schedule needs a day of the month.`;
+  }
+  if (every === "year" && (!day || !month)) {
+    return "A yearly schedule needs a month and a day.";
+  }
+  if ((interval ?? 1) > 1 && !from) {
+    return "A schedule with interval over 1 needs from: the date to count from.";
+  }
+  return undefined;
+}
+
+// A fraction written as a percent. Every one is at most 100%, except a take profit, which can be a rise of several times.
+function problemWithFraction({ type, limit, fall }: RuleInput) {
+  const most = type === RULE_TYPE.takeProfit ? 10 : 1;
+  const fraction = limit ?? fall;
+  if (fraction === undefined || fraction <= most) return undefined;
+  return `A ${type} is a fraction: 0.2 is 20%, and it can't be over ${most}.`;
+}
+
+// A limit price is about one stock, and conditions can say different things, so those may come more than once. The API keeps rules the
+// same way (its design/design-steps.ts).
+function saysAgain(kept: RuleInput, added: RuleInput) {
+  if (kept.type !== added.type) return false;
+  if (added.symbol)
+    return kept.symbol?.toLowerCase() === added.symbol.toLowerCase();
+  if (added.condition) return isDeepStrictEqual(kept, added);
+  return true;
+}
+
+/** What is wrong with a rule as written, said so the model can fix it, or nothing when it is right */
+export function problemWith(rule: RuleInput, taken: RuleInput[]) {
+  const { type } = rule;
+  if (taken.some(kept => saysAgain(kept, rule))) {
+    return `There is already that ${type} rule.`;
+  }
+  if (type === RULE_TYPE.schedule) return problemWithSchedule(rule);
+
+  const missing = FIELDS[type].filter(field => rule[field] === undefined);
+  if (missing.length) return `A ${type} rule needs ${missing.join(" and ")}.`;
+  if (rule.condition && !conditionSchema.safeParse(rule.condition).success) {
+    return "That condition isn't in the shape the condition field describes.";
+  }
+  return problemWithFraction(rule);
+}
+
+function cleanedSchedule({
+  type,
+  every,
+  interval,
+  weekdays,
+  day,
+  month,
+  from,
+}: RuleInput): RuleInput {
+  const isCounted = (interval ?? 1) > 1;
+  const isByDate = every === "month" || every === "quarter" || every === "year";
+  return {
+    type,
+    every,
+    ...(isCounted ? { interval, from } : {}),
+    ...(every === "week" ? { weekdays } : {}),
+    ...(isByDate ? { day } : {}),
+    ...(every === "year" ? { month } : {}),
+  };
+}
+
+/** Only what the type uses, so a stray amount on a limit rule never reaches the API */
+export function cleaned(rule: RuleInput): RuleInput {
+  if (rule.type === RULE_TYPE.schedule) return cleanedSchedule(rule);
+  const used = FIELDS[rule.type].map(field => [field, rule[field]] as const);
+  return { type: rule.type, ...Object.fromEntries(used) };
+}

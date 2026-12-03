@@ -12,6 +12,16 @@ export const RULE_TYPE = {
   portfolioStop: "portfolio-stop",
   condition: "condition",
   schedule: "schedule",
+  maxPerBuy: "max-per-buy",
+  maxInvested: "max-invested",
+  limitBuy: "limit-buy",
+  buyDip: "buy-dip",
+  buyWhen: "buy-when",
+  trailingStop: "trailing-stop",
+  limitSell: "limit-sell",
+  minHold: "min-hold",
+  sellBy: "sell-by",
+  sellWhen: "sell-when",
 } as const;
 
 // A kept rule goes by the same names, except the one about how much a stock's pool holds
@@ -25,6 +35,16 @@ export const RULE_KIND = {
   portfolioStop: RULE_TYPE.portfolioStop,
   condition: RULE_TYPE.condition,
   schedule: RULE_TYPE.schedule,
+  maxPerBuy: RULE_TYPE.maxPerBuy,
+  maxInvested: RULE_TYPE.maxInvested,
+  limitBuy: RULE_TYPE.limitBuy,
+  buyDip: RULE_TYPE.buyDip,
+  buyWhen: RULE_TYPE.buyWhen,
+  trailingStop: RULE_TYPE.trailingStop,
+  limitSell: RULE_TYPE.limitSell,
+  minHold: RULE_TYPE.minHold,
+  sellBy: RULE_TYPE.sellBy,
+  sellWhen: RULE_TYPE.sellWhen,
 } as const;
 
 // Whether a condition stops trading while it is true, or is the only time trading is allowed

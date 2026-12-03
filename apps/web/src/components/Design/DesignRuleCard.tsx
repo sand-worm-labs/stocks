@@ -1,14 +1,19 @@
 import type { IconType } from "react-icons";
 import {
+  PiCalendarCheck,
   PiCalendarDots,
   PiChartPieSlice,
   PiCoins,
   PiDrop,
   PiFunnel,
   PiHand,
+  PiHourglass,
+  PiReceipt,
   PiShieldCheck,
+  PiTag,
   PiTrendDown,
   PiTrendUp,
+  PiVault,
 } from "react-icons/pi";
 
 import type { RuleSpec } from "@/lib/rules/spec";
@@ -24,6 +29,16 @@ const ICON: Record<RuleSpec["type"], IconType> = {
   [RULE_TYPE.portfolioStop]: PiShieldCheck,
   [RULE_TYPE.condition]: PiFunnel,
   [RULE_TYPE.schedule]: PiCalendarDots,
+  [RULE_TYPE.maxPerBuy]: PiReceipt,
+  [RULE_TYPE.maxInvested]: PiVault,
+  [RULE_TYPE.limitBuy]: PiTag,
+  [RULE_TYPE.buyDip]: PiTrendDown,
+  [RULE_TYPE.buyWhen]: PiFunnel,
+  [RULE_TYPE.trailingStop]: PiShieldCheck,
+  [RULE_TYPE.limitSell]: PiTag,
+  [RULE_TYPE.minHold]: PiHourglass,
+  [RULE_TYPE.sellBy]: PiCalendarCheck,
+  [RULE_TYPE.sellWhen]: PiFunnel,
 };
 
 // What each kind of rule is for, said under it while the person watches it being added
@@ -32,11 +47,21 @@ const PURPOSE: Record<RuleSpec["type"], string> = {
   [RULE_TYPE.maxWeight]: "Keeps one stock from taking over",
   [RULE_TYPE.minLiquidity]: "Only stocks that are easy to trade",
   [RULE_TYPE.approval]: "You say yes before each buy",
-  [RULE_TYPE.stopLoss]: "Sells a stock that falls this far",
-  [RULE_TYPE.takeProfit]: "Sells a stock that rises this far",
-  [RULE_TYPE.portfolioStop]: "Steps out if the whole strategy falls this far",
-  [RULE_TYPE.condition]: "Trades only while this holds",
+  [RULE_TYPE.stopLoss]: "Tells you to sell a stock that falls this far",
+  [RULE_TYPE.takeProfit]: "Tells you to sell a stock that rises this far",
+  [RULE_TYPE.portfolioStop]: "Tells you to step out if it all falls this far",
+  [RULE_TYPE.condition]: "Holds back buying",
   [RULE_TYPE.schedule]: "Buys only on these days",
+  [RULE_TYPE.maxPerBuy]: "The most one buy may put in",
+  [RULE_TYPE.maxInvested]: "The most put in altogether",
+  [RULE_TYPE.limitBuy]: "Buys it at this price or less",
+  [RULE_TYPE.buyDip]: "Buys only after a fall",
+  [RULE_TYPE.buyWhen]: "Buys only while this holds",
+  [RULE_TYPE.trailingStop]: "Tells you to sell after a fall from the high",
+  [RULE_TYPE.limitSell]: "Tells you to sell at this price",
+  [RULE_TYPE.minHold]: "Shows how long you have held",
+  [RULE_TYPE.sellBy]: "Tells you to sell by this date",
+  [RULE_TYPE.sellWhen]: "Tells you to sell when this holds",
 };
 
 /// One rule the AI has just added, landing on the canvas

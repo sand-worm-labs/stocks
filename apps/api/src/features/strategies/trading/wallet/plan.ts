@@ -24,9 +24,10 @@ import {
 import { offScheduleReason } from "@/features/strategies/rules/off-schedule";
 import {
   buyRefusal,
-  needsHistory,
+  limitPriceOf,
+  needsMarket,
+  type Listed,
 } from "@/features/strategies/rules/buy-guards";
-import type { Series } from "@/features/strategies/rules/price-series";
 import { positionsOf } from "@/features/money/ledger";
 import {
   DEFAULT_SLIPPAGE_BPS,
@@ -255,6 +256,37 @@ async function sellLegs(
   return legs.filter(leg => leg.amountIn > 0n);
 }
 
+// What the rules about buying are checked against: this buy, and what is already in
+function purchaseOf(
+  record: StrategyRecord,
+  amount: number,
+  quoted: { symbol: string; amountIn: bigint; amountOut: bigint }[]
+) {
+  const { holdings } = positionsOf(record.ledger ?? []);
+  return {
+    amount,
+    invested: holdings.reduce((sum, { cost }) => sum + cost, 0),
+    legs: quoted.map(({ symbol, amountIn, amountOut }) => ({
+      symbol,
+      price: asUsdc(amountIn) / asStock(amountOut),
+    })),
+  };
+}
+
+// The fewest tokens a buy may hand over: what the slippage allows, or more when a limit price asks for it
+function leastFor(
+  { rules }: StrategyRecord,
+  symbol: string,
+  amountIn: bigint,
+  minOut: bigint
+) {
+  const limit = limitPriceOf(rules, symbol);
+  if (limit === undefined) return minOut;
+  const units = (asUsdc(amountIn) / limit).toFixed(STOCK_DECIMALS);
+  const atLimit = parseUnits(units, STOCK_DECIMALS);
+  return atLimit > minOut ? atLimit : minOut;
+}
+
 // What a trade would do, and the transactions the person's wallet has to send for it, in order. Nothing is sent or recorded here.
 export async function planTrade(
   service: StrategyService,
@@ -265,8 +297,8 @@ export async function planTrade(
   id: string,
   request: PlanRequest,
   now = new Date(),
-  // Each stock's daily prices, asked for only when a rule reads them
-  history: () => Promise<Series[]> = async () => []
+  // Each stock's daily prices and pool on the real market, asked for only when a rule reads them
+  listed: () => Promise<Listed[]> = async () => []
 ) {
   const record = await service.owned(ownerId, id);
   if (record.status === "closed") refuse("This strategy is closed", 409);
@@ -291,20 +323,6 @@ export async function planTrade(
       ? await buyLegs(chain, record, request)
       : await sellLegs(chain, record, from, request);
   if (!wanted.length) refuse("There is nothing to trade");
-  if (request.action === TRADE_SIDE.buy) {
-    const stocks = needsHistory(record.rules) ? await history() : [];
-    const { holdings } = positionsOf(record.ledger ?? []);
-    const purchase = {
-      amount: request.amount,
-      invested: holdings.reduce((sum, { cost }) => sum + cost, 0),
-      legs: wanted.map(({ symbol, pool }) => ({
-        symbol,
-        price: poolPriceOf(pool),
-      })),
-    };
-    const refusal = buyRefusal(record.rules, purchase, stocks);
-    if (refusal) refuse(refusal, 409);
-  }
   if (side === TRADE_SIDE.buy) {
     const market = await marketPrices().catch(() =>
       refuse(
@@ -327,6 +345,14 @@ export async function planTrade(
   }));
   if (quoted.some(({ amountOut }) => amountOut === 0n))
     refuse("That is too little to trade");
+
+  // Checked on the quote, so a price rule is about what would really be paid
+  if (request.action === TRADE_SIDE.buy) {
+    const stocks = needsMarket(record.rules) ? await listed() : [];
+    const purchase = purchaseOf(record, request.amount, quoted);
+    const refusal = buyRefusal(record.rules, purchase, stocks);
+    if (refusal) refuse(refusal, 409);
+  }
 
   if (side === TRADE_SIDE.buy) {
     const total = quoted.reduce((sum, { amountIn }) => sum + amountIn, 0n);
@@ -369,7 +395,15 @@ export async function planTrade(
   const deadline = BigInt(
     Math.floor(now.getTime() / 1000) + TRADE_DEADLINE_SECONDS
   );
-  const legs = quoted.map(({ token, amountIn, minOut }) => ({
+  // The price may move before the wallet signs: a limit buy takes no less than its limit price allows
+  const bounded =
+    side === TRADE_SIDE.buy
+      ? quoted.map(leg => ({
+          ...leg,
+          minOut: leastFor(record, leg.symbol, leg.amountIn, leg.minOut),
+        }))
+      : quoted;
+  const legs = bounded.map(({ token, amountIn, minOut }) => ({
     stock: token,
     amountIn,
     minOut,
@@ -385,7 +419,7 @@ export async function planTrade(
     label: side === TRADE_SIDE.buy ? "Buy" : "Sell",
   };
 
-  const preview = quoted.map(
+  const preview = bounded.map(
     ({ symbol, amountIn, amountOut, minOut, impact }) => {
       const usdc = asUsdc(side === TRADE_SIDE.buy ? amountIn : amountOut);
       const units = asStock(side === TRADE_SIDE.buy ? amountOut : amountIn);

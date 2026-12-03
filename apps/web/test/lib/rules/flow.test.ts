@@ -325,7 +325,7 @@ describe("a portfolio stop", () => {
       noun: "exit",
     });
     expect(exits.nodes[1]?.data).toMatchObject({
-      word: "Sells",
+      word: "Sell now",
       state: "watch",
     });
     expect(exits.nodes.every(({ id }) => id.startsWith("exits"))).toBe(true);

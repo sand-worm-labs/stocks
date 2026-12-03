@@ -1,55 +1,93 @@
-import { mkdtemp } from "node:fs/promises"
-import { tmpdir } from "node:os"
-import { join } from "node:path"
-import { type Address, decodeFunctionData, erc20Abi, type Hex, maxUint256, parseUnits } from "viem"
+import { mkdtemp } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import {
+  type Address,
+  decodeFunctionData,
+  erc20Abi,
+  type Hex,
+  maxUint256,
+  parseUnits,
+} from "viem";
 
-import { reportMockData } from "@/_mockdata/reports"
-import { createLocalPipeline } from "@/features/strategies/design/local-pipeline"
-import { createStrategyService, type StrategyService } from "@/features/strategies/lifecycle/strategy-lifecycle"
-import { TEST_MARKET } from "@/features/strategies/trading/trade.constants"
-import { confirmTrade } from "@/features/strategies/trading/wallet/confirm"
-import { type PlanRequest, planTrade, refOf, spreadOf } from "@/features/strategies/trading/wallet/plan"
-import { basketAbi } from "@/infrastructure/chain/stock-market.abi"
-import type { ChainSwap, ChainTrade } from "@/infrastructure/chain/stock-market"
-import { fakeChain, usdc } from "../../../support/fake-chain"
-import { MemoryStore } from "../../../support/memory-store"
-import { BRIEF, market } from "../../../support/pipeline-fixtures"
+import { reportMockData } from "@/_mockdata/reports";
+import { createLocalPipeline } from "@/features/strategies/design/local-pipeline";
+import {
+  createStrategyService,
+  type StrategyService,
+} from "@/features/strategies/lifecycle/strategy-lifecycle";
+import { TEST_MARKET } from "@/features/strategies/trading/trade.constants";
+import { confirmTrade } from "@/features/strategies/trading/wallet/confirm";
+import {
+  type PlanRequest,
+  planTrade,
+  refOf,
+  spreadOf,
+} from "@/features/strategies/trading/wallet/plan";
+import { basketAbi } from "@/infrastructure/chain/stock-market.abi";
+import type {
+  ChainSwap,
+  ChainTrade,
+} from "@/infrastructure/chain/stock-market";
+import { fakeChain, usdc } from "../../../support/fake-chain";
+import { MemoryStore } from "../../../support/memory-store";
+import { BRIEF, market } from "../../../support/pipeline-fixtures";
 
-const ME = "0x1111111111111111111111111111111111111111"
-const SOMEONE_ELSE = "0x2222222222222222222222222222222222222222"
-const NOW = new Date("2026-11-30T12:00:00.000Z")
-const hashOf = (n: number): Hex => `0x${String(n).padStart(64, "0")}`
+const ME = "0x1111111111111111111111111111111111111111";
+const SOMEONE_ELSE = "0x2222222222222222222222222222222222222222";
+const NOW = new Date("2026-11-30T12:00:00.000Z");
+const hashOf = (n: number): Hex => `0x${String(n).padStart(64, "0")}`;
 
-let service: StrategyService
-let counter = 0
+let service: StrategyService;
+let counter = 0;
 
 beforeEach(async () => {
-  const store = new MemoryStore(join(await mkdtemp(join(tmpdir(), "wallet-")), "s.json"))
+  const store = new MemoryStore(
+    join(await mkdtemp(join(tmpdir(), "wallet-")), "s.json")
+  );
   service = createStrategyService({
     store,
     pipeline: createLocalPipeline(reportMockData[1]!),
     market: async () => market,
     now: () => NOW,
     random: () => `w${++counter}`,
-  })
-})
+  });
+});
 
 // The real market agrees with the test pools, at 100 a stock
-const marketOf = ({ tokens }: ReturnType<typeof fakeChain>) => async () => Object.fromEntries([...tokens.keys()].map((symbol) => [symbol, 100]))
+const marketOf =
+  ({ tokens }: ReturnType<typeof fakeChain>) =>
+  async () =>
+    Object.fromEntries([...tokens.keys()].map(symbol => [symbol, 100]));
 
 async function setUp() {
-  const draft = await service.create("u1", BRIEF)
-  await service.confirmRules("u1", draft.id)
-  const record = await service.finishResearch("u1", draft.id)
-  const fake = fakeChain(record.orders!.map(({ symbol }) => symbol))
-  const plan = (request: PlanRequest) => planTrade(service, fake.chain, marketOf(fake), "u1", record.id, request, NOW)
-  const confirm = (hash: Hex, isClosing?: boolean) => confirmTrade(service, fake.chain, "u1", record.id, { hash, isClosing })
-  const spendable = record.orders!.reduce((sum, { spend }) => sum + spend, 0)
-  return { ...fake, record, id: record.id, plan, confirm, spendable }
+  const draft = await service.create("u1", BRIEF);
+  await service.confirmRules("u1", draft.id);
+  const record = await service.finishResearch("u1", draft.id);
+  const fake = fakeChain(record.orders!.map(({ symbol }) => symbol));
+  const plan = (request: PlanRequest) =>
+    planTrade(
+      service,
+      fake.chain,
+      marketOf(fake),
+      "u1",
+      record.id,
+      request,
+      NOW
+    );
+  const confirm = (hash: Hex, isClosing?: boolean) =>
+    confirmTrade(service, fake.chain, "u1", record.id, { hash, isClosing });
+  const spendable = record.orders!.reduce((sum, { spend }) => sum + spend, 0);
+  return { ...fake, record, id: record.id, plan, confirm, spendable };
 }
 
 // What the chain would say the planned trade did: each leg swapped at its quote
-function mined(planned: Awaited<ReturnType<typeof planTrade>>, id: string, tokens: Map<string, Address>, trader = ME): ChainTrade {
+function mined(
+  planned: Awaited<ReturnType<typeof planTrade>>,
+  id: string,
+  tokens: Map<string, Address>,
+  trader = ME
+): ChainTrade {
   const swaps = planned.legs.map((leg): ChainSwap => ({
     side: leg.side,
     trader: trader as Address,
@@ -57,180 +95,311 @@ function mined(planned: Awaited<ReturnType<typeof planTrade>>, id: string, token
     token: tokens.get(leg.symbol)!,
     usdc: parseUnits(leg.usdc.toFixed(6), 6),
     units: parseUnits(leg.units.toFixed(8), 8),
-  }))
-  return { swaps, at: NOW }
+  }));
+  return { swaps, at: NOW };
 }
 
 async function bought(amount = 100) {
-  const context = await setUp()
-  const planned = await context.plan({ action: "buy", wallet: ME, amount })
-  context.trades.set(hashOf(1), mined(planned, context.id, context.tokens))
-  await context.confirm(hashOf(1))
-  const record = await service.owned("u1", context.id)
+  const context = await setUp();
+  const planned = await context.plan({ action: "buy", wallet: ME, amount });
+  context.trades.set(hashOf(1), mined(planned, context.id, context.tokens));
+  await context.confirm(hashOf(1));
+  const record = await service.owned("u1", context.id);
   // The wallet now holds what was bought
-  for (const { symbol, units } of record.holdings) context.balances.set(context.tokens.get(symbol)!, parseUnits(units.toFixed(8), 8))
-  return { ...context, record }
+  for (const { symbol, units } of record.holdings)
+    context.balances.set(
+      context.tokens.get(symbol)!,
+      parseUnits(units.toFixed(8), 8)
+    );
+  return { ...context, record };
 }
 
 describe("planning a purchase from a wallet", () => {
   it("asks for leave to spend the USDC, then buys every stock of the plan in one call, marked with the strategy", async () => {
-    const { plan, id } = await setUp()
-    const planned = await plan({ action: "buy", wallet: ME, amount: 100 })
+    const { plan, id } = await setUp();
+    const planned = await plan({ action: "buy", wallet: ME, amount: 100 });
 
-    expect(planned.calls.map(({ to }) => to)).toEqual([TEST_MARKET.usdc, TEST_MARKET.basket])
-    expect(decodeFunctionData({ abi: erc20Abi, data: planned.calls[0]!.data }).args).toEqual([expect.any(String), maxUint256])
-    const buy = decodeFunctionData({ abi: basketAbi, data: planned.calls[1]!.data })
-    const [ref, legs] = buy.args as unknown as [Hex, { amountIn: bigint; minOut: bigint }[]]
-    expect(buy.functionName).toBe("buy")
-    expect(ref).toBe(refOf(id))
-    expect(Number(legs.reduce((sum, { amountIn }) => sum + amountIn, 0n))).toBeCloseTo(Number(usdc(100)), -2)
-    expect(legs.every(({ minOut }) => minOut > 0n)).toBe(true)
-  })
+    expect(planned.calls.map(({ to }) => to)).toEqual([
+      TEST_MARKET.usdc,
+      TEST_MARKET.basket,
+    ]);
+    expect(
+      decodeFunctionData({ abi: erc20Abi, data: planned.calls[0]!.data }).args
+    ).toEqual([expect.any(String), maxUint256]);
+    const buy = decodeFunctionData({
+      abi: basketAbi,
+      data: planned.calls[1]!.data,
+    });
+    const [ref, legs] = buy.args as unknown as [
+      Hex,
+      { amountIn: bigint; minOut: bigint }[],
+    ];
+    expect(buy.functionName).toBe("buy");
+    expect(ref).toBe(refOf(id));
+    expect(
+      Number(legs.reduce((sum, { amountIn }) => sum + amountIn, 0n))
+    ).toBeCloseTo(Number(usdc(100)), -2);
+    expect(legs.every(({ minOut }) => minOut > 0n)).toBe(true);
+  });
 
   it("asks for no leave it already has", async () => {
-    const { plan, allowances } = await setUp()
-    allowances.set(TEST_MARKET.usdc, maxUint256)
-    expect((await plan({ action: "buy", wallet: ME, amount: 100 })).calls).toHaveLength(1)
-  })
+    const { plan, allowances } = await setUp();
+    allowances.set(TEST_MARKET.usdc, maxUint256);
+    expect(
+      (await plan({ action: "buy", wallet: ME, amount: 100 })).calls
+    ).toHaveLength(1);
+  });
 
   it("is refused when the wallet is short, when it is past the plan, or when a stock has no market", async () => {
-    const { plan, balances, spendable, chain, id } = await setUp()
-    await expect(plan({ action: "buy", wallet: ME, amount: spendable + 1 })).rejects.toThrow(/plan spends/)
-    balances.set(TEST_MARKET.usdc, usdc(5))
-    await expect(plan({ action: "buy", wallet: ME, amount: 100 })).rejects.toThrow(/holds 5\.00 test USDC/)
-    const empty = { ...chain, tokens: async () => new Map<string, Address>() }
-    await expect(planTrade(service, empty, async () => ({}), "u1", id, { action: "buy", wallet: ME, amount: 100 }, NOW)).rejects.toThrow(/There is no/)
-  })
+    const { plan, balances, spendable, chain, id } = await setUp();
+    await expect(
+      plan({ action: "buy", wallet: ME, amount: spendable + 1 })
+    ).rejects.toThrow(/plan spends/);
+    balances.set(TEST_MARKET.usdc, usdc(5));
+    await expect(
+      plan({ action: "buy", wallet: ME, amount: 100 })
+    ).rejects.toThrow(/holds 5\.00 test USDC/);
+    const empty = { ...chain, tokens: async () => new Map<string, Address>() };
+    await expect(
+      planTrade(
+        service,
+        empty,
+        async () => ({}),
+        "u1",
+        id,
+        { action: "buy", wallet: ME, amount: 100 },
+        NOW
+      )
+    ).rejects.toThrow(/There is no/);
+  });
 
   it("is refused when a test pool is far from what the stock really trades at, as after a split the pool missed", async () => {
-    const { chain, id, tokens } = await setUp()
-    const eightTimes = async () => Object.fromEntries([...tokens.keys()].map((symbol) => [symbol, 800]))
-    await expect(planTrade(service, chain, eightTimes, "u1", id, { action: "buy", wallet: ME, amount: 100 }, NOW)).rejects.toThrow(
+    const { chain, id, tokens } = await setUp();
+    const eightTimes = async () =>
+      Object.fromEntries([...tokens.keys()].map(symbol => [symbol, 800]));
+    await expect(
+      planTrade(
+        service,
+        chain,
+        eightTimes,
+        "u1",
+        id,
+        { action: "buy", wallet: ME, amount: 100 },
+        NOW
+      )
+    ).rejects.toThrow(
       /test pool is priced at 100\.00 USDC, but the stock trades at 800\.00/
-    )
-    const unknown = async () => ({})
-    await expect(planTrade(service, chain, unknown, "u1", id, { action: "buy", wallet: ME, amount: 100 }, NOW)).rejects.toThrow(/real market price of .* couldn't be read/)
-  })
+    );
+    const unknown = async () => ({});
+    await expect(
+      planTrade(
+        service,
+        chain,
+        unknown,
+        "u1",
+        id,
+        { action: "buy", wallet: ME, amount: 100 },
+        NOW
+      )
+    ).rejects.toThrow(/real market price of .* couldn't be read/);
+  });
 
   it("never refuses a sale for the pool's price", async () => {
-    const { chain, id } = await bought()
-    const far = async () => ({})
-    await expect(planTrade(service, chain, far, "u1", id, { action: "sell", wallet: ME }, NOW)).resolves.toMatchObject({ legs: expect.any(Array) })
-  })
+    const { chain, id } = await bought();
+    const far = async () => ({});
+    await expect(
+      planTrade(
+        service,
+        chain,
+        far,
+        "u1",
+        id,
+        { action: "sell", wallet: ME },
+        NOW
+      )
+    ).resolves.toMatchObject({ legs: expect.any(Array) });
+  });
+
+  it("is refused on a day the strategy's trading days don't allow, while a sale never is", async () => {
+    const { chain, id, tokens } = await bought();
+    const record = await service.owned("u1", id);
+    record.rules.push({ type: "schedule", every: "week", weekdays: [1] });
+    const live = { ...service, owned: async () => record };
+    const tuesday = new Date("2026-12-01T12:00:00.000Z");
+    const asked = (request: PlanRequest) =>
+      planTrade(
+        live,
+        chain,
+        marketOf({ tokens } as ReturnType<typeof fakeChain>),
+        "u1",
+        id,
+        request,
+        tuesday
+      );
+
+    await expect(
+      asked({ action: "buy", wallet: ME, amount: 10 })
+    ).rejects.toThrow(/only buys every Monday.*Mon 7 Dec/);
+    await expect(asked({ action: "sell", wallet: ME })).resolves.toMatchObject({
+      legs: expect.any(Array),
+    });
+  });
 
   it("records nothing by itself", async () => {
-    const { plan, id } = await setUp()
-    await plan({ action: "buy", wallet: ME, amount: 100 })
-    expect(await service.owned("u1", id)).toMatchObject({ status: "draft", holdings: [] })
-  })
-})
+    const { plan, id } = await setUp();
+    await plan({ action: "buy", wallet: ME, amount: 100 });
+    expect(await service.owned("u1", id)).toMatchObject({
+      status: "draft",
+      holdings: [],
+    });
+  });
+});
 
 describe("recording a trade the wallet made", () => {
   it("starts the strategy with what the chain says was bought, and keeps no cash", async () => {
-    const { record } = await bought(100)
-    expect(record).toMatchObject({ status: "live", cash: 0, funding: { mode: "live", from: ME, chainId: 84532 } })
-    expect(record.funding!.amount).toBeCloseTo(100, 4)
-    expect(record.holdings.length).toBeGreaterThan(1)
-    expect(record.ledger![0]).toMatchObject({ kind: "deposit", txHash: hashOf(1) })
-    expect(record.events.at(-1)).toMatchObject({ kind: "live" })
-  })
+    const { record } = await bought(100);
+    expect(record).toMatchObject({
+      status: "live",
+      cash: 0,
+      funding: { mode: "live", from: ME, chainId: 84532 },
+    });
+    expect(record.funding!.amount).toBeCloseTo(100, 4);
+    expect(record.holdings.length).toBeGreaterThan(1);
+    expect(record.ledger![0]).toMatchObject({
+      kind: "deposit",
+      txHash: hashOf(1),
+    });
+    expect(record.events.at(-1)).toMatchObject({ kind: "live" });
+  });
 
   it("records a transaction once, however often it is told of it", async () => {
-    const { confirm, id, record } = await bought()
-    await confirm(hashOf(1))
-    await confirm(hashOf(1))
-    expect((await service.owned("u1", id)).ledger).toHaveLength(record.ledger!.length)
-  })
+    const { confirm, id, record } = await bought();
+    await confirm(hashOf(1));
+    await confirm(hashOf(1));
+    expect((await service.owned("u1", id)).ledger).toHaveLength(
+      record.ledger!.length
+    );
+  });
 
   it("is refused for a failed transaction, or one made for another strategy", async () => {
-    const { plan, confirm, trades, tokens, id } = await setUp()
-    trades.set(hashOf(2), undefined)
-    await expect(confirm(hashOf(2))).rejects.toThrow(/failed on the chain/)
-    const planned = await plan({ action: "buy", wallet: ME, amount: 100 })
-    trades.set(hashOf(3), mined(planned, "another-strategy", tokens))
-    await expect(confirm(hashOf(3))).rejects.toThrow(/no trade for this strategy/)
-    expect((await service.owned("u1", id)).status).toBe("draft")
-  })
+    const { plan, confirm, trades, tokens, id } = await setUp();
+    trades.set(hashOf(2), undefined);
+    await expect(confirm(hashOf(2))).rejects.toThrow(/failed on the chain/);
+    const planned = await plan({ action: "buy", wallet: ME, amount: 100 });
+    trades.set(hashOf(3), mined(planned, "another-strategy", tokens));
+    await expect(confirm(hashOf(3))).rejects.toThrow(
+      /no trade for this strategy/
+    );
+    expect((await service.owned("u1", id)).status).toBe("draft");
+  });
 
   it("is not someone else's to record", async () => {
-    const { chain, id } = await setUp()
-    await expect(confirmTrade(service, chain, "u2", id, { hash: hashOf(1) })).rejects.toMatchObject({ status: 404 })
-  })
-})
+    const { chain, id } = await setUp();
+    await expect(
+      confirmTrade(service, chain, "u2", id, { hash: hashOf(1) })
+    ).rejects.toMatchObject({ status: 404 });
+  });
+});
 
 describe("trading a strategy bought from a wallet", () => {
   it("adds to it from the same wallet only", async () => {
-    const { plan, confirm, trades, tokens, id, record } = await bought()
-    await expect(plan({ action: "buy", wallet: SOMEONE_ELSE, amount: 20 })).rejects.toThrow(/Connect that wallet/)
+    const { plan, confirm, trades, tokens, id, record } = await bought();
+    await expect(
+      plan({ action: "buy", wallet: SOMEONE_ELSE, amount: 20 })
+    ).rejects.toThrow(/Connect that wallet/);
 
-    const planned = await plan({ action: "buy", wallet: ME, amount: 20 })
-    trades.set(hashOf(4), mined(planned, id, tokens))
-    await confirm(hashOf(4))
-    const after = await service.owned("u1", id)
-    expect(after.funding!.amount).toBeGreaterThan(record.funding!.amount)
-    expect(after.cash).toBe(0)
-  })
+    const planned = await plan({ action: "buy", wallet: ME, amount: 20 });
+    trades.set(hashOf(4), mined(planned, id, tokens));
+    await confirm(hashOf(4));
+    const after = await service.owned("u1", id);
+    expect(after.funding!.amount).toBeGreaterThan(record.funding!.amount);
+    expect(after.cash).toBe(0);
+  });
 
   it("spreads more money as the strategy is spread, passing over a stock that has grown past the cap", () => {
     const valued = [
       { symbol: "A", value: 60 },
       { symbol: "B", value: 20 },
       { symbol: "C", value: 20 },
-    ]
+    ];
     expect(spreadOf(valued, 10, 0.5)).toEqual([
       { symbol: "B", spend: 5 },
       { symbol: "C", spend: 5 },
-    ])
+    ]);
     // Every stock past it: the mix is kept
-    expect(spreadOf(valued, 10, 0.1).map(({ spend }) => spend)).toEqual([6, 2, 2])
-  })
+    expect(spreadOf(valued, 10, 0.1).map(({ spend }) => spend)).toEqual([
+      6, 2, 2,
+    ]);
+  });
 
   it("won't buy one stock past the cap", async () => {
-    const { plan, record } = await bought()
-    const symbol = record.holdings[0]!.symbol
-    await expect(plan({ action: "buy", wallet: ME, amount: 500, symbols: [symbol] })).rejects.toThrow(/cap/)
-  })
+    const { plan, record } = await bought();
+    const symbol = record.holdings[0]!.symbol;
+    await expect(
+      plan({ action: "buy", wallet: ME, amount: 500, symbols: [symbol] })
+    ).rejects.toThrow(/cap/);
+  });
 
   it("sells a share of one stock, and the USDC goes straight back", async () => {
-    const { plan, confirm, trades, tokens, id, record } = await bought()
-    const [first] = record.holdings
-    const planned = await plan({ action: "sell", wallet: ME, symbols: [first!.symbol], share: 0.5 })
-    expect(planned.calls.map(({ to }) => to)).toEqual([tokens.get(first!.symbol), TEST_MARKET.basket])
+    const { plan, confirm, trades, tokens, id, record } = await bought();
+    const [first] = record.holdings;
+    const planned = await plan({
+      action: "sell",
+      wallet: ME,
+      symbols: [first!.symbol],
+      share: 0.5,
+    });
+    expect(planned.calls.map(({ to }) => to)).toEqual([
+      tokens.get(first!.symbol),
+      TEST_MARKET.basket,
+    ]);
 
-    trades.set(hashOf(5), mined(planned, id, tokens))
-    await confirm(hashOf(5))
-    const after = await service.owned("u1", id)
-    expect(after.holdings.find(({ symbol }) => symbol === first!.symbol)!.units).toBeCloseTo(first!.units / 2, 6)
-    expect(after.ledger!.at(-1)).toMatchObject({ kind: "withdraw" })
-    expect(after.cash).toBe(0)
-  })
+    trades.set(hashOf(5), mined(planned, id, tokens));
+    await confirm(hashOf(5));
+    const after = await service.owned("u1", id);
+    expect(
+      after.holdings.find(({ symbol }) => symbol === first!.symbol)!.units
+    ).toBeCloseTo(first!.units / 2, 6);
+    expect(after.ledger!.at(-1)).toMatchObject({ kind: "withdraw" });
+    expect(after.cash).toBe(0);
+  });
 
   it("sells about the amount asked for, across what it holds", async () => {
-    const { plan } = await bought(100)
-    const planned = await plan({ action: "sell", wallet: ME, amount: 40 })
-    expect(planned.total).toBeCloseTo(40, 0)
-  })
+    const { plan } = await bought(100);
+    const planned = await plan({ action: "sell", wallet: ME, amount: 40 });
+    expect(planned.total).toBeCloseTo(40, 0);
+  });
 
   it("won't sell more than the wallet still holds", async () => {
-    const { plan, balances, tokens, record } = await bought()
-    balances.set(tokens.get(record.holdings[0]!.symbol)!, 0n)
-    await expect(plan({ action: "sell", wallet: ME })).rejects.toThrow(/Your wallet holds 0/)
-  })
+    const { plan, balances, tokens, record } = await bought();
+    balances.set(tokens.get(record.holdings[0]!.symbol)!, 0n);
+    await expect(plan({ action: "sell", wallet: ME })).rejects.toThrow(
+      /Your wallet holds 0/
+    );
+  });
 
   it("is closed by selling all of it", async () => {
-    const { plan, confirm, trades, tokens, id } = await bought()
-    await expect(service.close("u1", id)).rejects.toThrow(/trades from your wallet/)
-    const planned = await plan({ action: "close", wallet: ME })
-    trades.set(hashOf(6), mined(planned, id, tokens))
-    expect(await confirm(hashOf(6), true)).toEqual({ status: "closed" })
-    expect((await service.owned("u1", id)).holdings).toEqual([])
-    await expect(plan({ action: "buy", wallet: ME, amount: 10 })).rejects.toThrow(/closed/)
-  })
+    const { plan, confirm, trades, tokens, id } = await bought();
+    await expect(service.close("u1", id)).rejects.toThrow(
+      /trades from your wallet/
+    );
+    const planned = await plan({ action: "close", wallet: ME });
+    trades.set(hashOf(6), mined(planned, id, tokens));
+    expect(await confirm(hashOf(6), true)).toEqual({ status: "closed" });
+    expect((await service.owned("u1", id)).holdings).toEqual([]);
+    await expect(
+      plan({ action: "buy", wallet: ME, amount: 10 })
+    ).rejects.toThrow(/closed/);
+  });
 
   it("leaves a simulated strategy alone", async () => {
-    const { plan, id, spendable } = await setUp()
-    await service.goLive("u1", id, spendable, { mode: "testnet" })
-    await expect(plan({ action: "buy", wallet: ME, amount: 10 })).rejects.toThrow(/simulated/)
-    await expect(plan({ action: "sell", wallet: ME })).rejects.toThrow(/simulated/)
-  })
-})
+    const { plan, id, spendable } = await setUp();
+    await service.goLive("u1", id, spendable, { mode: "testnet" });
+    await expect(
+      plan({ action: "buy", wallet: ME, amount: 10 })
+    ).rejects.toThrow(/simulated/);
+    await expect(plan({ action: "sell", wallet: ME })).rejects.toThrow(
+      /simulated/
+    );
+  });
+});

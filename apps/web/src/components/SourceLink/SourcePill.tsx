@@ -1,7 +1,7 @@
-import { SourceMark } from "@/components/SourceLink/SourceMark"
-import type { Source } from "@/types/markets"
+import { SourceMark } from "@/components/SourceLink/SourceMark";
+import type { Source } from "@/types/markets";
 
-const hostname = (url: string) => new URL(url).hostname.replace(/^www\./, "")
+const hostname = (url: string) => new URL(url).hostname.replace(/^www\./, "");
 
 export function SourcePill({ name, url, title }: Source) {
   return (
@@ -15,5 +15,5 @@ export function SourcePill({ name, url, title }: Source) {
       <SourceMark name={name} className="size-3.5 text-[7px]" />
       {hostname(url)}
     </a>
-  )
+  );
 }

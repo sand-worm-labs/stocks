@@ -1,119 +1,179 @@
-import { MIN_BUY_AMOUNT, SWAP_FEE_RATE } from "@/features/strategies/trading/trade.constants"
-import { generatedName } from "@/features/strategies/design/local-pipeline"
-import { analyzeBrief } from "@/features/strategies/brief/analyze"
-import { splitDeposit } from "@/features/money/deposit"
-import { ResearchFailure } from "@/features/research/research-failure"
-import { type ResearchResult, researchResultSchema } from "@/features/research/research-result"
-import { isSandwormLink } from "@/features/research/sandworm-link"
-import type { RuleSpec } from "@/features/strategies/rules/spec"
-import { StoreConflict } from "./store-conflict"
-import { StrategyConflict, StrategyError } from "./strategy-error"
-import { withFee } from "@/features/money/fee"
-import { depositLines, LedgerError, ledgerOf, positionsOf, saleLines, withdrawLine, withLines } from "@/features/money/ledger"
-import type { AgentStep } from "@/features/research/types/agent-step.types"
-import type { ResearchChatLog } from "@/features/research/types/research-chat.types"
-import type { Design, Market, Pipeline } from "@/features/strategies/design/pipeline.types"
-import { blankDesign } from "@/features/strategies/design/blank-design"
-import type { Holding } from "@/features/strategies/types/holding.types"
-import type { Funding, LedgerLine, StrategyEvent, StrategyRecord, StrategyStore } from "@/features/strategies/types/strategy-record"
-import { toPortfolio } from "./to-portfolio"
-import { compareRevision } from "./compare-revision"
-import { type Change, ReviseError, reviseOf } from "./revise"
-import { approvalFor, checkApproval } from "@/features/strategies/trading/preview-approval"
-import { planRebalance, rebalanceLines } from "@/features/strategies/trading/rebalance"
-import { alreadyHas, repeatedKinds, type RulesSetBy, withRules } from "@/features/strategies/rules/rules-edit"
-import { settings } from "@/config/settings"
+import { LEDGER_KIND, TRADE_SIDE } from "@/features/money/trade.constants";
+import { symbolsOf } from "@/features/strategies/language/evaluate";
+import {
+  MIN_BUY_AMOUNT,
+  SWAP_FEE_RATE,
+} from "@/features/strategies/trading/trade.constants";
+import { generatedName } from "@/features/strategies/design/local-pipeline";
+import { analyzeBrief } from "@/features/strategies/brief/analyze";
+import type { Answers } from "@/features/strategies/brief/follow-up";
+import {
+  type FocusChange,
+  withFocus,
+  withPurpose,
+  withStocks,
+} from "@/features/strategies/design/assemble";
+import { splitDeposit } from "@/features/money/deposit";
+import { ResearchFailure } from "@/features/research/research-failure";
+import {
+  type ResearchResult,
+  researchResultSchema,
+} from "@/features/research/research-result";
+import { isSandwormLink } from "@/features/research/sandworm-link";
+import type { RuleSpec } from "@/features/strategies/rules/spec";
+import { StoreConflict } from "./store-conflict";
+import { StrategyConflict, StrategyError } from "./strategy-error";
+import { withFee } from "@/features/money/fee";
+import {
+  depositLines,
+  LedgerError,
+  ledgerOf,
+  positionsOf,
+  saleLines,
+  withdrawLine,
+  withLines,
+} from "@/features/money/ledger";
+import type { AgentStep } from "@/features/research/types/agent-step.types";
+import type { ResearchChatLog } from "@/features/research/types/research-chat.types";
+import type {
+  Design,
+  Market,
+  Pipeline,
+} from "@/features/strategies/design/pipeline.types";
+import { blankDesign } from "@/features/strategies/design/blank-design";
+import type { Holding } from "@/features/strategies/types/holding.types";
+import type {
+  Funding,
+  LedgerLine,
+  StrategyEvent,
+  StrategyRecord,
+  StrategyStore,
+} from "@/features/strategies/types/strategy-record";
+import { toPortfolio } from "./to-portfolio";
+import { compareRevision } from "./compare-revision";
+import { type Change, ReviseError, reviseOf } from "./revise";
+import {
+  approvalFor,
+  checkApproval,
+} from "@/features/strategies/trading/preview-approval";
+import {
+  planRebalance,
+  rebalanceLines,
+} from "@/features/strategies/trading/rebalance";
+import { offScheduleReason } from "@/features/strategies/rules/off-schedule";
+import {
+  alreadyHas,
+  repeatedKinds,
+  type RulesSetBy,
+  withRules,
+} from "@/features/strategies/rules/rules-edit";
+import { settings } from "@/config/settings";
+import { RULE_TYPE } from "@/features/strategies/rules/rules.constants";
 
-export const NAME_MAX_LENGTH = 60
-export const RESEARCH_MS = 45_000
-export const BRIEF_MAX_LENGTH = 2000
+export const NAME_MAX_LENGTH = 60;
+export const RESEARCH_MS = 45_000;
+export const BRIEF_MAX_LENGTH = 2000;
 
-export { StrategyConflict, StrategyError } from "./strategy-error"
+export { StrategyConflict, StrategyError } from "./strategy-error";
 
-const MOST_ATTEMPTS = 3
+const MOST_ATTEMPTS = 3;
 
 // A run that Sandworm does from here that has gone this long with no result is not coming: it is stopped, so the person can try again
 // instead of watching a card that never changes
-export const RESEARCH_DEADLINE_MS = 30 * 60 * 1000
+export const RESEARCH_DEADLINE_MS = 30 * 60 * 1000;
 
 // How long a deleted strategy stays in the trash, where it can be put back, before it is deleted for good
-export const TRASH_DAYS = 30
-export const INTERRUPTED = "The research was interrupted when the server restarted. Try again."
-const TOO_LONG = "The research is taking much longer than it should. Try again."
+export const TRASH_DAYS = 30;
+export const INTERRUPTED =
+  "The research was interrupted when the server restarted. Try again.";
+const TOO_LONG =
+  "The research is taking much longer than it should. Try again.";
 
-const doneCount = (steps?: AgentStep[]) => steps?.filter(({ state }) => state === "done").length ?? 0
+const doneCount = (steps?: AgentStep[]) =>
+  steps?.filter(({ state }) => state === "done").length ?? 0;
 
 // Does `work` again, from a fresh read, when it was refused because the strategy changed under it. For steps that belong to the system and
 // not to a person's click (research finishing), which have nobody to tell to try again.
 async function afresh<T>(work: () => Promise<T>): Promise<T> {
   for (let attempt = 1; ; attempt++) {
     try {
-      return await work()
+      return await work();
     } catch (error) {
-      if (!(error instanceof StrategyConflict) || attempt === MOST_ATTEMPTS) throw error
+      if (!(error instanceof StrategyConflict) || attempt === MOST_ATTEMPTS)
+        throw error;
     }
   }
 }
 
-const cleanName = (name: string) => name.trim().replace(/\s+/g, " ").slice(0, NAME_MAX_LENGTH)
-const ID_WORDS = 5
-const firstWords = (text: string) => text.split(/\s+/).slice(0, ID_WORDS).join(" ")
+const cleanName = (name: string) =>
+  name.trim().replace(/\s+/g, " ").slice(0, NAME_MAX_LENGTH);
+const ID_WORDS = 5;
+const firstWords = (text: string) =>
+  text.split(/\s+/).slice(0, ID_WORDS).join(" ");
 
 const slug = (text: string) =>
   text
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "")
-    .slice(0, 40) || "strategy"
+    .slice(0, 40) || "strategy";
 
 export function fill(record: Pick<StrategyRecord, "orders">, amount: number) {
-  const orders = record.orders ?? []
-  const plan = orders.reduce((sum, { spend }) => sum + spend, 0)
-  const scale = plan ? amount / plan : 0
+  const orders = record.orders ?? [];
+  const plan = orders.reduce((sum, { spend }) => sum + spend, 0);
+  const scale = plan ? amount / plan : 0;
   const holdings: Holding[] = orders.map(({ symbol, spend, receive }) => ({
     symbol,
     units: receive * scale,
     entryPrice: receive ? spend / receive : 0,
     cost: spend * scale,
     value: spend * scale,
-  }))
-  return { plan, holdings, fee: amount * SWAP_FEE_RATE, total: withFee(amount) }
+  }));
+  return {
+    plan,
+    holdings,
+    fee: amount * SWAP_FEE_RATE,
+    total: withFee(amount),
+  };
 }
 
 // What a real research run is given about the person who started it. The token is theirs on Sandworm, so the work is done as them and in
 // their workspace; it is never stored.
 export type ProduceContext = {
-  sandwormToken?: string
+  sandwormToken?: string;
   // An agent from outside is doing the research itself and will hand it back, so there is no Sandworm login of the person's to need
-  submittedByAgent?: boolean
+  submittedByAgent?: boolean;
   // Told by the producer as it goes, so the person can watch the run and open each notebook when it exists
-  progress?: (steps: AgentStep[]) => Promise<void>
+  progress?: (steps: AgentStep[]) => Promise<void>;
   // Told as Sandworm's agent works, so the person can follow what it does from the strategy's own chat. A run with no chat has nothing to tell.
-  chatLog?: (log: ResearchChatLog) => Promise<void>
-}
+  chatLog?: (log: ResearchChatLog) => Promise<void>;
+};
 
 // Whoever does the research. With a producer the run is "waiting": it ends when a result comes in. A producer that can `run` does the work
 // from here (Sandworm's agent, started after the request is answered); one that can't is waited on, and an agent from outside reports with
 // `completeResearch`. Without a producer the stand-in's timed run is used.
 export type Producer = {
   // Who does the work, so the person is told the truth about what they are waiting for. Sandworm's agent runs from here, in this process.
-  runner?: "sandworm" | "agent"
+  runner?: "sandworm" | "agent";
   // True when the work is done as the person on Sandworm, so it can't start without their login there
-  needsSandworm?: boolean
-  run?: (record: StrategyRecord, context: ProduceContext) => Promise<ResearchResult>
-}
+  needsSandworm?: boolean;
+  run?: (
+    record: StrategyRecord,
+    context: ProduceContext
+  ) => Promise<ResearchResult>;
+};
 
 type Dependencies = {
-  store: StrategyStore
-  pipeline: Pipeline
-  producer?: Producer
+  store: StrategyStore;
+  pipeline: Pipeline;
+  producer?: Producer;
   // Today's price of each stock, by symbol. Money is moved at these, not at what the browser shows.
-  prices?: () => Promise<Record<string, number>>
+  prices?: () => Promise<Record<string, number>>;
   // Read when the agent needs to see the market, so the service doesn't fetch it for steps that don't
-  market: () => Promise<Market>
-  now?: () => Date
-  random?: () => string
-}
+  market: () => Promise<Market>;
+  now?: () => Date;
+  random?: () => string;
+};
 
 // Making a strategy, from the idea to trading: each step checks that the strategy is the person's own and that it is at the point the
 // step belongs to, so a step can't be skipped or done twice, however the API is called. The agent and the store are given, which is how
@@ -129,34 +189,36 @@ export function createStrategyService({
 }: Dependencies) {
   // A strategy that isn't theirs is not found, the same as one that doesn't exist
   async function owned(ownerId: string, id: string) {
-    const record = await store.get(id)
+    const record = await store.get(id);
     // What is in the trash is not a strategy any step can work on: it is put back first
-    if (!record || record.ownerId !== ownerId || record.deletedAt) throw new StrategyError("That strategy wasn't found", 404)
-    return record
+    if (!record || record.ownerId !== ownerId || record.deletedAt)
+      throw new StrategyError("That strategy wasn't found", 404);
+    return record;
   }
 
   // A strategy of theirs that is in the trash, for the steps that are about the trash
   async function removed(ownerId: string, id: string) {
-    const record = await store.get(id)
-    if (!record || record.ownerId !== ownerId || !record.deletedAt) throw new StrategyError("That isn't in the trash", 404)
-    return record
+    const record = await store.get(id);
+    if (!record || record.ownerId !== ownerId || !record.deletedAt)
+      throw new StrategyError("That isn't in the trash", 404);
+    return record;
   }
 
   // Keeps the record, at the revision the store gives it. Refused, as a StrategyConflict, if the strategy was saved since the revision this record was read at.
   const save = async (record: StrategyRecord) => {
-    const next = { ...record, updatedAt: now().toISOString() }
+    const next = { ...record, updatedAt: now().toISOString() };
     try {
-      return { ...next, revision: await store.save(next) }
+      return { ...next, revision: await store.save(next) };
     } catch (error) {
-      if (error instanceof StoreConflict) throw new StrategyConflict()
-      throw error
+      if (error instanceof StoreConflict) throw new StrategyConflict();
+      throw error;
     }
-  }
+  };
 
   const happened = (record: StrategyRecord, kind: StrategyEvent["kind"]) => [
     ...(record.events ?? []),
     { kind, at: now().toISOString() },
-  ]
+  ];
 
   // A run that Sandworm does from here, which is still going: it has no result and has not failed
   const isSandwormRun = (record: StrategyRecord) =>
@@ -164,146 +226,235 @@ export function createStrategyService({
     record.research?.mode === "waiting" &&
     (record.research.runner ?? "sandworm") === "sandworm" &&
     !record.research.result &&
-    !record.research.error
+    !record.research.error;
 
   const isOverdue = (record: StrategyRecord) =>
-    isSandwormRun(record) && now().getTime() - Date.parse(record.research?.startedAt ?? "") > RESEARCH_DEADLINE_MS
+    isSandwormRun(record) &&
+    now().getTime() - Date.parse(record.research?.startedAt ?? "") >
+      RESEARCH_DEADLINE_MS;
 
   // Ends a run with what went wrong, from a fresh read, unless it has finished or failed in the meantime
   const stopRun = (ownerId: string, id: string, error: string) =>
     afresh(async () => {
-      const fresh = await owned(ownerId, id)
-      if (!isSandwormRun(fresh) || !fresh.research) return fresh
-      return save({ ...fresh, research: { ...fresh.research, error } })
-    })
+      const fresh = await owned(ownerId, id);
+      if (!isSandwormRun(fresh) || !fresh.research) return fresh;
+      return save({ ...fresh, research: { ...fresh.research, error } });
+    });
 
   // Research that has run its time is done: the strategy is ready, and that is noted for its activity and notifications. This is the one
   // place a run ends. The stand-in's ends when its time is up, found out whenever the strategy is next looked at; Sandworm's will end it
   // when it reports back, by calling this.
-  const finish = (record: StrategyRecord) => save({ ...record, stage: "ready", events: happened(record, "ready") })
+  const finish = (record: StrategyRecord) =>
+    save({ ...record, stage: "ready", events: happened(record, "ready") });
 
-  const isResearching = (record: StrategyRecord) => record.status === "draft" && record.stage === "researching"
+  const isResearching = (record: StrategyRecord) =>
+    record.status === "draft" && record.stage === "researching";
 
-  const isBeingLookedOver = (record: StrategyRecord) => record.status === "draft" && record.stage === "rules"
+  const isBeingLookedOver = (record: StrategyRecord) =>
+    record.status === "draft" && record.stage === "rules";
 
-  async function replaceRules(record: StrategyRecord, rules: RuleSpec[], setBy?: RulesSetBy) {
+  async function replaceRules(
+    record: StrategyRecord,
+    rules: RuleSpec[],
+    setBy?: RulesSetBy
+  ) {
     if (!isBeingLookedOver(record))
-      throw new StrategyError("Its rules are confirmed and the research was done on them. Make a new strategy to try other rules", 409)
-    const repeated = repeatedKinds(rules)
-    if (repeated.length) throw new StrategyError(`A strategy has one ${repeated.join(" and one ")} rule, not several`, 400)
-    return save(withRules(record, rules, setBy))
+      throw new StrategyError(
+        "Its rules are confirmed and the research was done on them. Make a new strategy to try other rules",
+        409
+      );
+    const repeated = repeatedKinds(rules);
+    if (repeated.length)
+      throw new StrategyError(
+        `A strategy has one ${repeated.join(" and one ")} rule, not several`,
+        400
+      );
+    return save(withRules(record, rules, setBy));
   }
 
   // The one place a real run ends well. A result is checked in full here, whoever it comes from, and only taken while the strategy is
   // being researched, so it can't replace the findings of one that is ready or trading.
-  async function completeResearch(ownerId: string, id: string, result: unknown) {
-    const parsed = researchResultSchema.safeParse(result)
-    if (!parsed.success) throw new StrategyError("The research result is missing something or has something wrong in it", 422)
-    if (!isSandwormLink(parsed.data.notebook.url)) throw new StrategyError("The notebook link has to lead to Sandworm", 422)
+  async function completeResearch(
+    ownerId: string,
+    id: string,
+    result: unknown
+  ) {
+    const parsed = researchResultSchema.safeParse(result);
+    if (!parsed.success)
+      throw new StrategyError(
+        "The research result is missing something or has something wrong in it",
+        422
+      );
+    if (!isSandwormLink(parsed.data.notebook.url))
+      throw new StrategyError("The notebook link has to lead to Sandworm", 422);
     // A strategy is researched in one notebook: a step that points at another is a second notebook, which makes the report hard to follow
-    const { notebook, steps } = parsed.data
+    const { notebook, steps } = parsed.data;
     if (steps.some(({ url }) => url && url !== notebook.url))
-      throw new StrategyError("A strategy is researched in one notebook. Every step has to link to the same notebook as `notebook`, so put it all in that one", 422)
+      throw new StrategyError(
+        "A strategy is researched in one notebook. Every step has to link to the same notebook as `notebook`, so put it all in that one",
+        422
+      );
 
     // Progress is being written as the run goes, so a read can be out of date by the time this saves; it is read again and saved again
     return afresh(async () => {
-      const record = await owned(ownerId, id)
-      if (!isResearching(record) || record.research?.mode !== "waiting") throw new StrategyError("It isn't waiting for research", 409)
+      const record = await owned(ownerId, id);
+      if (!isResearching(record) || record.research?.mode !== "waiting")
+        throw new StrategyError("It isn't waiting for research", 409);
       // Whoever did the research may have found a better name for it than the one made from the idea alone. A name the person chose stays.
-      const suggested = parsed.data.name ? cleanName(parsed.data.name) : ""
-      const isStillMade = record.name === generatedName(record.brief)
-      const name = suggested && isStillMade ? suggested : record.name
-      const { name: _suggested, ...result } = parsed.data
-      return finish({ ...record, name, strategy: { ...record.strategy, name }, research: { ...record.research, result, error: undefined } })
-    })
+      const suggested = parsed.data.name ? cleanName(parsed.data.name) : "";
+      const isStillMade = record.name === generatedName(record.brief);
+      const name = suggested && isStillMade ? suggested : record.name;
+      const { name: _suggested, ...result } = parsed.data;
+      return finish({
+        ...record,
+        name,
+        strategy: { ...record.strategy, name },
+        research: { ...record.research, result, error: undefined },
+      });
+    });
   }
 
   // A live strategy that trades on testnet, whose money this app can move. One that trades from a wallet has trades signed on the chain,
   // which come later, so nothing is recorded for it here.
   async function testnetStrategy(ownerId: string, id: string) {
-    const record = await owned(ownerId, id)
-    if (record.status === "closed") throw new StrategyError("This strategy is closed", 409)
-    if (record.status !== "live") throw new StrategyError("It isn't trading yet", 409)
+    const record = await owned(ownerId, id);
+    if (record.status === "closed")
+      throw new StrategyError("This strategy is closed", 409);
+    if (record.status !== "live")
+      throw new StrategyError("It isn't trading yet", 409);
     if (record.funding?.mode !== "testnet")
-      throw new StrategyError("This strategy trades from your wallet: use Add funds, Sell or Close on its page, where your wallet signs it", 409)
-    return record
+      throw new StrategyError(
+        "This strategy trades from your wallet: use Add funds, Sell or Close on its page, where your wallet signs it",
+        409
+      );
+    return record;
   }
 
   // Applies a change to the ledger, turning what's wrong with it into something to tell the person
-  async function moveMoney(record: StrategyRecord, lines: (priceOf: (symbol: string) => number | undefined) => ReturnType<typeof saleLines>) {
-    const quotes = await prices()
-    const held = new Map(record.holdings.map(({ symbol, entryPrice }) => [symbol, entryPrice]))
+  async function moveMoney(
+    record: StrategyRecord,
+    lines: (
+      priceOf: (symbol: string) => number | undefined
+    ) => ReturnType<typeof saleLines>
+  ) {
+    const quotes = await prices();
+    const held = new Map(
+      record.holdings.map(({ symbol, entryPrice }) => [symbol, entryPrice])
+    );
     // Today's price, or what was paid when there is no price to be had, so a stock that has dropped out of the feed can still be sold
-    const priceOf = (symbol: string) => quotes[symbol] ?? held.get(symbol)
+    const priceOf = (symbol: string) => quotes[symbol] ?? held.get(symbol);
     try {
-      const next = withLines(record, lines(priceOf))
-      return { saved: await save(next), lines: next.ledger!.slice(ledgerOf(record).length) }
+      const next = withLines(record, lines(priceOf));
+      return {
+        saved: await save(next),
+        lines: next.ledger!.slice(ledgerOf(record).length),
+      };
     } catch (error) {
-      if (error instanceof LedgerError) throw new StrategyError(error.message, 400)
-      throw error
+      if (error instanceof LedgerError)
+        throw new StrategyError(error.message, 400);
+      throw error;
     }
   }
 
   // Research that has run its time is finished as it is read
   const settle = async (record: StrategyRecord) => {
-    const due = record.research?.readyAt && Date.parse(record.research.readyAt) <= now().getTime()
-    if (!isResearching(record) || !record.report || !due) return record
+    const due =
+      record.research?.readyAt &&
+      Date.parse(record.research.readyAt) <= now().getTime();
+    if (!isResearching(record) || !record.report || !due) return record;
 
     // Looking at a strategy must never fail because it changed while it was looked at: if another step got there first, what it did stands
     try {
-      return await finish(record)
+      return await finish(record);
     } catch (error) {
-      if (error instanceof StrategyConflict) return (await store.get(record.id)) ?? record
-      throw error
+      if (error instanceof StrategyConflict)
+        return (await store.get(record.id)) ?? record;
+      throw error;
     }
-  }
+  };
 
-  const capOf = ({ rules }: StrategyRecord) => rules.find((rule) => rule.type === "max-weight")?.limit ?? 1
+  const capOf = ({ rules }: StrategyRecord) =>
+    rules.find(rule => rule.type === RULE_TYPE.maxWeight)?.limit ?? 1;
 
   // Today's price of what is held, and nothing for a stock with no price today: a rebalance isn't made at what was paid
   async function quoteOf() {
-    const quotes = await prices()
-    return (symbol: string) => quotes[symbol]
+    const quotes = await prices();
+    return (symbol: string) => quotes[symbol];
   }
 
   // What starting `target` with the money of `base` would do: everything base holds sold at today's prices, and what comes of it spent on the
   // plan's stocks, as far as the plan can take. Worked out for the preview and again when it is applied, so the two are the same sum.
   async function switchPlan(base: StrategyRecord, target: StrategyRecord) {
-    const price = await quoteOf()
-    const { holdings, cash } = positionsOf(ledgerOf(base))
-    const unpriced = holdings.filter(({ symbol }) => !price(symbol)).map(({ symbol }) => symbol)
+    const price = await quoteOf();
+    const { holdings, cash } = positionsOf(ledgerOf(base));
+    const unpriced = holdings
+      .filter(({ symbol }) => !price(symbol))
+      .map(({ symbol }) => symbol);
     const sells = holdings.flatMap(({ symbol, units }) => {
-      const at = price(symbol)
-      if (!at) return []
-      const value = units * at
-      return [{ symbol, units, price: at, value, fee: value * SWAP_FEE_RATE }]
-    })
-    const received = cash + sells.reduce((sum, { value, fee }) => sum + value - fee, 0)
-    const { plan, holdings: bought, total } = fill(target, Math.min(received / (1 + SWAP_FEE_RATE), (target.orders ?? []).reduce((sum, { spend }) => sum + spend, 0)))
-    const spend = total / (1 + SWAP_FEE_RATE)
+      const at = price(symbol);
+      if (!at) return [];
+      const value = units * at;
+      return [{ symbol, units, price: at, value, fee: value * SWAP_FEE_RATE }];
+    });
+    const received =
+      cash + sells.reduce((sum, { value, fee }) => sum + value - fee, 0);
+    const {
+      plan,
+      holdings: bought,
+      total,
+    } = fill(
+      target,
+      Math.min(
+        received / (1 + SWAP_FEE_RATE),
+        (target.orders ?? []).reduce((sum, { spend }) => sum + spend, 0)
+      )
+    );
+    const spend = total / (1 + SWAP_FEE_RATE);
     return {
       unpriced,
       sells,
       received,
       spend,
       plan,
-      buys: bought.map(({ symbol, units, cost }) => ({ symbol, units, spend: cost })),
-      fees: sells.reduce((sum, { fee }) => sum + fee, 0) + spend * SWAP_FEE_RATE,
+      buys: bought.map(({ symbol, units, cost }) => ({
+        symbol,
+        units,
+        spend: cost,
+      })),
+      fees:
+        sells.reduce((sum, { fee }) => sum + fee, 0) + spend * SWAP_FEE_RATE,
       // What can't be placed, because the plan takes no more, stays with the person
       leftOver: received - total,
-    }
+    };
   }
 
   // A strategy that can be switched to: a revision, with its research done, of a strategy that is trading on testnet
   async function switchable(ownerId: string, id: string) {
-    const target = await owned(ownerId, id)
-    if (!target.basedOn) throw new StrategyError("It isn't a revision of another strategy", 409)
-    if (target.status !== "draft" || target.stage !== "ready") throw new StrategyError("It isn't ready to trade: its research has to be done first", 409)
-    const base = await testnetStrategy(ownerId, target.basedOn.id).catch((error: unknown) => {
-      if (error instanceof StrategyError && error.status === 404) throw new StrategyError("The strategy it was made from isn't there any more", 404)
-      throw error
-    })
-    return { target, base }
+    const target = await owned(ownerId, id);
+    if (!target.basedOn)
+      throw new StrategyError("It isn't a revision of another strategy", 409);
+    if (target.status !== "draft" || target.stage !== "ready")
+      throw new StrategyError(
+        "It isn't ready to trade: its research has to be done first",
+        409
+      );
+    const base = await testnetStrategy(ownerId, target.basedOn.id).catch(
+      (error: unknown) => {
+        if (error instanceof StrategyError && error.status === 404)
+          throw new StrategyError(
+            "The strategy it was made from isn't there any more",
+            404
+          );
+        throw error;
+      }
+    );
+    return { target, base };
+  }
+
+  // Refused before anything moves, on a day the strategy's rules don't let it buy
+  function checkTradingDay({ rules }: StrategyRecord) {
+    const waiting = offScheduleReason(rules, now());
+    if (waiting) throw new StrategyError(waiting, 409);
   }
 
   const service = {
@@ -312,136 +463,269 @@ export function createStrategyService({
 
     // Writes down a trade the person's wallet has already made: the lines come from the chain's own record of it. The first purchase of a
     // ready strategy starts it. One transaction is written once, however many times it is asked for.
-    async recordTrade(ownerId: string, id: string, { lines, isClosing }: { lines: LedgerLine[]; isClosing?: boolean }) {
-      const [first] = lines
-      if (!first?.txHash || !first.wallet) throw new StrategyError("That trade has no receipt", 422)
+    async recordTrade(
+      ownerId: string,
+      id: string,
+      { lines, isClosing }: { lines: LedgerLine[]; isClosing?: boolean }
+    ) {
+      const [first] = lines;
+      if (!first?.txHash || !first.wallet)
+        throw new StrategyError("That trade has no receipt", 422);
 
       return afresh(async () => {
-        const record = await owned(ownerId, id)
-        if (record.ledger?.some(({ txHash }) => txHash === first.txHash)) return record
-        if (record.status === "closed") throw new StrategyError("This strategy is closed", 409)
-        if (record.funding?.from && record.funding.from.toLowerCase() !== first.wallet!.toLowerCase())
-          throw new StrategyError("That trade was made from another wallet than the strategy's", 409)
+        const record = await owned(ownerId, id);
+        if (record.ledger?.some(({ txHash }) => txHash === first.txHash))
+          return record;
+        if (record.status === "closed")
+          throw new StrategyError("This strategy is closed", 409);
+        if (
+          record.funding?.from &&
+          record.funding.from.toLowerCase() !== first.wallet!.toLowerCase()
+        )
+          throw new StrategyError(
+            "That trade was made from another wallet than the strategy's",
+            409
+          );
 
-        const isStarting = record.status === "draft"
-        const isPurchase = lines.some(({ kind }) => kind === "buy")
-        if (isStarting && (record.stage !== "ready" || !isPurchase)) throw new StrategyError("It isn't ready to trade", 409)
-        if (!isStarting && record.funding?.mode !== "live") throw new StrategyError("It is a simulated strategy", 409)
+        const isStarting = record.status === "draft";
+        const isPurchase = lines.some(({ kind }) => kind === LEDGER_KIND.buy);
+        if (isStarting && (record.stage !== "ready" || !isPurchase))
+          throw new StrategyError("It isn't ready to trade", 409);
+        if (!isStarting && record.funding?.mode !== "live")
+          throw new StrategyError("It is a simulated strategy", 409);
 
-        const ledger = [...(isStarting ? [] : ledgerOf(record)), ...lines]
-        const positions = positionsOf(ledger)
-        const deposited = ledger.reduce((sum, { kind, usdc }) => sum + (kind === "deposit" ? usdc : 0), 0)
-        const funding: Funding = { mode: "live", chainId: first.chainId, from: first.wallet, amount: deposited }
-        const traded: StrategyRecord = { ...record, ledger, ...positions, funding }
+        const ledger = [...(isStarting ? [] : ledgerOf(record)), ...lines];
+        const positions = positionsOf(ledger);
+        const deposited = ledger.reduce(
+          (sum, { kind, usdc }) =>
+            sum + (kind === LEDGER_KIND.deposit ? usdc : 0),
+          0
+        );
+        const funding: Funding = {
+          mode: "live",
+          chainId: first.chainId,
+          from: first.wallet,
+          amount: deposited,
+        };
+        const traded: StrategyRecord = {
+          ...record,
+          ledger,
+          ...positions,
+          funding,
+        };
 
-        if (isStarting) return save({ ...traded, status: "live", startedAt: first.at, events: happened(record, "live") })
+        if (isStarting)
+          return save({
+            ...traded,
+            status: "live",
+            startedAt: first.at,
+            events: happened(record, "live"),
+          });
         if (isClosing && !positions.holdings.length)
-          return save({ ...traded, status: "closed", closedAt: first.at, events: happened(record, "closed") })
-        return save(traded)
-      })
+          return save({
+            ...traded,
+            status: "closed",
+            closedAt: first.at,
+            events: happened(record, "closed"),
+          });
+        return save(traded);
+      });
     },
 
     // Money put in, and bought into stocks that have room under the rules' cap. What can't be placed stays as cash.
     async addFunds(ownerId: string, id: string, amount: number) {
-      const record = await testnetStrategy(ownerId, id)
-      const quotes = await prices()
-      const current = ledgerOf(record)
-      const { holdings } = positionsOf(current)
+      const record = await testnetStrategy(ownerId, id);
+      checkTradingDay(record);
+      const quotes = await prices();
+      const current = ledgerOf(record);
+      const { holdings } = positionsOf(current);
       // Worth what the stocks are worth now, which is what the cap is measured against
       const valued = toPortfolio({
         ...record,
-        holdings: holdings.map((holding) => ({ ...holding, value: holding.units * (quotes[holding.symbol] ?? holding.entryPrice) })),
+        holdings: holdings.map(holding => ({
+          ...holding,
+          value: holding.units * (quotes[holding.symbol] ?? holding.entryPrice),
+        })),
         cash: positionsOf(current).cash,
-      })
-      const { buys } = splitDeposit(valued, amount, capOf(record))
-      const { saved, lines } = await moveMoney(record, (priceOf) => depositLines(record, amount, buys, priceOf, now().toISOString()))
-      return { record: saved, lines }
+      });
+      const { buys } = splitDeposit(valued, amount, capOf(record));
+      const { saved, lines } = await moveMoney(record, priceOf =>
+        depositLines(record, amount, buys, priceOf, now().toISOString())
+      );
+      return { record: saved, lines };
     },
 
     async removeFunds(ownerId: string, id: string, amount: number) {
-      const record = await testnetStrategy(ownerId, id)
-      const { saved, lines } = await moveMoney(record, () => [withdrawLine(record, amount, now().toISOString())])
-      return { record: saved, lines }
+      const record = await testnetStrategy(ownerId, id);
+      const { saved, lines } = await moveMoney(record, () => [
+        withdrawLine(record, amount, now().toISOString()),
+      ]);
+      return { record: saved, lines };
     },
 
     // A share of one stock, or of all of them when none is named, sold at today's price
-    async sell(ownerId: string, id: string, { symbols, share }: { symbols?: string[]; share: number }) {
-      const record = await testnetStrategy(ownerId, id)
-      const held = positionsOf(ledgerOf(record)).holdings.map(({ symbol }) => symbol)
-      const chosen = symbols?.length ? symbols : held
-      const { saved, lines } = await moveMoney(record, (priceOf) => saleLines(record, chosen, share, priceOf, now().toISOString()))
-      return { record: saved, lines }
+    async sell(
+      ownerId: string,
+      id: string,
+      { symbols, share }: { symbols?: string[]; share: number }
+    ) {
+      const record = await testnetStrategy(ownerId, id);
+      const held = positionsOf(ledgerOf(record)).holdings.map(
+        ({ symbol }) => symbol
+      );
+      const chosen = symbols?.length ? symbols : held;
+      const { saved, lines } = await moveMoney(record, priceOf =>
+        saleLines(record, chosen, share, priceOf, now().toISOString())
+      );
+      return { record: saved, lines };
     },
 
     // A new strategy from one that has results, with some of its stocks taken out or put in, or its rules changed. It starts as a draft, to be
     // read and confirmed like any other; the one it was made from is untouched.
     async revise(ownerId: string, id: string, change: Change) {
-      const base = await owned(ownerId, id)
+      const base = await owned(ownerId, id);
       try {
-        const revision = reviseOf(base, change, await market(), { at: now().toISOString(), idFor: (name) => `${slug(name)}-${random()}` })
-        return await save(revision)
+        const revision = reviseOf(base, change, await market(), {
+          at: now().toISOString(),
+          idFor: name => `${slug(name)}-${random()}`,
+        });
+        return await save(revision);
       } catch (error) {
-        if (error instanceof ReviseError) throw new StrategyError(error.message, 422)
-        throw error
+        if (error instanceof ReviseError)
+          throw new StrategyError(error.message, 422);
+        throw error;
       }
     },
 
     // A revision beside the strategy it was made from
     async compare(ownerId: string, id: string) {
-      const revision = await owned(ownerId, id)
-      if (!revision.basedOn) throw new StrategyError("It isn't a revision of another strategy", 409)
-      const base = await owned(ownerId, revision.basedOn.id).catch((error: unknown) => {
-        if (error instanceof StrategyError && error.status === 404) throw new StrategyError("The strategy it was made from isn't there any more", 404)
-        throw error
-      })
-      return compareRevision(revision, base)
+      const revision = await owned(ownerId, id);
+      if (!revision.basedOn)
+        throw new StrategyError("It isn't a revision of another strategy", 409);
+      const base = await owned(ownerId, revision.basedOn.id).catch(
+        (error: unknown) => {
+          if (error instanceof StrategyError && error.status === 404)
+            throw new StrategyError(
+              "The strategy it was made from isn't there any more",
+              404
+            );
+          throw error;
+        }
+      );
+      return compareRevision(revision, base);
     },
 
     // What putting a trading strategy back inside its band and its cap would trade, and the approval that applying it needs. Nothing is traded.
     async previewRebalance(ownerId: string, id: string) {
-      const record = await testnetStrategy(ownerId, id)
-      const plan = planRebalance(record, await quoteOf())
-      const trades = plan.trades.map(({ symbol, side }) => `${side}:${symbol}`)
-      const approval = plan.isNeeded ? await approvalFor({ ownerId, strategyId: id, action: "rebalance", revision: record.revision ?? 0, args: { trades } }) : undefined
-      return { plan, approval }
+      const record = await testnetStrategy(ownerId, id);
+      const plan = planRebalance(record, await quoteOf());
+      const trades = plan.trades.map(({ symbol, side }) => `${side}:${symbol}`);
+      const approval = plan.isNeeded
+        ? await approvalFor({
+            ownerId,
+            strategyId: id,
+            action: "rebalance",
+            revision: record.revision ?? 0,
+            args: { trades },
+          })
+        : undefined;
+      return { plan, approval };
     },
 
     // Makes the trades that were previewed. Refused unless the approval is for these trades and the strategy hasn't changed since, so it is
     // never something other than what was shown, and the same approval can't be used twice.
-    async applyRebalance(ownerId: string, id: string, approval: string | undefined) {
-      const record = await testnetStrategy(ownerId, id)
-      const plan = planRebalance(record, await quoteOf())
-      const trades = plan.trades.map(({ symbol, side }) => `${side}:${symbol}`)
-      await checkApproval(approval, { ownerId, strategyId: id, action: "rebalance", revision: record.revision ?? 0, args: { trades } })
-      if (!plan.isNeeded) throw new StrategyError("Nothing needs trading now: every stock is inside its band and its cap", 409)
-      const lines = rebalanceLines(plan, now().toISOString())
-      const saved = await save(withLines(record, lines))
-      return { record: saved, lines, plan }
+    async applyRebalance(
+      ownerId: string,
+      id: string,
+      approval: string | undefined
+    ) {
+      const record = await testnetStrategy(ownerId, id);
+      const plan = planRebalance(record, await quoteOf());
+      const trades = plan.trades.map(({ symbol, side }) => `${side}:${symbol}`);
+      await checkApproval(approval, {
+        ownerId,
+        strategyId: id,
+        action: "rebalance",
+        revision: record.revision ?? 0,
+        args: { trades },
+      });
+      const isBuying = plan.trades.some(({ side }) => side === TRADE_SIDE.buy);
+      if (isBuying) checkTradingDay(record);
+      if (!plan.isNeeded)
+        throw new StrategyError(
+          "Nothing needs trading now: every stock is inside its band and its cap",
+          409
+        );
+      const lines = rebalanceLines(plan, now().toISOString());
+      const saved = await save(withLines(record, lines));
+      return { record: saved, lines, plan };
     },
 
     // What starting a revision with the money of the strategy it was made from would do
     async previewSwitch(ownerId: string, id: string) {
-      const { target, base } = await switchable(ownerId, id)
-      const plan = await switchPlan(base, target)
-      if (plan.spend < MIN_BUY_AMOUNT) throw new StrategyError("There isn't enough in the strategy to start another with", 409)
-      const approval = await approvalFor({ ownerId, strategyId: id, action: "switch", revision: target.revision ?? 0, args: { from: base.id, fromRevision: base.revision ?? 0 } })
-      return { from: { id: base.id, name: base.name }, to: { id: target.id, name: target.name }, ...plan, approval }
+      const { target, base } = await switchable(ownerId, id);
+      const plan = await switchPlan(base, target);
+      if (plan.spend < MIN_BUY_AMOUNT)
+        throw new StrategyError(
+          "There isn't enough in the strategy to start another with",
+          409
+        );
+      const approval = await approvalFor({
+        ownerId,
+        strategyId: id,
+        action: "switch",
+        revision: target.revision ?? 0,
+        args: { from: base.id, fromRevision: base.revision ?? 0 },
+      });
+      return {
+        from: { id: base.id, name: base.name },
+        to: { id: target.id, name: target.name },
+        ...plan,
+        approval,
+      };
     },
 
     // Closes the strategy and starts its revision with what came of it. Both are checked before either is done, so a refusal leaves both as they were.
-    async applySwitch(ownerId: string, id: string, approval: string | undefined) {
-      const { target, base } = await switchable(ownerId, id)
-      await checkApproval(approval, { ownerId, strategyId: id, action: "switch", revision: target.revision ?? 0, args: { from: base.id, fromRevision: base.revision ?? 0 } })
-      const plan = await switchPlan(base, target)
-      if (plan.spend < MIN_BUY_AMOUNT) throw new StrategyError("There isn't enough in the strategy to start another with", 409)
+    async applySwitch(
+      ownerId: string,
+      id: string,
+      approval: string | undefined
+    ) {
+      const { target, base } = await switchable(ownerId, id);
+      checkTradingDay(target);
+      await checkApproval(approval, {
+        ownerId,
+        strategyId: id,
+        action: "switch",
+        revision: target.revision ?? 0,
+        args: { from: base.id, fromRevision: base.revision ?? 0 },
+      });
+      const plan = await switchPlan(base, target);
+      if (plan.spend < MIN_BUY_AMOUNT)
+        throw new StrategyError(
+          "There isn't enough in the strategy to start another with",
+          409
+        );
 
-      const { takenOut } = await service.close(ownerId, base.id)
+      const { takenOut } = await service.close(ownerId, base.id);
       try {
-        const live = await service.goLive(ownerId, id, plan.spend, { mode: "testnet" })
-        return { record: live, from: base.id, takenOut, started: plan.spend, leftOver: takenOut - withFee(plan.spend) }
+        const live = await service.goLive(ownerId, id, plan.spend, {
+          mode: "testnet",
+        });
+        return {
+          record: live,
+          from: base.id,
+          takenOut,
+          started: plan.spend,
+          leftOver: takenOut - withFee(plan.spend),
+        };
       } catch (error) {
-        const why = error instanceof Error ? error.message : "it couldn't start"
-        throw new StrategyError(`${base.name} was closed and ${takenOut.toFixed(2)} USDC taken out of it, but ${target.name} didn't start: ${why}. Start it with that amount`, 409)
+        const why =
+          error instanceof Error ? error.message : "it couldn't start";
+        throw new StrategyError(
+          `${base.name} was closed and ${takenOut.toFixed(2)} USDC taken out of it, but ${target.name} didn't start: ${why}. Start it with that amount`,
+          409
+        );
       }
     },
 
@@ -449,88 +733,147 @@ export function createStrategyService({
     // read, as a closed strategy; only a strategy with nothing in it can be deleted.
     async close(ownerId: string, id: string) {
       // A wallet's strategy that holds nothing has no money to move, so it is closed here. One that holds stocks is closed by selling them.
-      const current = await owned(ownerId, id)
-      const isEmptyWallet = current.status === "live" && current.funding?.mode === "live" && !positionsOf(ledgerOf(current)).holdings.length
+      const current = await owned(ownerId, id);
+      const isEmptyWallet =
+        current.status === "live" &&
+        current.funding?.mode === "live" &&
+        !positionsOf(ledgerOf(current)).holdings.length;
       if (isEmptyWallet) {
-        const saved = await save({ ...current, status: "closed", closedAt: now().toISOString(), events: happened(current, "closed") })
-        return { record: saved, lines: [], takenOut: 0 }
+        const saved = await save({
+          ...current,
+          status: "closed",
+          closedAt: now().toISOString(),
+          events: happened(current, "closed"),
+        });
+        return { record: saved, lines: [], takenOut: 0 };
       }
 
-      const record = await testnetStrategy(ownerId, id)
-      const quotes = await prices()
-      const paid = new Map(record.holdings.map(({ symbol, entryPrice }) => [symbol, entryPrice]))
-      const priceOf = (symbol: string) => quotes[symbol] ?? paid.get(symbol)
+      const record = await testnetStrategy(ownerId, id);
+      const quotes = await prices();
+      const paid = new Map(
+        record.holdings.map(({ symbol, entryPrice }) => [symbol, entryPrice])
+      );
+      const priceOf = (symbol: string) => quotes[symbol] ?? paid.get(symbol);
       try {
-        const at = now().toISOString()
-        const { holdings } = positionsOf(ledgerOf(record))
-        const sales = holdings.length ? saleLines(record, holdings.map(({ symbol }) => symbol), 1, priceOf, at) : []
-        const { cash } = positionsOf(ledgerOf(withLines(record, sales)))
-        const takeOut = cash > 0 ? [withdrawLine(withLines(record, sales), cash, at)] : []
-        const lines = [...sales, ...takeOut]
-        const saved = await save({ ...withLines(record, lines), status: "closed", closedAt: at, events: happened(record, "closed") })
-        return { record: saved, lines, takenOut: cash }
+        const at = now().toISOString();
+        const { holdings } = positionsOf(ledgerOf(record));
+        const sales = holdings.length
+          ? saleLines(
+              record,
+              holdings.map(({ symbol }) => symbol),
+              1,
+              priceOf,
+              at
+            )
+          : [];
+        const { cash } = positionsOf(ledgerOf(withLines(record, sales)));
+        const takeOut =
+          cash > 0 ? [withdrawLine(withLines(record, sales), cash, at)] : [];
+        const lines = [...sales, ...takeOut];
+        const saved = await save({
+          ...withLines(record, lines),
+          status: "closed",
+          closedAt: at,
+          events: happened(record, "closed"),
+        });
+        return { record: saved, lines, takenOut: cash };
       } catch (error) {
-        if (error instanceof LedgerError) throw new StrategyError(error.message, 400)
-        throw error
+        if (error instanceof LedgerError)
+          throw new StrategyError(error.message, 400);
+        throw error;
       }
     },
 
     // Puts a strategy in the trash, where it is kept for TRASH_DAYS and can be put back. One that is still trading holds money, so it is closed
     // first: nothing with money in it is ever deleted.
     async remove(ownerId: string, id: string) {
-      const record = await owned(ownerId, id)
+      const record = await owned(ownerId, id);
       if (record.status === "live") {
-        const { holdings, cash } = positionsOf(ledgerOf(record))
-        const stocks = `${holdings.length} stock${holdings.length === 1 ? "" : "s"}`
-        throw new StrategyError(`It is still trading: it holds ${stocks} and ${cash.toFixed(2)} USDC in cash. Close it first, which sells everything and takes the cash out`, 409)
+        const { holdings, cash } = positionsOf(ledgerOf(record));
+        const stocks = `${holdings.length} stock${holdings.length === 1 ? "" : "s"}`;
+        throw new StrategyError(
+          `It is still trading: it holds ${stocks} and ${cash.toFixed(2)} USDC in cash. Close it first, which sells everything and takes the cash out`,
+          409
+        );
       }
-      return save({ ...record, deletedAt: now().toISOString() })
+      return save({ ...record, deletedAt: now().toISOString() });
     },
 
     async restore(ownerId: string, id: string) {
-      const record = await removed(ownerId, id)
-      return save({ ...record, deletedAt: undefined })
+      const record = await removed(ownerId, id);
+      return save({ ...record, deletedAt: undefined });
     },
 
     async listRemoved(ownerId: string) {
-      return store.listRemoved(ownerId)
+      return store.listRemoved(ownerId);
     },
 
     // Deletes what is in the trash for good, with its chat, activity and ledger. The person has to give its name, so it can't be done by a slip.
     async purge(ownerId: string, id: string, confirmName: string) {
-      const record = await removed(ownerId, id)
-      if (confirmName.trim() !== record.name) throw new StrategyError("Type the strategy's name to delete it for good", 400)
-      await store.purge(id)
+      const record = await removed(ownerId, id);
+      if (confirmName.trim() !== record.name)
+        throw new StrategyError(
+          "Type the strategy's name to delete it for good",
+          400
+        );
+      await store.purge(id);
     },
 
     // What has been in the trash longer than TRASH_DAYS is deleted for good. Says how many.
     async purgeExpired() {
-      const cutoff = new Date(now().getTime() - TRASH_DAYS * 24 * 60 * 60 * 1000)
-      const expired = await store.removedBefore(cutoff)
-      for (const { id } of expired) await store.purge(id)
-      return expired.length
+      const cutoff = new Date(
+        now().getTime() - TRASH_DAYS * 24 * 60 * 60 * 1000
+      );
+      const expired = await store.removedBefore(cutoff);
+      for (const { id } of expired) await store.purge(id);
+      return expired.length;
     },
 
     // `rules` are the ones to start from, when the idea has been read already by whoever is making the strategy (an AI of the person's): they
     // are held to what editRules asks, and are said to be that AI's. Without them the idea is read here.
     // `isDesignedLive` starts it blank, to be designed by the person's AI while they watch (features/design); otherwise it is designed here
     // and now, from the idea's words.
-    async create(ownerId: string, brief: string, options: { rules?: RuleSpec[]; setBy?: RulesSetBy; isDesignedLive?: boolean } = {}) {
-      const text = brief.trim()
-      if (!text) throw new StrategyError("Write what you want this strategy to do", 400)
+    async create(
+      ownerId: string,
+      brief: string,
+      options: {
+        rules?: RuleSpec[];
+        setBy?: RulesSetBy;
+        isDesignedLive?: boolean;
+      } = {}
+    ) {
+      const text = brief.trim();
+      if (!text)
+        throw new StrategyError("Write what you want this strategy to do", 400);
       if (text.length > BRIEF_MAX_LENGTH)
-        throw new StrategyError(`Keep the idea under ${BRIEF_MAX_LENGTH} characters`, 400)
-      const { status, issues } = analyzeBrief(text)
+        throw new StrategyError(
+          `Keep the idea under ${BRIEF_MAX_LENGTH} characters`,
+          400
+        );
+      const { status, issues } = analyzeBrief(text);
       // A model reads any idea and asks about what is missing; the fixed rules need words they can read
       if (status === "unreadable" && !options.isDesignedLive)
-        throw new StrategyError("I couldn't find an investment idea in that. Say what to invest in", 422)
-      if (status === "unrealistic") throw new StrategyError(issues[0]?.message ?? "That can't be done as written", 422)
+        throw new StrategyError(
+          "I couldn't find an investment idea in that. Say what to invest in",
+          422
+        );
+      if (status === "unrealistic")
+        throw new StrategyError(
+          issues[0]?.message ?? "That can't be done as written",
+          422
+        );
 
-      const repeated = repeatedKinds(options.rules ?? [])
-      if (repeated.length) throw new StrategyError(`A strategy has one ${repeated.join(" and one ")} rule, not several`, 400)
+      const repeated = repeatedKinds(options.rules ?? []);
+      if (repeated.length)
+        throw new StrategyError(
+          `A strategy has one ${repeated.join(" and one ")} rule, not several`,
+          400
+        );
 
-      const design = options.isDesignedLive ? blankDesign() : await pipeline.design(text, await market())
-      const stamp = now().toISOString()
+      const design = options.isDesignedLive
+        ? blankDesign()
+        : await pipeline.design(text, await market());
+      const stamp = now().toISOString();
       const record: StrategyRecord = {
         // A strategy designed live has no name yet, so its address is made from the first words of its idea
         id: `${slug(options.isDesignedLive ? firstWords(text) : design.name)}-${random()}`,
@@ -544,147 +887,283 @@ export function createStrategyService({
         createdAt: stamp,
         updatedAt: stamp,
         ...design,
-      }
-      return save(options.rules ? withRules(record, options.rules, options.setBy) : record)
+      };
+      return save(
+        options.rules ? withRules(record, options.rules, options.setBy) : record
+      );
     },
 
     // The design written for a strategy that was started blank, kept as what the person reads and confirms. Only one still being designed
     // takes it, so a design that finishes late can't undo rules the person has already started changing.
     async finishDesign(ownerId: string, id: string, design: Design) {
-      const record = await owned(ownerId, id)
-      if (record.stage !== "designing") throw new StrategyError("That strategy has already been designed", 409)
-      return save({ ...record, ...design, stage: "rules" })
+      const record = await owned(ownerId, id);
+      if (record.stage !== "designing")
+        throw new StrategyError("That strategy has already been designed", 409);
+      return save({ ...record, ...design, stage: "rules" });
     },
 
     async rename(ownerId: string, id: string, name: string) {
-      const record = await owned(ownerId, id)
-      const next = cleanName(name)
-      if (!next) throw new StrategyError("Give the strategy a name", 400)
-      return save({ ...record, name: next, strategy: { ...record.strategy, name: next } })
+      const record = await owned(ownerId, id);
+      const next = cleanName(name);
+      if (!next) throw new StrategyError("Give the strategy a name", 400);
+      return save({
+        ...record,
+        name: next,
+        strategy: { ...record.strategy, name: next },
+      });
     },
 
     // New rules for a strategy still being looked over. Once they are confirmed the research is done on them, so they stay as they were.
-    async editRules(ownerId: string, id: string, rules: RuleSpec[], setBy?: RulesSetBy) {
-      return replaceRules(await owned(ownerId, id), rules, setBy)
+    async editRules(
+      ownerId: string,
+      id: string,
+      rules: RuleSpec[],
+      setBy?: RulesSetBy
+    ) {
+      return replaceRules(await owned(ownerId, id), rules, setBy);
+    },
+
+    // What the person gave when asked for what their idea didn't say, added to the rules and the summary beside them
+    async fillSettings(
+      ownerId: string,
+      id: string,
+      { rules, goal, horizon, include }: Answers
+    ) {
+      const record = await owned(ownerId, id);
+      const described = {
+        ...record,
+        summary: withPurpose(record.summary, { goal, horizon }),
+      };
+      // What they named may not be on Base: the rest of what they said is still kept
+      const stocked = include
+        ? withStocks(described, { include }, await market())
+        : undefined;
+      return replaceRules(stocked ?? described, [...record.rules, ...rules]);
+    },
+
+    // What it is for and what it invests in, said after the idea. Only while the rules are still being looked over.
+    async setFocus(ownerId: string, id: string, change: FocusChange) {
+      const record = await owned(ownerId, id);
+      if (!isBeingLookedOver(record))
+        throw new StrategyError(
+          "Its rules are confirmed. Make a new strategy to change what it invests in",
+          409
+        );
+      const focused = withFocus(record, change, await market());
+      if (!focused)
+        throw new StrategyError(
+          "None of that can be bought on Base, so nothing was changed",
+          422
+        );
+      return save(focused);
     },
 
     // One more rule for a strategy still being looked over, the others left as they are. It is held to what editRules asks of the rules.
-    async addRule(ownerId: string, id: string, rule: RuleSpec, setBy?: RulesSetBy) {
-      const record = await owned(ownerId, id)
-      const kind = alreadyHas(record.rules, rule)
-      if (kind && isBeingLookedOver(record)) throw new StrategyError(`It already has a ${kind} rule. A strategy has one: change it with edit_rules`, 409)
-      return replaceRules(record, [...record.rules, rule], setBy)
+    async addRule(
+      ownerId: string,
+      id: string,
+      rule: RuleSpec,
+      setBy?: RulesSetBy
+    ) {
+      const record = await owned(ownerId, id);
+      const kind = alreadyHas(record.rules, rule);
+      if (kind && isBeingLookedOver(record))
+        throw new StrategyError(
+          `It already has a ${kind} rule. A strategy has one: change it with edit_rules`,
+          409
+        );
+      return replaceRules(record, [...record.rules, rule], setBy);
     },
 
-    async confirmRules(ownerId: string, id: string, context: ProduceContext = {}) {
-      const record = await owned(ownerId, id)
+    async confirmRules(
+      ownerId: string,
+      id: string,
+      context: ProduceContext = {}
+    ) {
+      const record = await owned(ownerId, id);
       // Refused before the rules are locked, so connecting Sandworm and confirming works, rather than a locked strategy with no research
-      if (producer?.needsSandworm && !context.sandwormToken && !context.submittedByAgent)
-        throw new StrategyError("Connect Sandworm again, then confirm", 401)
+      if (
+        producer?.needsSandworm &&
+        !context.sandwormToken &&
+        !context.submittedByAgent
+      )
+        throw new StrategyError("Connect Sandworm again, then confirm", 401);
       if (record.status !== "draft" || record.stage !== "rules")
-        throw new StrategyError("Its rules are already confirmed", 409)
+        throw new StrategyError("Its rules are already confirmed", 409);
       // Nothing is assumed for the person, so the one thing the research can't go without is theirs to set
-      if (!record.rules.some((rule) => rule.type === "budget"))
-        throw new StrategyError("Set a budget in the rules before you confirm them: how much this strategy may put in", 400)
+      if (!record.rules.some(rule => rule.type === RULE_TYPE.budget))
+        throw new StrategyError(
+          "Set a budget in the rules before you confirm them: how much this strategy may put in",
+          400
+        );
+      if (!symbolsOf(record.strategy.root).length)
+        throw new StrategyError(
+          "It has no stocks. Start again with an idea that says what to invest in",
+          400
+        );
       // The stand-in still makes the orders a trade would place; the findings come from the producer when there is one
-      const research = await pipeline.research(record, await market())
-      const startedAt = now()
+      const research = await pipeline.research(record, await market());
+      const startedAt = now();
       return save({
         ...record,
         stage: "researching",
         report: research.report,
         orders: research.orders,
         research: producer
-          ? { startedAt: startedAt.toISOString(), mode: "waiting", runner: producer.runner ?? "sandworm" }
+          ? {
+              startedAt: startedAt.toISOString(),
+              mode: "waiting",
+              runner: producer.runner ?? "sandworm",
+            }
           : {
               startedAt: startedAt.toISOString(),
-              readyAt: new Date(startedAt.getTime() + RESEARCH_MS).toISOString(),
+              readyAt: new Date(
+                startedAt.getTime() + RESEARCH_MS
+              ).toISOString(),
               mode: "timed",
             },
         events: happened(record, "researching"),
-      })
+      });
     },
 
     async finishResearch(ownerId: string, id: string) {
-      const record = await owned(ownerId, id)
-      if (record.stage === "ready") return record
-      if (!isResearching(record) || !record.report) throw new StrategyError("It isn't being researched", 409)
+      const record = await owned(ownerId, id);
+      if (record.stage === "ready") return record;
+      if (!isResearching(record) || !record.report)
+        throw new StrategyError("It isn't being researched", 409);
       // A real run isn't ended by the clock: it ends when its result comes in, so asking early finds it still going. Except one that Sandworm
       // does from here, which has gone so long that it isn't coming.
-      if (record.research?.mode === "waiting") return isOverdue(record) ? stopRun(ownerId, id, TOO_LONG) : record
-      return finish(record)
+      if (record.research?.mode === "waiting")
+        return isOverdue(record) ? stopRun(ownerId, id, TOO_LONG) : record;
+      return finish(record);
     },
 
     // The server that was doing a run is gone (it was restarted), and a run that Sandworm does from here goes with it: said, so the person can
     // start it again, rather than leaving the strategy "researching" for good. Does nothing for anything else.
     async interruptRun(ownerId: string, id: string) {
-      const record = await owned(ownerId, id)
-      return isSandwormRun(record) ? stopRun(ownerId, id, INTERRUPTED) : record
+      const record = await owned(ownerId, id);
+      return isSandwormRun(record) ? stopRun(ownerId, id, INTERRUPTED) : record;
     },
 
     // Does a waiting run's work, when its producer can. Run after the request that confirmed the rules has been answered: it takes a while,
     // and what goes wrong is kept on the run for the person to see, never thrown at no one.
     async produce(ownerId: string, id: string, context: ProduceContext) {
-      if (!producer?.run) return
-      const record = await owned(ownerId, id)
-      if (!isResearching(record) || record.research?.mode !== "waiting") return
+      if (!producer?.run) return;
+      const record = await owned(ownerId, id);
+      if (!isResearching(record) || record.research?.mode !== "waiting") return;
       // Progress only tells the person where the run is, so one that is out of date is dropped, not forced in over what came after
       const progress = async (steps: AgentStep[]) => {
         try {
           await afresh(async () => {
-            const fresh = await owned(ownerId, id)
-            const isBehind = doneCount(steps) < doneCount(fresh.research?.progress)
-            if (isResearching(fresh) && fresh.research && !isBehind) await save({ ...fresh, research: { ...fresh.research, progress: steps } })
-          })
+            const fresh = await owned(ownerId, id);
+            const isBehind =
+              doneCount(steps) < doneCount(fresh.research?.progress);
+            if (isResearching(fresh) && fresh.research && !isBehind)
+              await save({
+                ...fresh,
+                research: { ...fresh.research, progress: steps },
+              });
+          });
         } catch (error) {
-          if (!(error instanceof StrategyConflict)) throw error
+          if (!(error instanceof StrategyConflict)) throw error;
         }
-      }
+      };
       try {
-        await completeResearch(ownerId, id, await producer.run(record, { ...context, progress }))
+        await completeResearch(
+          ownerId,
+          id,
+          await producer.run(record, { ...context, progress })
+        );
       } catch (error) {
-        console.error("Research failed", error)
+        console.error("Research failed", error);
         // What is safe to say is said as it is; anything else is said in full only while building the app, where it is what is needed
-        const known = error instanceof ResearchFailure || !settings().isProduction
-        const reason = error instanceof Error && known ? error.message : "Something went wrong on our side"
+        const known =
+          error instanceof ResearchFailure || !settings().isProduction;
+        const reason =
+          error instanceof Error && known
+            ? error.message
+            : "Something went wrong on our side";
         await afresh(async () => {
-          const fresh = await owned(ownerId, id)
-          if (!isResearching(fresh) || !fresh.research) return
-          await save({ ...fresh, research: { ...fresh.research, error: `The research stopped: ${reason}` } })
-        })
+          const fresh = await owned(ownerId, id);
+          if (!isResearching(fresh) || !fresh.research) return;
+          await save({
+            ...fresh,
+            research: {
+              ...fresh.research,
+              error: `The research stopped: ${reason}`,
+            },
+          });
+        });
       }
     },
 
     // A run that stopped is started again from the beginning, as the person asked for it. Only one that has failed, so a run that is going
     // can't be doubled.
-    async retryResearch(ownerId: string, id: string, context: ProduceContext = {}) {
-      const record = await owned(ownerId, id)
-      if (producer?.needsSandworm && !context.sandwormToken && !context.submittedByAgent)
-        throw new StrategyError("Connect Sandworm again, then try again", 401)
-      if (!isResearching(record) || record.research?.mode !== "waiting" || !record.research.error)
-        throw new StrategyError("There is no stopped research to try again", 409)
-      return save({ ...record, research: { startedAt: now().toISOString(), mode: "waiting", runner: record.research.runner } })
+    async retryResearch(
+      ownerId: string,
+      id: string,
+      context: ProduceContext = {}
+    ) {
+      const record = await owned(ownerId, id);
+      if (
+        producer?.needsSandworm &&
+        !context.sandwormToken &&
+        !context.submittedByAgent
+      )
+        throw new StrategyError("Connect Sandworm again, then try again", 401);
+      if (
+        !isResearching(record) ||
+        record.research?.mode !== "waiting" ||
+        !record.research.error
+      )
+        throw new StrategyError(
+          "There is no stopped research to try again",
+          409
+        );
+      return save({
+        ...record,
+        research: {
+          startedAt: now().toISOString(),
+          mode: "waiting",
+          runner: record.research.runner,
+        },
+      });
     },
 
     // Strategies whose research an agent from outside is being waited on for
     async waitingForResearch(ownerId: string) {
-      const records = await store.list(ownerId)
-      return records.filter((record) => isResearching(record) && record.research?.mode === "waiting" && !record.research.result)
+      const records = await store.list(ownerId);
+      return records.filter(
+        record =>
+          isResearching(record) &&
+          record.research?.mode === "waiting" &&
+          !record.research.result
+      );
     },
 
     settle,
 
     // Everything this person has made, newest first, each brought up to date
     async list(ownerId: string) {
-      return Promise.all((await store.list(ownerId)).map(settle))
+      return Promise.all((await store.list(ownerId)).map(settle));
     },
 
-    async goLive(ownerId: string, id: string, spend: number, funding: Omit<Funding, "amount">) {
-      const record = await owned(ownerId, id)
-      if (record.status !== "draft" || record.stage !== "ready") throw new StrategyError("It isn't ready to trade", 409)
-      const { plan, holdings, total } = fill(record, spend)
+    async goLive(
+      ownerId: string,
+      id: string,
+      spend: number,
+      funding: Omit<Funding, "amount">
+    ) {
+      const record = await owned(ownerId, id);
+      if (record.status !== "draft" || record.stage !== "ready")
+        throw new StrategyError("It isn't ready to trade", 409);
+      checkTradingDay(record);
+      const { plan, holdings, total } = fill(record, spend);
       if (spend < MIN_BUY_AMOUNT || spend > plan + 0.005)
-        throw new StrategyError("That amount is outside what the plan can spend", 400)
+        throw new StrategyError(
+          "That amount is outside what the plan can spend",
+          400
+        );
 
       return save({
         ...record,
@@ -694,10 +1173,10 @@ export function createStrategyService({
         funding: { ...funding, amount: total },
         events: happened(record, "live"),
         startedAt: now().toISOString(),
-      })
+      });
     },
-  }
-  return service
+  };
+  return service;
 }
 
-export type StrategyService = ReturnType<typeof createStrategyService>
+export type StrategyService = ReturnType<typeof createStrategyService>;

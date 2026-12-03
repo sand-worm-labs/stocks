@@ -1,20 +1,23 @@
-import { AppLink } from "@/components/AppLink/AppLink"
-import { buttonVariants } from "@/components/Button/Button"
-import { formatPercent } from "@/lib/format"
-import { cn } from "@/lib/utils"
-import type { Report } from "@/types/report"
+import { AppLink } from "@/components/AppLink/AppLink";
+import { buttonVariants } from "@/components/Button/Button";
+import { formatPercent } from "@/lib/format";
+import { cn } from "@/lib/utils";
+import type { Report } from "@/types/report";
 
-import { ReportSection, SectionIntro } from "../ReportSection"
+import { ReportSection, SectionIntro } from "../ReportSection";
 
-const HEADROOM = 1.17
+const HEADROOM = 1.17;
 
-type ToleranceSectionProps = { report: Report; portfolioId: string }
+type ToleranceSectionProps = { report: Report; portfolioId: string };
 
-export function ToleranceSection({ report: { tolerance, version }, portfolioId }: ToleranceSectionProps) {
-  const { panic, worst, fits, text } = tolerance
-  const scale = Math.max(Math.abs(worst), Math.abs(panic), 0.05) * HEADROOM
-  const worstAt = `${(Math.abs(worst) / scale) * 100}%`
-  const panicAt = `${(Math.abs(panic) / scale) * 100}%`
+export function ToleranceSection({
+  report: { tolerance, version },
+  portfolioId,
+}: ToleranceSectionProps) {
+  const { panic, worst, fits, text } = tolerance;
+  const scale = Math.max(Math.abs(worst), Math.abs(panic), 0.05) * HEADROOM;
+  const worstAt = `${(Math.abs(worst) / scale) * 100}%`;
+  const panicAt = `${(Math.abs(panic) / scale) * 100}%`;
 
   return (
     <ReportSection title="Drawdown tolerance">
@@ -32,11 +35,17 @@ export function ToleranceSection({ report: { tolerance, version }, portfolioId }
               fits ? "bg-emerald-600" : "bg-red-700"
             )}
           />
-          <span style={{ left: panicAt }} className="bg-ink-100 absolute -inset-y-1.5 w-0.5" />
+          <span
+            style={{ left: panicAt }}
+            className="bg-ink-100 absolute -inset-y-1.5 w-0.5"
+          />
         </div>
         <div className="relative h-[34px] text-xs leading-4">
           <span className="text-ink-400 absolute left-0">0%</span>
-          <span style={{ left: panicAt }} className="absolute -translate-x-1/2 text-center font-medium">
+          <span
+            style={{ left: panicAt }}
+            className="absolute -translate-x-1/2 text-center font-medium"
+          >
             {formatPercent(panic)}
             <br />
             <span className="text-ink-400 font-normal">you&apos;d panic</span>
@@ -56,11 +65,15 @@ export function ToleranceSection({ report: { tolerance, version }, portfolioId }
       </div>
       {!fits && version === 1 && (
         <div>
-          <AppLink route="adapt" slug={portfolioId} className={buttonVariants({ intent: "outline", size: "compact" })}>
+          <AppLink
+            route="adapt"
+            slug={portfolioId}
+            className={buttonVariants({ intent: "outline", size: "compact" })}
+          >
             Show me a version that fits
           </AppLink>
         </div>
       )}
     </ReportSection>
-  )
+  );
 }

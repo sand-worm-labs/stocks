@@ -1,8 +1,14 @@
-import { type Address, encodeFunctionData } from "viem"
+import { type Address, encodeFunctionData } from "viem";
 
-import { cashFaucetAbi } from "./cash-abi"
+import { cashFaucetAbi } from "./cash-abi";
 
 // What to send the cash faucet to claim
-export function cashClaimCall(faucet: Address): { to: Address; data: `0x${string}` } {
-  return { to: faucet, data: encodeFunctionData({ abi: cashFaucetAbi, functionName: "claim" }) }
+export function cashClaimCall(faucet: Address): {
+  to: Address;
+  data: `0x${string}`;
+} {
+  return {
+    to: faucet,
+    data: encodeFunctionData({ abi: cashFaucetAbi, functionName: "claim" }),
+  };
 }

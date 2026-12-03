@@ -1,18 +1,25 @@
-import { Money } from "@/components/Money/Money"
-import { TokenLineChart } from "@/components/TokenLineChart/TokenLineChart"
-import { Card } from "@/components/ui/card"
-import { formatCompactUsd, formatPercent } from "@/lib/format"
-import type { BaseToken } from "@/lib/markets/tokens"
+import { Money } from "@/components/Money/Money";
+import { TokenLineChart } from "@/components/TokenLineChart/TokenLineChart";
+import { Card } from "@/components/ui/card";
+import { formatCompactUsd, formatPercent } from "@/lib/format";
+import type { BaseToken } from "@/lib/markets/tokens";
 
-import { FactList } from "./FactList"
+import { FactList } from "./FactList";
 
-const SERIES_STEP_SECONDS = 6 * 60 * 60
+const SERIES_STEP_SECONDS = 6 * 60 * 60;
 
-export function TokenAnalytics({ token, liquidity }: { token: BaseToken; liquidity?: number }) {
-  const { symbol, series, marketCap, volume, change7d } = token
-  const low = Math.min(...series)
-  const high = Math.max(...series)
-  const ratio = (top?: number, bottom?: number) => (top !== undefined && bottom ? formatPercent(top / bottom) : "—")
+export function TokenAnalytics({
+  token,
+  liquidity,
+}: {
+  token: BaseToken;
+  liquidity?: number;
+}) {
+  const { symbol, series, marketCap, volume, change7d } = token;
+  const low = Math.min(...series);
+  const high = Math.max(...series);
+  const ratio = (top?: number, bottom?: number) =>
+    top !== undefined && bottom ? formatPercent(top / bottom) : "—";
 
   return (
     <div className="flex flex-col gap-6">
@@ -33,12 +40,24 @@ export function TokenAnalytics({ token, liquidity }: { token: BaseToken; liquidi
       <FactList
         title="Turnover and depth"
         rows={[
-          { label: "Volume against market cap", value: ratio(volume, marketCap) },
-          { label: "Liquidity against market cap", value: ratio(liquidity, marketCap) },
-          { label: "Pool liquidity", value: liquidity === undefined ? "—" : formatCompactUsd(liquidity) },
-          { label: "Range this week", value: `${formatPercent(low ? high / low - 1 : 0)} from low to high` },
+          {
+            label: "Volume against market cap",
+            value: ratio(volume, marketCap),
+          },
+          {
+            label: "Liquidity against market cap",
+            value: ratio(liquidity, marketCap),
+          },
+          {
+            label: "Pool liquidity",
+            value: liquidity === undefined ? "—" : formatCompactUsd(liquidity),
+          },
+          {
+            label: "Range this week",
+            value: `${formatPercent(low ? high / low - 1 : 0)} from low to high`,
+          },
         ]}
       />
     </div>
-  )
+  );
 }

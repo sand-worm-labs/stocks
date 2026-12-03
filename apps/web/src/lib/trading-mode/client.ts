@@ -1,24 +1,29 @@
-import { TRADING_MODE_COOKIE, TRADING_MODE_OPTIONS } from "@/constants/portfolio"
+import {
+  TRADING_MODE_COOKIE,
+  TRADING_MODE_OPTIONS,
+} from "@/constants/portfolio";
 
-const A_YEAR = 60 * 60 * 24 * 365
+const A_YEAR = 60 * 60 * 24 * 365;
 
-export type TradingMode = (typeof TRADING_MODE_OPTIONS)[number]["value"]
+export type TradingMode = (typeof TRADING_MODE_OPTIONS)[number]["value"];
 
 // The choice lives in a cookie, which the server reads too. Reading it is reading the browser, so it is read as an outside source, and
 // a change is announced to everything that is showing it.
-const listeners = new Set<() => void>()
+const listeners = new Set<() => void>();
 
 export const subscribeTradingMode = (listener: () => void) => (
   listeners.add(listener),
   () => void listeners.delete(listener)
-)
+);
 
 export function readTradingMode(): TradingMode {
-  const saved = document.cookie.split("; ").find((part) => part.startsWith(`${TRADING_MODE_COOKIE}=`))
-  return saved?.endsWith("=live") ? "live" : "testnet"
+  const saved = document.cookie
+    .split("; ")
+    .find(part => part.startsWith(`${TRADING_MODE_COOKIE}=`));
+  return saved?.endsWith("=live") ? "live" : "testnet";
 }
 
 export function writeTradingMode(mode: TradingMode) {
-  document.cookie = `${TRADING_MODE_COOKIE}=${mode}; path=/; max-age=${A_YEAR}; samesite=lax`
-  listeners.forEach((listener) => listener())
+  document.cookie = `${TRADING_MODE_COOKIE}=${mode}; path=/; max-age=${A_YEAR}; samesite=lax`;
+  listeners.forEach(listener => listener());
 }

@@ -1,15 +1,21 @@
-"use client"
+"use client";
 
-import { PiArrowRight, PiCircleNotch } from "react-icons/pi"
+import { PiArrowRight, PiCircleNotch } from "react-icons/pi";
 
-import { useStartStrategy } from "@/components/Brief/useStartStrategy"
-import { buttonVariants } from "@/components/Button/Button"
-import { briefFromPicks } from "@/lib/brief/fromPicks"
-import { underlyingTicker } from "@/lib/markets/stock"
-import { cn } from "@/lib/utils"
+import { useStartStrategy } from "@/components/Brief/useStartStrategy";
+import { buttonVariants } from "@/components/Button/Button";
+import { briefFromPicks } from "@/lib/brief/fromPicks";
+import { underlyingTicker } from "@/lib/markets/stock";
+import { cn } from "@/lib/utils";
 
-export function StartResearchButton({ symbol, className }: { symbol: string; className?: string }) {
-  const { start, busy } = useStartStrategy()
+export function StartResearchButton({
+  symbol,
+  className,
+}: {
+  symbol: string;
+  className?: string;
+}) {
+  const { start, busy } = useStartStrategy();
 
   return (
     <button
@@ -30,5 +36,5 @@ export function StartResearchButton({ symbol, className }: { symbol: string; cla
         <PiArrowRight size={16} aria-hidden="true" />
       )}
     </button>
-  )
+  );
 }

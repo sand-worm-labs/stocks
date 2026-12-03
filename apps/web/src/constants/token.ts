@@ -8,12 +8,12 @@ export const TOKEN_TABS = [
   { id: "info", label: "Info" },
   { id: "contract", label: "Contract" },
   { id: "analytics", label: "Analytics" },
-] as const
+] as const;
 
-export type TokenTabId = (typeof TOKEN_TABS)[number]["id"]
+export type TokenTabId = (typeof TOKEN_TABS)[number]["id"];
 
-export const DEFAULT_TOKEN_TAB: TokenTabId = "overview"
+export const DEFAULT_TOKEN_TAB: TokenTabId = "overview";
 
-export const TOKEN_TABLE_PAGE_SIZE = 10
+export const TOKEN_TABLE_PAGE_SIZE = 10;
 
-export const EXPOSURES_PER_PAGE = 5
+export const EXPOSURES_PER_PAGE = 5;

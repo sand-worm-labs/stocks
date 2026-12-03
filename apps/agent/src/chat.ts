@@ -83,8 +83,8 @@ export async function answer(
     log.info("Answered", {
       requestId,
       ms: Date.now() - startedAt,
-      steps: result.steps?.length,
-      totalTokens: result.usage?.totalTokens,
+      steps: result.steps.length,
+      totalTokens: result.usage.totalTokens,
       finishReason: result.finishReason,
       proposals: proposals.length,
     });

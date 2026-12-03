@@ -4,4 +4,4 @@ export const AGENT_APP_WAIT_MS = 200_000;
 
 // The header the person's Sandworm token travels in, never the body, so it is not in anything that logs a body. The agent runs
 // the model through Sandworm as the person, on their own workspace's key.
-export const SANDWORM_TOKEN_HEADER = 'X-Sandworm-Token';
+export const SANDWORM_TOKEN_HEADER = "X-Sandworm-Token";

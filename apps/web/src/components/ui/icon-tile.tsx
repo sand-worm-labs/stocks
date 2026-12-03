@@ -1,9 +1,9 @@
-import type { IconType } from "react-icons"
+import type { IconType } from "react-icons";
 
-import { type Tone, TONE_TILE_CLASSNAME } from "@/constants/tone"
-import { cn } from "@/lib/utils"
+import { type Tone, TONE_TILE_CLASSNAME } from "@/constants/tone";
+import { cn } from "@/lib/utils";
 
-type IconTileProps = { icon: IconType; tone?: Tone; className?: string }
+type IconTileProps = { icon: IconType; tone?: Tone; className?: string };
 
 function IconTile({ icon: Icon, tone = "neutral", className }: IconTileProps) {
   return (
@@ -18,7 +18,7 @@ function IconTile({ icon: Icon, tone = "neutral", className }: IconTileProps) {
     >
       <Icon size={20} />
     </span>
-  )
+  );
 }
 
-export { IconTile }
+export { IconTile };

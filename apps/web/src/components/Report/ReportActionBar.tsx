@@ -1,13 +1,21 @@
-import type { ReactNode } from "react"
+import type { ReactNode } from "react";
 
-import { cn } from "@/lib/utils"
-import type { Report } from "@/types/report"
+import { cn } from "@/lib/utils";
+import type { Report } from "@/types/report";
 
-import { VerdictPill } from "./VerdictPill"
+import { VerdictPill } from "./VerdictPill";
 
-type ReportActionBarProps = { plan: string; verdict: Report["verdict"]; children?: ReactNode }
+type ReportActionBarProps = {
+  plan: string;
+  verdict: Report["verdict"];
+  children?: ReactNode;
+};
 
-export function ReportActionBar({ plan, verdict, children }: ReportActionBarProps) {
+export function ReportActionBar({
+  plan,
+  verdict,
+  children,
+}: ReportActionBarProps) {
   return (
     <div
       data-tour="results-actions"
@@ -22,7 +30,9 @@ export function ReportActionBar({ plan, verdict, children }: ReportActionBarProp
           <VerdictPill verdict={verdict} />
         </span>
       </div>
-      {children && <div className="flex flex-none flex-wrap gap-2">{children}</div>}
+      {children && (
+        <div className="flex flex-none flex-wrap gap-2">{children}</div>
+      )}
     </div>
-  )
+  );
 }

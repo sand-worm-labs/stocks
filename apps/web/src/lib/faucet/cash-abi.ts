@@ -1,4 +1,4 @@
-import { parseAbi } from "viem"
+import { parseAbi } from "viem";
 
 // apps/contracts/src/testnet/market/CashFaucet.sol
 export const cashFaucetAbi = parseAbi([
@@ -8,4 +8,4 @@ export const cashFaucetAbi = parseAbi([
   "function lastClaim(address account) view returns (uint256)",
   "function remaining() view returns (uint256)",
   "function claim()",
-])
+]);

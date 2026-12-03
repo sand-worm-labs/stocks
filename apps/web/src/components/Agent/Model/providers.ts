@@ -32,9 +32,9 @@ export const PROVIDERS: Record<string, { domain: string; color?: string }> = {
   writer: { domain: "writer.com" },
   baidu: { domain: "baidu.com" },
   tencent: { domain: "tencent.com" },
-}
+};
 
-export const FALLBACK_PROVIDER_COLOR = "#6366f1"
+export const FALLBACK_PROVIDER_COLOR = "#6366f1";
 
 // The list shows these first, each with the reason to pick it
 export const RECOMMENDED_MODELS: Record<string, string> = {
@@ -50,7 +50,7 @@ export const RECOMMENDED_MODELS: Record<string, string> = {
   "meta-llama/llama-3.3-70b-instruct:free": "Free tier",
   "mistralai/devstral-small": "Code agent specialist",
   "minimax/minimax-m1": "1M token context window",
-}
+};
 
 // The quick menu offers these when the person has not picked enough models of their own yet
 export const QUICK_MODEL_IDS = [
@@ -58,4 +58,4 @@ export const QUICK_MODEL_IDS = [
   "openai/gpt-4.1-mini",
   "google/gemini-2.5-flash",
   "deepseek/deepseek-v3.2",
-]
+];

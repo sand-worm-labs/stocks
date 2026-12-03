@@ -1,10 +1,10 @@
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
-import { z } from "zod"
+import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { z } from "zod";
 
-import { addTool, path } from "../tool"
-import type { Api } from "../api"
+import { addTool, path } from "../tool";
+import type { Api } from "../api";
 
-const strategyId = z.string()
+const strategyId = z.string();
 
 // What can be done to a strategy that is trading. Buying, and anything that trades a strategy bought from the person's wallet, is signed by that
 // wallet in the app, which an agent can't do for them, so there is no tool that buys. These act on simulated strategies, started before buys
@@ -14,17 +14,27 @@ export function addTradingTools(server: McpServer, api: Api) {
     server,
     "change_funds",
     "Take cash out of a simulated strategy. Putting money in (`add`) is refused: it is real test USDC, which only the person can send, with Add funds on the strategy's page in the app.",
-    { strategyId, direction: z.enum(["add", "remove"]), amount: z.number().positive().max(100_000) },
-    ({ strategyId: id, ...funds }) => api.post(`/strategies/${path(id)}/funds`, funds)
-  )
+    {
+      strategyId,
+      direction: z.enum(["add", "remove"]),
+      amount: z.number().positive().max(100_000),
+    },
+    ({ strategyId: id, ...funds }) =>
+      api.post(`/strategies/${path(id)}/funds`, funds)
+  );
 
   addTool(
     server,
     "sell",
     "Sell a share of a simulated strategy's stocks at today's price. share is above 0 and up to 1 (1 is all of it). Name symbols to sell only those, or leave them out to sell from everything it holds.",
-    { strategyId, symbols: z.array(z.string().max(20)).max(50).optional(), share: z.number().gt(0).max(1) },
-    ({ strategyId: id, ...sale }) => api.post(`/strategies/${path(id)}/sell`, sale)
-  )
+    {
+      strategyId,
+      symbols: z.array(z.string().max(20)).max(50).optional(),
+      share: z.number().gt(0).max(1),
+    },
+    ({ strategyId: id, ...sale }) =>
+      api.post(`/strategies/${path(id)}/sell`, sale)
+  );
 
   addTool(
     server,
@@ -34,16 +44,18 @@ export function addTradingTools(server: McpServer, api: Api) {
       "`plan.isNeeded: false` means every stock is already inside; there is then no approval. Otherwise `approval` is what `rebalance` needs. It runs out in ten minutes and stops working the moment the strategy changes.",
     ].join(" "),
     { strategyId },
-    ({ strategyId: id }) => api.post(`/strategies/${path(id)}/rebalance/preview`)
-  )
+    ({ strategyId: id }) =>
+      api.post(`/strategies/${path(id)}/rebalance/preview`)
+  );
 
   addTool(
     server,
     "rebalance",
     "Make the trades preview_rebalance showed, at today's prices. Needs that preview's `approval`; refused if it has run out, is for something else, or the strategy has changed since. Only after the person has seen the preview and said yes.",
     { strategyId, approval: z.string().max(2000) },
-    ({ strategyId: id, approval }) => api.post(`/strategies/${path(id)}/rebalance`, { approval })
-  )
+    ({ strategyId: id, approval }) =>
+      api.post(`/strategies/${path(id)}/rebalance`, { approval })
+  );
 
   addTool(
     server,
@@ -55,13 +67,14 @@ export function addTradingTools(server: McpServer, api: Api) {
     ].join(" "),
     { strategyId },
     ({ strategyId: id }) => api.post(`/strategies/${path(id)}/switch/preview`)
-  )
+  );
 
   addTool(
     server,
     "switch_to_revision",
     "Not available for now, and refused, as preview_switch is. Closes the strategy a revision was made from, selling everything it holds, and starts the revision with what came of it. Needs preview_switch's `approval`. Both strategies are checked before either is changed. Only after the person has seen the preview and said yes.",
     { strategyId, approval: z.string().max(2000) },
-    ({ strategyId: id, approval }) => api.post(`/strategies/${path(id)}/switch`, { approval })
-  )
+    ({ strategyId: id, approval }) =>
+      api.post(`/strategies/${path(id)}/switch`, { approval })
+  );
 }

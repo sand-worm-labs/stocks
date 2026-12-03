@@ -1,19 +1,35 @@
-import type { Activity, TradeReceipt } from "@/types/activity"
+import type { Activity, TradeReceipt } from "@/types/activity";
 
-const PORTFOLIO = "robotics-20"
+const PORTFOLIO = "robotics-20";
 
-const buy = (symbol: string, units: number, price: number, tx: string, impact: number): Activity => {
-  const trade: TradeReceipt = { symbol, side: "buy", spend: 75, units, price, fee: 0.225, impact, tx }
+const buy = (
+  symbol: string,
+  units: number,
+  price: number,
+  tx: string,
+  impact: number
+): Activity => {
+  const trade: TradeReceipt = {
+    symbol,
+    side: "buy",
+    spend: 75,
+    units,
+    price,
+    fee: 0.225,
+    impact,
+    tx,
+  };
   return {
     id: `bought-${symbol}`,
     portfolioId: PORTFOLIO,
     kind: "bought",
     title: `Bought ${symbol}`,
-    detail: "First buy of the basket: 4 stocks, 75 USDC each. Every trade passed the rules first.",
+    detail:
+      "First buy of the basket: 4 stocks, 75 USDC each. Every trade passed the rules first.",
     at: "2026-11-18T15:31:00",
     trade,
-  }
-}
+  };
+};
 
 export const activityMockData: Activity[] = [
   {
@@ -58,19 +74,45 @@ export const activityMockData: Activity[] = [
     portfolioId: PORTFOLIO,
     kind: "gap",
     title: "Weekend gap",
-    detail: "NVDAc trades 0.6% above the share price while US markets are shut. The agent won't buy above 1%.",
+    detail:
+      "NVDAc trades 0.6% above the share price while US markets are shut. The agent won't buy above 1%.",
     at: "2026-11-19T11:05:00",
   },
-  buy("NVDAc", 0.5161, 145.32, "0x9f2c41d7b3a85e60c1f4d9a27be38c5d1a6f0e47c92b8d3516a4f7e0b2c9a41e", 0.0002),
-  buy("AMZNc", 0.2915, 257.29, "0x3be7a09d5c1482f6e8a7b3d04c95f1e26a8d7b0c3e5914f2a6d8c7b1e0f94a52", 0.0002),
-  buy("GOOGLc", 0.2737, 274.02, "0x71d4c8e2a5f9306b1d7e84c3a2f5b9608e1d4a7c3f0b5926e8d1a4c7f3b0e968", 0.0003),
-  buy("TSLAc", 0.2021, 371.1, "0xc58a1f3e7d4b9206a8c5e1f7d3b40a96e2c8f5d1b7a3094e6c2f8a5d1b7e3c04", 0.0004),
+  buy(
+    "NVDAc",
+    0.5161,
+    145.32,
+    "0x9f2c41d7b3a85e60c1f4d9a27be38c5d1a6f0e47c92b8d3516a4f7e0b2c9a41e",
+    0.0002
+  ),
+  buy(
+    "AMZNc",
+    0.2915,
+    257.29,
+    "0x3be7a09d5c1482f6e8a7b3d04c95f1e26a8d7b0c3e5914f2a6d8c7b1e0f94a52",
+    0.0002
+  ),
+  buy(
+    "GOOGLc",
+    0.2737,
+    274.02,
+    "0x71d4c8e2a5f9306b1d7e84c3a2f5b9608e1d4a7c3f0b5926e8d1a4c7f3b0e968",
+    0.0003
+  ),
+  buy(
+    "TSLAc",
+    0.2021,
+    371.1,
+    "0xc58a1f3e7d4b9206a8c5e1f7d3b40a96e2c8f5d1b7a3094e6c2f8a5d1b7e3c04",
+    0.0004
+  ),
   {
     id: "adapted",
     portfolioId: PORTFOLIO,
     kind: "adapted",
     title: "Built a less-risk version",
-    detail: "Each stock 20% → 15%, cash 20% → 40%. Worst drop −29.8% → −17.4%. Research was reused.",
+    detail:
+      "Each stock 20% → 15%, cash 20% → 40%. Worst drop −29.8% → −17.4%. Research was reused.",
     at: "2026-11-18T15:20:00",
     action: { label: "Report →", route: "report", slug: PORTFOLIO },
   },
@@ -79,7 +121,8 @@ export const activityMockData: Activity[] = [
     portfolioId: PORTFOLIO,
     kind: "report",
     title: "Strategy results ready",
-    detail: "Some edge, mostly market risk. Beat the S&P 500 in the backtest, past your −20% drop.",
+    detail:
+      "Some edge, mostly market risk. Beat the S&P 500 in the backtest, past your −20% drop.",
     at: "2026-11-18T15:12:00",
     action: { label: "Report →", route: "report", slug: PORTFOLIO },
   },
@@ -88,8 +131,9 @@ export const activityMockData: Activity[] = [
     portfolioId: PORTFOLIO,
     kind: "locked",
     title: "Rules locked",
-    detail: "4 rules for Robotics, capped at 20%. Every trade is checked against them first.",
+    detail:
+      "4 rules for Robotics, capped at 20%. Every trade is checked against them first.",
     at: "2026-11-18T15:10:00",
     checks: { passing: 4, total: 4 },
   },
-]
+];

@@ -205,7 +205,8 @@ contract Index is IndexDeposits {
             revert SlippageOverCeiling();
         }
         if (settings.driftBps > Bps.DENOMINATOR || settings.cashBps >= Bps.DENOMINATOR) revert DriftOrCashTooHigh();
-        bool needsReadings = settings.weighting == IndexWeighting.MarketCap || settings.weighting == IndexWeighting.Inverse;
+        bool needsReadings =
+            settings.weighting == IndexWeighting.MarketCap || settings.weighting == IndexWeighting.Inverse;
         if (needsReadings && address(settings.readings) == address(0)) revert NeedsReadings();
         if (settings.topN > MAX_STOCKS) revert TopTooBig();
         bool hasNoRanking = settings.weighting == IndexWeighting.Equal || settings.weighting == IndexWeighting.Custom;
@@ -369,7 +370,9 @@ contract Index is IndexDeposits {
 
         if (weighting == IndexWeighting.Equal) return 1;
         if (weighting == IndexWeighting.Liquidity) return depth;
-        if (weighting == IndexWeighting.MarketCap) return _read(Channels.indicator(Indicator.MarketCap, 0, stock.token));
+        if (weighting == IndexWeighting.MarketCap) {
+            return _read(Channels.indicator(Indicator.MarketCap, 0, stock.token));
+        }
         if (weighting == IndexWeighting.Custom) return customWeight[stock.token];
         uint256 volatility = _read(Channels.indicator(Indicator.Volatility, VOLATILITY_WINDOW, stock.token));
         return volatility == 0 ? 0 : INVERSE_ONE / volatility;

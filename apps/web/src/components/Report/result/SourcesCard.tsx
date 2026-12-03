@@ -1,16 +1,29 @@
-import { PiArrowUpRight, PiBooks } from "react-icons/pi"
+import { PiArrowUpRight, PiBooks } from "react-icons/pi";
 
-import { buttonVariants } from "@/components/Button/Button"
-import { SourceLogo } from "@/components/SourceLink/SourceLogo"
-import type { ResearchResult } from "@/lib/research/result"
+import { buttonVariants } from "@/components/Button/Button";
+import { SourceLogo } from "@/components/SourceLink/SourceLogo";
+import type { ResearchResult } from "@/lib/research/result";
 
-import { ReportTable, ReportTableCell, ReportTableHead, ReportTableRow } from "../ReportTable"
-import { ResultSection, SectionHeading } from "./SectionFrame"
+import {
+  ReportTable,
+  ReportTableCell,
+  ReportTableHead,
+  ReportTableRow,
+} from "../ReportTable";
+import { ResultSection, SectionHeading } from "./SectionFrame";
 
-type SourcesCardProps = Pick<ResearchResult, "sources" | "notebook" | "dataNote"> & { link: string | undefined }
+type SourcesCardProps = Pick<
+  ResearchResult,
+  "sources" | "notebook" | "dataNote"
+> & { link: string | undefined };
 
 // Where each fact came from, and the notebook that holds every calculation
-export function SourcesCard({ sources, notebook, dataNote, link }: SourcesCardProps) {
+export function SourcesCard({
+  sources,
+  notebook,
+  dataNote,
+  link,
+}: SourcesCardProps) {
   return (
     <ResultSection>
       <SectionHeading
@@ -38,13 +51,20 @@ export function SourcesCard({ sources, notebook, dataNote, link }: SourcesCardPr
               </ReportTableCell>
               <ReportTableCell className="leading-6 whitespace-normal">
                 {url ? (
-                  <a href={url} target="_blank" rel="noopener noreferrer" className="hover:underline">
+                  <a
+                    href={url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hover:underline"
+                  >
                     {title}
                   </a>
                 ) : (
                   title
                 )}
-                {note && <span className="text-ink-400 block text-xs">{note}</span>}
+                {note && (
+                  <span className="text-ink-400 block text-xs">{note}</span>
+                )}
               </ReportTableCell>
             </ReportTableRow>
           ))}
@@ -63,5 +83,5 @@ export function SourcesCard({ sources, notebook, dataNote, link }: SourcesCardPr
       </div>
       {dataNote && <p className="text-ink-400 text-xs">{dataNote}</p>}
     </ResultSection>
-  )
+  );
 }

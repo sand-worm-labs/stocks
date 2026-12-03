@@ -1,8 +1,12 @@
-import { TONE_TEXT_CLASSNAME } from "@/constants/tone"
-import { cn } from "@/lib/utils"
-import type { Kpi } from "@/types/home"
+import { TONE_TEXT_CLASSNAME } from "@/constants/tone";
+import { cn } from "@/lib/utils";
+import type { Kpi } from "@/types/home";
 
-export function KpiFigure({ kpi: { label, value, caption, tone = "neutral" } }: { kpi: Kpi }) {
+export function KpiFigure({
+  kpi: { label, value, caption, tone = "neutral" },
+}: {
+  kpi: Kpi;
+}) {
   return (
     <div className="flex flex-col gap-1 px-4 py-4 md:px-6 md:py-5">
       <span className="text-ink-400 text-sm">{label}</span>
@@ -16,5 +20,5 @@ export function KpiFigure({ kpi: { label, value, caption, tone = "neutral" } }: 
       </span>
       <span className="text-ink-400 text-xs">{caption}</span>
     </div>
-  )
+  );
 }

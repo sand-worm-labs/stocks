@@ -1,5 +1,5 @@
-import { EmptyState } from "@/components/ui/empty-state"
-import { CREATE_STRATEGY, LOOK_AROUND } from "@/constants/empty-state"
+import { EmptyState } from "@/components/ui/empty-state";
+import { CREATE_STRATEGY, LOOK_AROUND } from "@/constants/empty-state";
 
 export function StartInvesting() {
   return (
@@ -11,5 +11,5 @@ export function StartInvesting() {
       secondary={LOOK_AROUND}
       className="min-h-[26rem] justify-center py-14"
     />
-  )
+  );
 }

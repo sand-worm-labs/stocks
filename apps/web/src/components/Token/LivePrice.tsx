@@ -1,12 +1,18 @@
-"use client"
+"use client";
 
-import { Flash } from "@/components/Markets/Flash"
-import { useLiveMarketContext } from "@/components/Markets/LiveMarket"
-import { Money } from "@/components/Money/Money"
+import { Flash } from "@/components/Markets/Flash";
+import { useLiveMarketContext } from "@/components/Markets/LiveMarket";
+import { Money } from "@/components/Money/Money";
 
-export function LivePrice({ address, initial }: { address: string; initial: number }) {
-  const { quotes } = useLiveMarketContext()
-  const price = quotes[address.toLowerCase()]?.price ?? initial
+export function LivePrice({
+  address,
+  initial,
+}: {
+  address: string;
+  initial: number;
+}) {
+  const { quotes } = useLiveMarketContext();
+  const price = quotes[address.toLowerCase()]?.price ?? initial;
 
   return (
     <Flash value={price}>
@@ -14,5 +20,5 @@ export function LivePrice({ address, initial }: { address: string; initial: numb
         <Money value={price} />
       </span>
     </Flash>
-  )
+  );
 }

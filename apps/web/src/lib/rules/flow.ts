@@ -1,64 +1,104 @@
-import { BLOCK_WIDTH, INDENT } from "@/lib/strategy/flow/layout"
+import { BLOCK_WIDTH, INDENT } from "@/lib/strategy/flow/layout";
 
-import { isExit, type RuleReading } from "./readings"
-import { fieldOf } from "./edit"
-import { explainRule, specOf, type RuleSpec } from "./spec"
+import { isExit, type RuleReading } from "./readings";
+import { fieldOf } from "./edit";
+import { explainRule, type RuleSpec, specOf } from "./spec";
+import type { TradingDays } from "./trading-days";
+import {
+  CONDITION_MODE,
+  RULE_KIND,
+  RULE_STATE,
+  RULE_TYPE,
+} from "@/constants/rules";
 
-type CheckKind = "checks" | "rule" | "orders"
-export type CheckState = "holds" | "watch" | "broken"
+type CheckKind = "checks" | "rule" | "orders";
+// Close to a rule's line but not over it
+const WATCHING = "watch" as const;
+
+export type CheckState =
+  | typeof RULE_STATE.holds
+  | typeof WATCHING
+  | typeof RULE_STATE.broken;
 
 export type CheckData = {
-  kind: CheckKind
-  title: string
-  detail?: string
-  lead?: "Never" | "Only" | "Always"
-  state: CheckState
+  kind: CheckKind;
+  title: string;
+  detail?: string;
+  lead?: "Never" | "Only" | "Always";
+  state: CheckState;
   // How close to its line a rule is: 1 is on it
-  closeness?: number
-  count?: number
-  brokenCount?: number
-  tag?: string
-  noun?: "rule" | "exit"
-  exit?: boolean
-  word?: string
+  closeness?: number;
+  count?: number;
+  brokenCount?: number;
+  tag?: string;
+  noun?: "rule" | "exit";
+  exit?: boolean;
+  word?: string;
   // What a rule is, and the number it is set by, so the diagram can be where it is set. `onField` and `onRemove` are there only when it can be.
-  ruleType?: RuleSpec["type"]
-  field?: { value: number; unit: "USDC" | "%" | "$" }
-  onField?: (value: number) => void
-  onRemove?: () => void
-}
+  ruleType?: RuleSpec["type"];
+  field?: { value: number; unit: "USDC" | "%" | "$" };
+  onField?: (value: number) => void;
+  onRemove?: () => void;
+  // A trading-days rule is set by its days rather than a number
+  schedule?: TradingDays;
+  onSchedule?: (rule: TradingDays) => void;
+};
 
-type CheckNode = { id: string; type: "check" | "checks"; position: { x: number; y: number }; data: CheckData }
-type CheckEdge = { id: string; source: string; target: string }
+type CheckNode = {
+  id: string;
+  type: "check" | "checks";
+  position: { x: number; y: number };
+  data: CheckData;
+};
+type CheckEdge = { id: string; source: string; target: string };
 
-const BAR = 52
-const GAP = 14
-const WATCH = 0.85
+const BAR = 52;
+const GAP = 14;
+const WATCH = 0.85;
 
-export const CHECKS_ID = "checks"
-const EXITS_ID = "exits"
-export const CHECK_WIDTH = BLOCK_WIDTH
+const CHECKS_ID = "checks";
+const EXITS_ID = "exits";
+export const CHECK_WIDTH = BLOCK_WIDTH;
 
 // What of a rule the diagram needs to let it be set
 function editorOf(rule: Parameters<typeof specOf>[0]) {
-  const spec = specOf(rule)
-  return spec ? { ruleType: spec.type, field: fieldOf(spec) } : {}
+  const spec = specOf(rule);
+  if (!spec) return {};
+  const schedule = spec.type === RULE_TYPE.schedule ? spec : undefined;
+  return { ruleType: spec.type, field: fieldOf(spec), schedule };
 }
 
 const stateOf = (closeness?: number): CheckState =>
-  closeness === undefined ? "holds" : closeness > 1 ? "broken" : closeness >= WATCH ? "watch" : "holds"
+  closeness === undefined
+    ? RULE_STATE.holds
+    : closeness > 1
+      ? RULE_STATE.broken
+      : closeness >= WATCH
+        ? WATCHING
+        : RULE_STATE.holds;
 
 const ordersLine = (broken: boolean, approval: boolean) =>
-  broken ? "Held back until every rule holds" : approval ? "Placed once you say OK" : "Placed once every rule holds"
+  broken
+    ? "Held back until every rule holds"
+    : approval
+      ? "Placed once you say OK"
+      : "Placed once every rule holds";
 
 // Whether a rule that a trade is checked against is broken. An exit past its line is not that: it is sold, not held back.
 const brokenIn = (readings: RuleReading[]) =>
-  readings.some((reading) => !isExit(reading) && reading.rule.state === "broken")
+  readings.some(
+    reading => !isExit(reading) && reading.rule.state === RULE_STATE.broken
+  );
 
 export function toChecks(all: RuleReading[], from: string, top: number) {
   // Exits are not checked against on every trade, so they are drawn apart, by `toExits`
-  const readings = all.filter((reading) => !isExit(reading))
-  if (!readings.length) return { nodes: [] as CheckNode[], edges: [] as CheckEdge[], bottom: top - GAP }
+  const readings = all.filter(reading => !isExit(reading));
+  if (!readings.length)
+    return {
+      nodes: [] as CheckNode[],
+      edges: [] as CheckEdge[],
+      bottom: top - GAP,
+    };
 
   const steps: { id: string; indent: number; data: CheckData }[] = [
     {
@@ -68,47 +108,67 @@ export function toChecks(all: RuleReading[], from: string, top: number) {
         kind: "checks",
         title: "Every trade is checked",
         detail: "Against each rule below. All must hold.",
-        state: brokenIn(readings) ? "broken" : "holds",
+        state: brokenIn(readings) ? RULE_STATE.broken : RULE_STATE.holds,
         count: readings.length,
-        brokenCount: readings.filter(({ rule }) => rule.state === "broken").length,
+        brokenCount: readings.filter(
+          ({ rule }) => rule.state === RULE_STATE.broken
+        ).length,
       },
     },
-    ...readings.map(({ rule, closeness }) => {
-      const spec = specOf(rule)
+    ...readings.map(({ rule, closeness, reading, waitingUntil }) => {
+      const spec = specOf(rule);
+      const near =
+        closeness === undefined
+          ? undefined
+          : `${Math.round(closeness * 100)}% of the way to its limit`;
       return {
         id: `${CHECKS_ID}.${rule.id}`,
         indent: 2,
         data: {
           kind: "rule" as const,
-          title: rule.label,
-          detail: closeness === undefined ? undefined : `${Math.round(closeness * 100)}% of the way to its limit`,
+          title:
+            rule.mode === CONDITION_MODE.never
+              ? rule.label.replace(/^No trading/, "Trade")
+              : rule.label,
+          detail: rule.kind === RULE_KIND.schedule ? reading : near,
           lead: spec ? explainRule(spec).lead : ("Always" as const),
-          state: rule.state === "broken" ? ("broken" as const) : stateOf(closeness),
+          state:
+            rule.state === RULE_STATE.broken
+              ? RULE_STATE.broken
+              : waitingUntil
+                ? WATCHING
+                : stateOf(closeness),
+          word: waitingUntil ? "Waiting" : undefined,
           closeness,
           ...editorOf(rule),
         },
-      }
+      };
     }),
-  ]
+  ];
 
   const nodes: CheckNode[] = steps.map(({ id, indent, data }, i) => ({
     id,
     type: data.kind === "checks" ? "checks" : "check",
     position: { x: indent * INDENT, y: top + i * (BAR + GAP) },
     data,
-  }))
+  }));
   const edges: CheckEdge[] = nodes.map(({ id }, i) => ({
     id: `${i === 0 ? from : CHECKS_ID}>${id}`,
     source: i === 0 ? from : CHECKS_ID,
     target: id,
-  }))
+  }));
 
-  return { nodes, edges, bottom: top + nodes.length * (BAR + GAP) - GAP }
+  return { nodes, edges, bottom: top + nodes.length * (BAR + GAP) - GAP };
 }
 
 export function toExits(all: RuleReading[], from: string, top: number) {
-  const readings = all.filter(isExit)
-  if (!readings.length) return { nodes: [] as CheckNode[], edges: [] as CheckEdge[], bottom: top - GAP }
+  const readings = all.filter(isExit);
+  if (!readings.length)
+    return {
+      nodes: [] as CheckNode[],
+      edges: [] as CheckEdge[],
+      bottom: top - GAP,
+    };
 
   const steps: { id: string; indent: number; data: CheckData }[] = [
     {
@@ -118,7 +178,7 @@ export function toExits(all: RuleReading[], from: string, top: number) {
         kind: "checks",
         title: "Exits",
         detail: "Watched on the whole portfolio, apart from trades.",
-        state: "holds",
+        state: RULE_STATE.holds,
         count: readings.length,
         tag: "Exits",
         noun: "exit",
@@ -126,7 +186,7 @@ export function toExits(all: RuleReading[], from: string, top: number) {
       },
     },
     ...readings.map(({ rule, closeness }) => {
-      const triggered = closeness !== undefined && closeness > 1
+      const triggered = closeness !== undefined && closeness > 1;
       return {
         id: `${EXITS_ID}.${rule.id}`,
         indent: 2,
@@ -141,37 +201,43 @@ export function toExits(all: RuleReading[], from: string, top: number) {
                 : `${Math.round(closeness * 100)}% of the way to selling`,
           lead: "Always" as const,
           state: triggered
-            ? ("watch" as const)
-            : stateOf(closeness) === "watch"
-              ? ("watch" as const)
-              : ("holds" as const),
+            ? WATCHING
+            : stateOf(closeness) === WATCHING
+              ? WATCHING
+              : RULE_STATE.holds,
           word: triggered ? "Sells" : "Watching",
           exit: true,
           closeness,
           ...editorOf(rule),
         },
-      }
+      };
     }),
-  ]
+  ];
 
   const nodes: CheckNode[] = steps.map(({ id, indent, data }, i) => ({
     id,
     type: data.kind === "checks" ? "checks" : "check",
     position: { x: indent * INDENT, y: top + i * (BAR + GAP) },
     data,
-  }))
+  }));
   const edges: CheckEdge[] = nodes.map(({ id }, i) => ({
     id: `${i === 0 ? from : EXITS_ID}>${id}`,
     source: i === 0 ? from : EXITS_ID,
     target: id,
-  }))
+  }));
 
-  return { nodes, edges, bottom: top + nodes.length * (BAR + GAP) - GAP }
+  return { nodes, edges, bottom: top + nodes.length * (BAR + GAP) - GAP };
 }
 
 export function toOrders(readings: RuleReading[], from: string, top: number) {
-  const broken = brokenIn(readings)
-  const approval = readings.some(({ rule }) => rule.kind === "approval")
+  const broken = brokenIn(readings);
+  const approval = readings.some(
+    ({ rule }) => rule.kind === RULE_KIND.approval
+  );
+  const waitingUntil = readings.find(
+    reading => reading.waitingUntil
+  )?.waitingUntil;
+  const isWaiting = !broken && Boolean(waitingUntil);
   const node: CheckNode = {
     id: "orders",
     type: "check",
@@ -179,9 +245,20 @@ export function toOrders(readings: RuleReading[], from: string, top: number) {
     data: {
       kind: "orders",
       title: "Orders go out",
-      detail: ordersLine(broken, approval),
-      state: broken ? "broken" : "holds",
+      detail: isWaiting
+        ? `Buys wait for ${waitingUntil}`
+        : ordersLine(broken, approval),
+      state: broken
+        ? RULE_STATE.broken
+        : isWaiting
+          ? WATCHING
+          : RULE_STATE.holds,
+      word: isWaiting ? "Waiting" : undefined,
     },
-  }
-  return { node, edge: { id: `${from}>orders`, source: from, target: "orders" } as CheckEdge, bottom: top + BAR }
+  };
+  return {
+    node,
+    edge: { id: `${from}>orders`, source: from, target: "orders" } as CheckEdge,
+    bottom: top + BAR,
+  };
 }

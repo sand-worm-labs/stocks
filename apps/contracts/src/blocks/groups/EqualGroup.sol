@@ -14,7 +14,9 @@ contract EqualGroup is IBlock {
     IBlock[] private children;
 
     constructor(IBlock[] memory children_) {
-        if (children_.length == 0 || children_.length > MOST_CHILDREN) revert CountOutOfRange(children_.length, MOST_CHILDREN);
+        if (children_.length == 0 || children_.length > MOST_CHILDREN) {
+            revert CountOutOfRange(children_.length, MOST_CHILDREN);
+        }
         for (uint256 i = 0; i < children_.length; i++) {
             if (address(children_[i]) == address(0)) revert NoChild();
             children.push(children_[i]);

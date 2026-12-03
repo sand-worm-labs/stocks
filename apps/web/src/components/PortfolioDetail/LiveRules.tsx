@@ -1,27 +1,34 @@
-import { PiShieldCheck } from "react-icons/pi"
+import { PiShieldCheck } from "react-icons/pi";
 
-import { AppLink } from "@/components/AppLink/AppLink"
-import { StrategyWorkbench } from "@/components/Strategy/StrategyWorkbench"
-import { Card } from "@/components/ui/card"
-import { EmptyResults } from "@/components/ui/empty-results"
-import { formatActivityTime } from "@/lib/dates"
-import type { ModelDoc } from "@/lib/strategy/document"
-import type { Activity } from "@/types/activity"
-import type { Stock } from "@/types/markets"
-import type { Portfolio } from "@/types/portfolios"
-import type { StrategyRow } from "@/types/rules"
+import { AppLink } from "@/components/AppLink/AppLink";
+import { StrategyWorkbench } from "@/components/Strategy/StrategyWorkbench";
+import { Card } from "@/components/ui/card";
+import { EmptyResults } from "@/components/ui/empty-results";
+import { formatActivityTime } from "@/lib/dates";
+import type { ModelDoc } from "@/lib/strategy/document";
+import type { Activity } from "@/types/activity";
+import type { Stock } from "@/types/markets";
+import type { Portfolio } from "@/types/portfolios";
+import type { StrategyRow } from "@/types/rules";
 
 type LiveRulesProps = {
-  portfolio: Portfolio
-  stocks: Pick<Stock, "symbol" | "liquidity" | "series">[]
-  doc: ModelDoc
-  strategy: StrategyRow[]
-  checks: Activity[]
-  now: string
-}
+  portfolio: Portfolio;
+  stocks: Pick<Stock, "symbol" | "liquidity" | "series">[];
+  doc: ModelDoc;
+  strategy: StrategyRow[];
+  checks: Activity[];
+  now: string;
+};
 
-export function LiveRules({ portfolio, stocks, doc, strategy, checks, now }: LiveRulesProps) {
-  const { id } = portfolio
+export function LiveRules({
+  portfolio,
+  stocks,
+  doc,
+  strategy,
+  checks,
+  now,
+}: LiveRulesProps) {
+  const { id } = portfolio;
 
   return (
     <div className="flex flex-col gap-4">
@@ -70,7 +77,9 @@ export function LiveRules({ portfolio, stocks, doc, strategy, checks, now }: Liv
               >
                 <span className="flex justify-between gap-3">
                   <span className="font-medium">{title}</span>
-                  <span className="text-ink-400 text-xs">{formatActivityTime(at, now)}</span>
+                  <span className="text-ink-400 text-xs">
+                    {formatActivityTime(at, now)}
+                  </span>
                 </span>
                 <span className="text-ink-400 text-xs">{detail}</span>
               </li>
@@ -79,5 +88,5 @@ export function LiveRules({ portfolio, stocks, doc, strategy, checks, now }: Liv
         </Card>
       </div>
     </div>
-  )
+  );
 }

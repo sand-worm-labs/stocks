@@ -1,9 +1,23 @@
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import type { Option } from "@/constants/settings"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import type { Option } from "@/constants/settings";
 
-type SettingSelectProps = { label: string; options: Option[]; defaultValue: string }
+type SettingSelectProps = {
+  label: string;
+  options: Option[];
+  defaultValue: string;
+};
 
-export function SettingSelect({ label, options, defaultValue }: SettingSelectProps) {
+export function SettingSelect({
+  label,
+  options,
+  defaultValue,
+}: SettingSelectProps) {
   return (
     <Select defaultValue={defaultValue}>
       <SelectTrigger aria-label={label} className="flex-none">
@@ -17,5 +31,5 @@ export function SettingSelect({ label, options, defaultValue }: SettingSelectPro
         ))}
       </SelectContent>
     </Select>
-  )
+  );
 }

@@ -1,13 +1,19 @@
-import { AppLink } from "@/components/AppLink/AppLink"
-import { cn } from "@/lib/utils"
-import type { HoldingsView } from "@/types/ui"
+import { AppLink } from "@/components/AppLink/AppLink";
+import { cn } from "@/lib/utils";
+import type { HoldingsView } from "@/types/ui";
 
 const VIEWS: { id: HoldingsView; label: string }[] = [
   { id: "models", label: "By strategy" },
   { id: "stocks", label: "All stocks" },
-]
+];
 
-export function HoldingsViewTabs({ view, query }: { view: HoldingsView; query: string }) {
+export function HoldingsViewTabs({
+  view,
+  query,
+}: {
+  view: HoldingsView;
+  query: string;
+}) {
   return (
     <nav
       aria-label="View"
@@ -17,16 +23,21 @@ export function HoldingsViewTabs({ view, query }: { view: HoldingsView; query: s
         <AppLink
           key={id}
           route="holdings"
-          query={{ ...(id === "stocks" && { view: id }), ...(query && { q: query }) }}
+          query={{
+            ...(id === "stocks" && { view: id }),
+            ...(query && { q: query }),
+          }}
           isCurrent={id === view}
           className={cn(
             "rounded-full px-4 py-1.5 text-sm font-medium transition-colors",
-            id === view ? "bg-hover-bg text-ink-100" : "text-ink-400 hover:text-ink-100"
+            id === view
+              ? "bg-hover-bg text-ink-100"
+              : "text-ink-400 hover:text-ink-100"
           )}
         >
           {label}
         </AppLink>
       ))}
     </nav>
-  )
+  );
 }

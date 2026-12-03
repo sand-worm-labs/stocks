@@ -54,7 +54,10 @@ contract StockBasket {
         }
     }
 
-    function _swap(IERC20Minimal tokenIn, IERC20Minimal tokenOut, Leg calldata leg, uint256 deadline) private returns (uint256) {
+    function _swap(IERC20Minimal tokenIn, IERC20Minimal tokenOut, Leg calldata leg, uint256 deadline)
+        private
+        returns (uint256)
+    {
         tokenIn.safeTransferFrom(msg.sender, address(this), leg.amountIn);
         // Exactly what this swap takes, so no allowance to the router is left over
         tokenIn.safeApprove(address(router), leg.amountIn);

@@ -1,12 +1,13 @@
 // The ledger's lines as the database holds them, with real dates. What they come to is worked out in one place, ledger.ts.
-import { Holding } from '@/features/strategies/types/kept-record';
+import { LEDGER_KIND, type LedgerKind } from "@/features/money/trade.constants";
+import { Holding } from "@/features/strategies/types/kept-record";
 
 const SWAP_FEE_RATE = 0.003;
 
 // One line of what happened to a strategy's cash and stocks. A buy or sell names the stock and the units (negative for a sale). `usdc` is
 // the effect on the strategy's cash, fee included: what is spent is negative.
 export type LedgerLine = {
-  kind: 'deposit' | 'withdraw' | 'buy' | 'sell' | 'fee';
+  kind: LedgerKind;
   symbol?: string;
   units?: number;
   price?: number;
@@ -18,13 +19,17 @@ export type LedgerLine = {
   wallet?: string;
 };
 
-export function openingLines(holdings: Holding[], amount: number, at: Date): LedgerLine[] {
+export function openingLines(
+  holdings: Holding[],
+  amount: number,
+  at: Date
+): LedgerLine[] {
   const buys = holdings
     .filter(({ units }) => units > 0)
     .map(({ symbol, units, cost }): LedgerLine => {
       const fee = cost * SWAP_FEE_RATE;
       return {
-        kind: 'buy',
+        kind: LEDGER_KIND.buy,
         symbol,
         units,
         price: cost / units,
@@ -33,10 +38,13 @@ export function openingLines(holdings: Holding[], amount: number, at: Date): Led
         at,
       };
     });
-  return [{ kind: 'deposit', usdc: amount, at }, ...buys];
+  return [{ kind: LEDGER_KIND.deposit, usdc: amount, at }, ...buys];
 }
 
-export { positionsOf } from './ledger';
+export { positionsOf } from "./ledger";
 
 export const depositedIn = (lines: LedgerLine[]) =>
-  lines.reduce((sum, { kind, usdc }) => sum + (kind === 'deposit' ? usdc : 0), 0);
+  lines.reduce(
+    (sum, { kind, usdc }) => sum + (kind === LEDGER_KIND.deposit ? usdc : 0),
+    0
+  );

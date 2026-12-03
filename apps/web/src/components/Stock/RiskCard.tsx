@@ -1,8 +1,8 @@
-import { SectionHeader } from "@/components/SectionHeader/SectionHeader"
-import { Badge } from "@/components/ui/badge"
-import { Card } from "@/components/ui/card"
-import { formatDecimal, formatPercent } from "@/lib/format"
-import type { StockDetail } from "@/types/markets"
+import { SectionHeader } from "@/components/SectionHeader/SectionHeader";
+import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
+import { formatDecimal, formatPercent } from "@/lib/format";
+import type { StockDetail } from "@/types/markets";
 
 export function RiskCard({ risk }: { risk: NonNullable<StockDetail["risk"]> }) {
   return (
@@ -10,10 +10,11 @@ export function RiskCard({ risk }: { risk: NonNullable<StockDetail["risk"]> }) {
       <SectionHeader title="Risk in one line" />
       <Card className="flex flex-col items-start gap-3 p-4 text-sm">
         <p>
-          Swings about {formatDecimal(risk.beta)}× as much as the market <Badge>Beta {formatDecimal(risk.beta)}</Badge>.
-          Its worst drop in the last 3 years was {formatPercent(risk.worstDrop, { signed: true })}.
+          Swings about {formatDecimal(risk.beta)}× as much as the market{" "}
+          <Badge>Beta {formatDecimal(risk.beta)}</Badge>. Its worst drop in the
+          last 3 years was {formatPercent(risk.worstDrop, { signed: true })}.
         </p>
       </Card>
     </section>
-  )
+  );
 }

@@ -1,16 +1,29 @@
 type GettingStartedStep = {
-  id: "joined" | "wallet" | "portfolio" | "buy"
-  title: string
-  description: string
-  done: boolean
-  current: boolean
-}
+  id: "joined" | "wallet" | "portfolio" | "buy";
+  title: string;
+  description: string;
+  done: boolean;
+  current: boolean;
+};
 
-type Progress = { walletConnected: boolean; hasPortfolio: boolean; hasBought: boolean }
+type Progress = {
+  walletConnected: boolean;
+  hasPortfolio: boolean;
+  hasBought: boolean;
+};
 
-export function buildGettingStarted({ walletConnected, hasPortfolio, hasBought }: Progress): GettingStartedStep[] {
+export function buildGettingStarted({
+  walletConnected,
+  hasPortfolio,
+  hasBought,
+}: Progress): GettingStartedStep[] {
   const steps = [
-    { id: "joined", title: "Joined Sandworm", description: "Your account is ready.", done: true },
+    {
+      id: "joined",
+      title: "Joined Sandworm",
+      description: "Your account is ready.",
+      done: true,
+    },
     {
       id: "wallet",
       title: "Connect a wallet",
@@ -29,8 +42,8 @@ export function buildGettingStarted({ walletConnected, hasPortfolio, hasBought }
       description: "Review the results, then trade it with USDC.",
       done: hasBought,
     },
-  ] as const
-  const next = steps.findIndex(({ done }) => !done)
+  ] as const;
+  const next = steps.findIndex(({ done }) => !done);
 
-  return steps.map((step, index) => ({ ...step, current: index === next }))
+  return steps.map((step, index) => ({ ...step, current: index === next }));
 }

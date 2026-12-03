@@ -1,28 +1,28 @@
-"use client"
+"use client";
 
-import { type ReactNode, useState } from "react"
+import { type ReactNode, useState } from "react";
 
-import { AgentPanelContext } from "@/components/Agent/AgentPanelContext"
-import { SparkleAI } from "@/components/ui/sparkle-ai"
+import { AgentPanelContext } from "@/components/Agent/AgentPanelContext";
+import { SparkleAI } from "@/components/ui/sparkle-ai";
 
-import { cn } from "@/lib/utils"
+import { cn } from "@/lib/utils";
 
-type AgentDockProps = { aside: ReactNode; children: ReactNode }
+type AgentDockProps = { aside: ReactNode; children: ReactNode };
 
 export function AgentDock({ aside, children }: AgentDockProps) {
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(false);
   // Not drawn until the first time it is opened, so it starts its conversation when it is wanted
-  const [opened, setOpened] = useState(false)
+  const [opened, setOpened] = useState(false);
 
   const toggle = (next: boolean) => {
     if (next && !opened) {
       // The panel is drawn closed first and slid in once it has settled, so there is a closed state for it to slide out of and the slide does not share frames with drawing it
-      setOpened(true)
-      setTimeout(() => setOpen(true), 100)
-      return
+      setOpened(true);
+      setTimeout(() => setOpen(true), 100);
+      return;
     }
-    setOpen(next)
-  }
+    setOpen(next);
+  };
 
   return (
     <div
@@ -41,11 +41,15 @@ export function AgentDock({ aside, children }: AgentDockProps) {
           className={cn(
             "max-lg:h-[36rem] lg:fixed lg:inset-y-0 lg:top-[var(--shell-top)] lg:right-0 lg:z-30 lg:overflow-hidden",
             "motion-reduce:transition-none lg:transition-[width,visibility] lg:duration-300 lg:ease-in-out",
-            open ? "max-lg:animate-panel lg:w-[var(--panel)]" : "max-lg:hidden lg:invisible lg:w-0"
+            open
+              ? "max-lg:animate-panel lg:w-[var(--panel)]"
+              : "max-lg:hidden lg:invisible lg:w-0"
           )}
         >
           <div className="h-full lg:w-[var(--panel)]">
-            <AgentPanelContext value={{ close: () => toggle(false) }}>{aside}</AgentPanelContext>
+            <AgentPanelContext value={{ close: () => toggle(false) }}>
+              {aside}
+            </AgentPanelContext>
           </div>
         </div>
       )}
@@ -60,5 +64,5 @@ export function AgentDock({ aside, children }: AgentDockProps) {
         </button>
       )}
     </div>
-  )
+  );
 }

@@ -1,0 +1,1779 @@
+{
+ "rules": [
+  {
+   "type": "budget",
+   "amount": 100
+  },
+  {
+   "type": "budget",
+   "amount": 500
+  },
+  {
+   "type": "budget",
+   "amount": 5000
+  },
+  {
+   "type": "budget",
+   "amount": 100000
+  },
+  {
+   "type": "max-weight",
+   "limit": 0.05
+  },
+  {
+   "type": "max-weight",
+   "limit": 0.2
+  },
+  {
+   "type": "max-weight",
+   "limit": 0.35
+  },
+  {
+   "type": "max-weight",
+   "limit": 1
+  },
+  {
+   "type": "min-liquidity",
+   "amount": 25000
+  },
+  {
+   "type": "min-liquidity",
+   "amount": 100000
+  },
+  {
+   "type": "min-liquidity",
+   "amount": 500000
+  },
+  {
+   "type": "min-liquidity",
+   "amount": 2000000
+  },
+  {
+   "type": "approval"
+  },
+  {
+   "type": "stop-loss",
+   "limit": 0.05
+  },
+  {
+   "type": "stop-loss",
+   "limit": 0.1
+  },
+  {
+   "type": "stop-loss",
+   "limit": 0.15
+  },
+  {
+   "type": "stop-loss",
+   "limit": 0.25
+  },
+  {
+   "type": "stop-loss",
+   "limit": 0.4
+  },
+  {
+   "type": "take-profit",
+   "limit": 0.1
+  },
+  {
+   "type": "take-profit",
+   "limit": 0.25
+  },
+  {
+   "type": "take-profit",
+   "limit": 0.5
+  },
+  {
+   "type": "take-profit",
+   "limit": 1
+  },
+  {
+   "type": "take-profit",
+   "limit": 3
+  },
+  {
+   "type": "portfolio-stop",
+   "limit": 0.05
+  },
+  {
+   "type": "portfolio-stop",
+   "limit": 0.1,
+   "pause": 21
+  },
+  {
+   "type": "portfolio-stop",
+   "limit": 0.15,
+   "pause": 63
+  },
+  {
+   "type": "portfolio-stop",
+   "limit": 0.25,
+   "pause": 126
+  },
+  {
+   "type": "portfolio-stop",
+   "limit": 0.4,
+   "pause": 252
+  },
+  {
+   "type": "schedule",
+   "every": "day"
+  },
+  {
+   "type": "schedule",
+   "every": "day",
+   "interval": 3,
+   "from": "2026-12-07"
+  },
+  {
+   "type": "schedule",
+   "every": "week",
+   "weekdays": [
+    1
+   ]
+  },
+  {
+   "type": "schedule",
+   "every": "week",
+   "weekdays": [
+    2
+   ]
+  },
+  {
+   "type": "schedule",
+   "every": "week",
+   "weekdays": [
+    3
+   ]
+  },
+  {
+   "type": "schedule",
+   "every": "week",
+   "weekdays": [
+    4
+   ]
+  },
+  {
+   "type": "schedule",
+   "every": "week",
+   "weekdays": [
+    5
+   ]
+  },
+  {
+   "type": "schedule",
+   "every": "week",
+   "weekdays": [
+    1,
+    4
+   ]
+  },
+  {
+   "type": "schedule",
+   "every": "week",
+   "weekdays": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ]
+  },
+  {
+   "type": "schedule",
+   "every": "week",
+   "interval": 2,
+   "weekdays": [
+    1
+   ],
+   "from": "2026-12-07"
+  },
+  {
+   "type": "schedule",
+   "every": "month",
+   "day": 1
+  },
+  {
+   "type": "schedule",
+   "every": "month",
+   "day": 15
+  },
+  {
+   "type": "schedule",
+   "every": "month",
+   "day": 31
+  },
+  {
+   "type": "schedule",
+   "every": "month",
+   "interval": 2,
+   "day": 5,
+   "from": "2026-12-01"
+  },
+  {
+   "type": "schedule",
+   "every": "month",
+   "interval": 6,
+   "day": 1,
+   "from": "2027-01-01"
+  },
+  {
+   "type": "schedule",
+   "every": "quarter",
+   "day": 1
+  },
+  {
+   "type": "schedule",
+   "every": "quarter",
+   "day": 31
+  },
+  {
+   "type": "schedule",
+   "every": "quarter",
+   "interval": 2,
+   "day": 5,
+   "from": "2027-01-01"
+  },
+  {
+   "type": "schedule",
+   "every": "year",
+   "month": 1,
+   "day": 2
+  },
+  {
+   "type": "schedule",
+   "every": "year",
+   "month": 3,
+   "day": 15
+  },
+  {
+   "type": "schedule",
+   "every": "year",
+   "month": 7,
+   "day": 1
+  },
+  {
+   "type": "schedule",
+   "every": "year",
+   "month": 12,
+   "day": 31
+  },
+  {
+   "type": "schedule",
+   "every": "year",
+   "interval": 2,
+   "month": 1,
+   "day": 2,
+   "from": "2027-01-01"
+  },
+  {
+   "type": "condition",
+   "mode": "only",
+   "condition": {
+    "left": {
+     "symbol": "AAPLc",
+     "indicator": {
+      "kind": "price"
+     }
+    },
+    "op": ">",
+    "right": {
+     "value": 200
+    }
+   }
+  },
+  {
+   "type": "condition",
+   "mode": "only",
+   "condition": {
+    "left": {
+     "symbol": "MSFTc",
+     "indicator": {
+      "kind": "price"
+     }
+    },
+    "op": ">",
+    "right": {
+     "value": 400
+    }
+   }
+  },
+  {
+   "type": "condition",
+   "mode": "only",
+   "condition": {
+    "left": {
+     "symbol": "NVDAc",
+     "indicator": {
+      "kind": "price"
+     }
+    },
+    "op": ">",
+    "right": {
+     "value": 150
+    }
+   }
+  },
+  {
+   "type": "condition",
+   "mode": "only",
+   "condition": {
+    "left": {
+     "symbol": "TSLAc",
+     "indicator": {
+      "kind": "price"
+     }
+    },
+    "op": ">",
+    "right": {
+     "value": 300
+    }
+   }
+  },
+  {
+   "type": "condition",
+   "mode": "only",
+   "condition": {
+    "left": {
+     "symbol": "SPYc",
+     "indicator": {
+      "kind": "price"
+     }
+    },
+    "op": ">",
+    "right": {
+     "value": 600
+    }
+   }
+  },
+  {
+   "type": "condition",
+   "mode": "only",
+   "condition": {
+    "left": {
+     "symbol": "AAPLc",
+     "indicator": {
+      "kind": "price"
+     }
+    },
+    "op": ">",
+    "right": {
+     "symbol": "AAPLc",
+     "indicator": {
+      "kind": "sma",
+      "days": 20
+     }
+    }
+   }
+  },
+  {
+   "type": "condition",
+   "mode": "only",
+   "condition": {
+    "left": {
+     "symbol": "MSFTc",
+     "indicator": {
+      "kind": "price"
+     }
+    },
+    "op": ">",
+    "right": {
+     "symbol": "MSFTc",
+     "indicator": {
+      "kind": "sma",
+      "days": 50
+     }
+    }
+   }
+  },
+  {
+   "type": "condition",
+   "mode": "only",
+   "condition": {
+    "left": {
+     "symbol": "NVDAc",
+     "indicator": {
+      "kind": "price"
+     }
+    },
+    "op": ">",
+    "right": {
+     "symbol": "NVDAc",
+     "indicator": {
+      "kind": "sma",
+      "days": 100
+     }
+    }
+   }
+  },
+  {
+   "type": "condition",
+   "mode": "only",
+   "condition": {
+    "left": {
+     "symbol": "TSLAc",
+     "indicator": {
+      "kind": "price"
+     }
+    },
+    "op": ">",
+    "right": {
+     "symbol": "TSLAc",
+     "indicator": {
+      "kind": "sma",
+      "days": 200
+     }
+    }
+   }
+  },
+  {
+   "type": "condition",
+   "mode": "only",
+   "condition": {
+    "left": {
+     "symbol": "SPYc",
+     "indicator": {
+      "kind": "price"
+     }
+    },
+    "op": ">",
+    "right": {
+     "symbol": "SPYc",
+     "indicator": {
+      "kind": "sma",
+      "days": 200
+     }
+    }
+   }
+  },
+  {
+   "type": "condition",
+   "mode": "never",
+   "condition": {
+    "left": {
+     "symbol": "AAPLc",
+     "indicator": {
+      "kind": "price"
+     }
+    },
+    "op": "<",
+    "right": {
+     "symbol": "AAPLc",
+     "indicator": {
+      "kind": "sma",
+      "days": 20
+     }
+    }
+   }
+  },
+  {
+   "type": "condition",
+   "mode": "never",
+   "condition": {
+    "left": {
+     "symbol": "MSFTc",
+     "indicator": {
+      "kind": "price"
+     }
+    },
+    "op": "<",
+    "right": {
+     "symbol": "MSFTc",
+     "indicator": {
+      "kind": "sma",
+      "days": 50
+     }
+    }
+   }
+  },
+  {
+   "type": "condition",
+   "mode": "never",
+   "condition": {
+    "left": {
+     "symbol": "NVDAc",
+     "indicator": {
+      "kind": "price"
+     }
+    },
+    "op": "<",
+    "right": {
+     "symbol": "NVDAc",
+     "indicator": {
+      "kind": "sma",
+      "days": 100
+     }
+    }
+   }
+  },
+  {
+   "type": "condition",
+   "mode": "never",
+   "condition": {
+    "left": {
+     "symbol": "TSLAc",
+     "indicator": {
+      "kind": "price"
+     }
+    },
+    "op": "<",
+    "right": {
+     "symbol": "TSLAc",
+     "indicator": {
+      "kind": "sma",
+      "days": 200
+     }
+    }
+   }
+  },
+  {
+   "type": "condition",
+   "mode": "never",
+   "condition": {
+    "left": {
+     "symbol": "SPYc",
+     "indicator": {
+      "kind": "price"
+     }
+    },
+    "op": "<",
+    "right": {
+     "symbol": "SPYc",
+     "indicator": {
+      "kind": "sma",
+      "days": 100
+     }
+    }
+   }
+  },
+  {
+   "type": "condition",
+   "mode": "only",
+   "condition": {
+    "left": {
+     "symbol": "AAPLc",
+     "indicator": {
+      "kind": "sma",
+      "days": 20
+     }
+    },
+    "op": ">",
+    "right": {
+     "symbol": "AAPLc",
+     "indicator": {
+      "kind": "sma",
+      "days": 50
+     }
+    }
+   }
+  },
+  {
+   "type": "condition",
+   "mode": "only",
+   "condition": {
+    "left": {
+     "symbol": "NVDAc",
+     "indicator": {
+      "kind": "sma",
+      "days": 50
+     }
+    },
+    "op": ">",
+    "right": {
+     "symbol": "NVDAc",
+     "indicator": {
+      "kind": "sma",
+      "days": 200
+     }
+    }
+   }
+  },
+  {
+   "type": "condition",
+   "mode": "only",
+   "condition": {
+    "left": {
+     "symbol": "SPYc",
+     "indicator": {
+      "kind": "sma",
+      "days": 10
+     }
+    },
+    "op": ">",
+    "right": {
+     "symbol": "SPYc",
+     "indicator": {
+      "kind": "sma",
+      "days": 30
+     }
+    }
+   }
+  },
+  {
+   "type": "condition",
+   "mode": "only",
+   "condition": {
+    "left": {
+     "symbol": "MSFTc",
+     "indicator": {
+      "kind": "ema",
+      "days": 12
+     }
+    },
+    "op": ">",
+    "right": {
+     "symbol": "MSFTc",
+     "indicator": {
+      "kind": "ema",
+      "days": 26
+     }
+    }
+   }
+  },
+  {
+   "type": "condition",
+   "mode": "only",
+   "condition": {
+    "left": {
+     "symbol": "TSLAc",
+     "indicator": {
+      "kind": "ema",
+      "days": 8
+     }
+    },
+    "op": ">",
+    "right": {
+     "symbol": "TSLAc",
+     "indicator": {
+      "kind": "ema",
+      "days": 21
+     }
+    }
+   }
+  },
+  {
+   "type": "condition",
+   "mode": "only",
+   "condition": {
+    "left": {
+     "symbol": "AAPLc",
+     "indicator": {
+      "kind": "rsi",
+      "days": 14
+     }
+    },
+    "op": "<",
+    "right": {
+     "value": 30
+    }
+   }
+  },
+  {
+   "type": "condition",
+   "mode": "only",
+   "condition": {
+    "left": {
+     "symbol": "TSLAc",
+     "indicator": {
+      "kind": "rsi",
+      "days": 14
+     }
+    },
+    "op": "<",
+    "right": {
+     "value": 25
+    }
+   }
+  },
+  {
+   "type": "condition",
+   "mode": "only",
+   "condition": {
+    "left": {
+     "symbol": "NVDAc",
+     "indicator": {
+      "kind": "rsi",
+      "days": 14
+     }
+    },
+    "op": "<",
+    "right": {
+     "value": 40
+    }
+   }
+  },
+  {
+   "type": "condition",
+   "mode": "never",
+   "condition": {
+    "left": {
+     "symbol": "AAPLc",
+     "indicator": {
+      "kind": "rsi",
+      "days": 14
+     }
+    },
+    "op": ">",
+    "right": {
+     "value": 70
+    }
+   }
+  },
+  {
+   "type": "condition",
+   "mode": "never",
+   "condition": {
+    "left": {
+     "symbol": "NVDAc",
+     "indicator": {
+      "kind": "rsi",
+      "days": 14
+     }
+    },
+    "op": ">",
+    "right": {
+     "value": 80
+    }
+   }
+  },
+  {
+   "type": "condition",
+   "mode": "only",
+   "condition": {
+    "left": {
+     "symbol": "SPYc",
+     "indicator": {
+      "kind": "return",
+      "days": 20
+     }
+    },
+    "op": ">",
+    "right": {
+     "value": 0
+    }
+   }
+  },
+  {
+   "type": "condition",
+   "mode": "only",
+   "condition": {
+    "left": {
+     "symbol": "NVDAc",
+     "indicator": {
+      "kind": "return",
+      "days": 30
+     }
+    },
+    "op": ">",
+    "right": {
+     "value": 0.1
+    }
+   }
+  },
+  {
+   "type": "condition",
+   "mode": "only",
+   "condition": {
+    "left": {
+     "symbol": "TSLAc",
+     "indicator": {
+      "kind": "return",
+      "days": 90
+     }
+    },
+    "op": ">",
+    "right": {
+     "value": 0.25
+    }
+   }
+  },
+  {
+   "type": "condition",
+   "mode": "never",
+   "condition": {
+    "left": {
+     "symbol": "SPYc",
+     "indicator": {
+      "kind": "return",
+      "days": 5
+     }
+    },
+    "op": "<",
+    "right": {
+     "value": -0.03
+    }
+   }
+  },
+  {
+   "type": "condition",
+   "mode": "never",
+   "condition": {
+    "left": {
+     "symbol": "TSLAc",
+     "indicator": {
+      "kind": "return",
+      "days": 7
+     }
+    },
+    "op": "<",
+    "right": {
+     "value": -0.1
+    }
+   }
+  },
+  {
+   "type": "condition",
+   "mode": "never",
+   "condition": {
+    "left": {
+     "symbol": "TSLAc",
+     "indicator": {
+      "kind": "volatility",
+      "days": 20
+     }
+    },
+    "op": ">",
+    "right": {
+     "value": 0.6
+    }
+   }
+  },
+  {
+   "type": "condition",
+   "mode": "never",
+   "condition": {
+    "left": {
+     "symbol": "NVDAc",
+     "indicator": {
+      "kind": "volatility",
+      "days": 20
+     }
+    },
+    "op": ">",
+    "right": {
+     "value": 0.5
+    }
+   }
+  },
+  {
+   "type": "condition",
+   "mode": "never",
+   "condition": {
+    "left": {
+     "symbol": "SPYc",
+     "indicator": {
+      "kind": "volatility",
+      "days": 20
+     }
+    },
+    "op": ">",
+    "right": {
+     "value": 0.25
+    }
+   }
+  },
+  {
+   "type": "condition",
+   "mode": "never",
+   "condition": {
+    "left": {
+     "symbol": "SPYc",
+     "indicator": {
+      "kind": "drawdown",
+      "days": 60
+     }
+    },
+    "op": "<",
+    "right": {
+     "value": -0.1
+    }
+   }
+  },
+  {
+   "type": "condition",
+   "mode": "never",
+   "condition": {
+    "left": {
+     "symbol": "AAPLc",
+     "indicator": {
+      "kind": "drawdown",
+      "days": 60
+     }
+    },
+    "op": "<",
+    "right": {
+     "value": -0.2
+    }
+   }
+  },
+  {
+   "type": "condition",
+   "mode": "never",
+   "condition": {
+    "left": {
+     "symbol": "TSLAc",
+     "indicator": {
+      "kind": "std-price",
+      "days": 20
+     }
+    },
+    "op": ">",
+    "right": {
+     "value": 15
+    }
+   }
+  },
+  {
+   "type": "condition",
+   "mode": "only",
+   "condition": {
+    "left": {
+     "symbol": "SPYc",
+     "indicator": {
+      "kind": "sma-return",
+      "days": 20
+     }
+    },
+    "op": ">",
+    "right": {
+     "value": 0
+    }
+   }
+  },
+  {
+   "type": "condition",
+   "mode": "only",
+   "condition": {
+    "left": {
+     "symbol": "NVDAc",
+     "indicator": {
+      "kind": "return",
+      "days": 60
+     }
+    },
+    "op": ">",
+    "right": {
+     "symbol": "SPYc",
+     "indicator": {
+      "kind": "return",
+      "days": 60
+     }
+    }
+   }
+  },
+  {
+   "type": "condition",
+   "mode": "only",
+   "condition": {
+    "left": {
+     "symbol": "MSFTc",
+     "indicator": {
+      "kind": "rsi",
+      "days": 14
+     }
+    },
+    "op": "<",
+    "right": {
+     "symbol": "AAPLc",
+     "indicator": {
+      "kind": "rsi",
+      "days": 14
+     }
+    }
+   }
+  },
+  {
+   "type": "condition",
+   "mode": "never",
+   "condition": {
+    "left": {
+     "symbol": "TSLAc",
+     "indicator": {
+      "kind": "volatility",
+      "days": 30
+     }
+    },
+    "op": ">",
+    "right": {
+     "symbol": "SPYc",
+     "indicator": {
+      "kind": "volatility",
+      "days": 30
+     }
+    }
+   }
+  },
+  {
+   "type": "condition",
+   "mode": "only",
+   "condition": {
+    "all": [
+     {
+      "left": {
+       "symbol": "SPYc",
+       "indicator": {
+        "kind": "price"
+       }
+      },
+      "op": ">",
+      "right": {
+       "symbol": "SPYc",
+       "indicator": {
+        "kind": "sma",
+        "days": 200
+       }
+      }
+     },
+     {
+      "left": {
+       "symbol": "SPYc",
+       "indicator": {
+        "kind": "volatility",
+        "days": 20
+       }
+      },
+      "op": "<",
+      "right": {
+       "value": 0.2
+      }
+     }
+    ]
+   }
+  },
+  {
+   "type": "condition",
+   "mode": "only",
+   "condition": {
+    "all": [
+     {
+      "left": {
+       "symbol": "SPYc",
+       "indicator": {
+        "kind": "price"
+       }
+      },
+      "op": ">",
+      "right": {
+       "symbol": "SPYc",
+       "indicator": {
+        "kind": "sma",
+        "days": 200
+       }
+      }
+     },
+     {
+      "left": {
+       "symbol": "SPYc",
+       "indicator": {
+        "kind": "volatility",
+        "days": 20
+       }
+      },
+      "op": "<",
+      "right": {
+       "value": 0.2
+      }
+     },
+     {
+      "left": {
+       "symbol": "AAPLc",
+       "indicator": {
+        "kind": "rsi",
+        "days": 14
+       }
+      },
+      "op": "<",
+      "right": {
+       "value": 35
+      }
+     }
+    ]
+   }
+  },
+  {
+   "type": "condition",
+   "mode": "only",
+   "condition": {
+    "any": [
+     {
+      "left": {
+       "symbol": "SPYc",
+       "indicator": {
+        "kind": "price"
+       }
+      },
+      "op": ">",
+      "right": {
+       "symbol": "SPYc",
+       "indicator": {
+        "kind": "sma",
+        "days": 200
+       }
+      }
+     },
+     {
+      "left": {
+       "symbol": "AAPLc",
+       "indicator": {
+        "kind": "rsi",
+        "days": 14
+       }
+      },
+      "op": "<",
+      "right": {
+       "value": 35
+      }
+     }
+    ]
+   }
+  },
+  {
+   "type": "condition",
+   "mode": "never",
+   "condition": {
+    "any": [
+     {
+      "left": {
+       "symbol": "SPYc",
+       "indicator": {
+        "kind": "drawdown",
+        "days": 30
+       }
+      },
+      "op": "<",
+      "right": {
+       "value": -0.08
+      }
+     },
+     {
+      "left": {
+       "symbol": "SPYc",
+       "indicator": {
+        "kind": "volatility",
+        "days": 20
+       }
+      },
+      "op": ">",
+      "right": {
+       "value": 0.35
+      }
+     }
+    ]
+   }
+  },
+  {
+   "type": "condition",
+   "mode": "only",
+   "condition": {
+    "all": [
+     {
+      "left": {
+       "symbol": "SPYc",
+       "indicator": {
+        "kind": "price"
+       }
+      },
+      "op": ">",
+      "right": {
+       "symbol": "SPYc",
+       "indicator": {
+        "kind": "sma",
+        "days": 200
+       }
+      }
+     },
+     {
+      "any": [
+       {
+        "left": {
+         "symbol": "SPYc",
+         "indicator": {
+          "kind": "volatility",
+          "days": 20
+         }
+        },
+        "op": "<",
+        "right": {
+         "value": 0.2
+        }
+       },
+       {
+        "left": {
+         "symbol": "AAPLc",
+         "indicator": {
+          "kind": "rsi",
+          "days": 14
+         }
+        },
+        "op": "<",
+        "right": {
+         "value": 35
+        }
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "type": "condition",
+   "mode": "never",
+   "condition": {
+    "all": [
+     {
+      "left": {
+       "symbol": "SPYc",
+       "indicator": {
+        "kind": "drawdown",
+        "days": 30
+       }
+      },
+      "op": "<",
+      "right": {
+       "value": -0.08
+      }
+     },
+     {
+      "any": [
+       {
+        "left": {
+         "symbol": "AAPLc",
+         "indicator": {
+          "kind": "rsi",
+          "days": 14
+         }
+        },
+        "op": "<",
+        "right": {
+         "value": 35
+        }
+       },
+       {
+        "left": {
+         "symbol": "SPYc",
+         "indicator": {
+          "kind": "volatility",
+          "days": 20
+         }
+        },
+        "op": "<",
+        "right": {
+         "value": 0.2
+        }
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "type": "max-weight",
+   "limit": 0.5
+  },
+  {
+   "type": "stop-loss",
+   "limit": 0.2
+  },
+  {
+   "type": "take-profit",
+   "limit": 2
+  }
+ ],
+ "actions": [
+  {
+   "name": "Buy and hold one stock",
+   "schedule": "monthly",
+   "root": {
+    "type": "asset",
+    "symbol": "AAPLc"
+   }
+  },
+  {
+   "name": "Stay in cash",
+   "schedule": "monthly",
+   "root": {
+    "type": "cash"
+   }
+  },
+  {
+   "name": "Equal basket",
+   "schedule": "monthly",
+   "root": {
+    "type": "group",
+    "weighting": "equal",
+    "children": [
+     {
+      "node": {
+       "type": "asset",
+       "symbol": "AAPLc"
+      }
+     },
+     {
+      "node": {
+       "type": "asset",
+       "symbol": "MSFTc"
+      }
+     },
+     {
+      "node": {
+       "type": "asset",
+       "symbol": "NVDAc"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "Weighted basket",
+   "schedule": "monthly",
+   "root": {
+    "type": "group",
+    "weighting": "specified",
+    "children": [
+     {
+      "node": {
+       "type": "asset",
+       "symbol": "SPYc"
+      },
+      "weight": 60
+     },
+     {
+      "node": {
+       "type": "asset",
+       "symbol": "AAPLc"
+      },
+      "weight": 25
+     },
+     {
+      "node": {
+       "type": "cash"
+      },
+      "weight": 15
+     }
+    ]
+   }
+  },
+  {
+   "name": "Calmer stocks get more",
+   "schedule": "monthly",
+   "root": {
+    "type": "group",
+    "weighting": "inverse-volatility",
+    "children": [
+     {
+      "node": {
+       "type": "asset",
+       "symbol": "AAPLc"
+      }
+     },
+     {
+      "node": {
+       "type": "asset",
+       "symbol": "TSLAc"
+      }
+     }
+    ],
+    "days": 20
+   }
+  },
+  {
+   "name": "Short through a perp",
+   "schedule": "monthly",
+   "root": {
+    "type": "asset",
+    "symbol": "TSLAc",
+    "side": "short",
+    "via": "perp"
+   }
+  },
+  {
+   "name": "Long through a perp",
+   "schedule": "monthly",
+   "root": {
+    "type": "asset",
+    "symbol": "NVDAc",
+    "via": "perp"
+   }
+  },
+  {
+   "name": "Pair trade: long one, short another",
+   "schedule": "monthly",
+   "root": {
+    "type": "group",
+    "weighting": "equal",
+    "children": [
+     {
+      "node": {
+       "type": "asset",
+       "symbol": "NVDAc"
+      }
+     },
+     {
+      "node": {
+       "type": "asset",
+       "symbol": "TSLAc",
+       "side": "short",
+       "via": "perp"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "Hedge the market",
+   "schedule": "monthly",
+   "root": {
+    "type": "group",
+    "weighting": "specified",
+    "children": [
+     {
+      "node": {
+       "type": "asset",
+       "symbol": "AAPLc"
+      },
+      "weight": 70
+     },
+     {
+      "node": {
+       "type": "asset",
+       "symbol": "SPYc",
+       "side": "short",
+       "via": "perp"
+      },
+      "weight": 30
+     }
+    ]
+   }
+  },
+  {
+   "name": "Trend follow, else cash",
+   "schedule": "daily",
+   "root": {
+    "type": "if",
+    "condition": {
+     "left": {
+      "symbol": "SPYc",
+      "indicator": {
+       "kind": "price"
+      }
+     },
+     "op": ">",
+     "right": {
+      "symbol": "SPYc",
+      "indicator": {
+       "kind": "sma",
+       "days": 200
+      }
+     }
+    },
+    "then": {
+     "type": "asset",
+     "symbol": "SPYc"
+    },
+    "else": {
+     "type": "cash"
+    }
+   }
+  },
+  {
+   "name": "Trend follow, else short",
+   "schedule": "daily",
+   "root": {
+    "type": "if",
+    "condition": {
+     "left": {
+      "symbol": "SPYc",
+      "indicator": {
+       "kind": "price"
+      }
+     },
+     "op": ">",
+     "right": {
+      "symbol": "SPYc",
+      "indicator": {
+       "kind": "sma",
+       "days": 200
+      }
+     }
+    },
+    "then": {
+     "type": "asset",
+     "symbol": "SPYc"
+    },
+    "else": {
+     "type": "asset",
+     "symbol": "SPYc",
+     "side": "short",
+     "via": "perp"
+    }
+   }
+  },
+  {
+   "name": "Buy the dip",
+   "schedule": "daily",
+   "root": {
+    "type": "if",
+    "condition": {
+     "left": {
+      "symbol": "AAPLc",
+      "indicator": {
+       "kind": "rsi",
+       "days": 14
+      }
+     },
+     "op": "<",
+     "right": {
+      "value": 35
+     }
+    },
+    "then": {
+     "type": "asset",
+     "symbol": "AAPLc"
+    },
+    "else": {
+     "type": "cash"
+    }
+   }
+  },
+  {
+   "name": "Nested decisions",
+   "schedule": "weekly",
+   "root": {
+    "type": "if",
+    "condition": {
+     "left": {
+      "symbol": "SPYc",
+      "indicator": {
+       "kind": "price"
+      }
+     },
+     "op": ">",
+     "right": {
+      "symbol": "SPYc",
+      "indicator": {
+       "kind": "sma",
+       "days": 200
+      }
+     }
+    },
+    "then": {
+     "type": "if",
+     "condition": {
+      "left": {
+       "symbol": "SPYc",
+       "indicator": {
+        "kind": "volatility",
+        "days": 20
+       }
+      },
+      "op": "<",
+      "right": {
+       "value": 0.2
+      }
+     },
+     "then": {
+      "type": "asset",
+      "symbol": "NVDAc"
+     },
+     "else": {
+      "type": "asset",
+      "symbol": "SPYc"
+     }
+    },
+    "else": {
+     "type": "cash"
+    }
+   }
+  },
+  {
+   "name": "Top 2 by momentum",
+   "schedule": "monthly",
+   "root": {
+    "type": "filter",
+    "pick": "top",
+    "count": 2,
+    "by": {
+     "kind": "return",
+     "days": 60
+    },
+    "from": [
+     "AAPLc",
+     "MSFTc",
+     "NVDAc",
+     "TSLAc",
+     "SPYc"
+    ]
+   }
+  },
+  {
+   "name": "Bottom 2 by strength",
+   "schedule": "weekly",
+   "root": {
+    "type": "filter",
+    "pick": "bottom",
+    "count": 2,
+    "by": {
+     "kind": "rsi",
+     "days": 14
+    },
+    "from": [
+     "AAPLc",
+     "MSFTc",
+     "NVDAc",
+     "TSLAc",
+     "SPYc"
+    ]
+   }
+  },
+  {
+   "name": "Lowest volatility, calm weighted",
+   "schedule": "monthly",
+   "root": {
+    "type": "filter",
+    "pick": "bottom",
+    "count": 3,
+    "by": {
+     "kind": "volatility",
+     "days": 30
+    },
+    "from": [
+     "AAPLc",
+     "MSFTc",
+     "NVDAc",
+     "TSLAc",
+     "SPYc"
+    ],
+    "weighting": "inverse-volatility",
+    "days": 30
+   }
+  },
+  {
+   "name": "Rebalance daily",
+   "schedule": "daily",
+   "root": {
+    "type": "rebalance",
+    "every": "daily",
+    "drift": 0.02,
+    "child": {
+     "type": "group",
+     "weighting": "equal",
+     "children": [
+      {
+       "node": {
+        "type": "asset",
+        "symbol": "AAPLc"
+       }
+      },
+      {
+       "node": {
+        "type": "asset",
+        "symbol": "MSFTc"
+       }
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "Rebalance weekly",
+   "schedule": "weekly",
+   "root": {
+    "type": "rebalance",
+    "every": "weekly",
+    "drift": 0.05,
+    "child": {
+     "type": "group",
+     "weighting": "equal",
+     "children": [
+      {
+       "node": {
+        "type": "asset",
+        "symbol": "AAPLc"
+       }
+      },
+      {
+       "node": {
+        "type": "asset",
+        "symbol": "MSFTc"
+       }
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "Rebalance monthly",
+   "schedule": "monthly",
+   "root": {
+    "type": "rebalance",
+    "every": "monthly",
+    "drift": 0.1,
+    "child": {
+     "type": "group",
+     "weighting": "equal",
+     "children": [
+      {
+       "node": {
+        "type": "asset",
+        "symbol": "SPYc"
+       }
+      },
+      {
+       "node": {
+        "type": "asset",
+        "symbol": "NVDAc"
+       }
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "Rotation with a cash fallback",
+   "schedule": "weekly",
+   "root": {
+    "type": "rebalance",
+    "every": "weekly",
+    "drift": 0.05,
+    "child": {
+     "type": "if",
+     "condition": {
+      "left": {
+       "symbol": "SPYc",
+       "indicator": {
+        "kind": "price"
+       }
+      },
+      "op": ">",
+      "right": {
+       "symbol": "SPYc",
+       "indicator": {
+        "kind": "sma",
+        "days": 200
+       }
+      }
+     },
+     "then": {
+      "type": "filter",
+      "pick": "top",
+      "count": 3,
+      "by": {
+       "kind": "return",
+       "days": 30
+      },
+      "from": [
+       "AAPLc",
+       "MSFTc",
+       "NVDAc",
+       "TSLAc",
+       "SPYc"
+      ]
+     },
+     "else": {
+      "type": "cash"
+     }
+    }
+   }
+  }
+ ]
+}

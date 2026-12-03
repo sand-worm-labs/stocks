@@ -1,12 +1,12 @@
-export const POOL_CHART_URL = "https://dexscreener.com/base"
-export const POOL_CHART_INTERVAL = "1"
+export const POOL_CHART_URL = "https://dexscreener.com/base";
+export const POOL_CHART_INTERVAL = "1";
 
-export const BASE_RPC_URL = "https://base-rpc.publicnode.com"
+export const BASE_RPC_URL = "https://base-rpc.publicnode.com";
 
-export const BASE_WS_URL = "wss://base-rpc.publicnode.com"
+export const BASE_WS_URL = "wss://base-rpc.publicnode.com";
 
-export const MARKET_PAGE_SIZE = 25
+export const MARKET_PAGE_SIZE = 25;
 
-export const TICKER_TOKENS = 30
+export const TICKER_TOKENS = 30;
 
-export const FACT_ICON = "text-ink-400"
+export const FACT_ICON = "text-ink-400";

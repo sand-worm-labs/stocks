@@ -1,14 +1,14 @@
-"use client"
+"use client";
 
-import Image from "next/image"
-import { useState } from "react"
+import Image from "next/image";
+import { useState } from "react";
 
-import { cn } from "@/lib/utils"
+import { cn } from "@/lib/utils";
 
-type TokenAvatarProps = { image?: string; symbol: string; className?: string }
+type TokenAvatarProps = { image?: string; symbol: string; className?: string };
 
 export function TokenAvatar({ image, symbol, className }: TokenAvatarProps) {
-  const [hasImage, setHasImage] = useState(!!image)
+  const [hasImage, setHasImage] = useState(!!image);
 
   return (
     <span
@@ -32,5 +32,5 @@ export function TokenAvatar({ image, symbol, className }: TokenAvatarProps) {
         symbol.charAt(0)
       )}
     </span>
-  )
+  );
 }

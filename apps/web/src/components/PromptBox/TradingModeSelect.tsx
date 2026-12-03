@@ -1,21 +1,36 @@
-"use client"
+"use client";
 
-import { useRouter } from "next/navigation"
-import { useSyncExternalStore } from "react"
-import { PiDotFill } from "react-icons/pi"
+import { useRouter } from "next/navigation";
+import { useSyncExternalStore } from "react";
+import { PiDotFill } from "react-icons/pi";
 
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { TRADING_MODE_OPTIONS } from "@/constants/portfolio"
-import { readTradingMode, subscribeTradingMode, type TradingMode, writeTradingMode } from "@/lib/trading-mode/client"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { TRADING_MODE_OPTIONS } from "@/constants/portfolio";
+import {
+  readTradingMode,
+  subscribeTradingMode,
+  type TradingMode,
+  writeTradingMode,
+} from "@/lib/trading-mode/client";
 
 export function TradingModeSelect() {
-  const router = useRouter()
-  const mode = useSyncExternalStore(subscribeTradingMode, readTradingMode, (): TradingMode => "testnet")
+  const router = useRouter();
+  const mode = useSyncExternalStore(
+    subscribeTradingMode,
+    readTradingMode,
+    (): TradingMode => "testnet"
+  );
 
   const change = (value: string) => {
-    writeTradingMode(value === "live" ? "live" : "testnet")
-    router.refresh()
-  }
+    writeTradingMode(value === "live" ? "live" : "testnet");
+    router.refresh();
+  };
 
   return (
     <Select value={mode} onValueChange={change}>
@@ -30,12 +45,16 @@ export function TradingModeSelect() {
           <SelectItem key={value} value={value}>
             <span className="flex items-center gap-0.5">
               {title}
-              <PiDotFill size={18} aria-hidden="true" className="text-ink-300 -mx-0.5 flex-none" />
+              <PiDotFill
+                size={18}
+                aria-hidden="true"
+                className="text-ink-300 -mx-0.5 flex-none"
+              />
               <span className="text-ink-400">{detail}</span>
             </span>
           </SelectItem>
         ))}
       </SelectContent>
     </Select>
-  )
+  );
 }

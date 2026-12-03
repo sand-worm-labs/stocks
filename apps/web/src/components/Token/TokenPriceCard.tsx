@@ -1,13 +1,19 @@
-import { LineChart } from "@/components/LineChart/LineChart"
-import { TradingViewChart } from "@/components/TradingViewChart/TradingViewChart"
-import { shareTicker } from "@/lib/markets/share"
-import type { BaseToken } from "@/lib/markets/tokens"
+import { LineChart } from "@/components/LineChart/LineChart";
+import { TradingViewChart } from "@/components/TradingViewChart/TradingViewChart";
+import { shareTicker } from "@/lib/markets/share";
+import type { BaseToken } from "@/lib/markets/tokens";
 
-import { TokenCharts } from "./TokenCharts"
+import { TokenCharts } from "./TokenCharts";
 
-export function TokenPriceCard({ token, chartSymbol }: { token: BaseToken; chartSymbol?: string }) {
-  const { address, symbol, series, change7d } = token
-  const ticker = shareTicker(token)
+export function TokenPriceCard({
+  token,
+  chartSymbol,
+}: {
+  token: BaseToken;
+  chartSymbol?: string;
+}) {
+  const { address, symbol, series, change7d } = token;
+  const ticker = shareTicker(token);
 
   return (
     <TokenCharts
@@ -37,7 +43,10 @@ export function TokenPriceCard({ token, chartSymbol }: { token: BaseToken; chart
                       {
                         id: "token",
                         points: series,
-                        className: (change7d ?? 0) < 0 ? "text-red-600" : "text-emerald-600",
+                        className:
+                          (change7d ?? 0) < 0
+                            ? "text-red-600"
+                            : "text-emerald-600",
                       },
                     ]}
                     className="h-72"
@@ -47,5 +56,5 @@ export function TokenPriceCard({ token, chartSymbol }: { token: BaseToken; chart
             }
       }
     />
-  )
+  );
 }

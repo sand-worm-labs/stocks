@@ -1,4 +1,4 @@
-import type { AgentMessage } from "@/types/agent"
+import type { AgentMessage } from "@/types/agent";
 
 export function replyTo(text: string, id: string): AgentMessage {
   return {
@@ -17,5 +17,5 @@ export function replyTo(text: string, id: string): AgentMessage {
         ],
       },
     ],
-  }
+  };
 }

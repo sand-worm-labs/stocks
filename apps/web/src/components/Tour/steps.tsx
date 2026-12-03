@@ -1,22 +1,28 @@
-import { env } from "env.mjs"
-import type { ReactNode } from "react"
+import { env } from "env.mjs";
+import type { ReactNode } from "react";
 
-const EXAMPLE = "/strategies/steady-leaders"
+const EXAMPLE = "/strategies/steady-leaders";
 
 export type TourStep = {
-  id: string
-  chapter: number
-  route?: string
-  target?: string
-  title: string
-  text: string
-  visual?: ReactNode
-  mark?: boolean
-  more?: { label: string; href: string }
-  action?: { label: string; href: string }
-}
+  id: string;
+  chapter: number;
+  route?: string;
+  target?: string;
+  title: string;
+  text: string;
+  visual?: ReactNode;
+  mark?: boolean;
+  more?: { label: string; href: string };
+  action?: { label: string; href: string };
+};
 
-export const CHAPTERS = ["Get started", "Write the idea", "Design and test", "Decide and trade", "After you trade"]
+export const CHAPTERS = [
+  "Get started",
+  "Write the idea",
+  "Design and test",
+  "Decide and trade",
+  "After you trade",
+];
 
 export const TOUR_STEPS: TourStep[] = [
   {
@@ -26,7 +32,11 @@ export const TOUR_STEPS: TourStep[] = [
     title: "Welcome to Sandworm Stocks",
     // A blank line is a new paragraph
     text: "Sandworm Stocks is an automated investing platform that buys and sells stocks for you based on a plan you choose or create.\n\nTest different plans, pick one you like, invest your money, and let our AI handle the trades.",
-    more: { label: "Learn more", href: env.NEXT_PUBLIC_LEARN_MORE_URL ?? `${env.NEXT_PUBLIC_LANDING_URL}/blog` },
+    more: {
+      label: "Learn more",
+      href:
+        env.NEXT_PUBLIC_LEARN_MORE_URL ?? `${env.NEXT_PUBLIC_LANDING_URL}/blog`,
+    },
   },
   {
     id: "start",
@@ -101,4 +111,4 @@ export const TOUR_STEPS: TourStep[] = [
     text: "Nothing is bought or sold until you've reviewed and signed it. Start with an idea, or look around first.",
     action: { label: "Start a strategy", href: "/strategies/new/brief" },
   },
-]
+];

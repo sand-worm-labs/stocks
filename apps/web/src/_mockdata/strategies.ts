@@ -1,7 +1,7 @@
-import { pick } from "@/lib/seed"
-import type { Condition, Node, Schedule, Strategy } from "@/types/strategy"
+import { pick } from "@/lib/seed";
+import type { Condition, Node, Schedule, Strategy } from "@/types/strategy";
 
-const LEADERS = ["NVDAc", "AMZNc", "GOOGLc", "METAc", "TSLAc", "AAPLc"]
+const LEADERS = ["NVDAc", "AMZNc", "GOOGLc", "METAc", "TSLAc", "AAPLc"];
 
 export const sampleStrategyMockData: Strategy = {
   name: "Trend and momentum",
@@ -19,7 +19,13 @@ export const sampleStrategyMockData: Strategy = {
       weighting: "specified",
       children: [
         {
-          node: { type: "filter", pick: "top", count: 3, by: { kind: "return", days: 30 }, from: LEADERS },
+          node: {
+            type: "filter",
+            pick: "top",
+            count: 3,
+            by: { kind: "return", days: 30 },
+            from: LEADERS,
+          },
           weight: 70,
         },
         { node: { type: "asset", symbol: "AAPLc" }, weight: 30 },
@@ -46,9 +52,19 @@ export const sampleStrategyMockData: Strategy = {
       },
     },
   },
-}
+};
 
-const STEADY_UNIVERSE = ["AAPLc", "GOOGLc", "NVDAc", "METAc", "AMZNc", "TSLAc", "NFLXc", "LLYc", "TTWOc"]
+const STEADY_UNIVERSE = [
+  "AAPLc",
+  "GOOGLc",
+  "NVDAc",
+  "METAc",
+  "AMZNc",
+  "TSLAc",
+  "NFLXc",
+  "LLYc",
+  "TTWOc",
+];
 
 const steadyLeadersStrategyMockData: Strategy = {
   name: "Steady leaders",
@@ -67,11 +83,20 @@ const steadyLeadersStrategyMockData: Strategy = {
       days: 60,
     },
   },
-}
+};
 
-export const HAND_MADE_STRATEGIES: Record<string, Strategy> = { "steady-leaders": steadyLeadersStrategyMockData }
+export const HAND_MADE_STRATEGIES: Record<string, Strategy> = {
+  "steady-leaders": steadyLeadersStrategyMockData,
+};
 
-type StrategyKind = "trend" | "dip" | "defensive" | "rotation" | "relative" | "calm" | "laggards"
+type StrategyKind =
+  | "trend"
+  | "dip"
+  | "defensive"
+  | "rotation"
+  | "relative"
+  | "calm"
+  | "laggards";
 
 export const STRATEGY_KIND_BY_ID: Record<string, StrategyKind> = {
   "robotics-20": "trend",
@@ -79,7 +104,7 @@ export const STRATEGY_KIND_BY_ID: Record<string, StrategyKind> = {
   "memory-space": "rotation",
   "crypto-treasuries": "dip",
   "ai-chips-25": "relative",
-}
+};
 
 export const STRATEGY_KINDS: readonly StrategyKind[] = [
   "trend",
@@ -89,24 +114,31 @@ export const STRATEGY_KINDS: readonly StrategyKind[] = [
   "relative",
   "calm",
   "laggards",
-]
+];
 
-const price = (symbol: string) => ({ symbol, indicator: { kind: "price" } as const })
-const asset = (symbol: string): Node => ({ type: "asset", symbol })
+const price = (symbol: string) => ({
+  symbol,
+  indicator: { kind: "price" } as const,
+});
+const asset = (symbol: string): Node => ({ type: "asset", symbol });
 
-export function buildStrategyMockData(kind: StrategyKind, symbols: string[], seed: number): Strategy {
-  const [a = "", b = a, c = b] = symbols
-  const sma = pick([20, 50, 100], seed, 1)
-  const days = pick([20, 30, 60], seed, 3)
-  const rsi = pick([25, 30, 35], seed, 5)
-  const fall = pick([0.08, 0.1, 0.15], seed, 7)
-  const count = Math.max(1, Math.min(2, symbols.length - 1))
-  const schedule = pick<Schedule>(["daily", "weekly", "monthly"], seed, 9)
+export function buildStrategyMockData(
+  kind: StrategyKind,
+  symbols: string[],
+  seed: number
+): Strategy {
+  const [a = "", b = a, c = b] = symbols;
+  const sma = pick([20, 50, 100], seed, 1);
+  const days = pick([20, 30, 60], seed, 3);
+  const rsi = pick([25, 30, 35], seed, 5);
+  const fall = pick([0.08, 0.1, 0.15], seed, 7);
+  const count = Math.max(1, Math.min(2, symbols.length - 1));
+  const schedule = pick<Schedule>(["daily", "weekly", "monthly"], seed, 9);
   const rising = (symbol: string): Condition => ({
     left: price(symbol),
     op: ">",
     right: { symbol, indicator: { kind: "sma", days: sma } },
-  })
+  });
 
   switch (kind) {
     case "trend":
@@ -121,7 +153,16 @@ export function buildStrategyMockData(kind: StrategyKind, symbols: string[], see
             name: "Ride the leaders",
             weighting: "specified",
             children: [
-              { node: { type: "filter", pick: "top", count, by: { kind: "return", days }, from: symbols }, weight: 70 },
+              {
+                node: {
+                  type: "filter",
+                  pick: "top",
+                  count,
+                  by: { kind: "return", days },
+                  from: symbols,
+                },
+                weight: 70,
+              },
               { node: asset(a), weight: 30 },
             ],
           },
@@ -130,24 +171,32 @@ export function buildStrategyMockData(kind: StrategyKind, symbols: string[], see
             name: "Play it safe",
             weighting: "inverse-volatility",
             days: 20,
-            children: symbols.map((symbol) => ({ node: asset(symbol) })),
+            children: symbols.map(symbol => ({ node: asset(symbol) })),
           },
         },
-      }
+      };
     case "dip":
       return {
         name: "Buy the dip",
         schedule,
         root: {
           type: "if",
-          condition: { left: { symbol: a, indicator: { kind: "rsi", days: 14 } }, op: "<", right: { value: rsi } },
+          condition: {
+            left: { symbol: a, indicator: { kind: "rsi", days: 14 } },
+            op: "<",
+            right: { value: rsi },
+          },
           then: asset(a),
           else: {
             type: "if",
             condition: {
               all: [
                 rising(b),
-                { left: { symbol: c, indicator: { kind: "return", days } }, op: ">", right: { value: 0 } },
+                {
+                  left: { symbol: c, indicator: { kind: "return", days } },
+                  op: ">",
+                  right: { value: 0 },
+                },
               ],
             },
             then: {
@@ -161,11 +210,11 @@ export function buildStrategyMockData(kind: StrategyKind, symbols: string[], see
               name: "Wait it out",
               weighting: "inverse-volatility",
               days: 20,
-              children: symbols.map((symbol) => ({ node: asset(symbol) })),
+              children: symbols.map(symbol => ({ node: asset(symbol) })),
             },
           },
         },
-      }
+      };
     case "defensive":
       return {
         name: "Step aside in a slump",
@@ -174,8 +223,16 @@ export function buildStrategyMockData(kind: StrategyKind, symbols: string[], see
           type: "if",
           condition: {
             any: [
-              { left: { symbol: a, indicator: { kind: "drawdown", days: 30 } }, op: "<", right: { value: -fall } },
-              { left: { symbol: b, indicator: { kind: "rsi", days: 14 } }, op: ">", right: { value: 75 } },
+              {
+                left: { symbol: a, indicator: { kind: "drawdown", days: 30 } },
+                op: "<",
+                right: { value: -fall },
+              },
+              {
+                left: { symbol: b, indicator: { kind: "rsi", days: 14 } },
+                op: ">",
+                right: { value: 75 },
+              },
             ],
           },
           then: { type: "cash" },
@@ -183,16 +240,22 @@ export function buildStrategyMockData(kind: StrategyKind, symbols: string[], see
             type: "group",
             name: "Hold them evenly",
             weighting: "equal",
-            children: symbols.map((symbol) => ({ node: asset(symbol) })),
+            children: symbols.map(symbol => ({ node: asset(symbol) })),
           },
         },
-      }
+      };
     case "rotation":
       return {
         name: "Rotate to the strongest",
         schedule: "monthly",
-        root: { type: "filter", pick: "top", count, by: { kind: "return", days }, from: symbols },
-      }
+        root: {
+          type: "filter",
+          pick: "top",
+          count,
+          by: { kind: "return", days },
+          from: symbols,
+        },
+      };
     case "relative":
       return {
         name: "Back the leader",
@@ -225,7 +288,7 @@ export function buildStrategyMockData(kind: StrategyKind, symbols: string[], see
             ],
           },
         },
-      }
+      };
     case "calm":
       return {
         name: "Only when it's calm",
@@ -235,18 +298,25 @@ export function buildStrategyMockData(kind: StrategyKind, symbols: string[], see
           condition: {
             all: [
               rising(a),
-              { left: { symbol: a, indicator: { kind: "volatility", days: 20 } }, op: "<", right: { value: 0.03 } },
+              {
+                left: {
+                  symbol: a,
+                  indicator: { kind: "volatility", days: 20 },
+                },
+                op: "<",
+                right: { value: 0.03 },
+              },
             ],
           },
           then: {
             type: "group",
             name: "Calm and rising",
             weighting: "equal",
-            children: symbols.map((symbol) => ({ node: asset(symbol) })),
+            children: symbols.map(symbol => ({ node: asset(symbol) })),
           },
           else: { type: "cash" },
         },
-      }
+      };
     case "laggards":
       return {
         name: "Buy the laggards",
@@ -259,6 +329,6 @@ export function buildStrategyMockData(kind: StrategyKind, symbols: string[], see
           from: symbols,
           weighting: "equal",
         },
-      }
+      };
   }
 }

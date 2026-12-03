@@ -1,21 +1,34 @@
-import { PageHeader } from "@/components/PageHeader/PageHeader"
-import { NewPortfolioButton } from "@/components/Portfolios/NewPortfolioButton"
-import { Card } from "@/components/ui/card"
-import { SUMMARY_CARD_SURFACE } from "@/constants/cards"
+import { PageHeader } from "@/components/PageHeader/PageHeader";
+import { NewPortfolioButton } from "@/components/Portfolios/NewPortfolioButton";
+import { Card } from "@/components/ui/card";
+import { SUMMARY_CARD_SURFACE } from "@/constants/cards";
 
-import { Skeleton, SkeletonAvatar, SkeletonPill, SkeletonText } from "./Skeleton"
-import { type SkeletonColumn, SkeletonTable, SkeletonTableFooter } from "./SkeletonTable"
+import {
+  Skeleton,
+  SkeletonAvatar,
+  SkeletonPill,
+  SkeletonText,
+} from "./Skeleton";
+import {
+  type SkeletonColumn,
+  SkeletonTable,
+  SkeletonTableFooter,
+} from "./SkeletonTable";
 
-const ROWS = 10
+const ROWS = 10;
 
 const COLUMNS: SkeletonColumn[] = [
   { width: "w-20", lead: true, className: "w-[37%]" },
   { width: "w-24", className: "w-[14%]" },
   { width: "w-24", className: "w-[10%]" },
   { width: "w-20", className: "w-[10%]" },
-  { width: "w-24", className: "w-[18%]", cell: <Skeleton className="hidden h-7 w-24 md:block" /> },
+  {
+    width: "w-24",
+    className: "w-[18%]",
+    cell: <Skeleton className="hidden h-7 w-24 md:block" />,
+  },
   { width: "w-20", className: "hidden w-[9%] lg:table-cell" },
-]
+];
 
 export function PortfoliosSkeleton() {
   return (
@@ -54,5 +67,5 @@ export function PortfoliosSkeleton() {
       <SkeletonTable columns={COLUMNS} rows={ROWS} />
       <SkeletonTableFooter />
     </div>
-  )
+  );
 }

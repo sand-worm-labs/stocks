@@ -1,18 +1,26 @@
-import { Handle, type Node, type NodeProps, Position } from "@xyflow/react"
-import { use } from "react"
-import { PiListChecks, PiSignOut } from "react-icons/pi"
+import { Handle, type Node, type NodeProps, Position } from "@xyflow/react";
+import { use } from "react";
+import { PiListChecks, PiSignOut } from "react-icons/pi";
 
-import { HANDLE } from "@/constants/components/strategy/shared"
-import { CHECK_WIDTH, type CheckData } from "@/lib/rules/flow"
-import { cn } from "@/lib/utils"
+import { HANDLE } from "@/constants/components/strategy/shared";
+import { CHECK_WIDTH, type CheckData } from "@/lib/rules/flow";
+import { cn } from "@/lib/utils";
 
-import { HoverContext, isLit } from "./BlockNode"
+import { HoverContext, isLit } from "./BlockNode";
 
-const RAIL = 20
+const RAIL = 20;
 
 export function ChecksNode({ id, data }: NodeProps<Node<CheckData, "checks">>) {
-  const hovered = use(HoverContext)
-  const { title, detail, count = 0, brokenCount = 0, tag = "Rules", noun = "rule", exit = false } = data
+  const hovered = use(HoverContext);
+  const {
+    title,
+    detail,
+    count = 0,
+    brokenCount = 0,
+    tag = "Rules",
+    noun = "rule",
+    exit = false,
+  } = data;
 
   return (
     <div
@@ -22,21 +30,31 @@ export function ChecksNode({ id, data }: NodeProps<Node<CheckData, "checks">>) {
         transition: "filter 200ms, box-shadow 150ms",
       }}
       className={cn(
-        "animate-fade-up relative rounded-xl border shadow-sm hover:shadow-lg",
-        exit ? "border-red-500/40 bg-red-50 dark:bg-red-950/40" : "border-teal-500/40 bg-teal-50 dark:bg-teal-950/30"
+        "animate-fade-up relative rounded-xl shadow-sm hover:shadow-lg",
+        exit
+          ? "border-red-500/40 bg-red-50 dark:bg-red-950/40"
+          : "border-teal-500/40 bg-teal-50 dark:bg-teal-950/30"
       )}
     >
       <span
         aria-hidden="true"
-        className={cn("absolute inset-y-0 left-0 w-1 rounded-l-xl", exit ? "bg-red-500" : "bg-teal-500")}
+        className={cn(
+          "absolute inset-y-0 left-0 w-1 rounded-l-xl",
+          exit ? "bg-red-500" : "bg-teal-500"
+        )}
       />
       <Handle type="target" position={Position.Left} className={HANDLE} />
-      <Handle type="source" position={Position.Bottom} style={{ left: RAIL }} className={HANDLE} />
+      <Handle
+        type="source"
+        position={Position.Bottom}
+        style={{ left: RAIL }}
+        className={HANDLE}
+      />
       <div className="flex items-center gap-3 py-2 pr-4 pl-5">
         <span
           aria-hidden="true"
           className={cn(
-            "flex size-8 flex-none items-center justify-center rounded-lg border",
+            "flex size-8 flex-none items-center justify-center rounded-lg",
             exit
               ? "border-red-500/30 bg-red-500/10 text-red-600 dark:text-red-400"
               : "border-teal-500/30 bg-teal-500/10 text-teal-600 dark:text-teal-400"
@@ -60,10 +78,10 @@ export function ChecksNode({ id, data }: NodeProps<Node<CheckData, "checks">>) {
             ? `${brokenCount} of ${count} broken`
             : `${count} ${count === 1 ? noun : `${noun}s`}${noun === "rule" ? " hold" : ""}`}
         </span>
-        <span className="border-border-secondary text-ink-400 dark:border-border-tertiary flex-none rounded-full border px-2 py-0.5 text-[10px] font-medium tracking-wider uppercase">
+        <span className="text-ink-400 flex-none rounded-full px-2 py-0.5 text-[10px] font-medium tracking-wider uppercase">
           {tag}
         </span>
       </div>
     </div>
-  )
+  );
 }

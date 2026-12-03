@@ -1,9 +1,9 @@
-import type { Starter } from "@/types/onboarding"
+import type { Starter } from "@/types/onboarding";
 
-import { makeGrowth } from "./series"
+import { makeGrowth } from "./series";
 
 const year = (seed: number, volatility: number, annualReturn: number) =>
-  makeGrowth(seed, volatility, 1 + annualReturn, 1, 60, 0)
+  makeGrowth(seed, volatility, 1 + annualReturn, 1, 60, 0);
 
 export const startersMockData: Starter[] = [
   {
@@ -23,7 +23,8 @@ export const startersMockData: Starter[] = [
     symbols: ["NVDAc", "ANTc", "GOOGLc"],
     oneYearReturn: 0.314,
     series: year(23, 0.014, 0.314),
-    brief: "Put 500 USDC into AI chips for 5 years. No more than 25% in one company. Ask before buying.",
+    brief:
+      "Put 500 USDC into AI chips for 5 years. No more than 25% in one company. Ask before buying.",
   },
   {
     id: "big-tech-35",
@@ -32,7 +33,8 @@ export const startersMockData: Starter[] = [
     symbols: ["AMZNc", "GOOGLc", "AAPLc"],
     oneYearReturn: 0.182,
     series: year(37, 0.01, 0.182),
-    brief: "Grow 500 USDC in big tech over 3+ years. Max 35% in any one stock. I'd panic at −20%. Ask before buying.",
+    brief:
+      "Grow 500 USDC in big tech over 3+ years. Max 35% in any one stock. I'd panic at −20%. Ask before buying.",
   },
   {
     id: "hardware-50",
@@ -41,6 +43,7 @@ export const startersMockData: Starter[] = [
     symbols: ["SNDKc", "AAPLc"],
     oneYearReturn: 0.149,
     series: year(41, 0.013, 0.149),
-    brief: "Put 300 USDC into hardware and memory for 3 years. Max 50% in one stock. Ask before buying.",
+    brief:
+      "Put 300 USDC into hardware and memory for 3 years. Max 50% in one stock. Ask before buying.",
   },
-]
+];

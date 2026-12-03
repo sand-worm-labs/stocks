@@ -1,16 +1,21 @@
-"use server"
+"use server";
 
-import { revalidatePath } from "next/cache"
-import { cookies } from "next/headers"
+import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 
-import { DEMO_MODELS_COOKIE } from "@/constants/demo"
+import { DEMO_MODELS_COOKIE } from "@/constants/demo";
 
-import { isModelCount } from "./source"
+import { isModelCount } from "./source";
 
-const A_YEAR_IN_SECONDS = 60 * 60 * 24 * 365
+const A_YEAR_IN_SECONDS = 60 * 60 * 24 * 365;
 
 export async function saveModelCount(count: number) {
-  if (!isModelCount(count)) throw new Error("That isn't a number of strategies")
-  ;(await cookies()).set(DEMO_MODELS_COOKIE, String(count), { path: "/", sameSite: "lax", maxAge: A_YEAR_IN_SECONDS })
-  revalidatePath("/", "layout")
+  if (!isModelCount(count))
+    throw new Error("That isn't a number of strategies");
+  (await cookies()).set(DEMO_MODELS_COOKIE, String(count), {
+    path: "/",
+    sameSite: "lax",
+    maxAge: A_YEAR_IN_SECONDS,
+  });
+  revalidatePath("/", "layout");
 }

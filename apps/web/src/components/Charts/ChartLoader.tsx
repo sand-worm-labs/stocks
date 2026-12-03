@@ -1,10 +1,10 @@
-import { PiSpinnerGap } from "react-icons/pi"
+import { PiSpinnerGap } from "react-icons/pi";
 
-import { cn } from "@/lib/utils"
+import { cn } from "@/lib/utils";
 
-const GRIDLINES = [0, 1, 2, 3]
+const GRIDLINES = [0, 1, 2, 3];
 
-type ChartLoaderProps = { visible?: boolean; className?: string }
+type ChartLoaderProps = { visible?: boolean; className?: string };
 
 export function ChartLoader({ visible = true, className }: ChartLoaderProps) {
   return (
@@ -18,8 +18,11 @@ export function ChartLoader({ visible = true, className }: ChartLoaderProps) {
       )}
     >
       <div className="absolute inset-0 flex flex-col justify-between py-3">
-        {GRIDLINES.map((line) => (
-          <span key={line} className="border-border-secondary dark:border-border-tertiary border-t border-dashed" />
+        {GRIDLINES.map(line => (
+          <span
+            key={line}
+            className="border-border-secondary dark:border-border-tertiary border-t border-dashed"
+          />
         ))}
       </div>
       <svg
@@ -38,9 +41,13 @@ export function ChartLoader({ visible = true, className }: ChartLoaderProps) {
         />
       </svg>
       <span className="bg-block-surface text-ink-400 relative flex items-center gap-2 rounded-full px-3 py-1.5 text-xs shadow-sm">
-        <PiSpinnerGap aria-hidden="true" size={14} className="motion-safe:animate-spin" />
+        <PiSpinnerGap
+          aria-hidden="true"
+          size={14}
+          className="motion-safe:animate-spin"
+        />
         Loading chart
       </span>
     </div>
-  )
+  );
 }

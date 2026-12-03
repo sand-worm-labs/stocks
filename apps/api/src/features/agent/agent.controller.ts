@@ -1,13 +1,13 @@
-import { Body, Controller, Get, HttpCode, Param, Post } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
-import { z } from 'zod';
+import { Body, Controller, Get, HttpCode, Param, Post } from "@nestjs/common";
+import { ApiTags } from "@nestjs/swagger";
+import { z } from "zod";
 
-import { Asking, Caller } from '@/core/decorators/asking.decorator';
-import { ForPeople } from '@/core/decorators/for-people.decorator';
-import { ZodPipe } from '@/core/pipes/zod.pipe';
-import { SandwormSession } from '@/features/auth/sandworm/sandworm-session.service';
+import { Asking, Caller } from "@/core/decorators/asking.decorator";
+import { ForPeople } from "@/core/decorators/for-people.decorator";
+import { ZodPipe } from "@/core/pipes/zod.pipe";
+import { SandwormSession } from "@/features/auth/sandworm/sandworm-session.service";
 
-import { AgentThread } from './agent-thread.service';
+import { AgentThread } from "./agent-thread.service";
 import {
   CLIENT_NAME_MAX_LENGTH,
   MESSAGE_MAX_LENGTH,
@@ -16,23 +16,23 @@ import {
   REQUEST_MAX_LENGTH,
   STEP_TEXT_MAX_LENGTH,
   TOOL_NAME_MAX_LENGTH,
-} from './agent.constants';
+} from "./agent.constants";
 
 // The model is the one the person chose in the chat, sent with every message: provider/name, as OpenRouter writes it
 const sayingSchema = z
   .object({
-    text: z.string().trim().max(MESSAGE_MAX_LENGTH).default(''),
+    text: z.string().trim().max(MESSAGE_MAX_LENGTH).default(""),
     model: z.string().trim().max(MODEL_NAME_MAX_LENGTH).optional(),
     // Set to have the idea the strategy was made from answered. The strategy holds its words, so none are sent.
     isIdea: z.boolean().optional(),
   })
   .refine(({ text, isIdea }) => isIdea || text.length > 0);
-const decisionSchema = z.object({ decision: z.enum(['confirm', 'cancel']) });
+const decisionSchema = z.object({ decision: z.enum(["confirm", "cancel"]) });
 // What an agent from outside did, and when its work began, which is what makes its steps one message
 const tellingSchema = z.object({
   session: z.string().datetime(),
   tool: z.string().trim().min(1).max(TOOL_NAME_MAX_LENGTH),
-  kind: z.enum(['read', 'write', 'destructive']),
+  kind: z.enum(["read", "write", "destructive"]),
   text: z.string().trim().min(1).max(STEP_TEXT_MAX_LENGTH),
   isError: z.boolean(),
   request: z.string().trim().min(1).max(REQUEST_MAX_LENGTH).optional(),
@@ -47,39 +47,43 @@ const replySchema = z.object({
 
 // The conversation with the agent about one strategy. It belongs to the strategy and to the person who made it, so it is the same wherever
 // they open it, and nobody else can read or add to it.
-@ApiTags('Agent')
+@ApiTags("Agent")
 @ForPeople()
-@Controller('strategies/:id/agent')
+@Controller("strategies/:id/agent")
 export class AgentController {
   constructor(
     private readonly thread: AgentThread,
-    private readonly sandworm: SandwormSession,
+    private readonly sandworm: SandwormSession
   ) {}
 
   @Get()
-  open(@Asking() { ownerId }: Caller, @Param('id') id: string) {
+  open(@Asking() { ownerId }: Caller, @Param("id") id: string) {
     return this.thread.open(ownerId, id);
   }
 
-  @Post('messages')
+  @Post("messages")
   @HttpCode(200)
   async say(
     @Asking() { ownerId }: Caller,
-    @Param('id') id: string,
-    @Body(new ZodPipe(sayingSchema)) saying: z.infer<typeof sayingSchema>,
+    @Param("id") id: string,
+    @Body(new ZodPipe(sayingSchema)) saying: z.infer<typeof sayingSchema>
   ) {
     // The person's login on Sandworm, renewed if it has run out, as for research: the model is run through it, on their own workspace
     const sandwormToken = await this.sandworm.tokenOf(ownerId);
-    return this.thread.say(ownerId, id, saying.text, { model: saying.model, sandwormToken, isIdea: saying.isIdea });
+    return this.thread.say(ownerId, id, saying.text, {
+      model: saying.model,
+      sandwormToken,
+      isIdea: saying.isIdea,
+    });
   }
 
   // What an agent from outside (Claude, through the Stocks MCP) did on the strategy, told as it goes so the person can read it here
-  @Post('log')
+  @Post("log")
   @HttpCode(200)
   async tell(
     @Asking() { ownerId }: Caller,
-    @Param('id') id: string,
-    @Body(new ZodPipe(tellingSchema)) body: z.infer<typeof tellingSchema>,
+    @Param("id") id: string,
+    @Body(new ZodPipe(tellingSchema)) body: z.infer<typeof tellingSchema>
   ) {
     const { session, ...told } = body;
     await this.thread.tell(ownerId, id, session, told);
@@ -87,25 +91,25 @@ export class AgentController {
   }
 
   // What the person asked an agent and its closing reply, so the whole conversation can be read here
-  @Post('reply')
+  @Post("reply")
   @HttpCode(200)
   async keepReply(
     @Asking() { ownerId }: Caller,
-    @Param('id') id: string,
-    @Body(new ZodPipe(replySchema)) body: z.infer<typeof replySchema>,
+    @Param("id") id: string,
+    @Body(new ZodPipe(replySchema)) body: z.infer<typeof replySchema>
   ) {
     await this.thread.keepReply(ownerId, id, body);
     return { ok: true };
   }
 
   // Confirms or cancels a step the agent proposed in one of its messages
-  @Post('messages/:messageId')
+  @Post("messages/:messageId")
   @HttpCode(200)
   decide(
     @Asking() { ownerId }: Caller,
-    @Param('id') id: string,
-    @Param('messageId') messageId: string,
-    @Body(new ZodPipe(decisionSchema)) body: z.infer<typeof decisionSchema>,
+    @Param("id") id: string,
+    @Param("messageId") messageId: string,
+    @Body(new ZodPipe(decisionSchema)) body: z.infer<typeof decisionSchema>
   ) {
     return this.thread.decide(ownerId, id, messageId, body.decision);
   }

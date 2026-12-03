@@ -11,7 +11,6 @@ contract FreshReadings is IReadings {
     uint64 public immutable maxAge;
     error NeedsBoardAndAge();
 
-
     constructor(SignalBoard board_, uint64 maxAge_) {
         if (address(board_) == address(0) || maxAge_ == 0) revert NeedsBoardAndAge();
         board = board_;

@@ -1,24 +1,35 @@
-"use client"
+"use client";
 
-import Link from "next/link"
+import Link from "next/link";
 
-import { StockAvatar } from "@/components/StockAvatar/StockAvatar"
-import { CARD_SURFACE, CARD_TINTS } from "@/constants/cards"
-import { formatPercent } from "@/lib/format"
-import { cn } from "@/lib/utils"
-import type { Starter } from "@/types/onboarding"
+import { StockAvatar } from "@/components/StockAvatar/StockAvatar";
+import { CARD_SURFACE, CARD_TINTS } from "@/constants/cards";
+import { formatPercent } from "@/lib/format";
+import { cn } from "@/lib/utils";
+import type { Starter } from "@/types/onboarding";
 
-import { StarterChart } from "./StarterChart"
+import { StarterChart } from "./StarterChart";
 
-type StarterCardProps = { starter: Starter; index: number; className?: string } & (
+type StarterCardProps = {
+  starter: Starter;
+  index: number;
+  className?: string;
+} & (
   | { selected: boolean; onSelect: () => void; href?: never }
   | { href: string; selected?: never; onSelect?: never }
-)
+);
 
-export function StarterCard({ starter, index, className, selected, onSelect, href }: StarterCardProps) {
-  const { title, oneYearReturn, series, symbols } = starter
-  const logos = symbols.slice(0, 5)
-  const last = logos.length - 1
+export function StarterCard({
+  starter,
+  index,
+  className,
+  selected,
+  onSelect,
+  href,
+}: StarterCardProps) {
+  const { title, oneYearReturn, series, symbols } = starter;
+  const logos = symbols.slice(0, 5);
+  const last = logos.length - 1;
 
   const face = (
     <>
@@ -33,7 +44,7 @@ export function StarterCard({ starter, index, className, selected, onSelect, hre
       </div>
       <div className="flex flex-1 items-center justify-center gap-3 px-4">
         {logos.map((symbol, i) => {
-          const edge = logos.length > 2 && (i === 0 || i === last)
+          const edge = logos.length > 2 && (i === 0 || i === last);
           return (
             <span
               key={symbol}
@@ -42,30 +53,40 @@ export function StarterCard({ starter, index, className, selected, onSelect, hre
                 edge ? "opacity-75 blur-[0.5px]" : ""
               )}
             >
-              <StockAvatar symbol={symbol} className={edge ? "size-12" : "size-16"} />
+              <StockAvatar
+                symbol={symbol}
+                className={edge ? "size-12" : "size-16"}
+              />
             </span>
-          )
+          );
         })}
       </div>
       <h3 className="px-6 pb-6 text-2xl leading-7 font-normal">{title}</h3>
     </>
-  )
-  const style = { "--index": index } as React.CSSProperties
+  );
+  const style = { "--index": index } as React.CSSProperties;
   const classes = cn(
     CARD_SURFACE,
     CARD_TINTS[index % CARD_TINTS.length],
     "h-[26rem]",
-    selected && "ring-ink-100 ring-2 ring-offset-2 ring-offset-transparent dark:ring-white",
+    selected &&
+      "ring-ink-100 ring-2 ring-offset-2 ring-offset-transparent dark:ring-white",
     className
-  )
+  );
 
   return href ? (
     <Link href={href} style={style} className={classes}>
       {face}
     </Link>
   ) : (
-    <button type="button" aria-pressed={selected} onClick={onSelect} style={style} className={classes}>
+    <button
+      type="button"
+      aria-pressed={selected}
+      onClick={onSelect}
+      style={style}
+      className={classes}
+    >
       {face}
     </button>
-  )
+  );
 }

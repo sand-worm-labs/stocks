@@ -1,22 +1,22 @@
-"use client"
+"use client";
 
-import { PiCircleNotch } from "react-icons/pi"
+import { PiCircleNotch } from "react-icons/pi";
 
-import { buttonVariants } from "@/components/Button/Button"
-import { ConnectWalletButton } from "@/components/Wallet/ConnectWalletButton"
-import { useWallet } from "@/components/Wallet/WalletContext"
-import { cn } from "@/lib/utils"
+import { buttonVariants } from "@/components/Button/Button";
+import { ConnectWalletButton } from "@/components/Wallet/ConnectWalletButton";
+import { useWallet } from "@/components/Wallet/WalletContext";
+import { cn } from "@/lib/utils";
 
 type WalletTradeButtonProps = {
-  label: string
+  label: string;
   // Where a trade under way has got to
-  step?: string
-  disabled?: boolean
-  intent?: "dark" | "danger"
-  onClick: () => void
+  step?: string;
+  disabled?: boolean;
+  intent?: "dark" | "danger";
+  onClick: () => void;
   // Runs as the wallet's own window opens, for a dialog that has to get out of its way
-  onConnect?: () => void
-}
+  onConnect?: () => void;
+};
 
 // The button that trades: it asks for a wallet first, and says where the trade has got to while it runs
 export function WalletTradeButton({
@@ -27,18 +27,18 @@ export function WalletTradeButton({
   onClick,
   onConnect,
 }: WalletTradeButtonProps) {
-  const { address } = useWallet("now")
+  const { address } = useWallet("now");
   const className = cn(
     buttonVariants({ intent, size: "compact" }),
     "gap-2 disabled:cursor-not-allowed disabled:opacity-50"
-  )
+  );
 
   if (!address)
     return (
       <ConnectWalletButton className={className} onClick={onConnect}>
         Connect your wallet
       </ConnectWalletButton>
-    )
+    );
 
   return (
     <button
@@ -48,8 +48,13 @@ export function WalletTradeButton({
       onClick={onClick}
       className={className}
     >
-      {step && <PiCircleNotch aria-hidden="true" className="motion-safe:animate-spin" />}
+      {step && (
+        <PiCircleNotch
+          aria-hidden="true"
+          className="motion-safe:animate-spin"
+        />
+      )}
       <span aria-live="polite">{step ?? label}</span>
     </button>
-  )
+  );
 }

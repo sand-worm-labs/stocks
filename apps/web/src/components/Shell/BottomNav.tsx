@@ -1,15 +1,15 @@
-"use client"
+"use client";
 
-import { AppLink } from "@/components/AppLink/AppLink"
-import { useNotifications } from "@/components/Notifications/NotificationsProvider"
-import { ROUTES } from "@/config/routes"
-import { MOBILE_TABS } from "@/constants/navigation"
-import { useCurrentTab } from "@/hooks/use-current-tab"
-import { cn } from "@/lib/utils"
+import { AppLink } from "@/components/AppLink/AppLink";
+import { useNotifications } from "@/components/Notifications/NotificationsProvider";
+import { ROUTES } from "@/config/routes";
+import { MOBILE_TABS } from "@/constants/navigation";
+import { useCurrentTab } from "@/hooks/use-current-tab";
+import { cn } from "@/lib/utils";
 
 export function BottomNav() {
-  const { unread } = useNotifications()
-  const current = useCurrentTab(MOBILE_TABS.map(({ route }) => route))
+  const { unread } = useNotifications();
+  const current = useCurrentTab(MOBILE_TABS.map(({ route }) => route));
 
   return (
     <nav
@@ -18,8 +18,8 @@ export function BottomNav() {
     >
       <ul className="flex h-16">
         {MOBILE_TABS.map(({ route, icon: Icon, hasAlertCount }) => {
-          const isCurrent = route === current
-          const isNew = route === "newPortfolio"
+          const isCurrent = route === current;
+          const isNew = route === "newPortfolio";
 
           return (
             <li key={route} className="flex-1">
@@ -35,7 +35,8 @@ export function BottomNav() {
                 <span
                   className={cn(
                     "flex h-8 items-center justify-center",
-                    isNew && "bg-base-400 text-primary-foreground w-10 rounded-xl dark:bg-white dark:text-black"
+                    isNew &&
+                      "bg-base-400 text-primary-foreground w-10 rounded-xl dark:bg-white dark:text-black"
                   )}
                 >
                   <Icon size={isNew ? 18 : 22} aria-hidden="true" />
@@ -48,9 +49,9 @@ export function BottomNav() {
                 )}
               </AppLink>
             </li>
-          )
+          );
         })}
       </ul>
     </nav>
-  )
+  );
 }

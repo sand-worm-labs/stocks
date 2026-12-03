@@ -1,31 +1,42 @@
-"use client"
+"use client";
 
-import { Flash } from "@/components/Markets/Flash"
-import { Money } from "@/components/Money/Money"
-import { BuyDialog } from "@/components/PortfolioDetail/BuyDialog"
-import { SellDialog } from "@/components/PortfolioDetail/SellDialog"
-import { useLivePortfolios } from "@/components/Portfolios/useLivePortfolios"
-import { StockAvatar } from "@/components/StockAvatar/StockAvatar"
-import { TradingModeBadge } from "@/components/Trading/TradingModeBadge"
-import { Table, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { TONE_TEXT_CLASSNAME } from "@/constants/tone"
-import { formatPercent } from "@/lib/format"
-import { portfolioValue } from "@/lib/portfolios/portfolio"
-import { changeTone } from "@/lib/tone"
-import type { Portfolio } from "@/types/portfolios"
-import type { Session } from "@/types/session"
+import { Flash } from "@/components/Markets/Flash";
+import { Money } from "@/components/Money/Money";
+import { BuyDialog } from "@/components/PortfolioDetail/BuyDialog";
+import { SellDialog } from "@/components/PortfolioDetail/SellDialog";
+import { useLivePortfolios } from "@/components/Portfolios/useLivePortfolios";
+import { StockAvatar } from "@/components/StockAvatar/StockAvatar";
+import { TradingModeBadge } from "@/components/Trading/TradingModeBadge";
+import {
+  Table,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { TONE_TEXT_CLASSNAME } from "@/constants/tone";
+import { formatPercent } from "@/lib/format";
+import { portfolioValue } from "@/lib/portfolios/portfolio";
+import { changeTone } from "@/lib/tone";
+import type { Portfolio } from "@/types/portfolios";
+import type { Session } from "@/types/session";
 
 type HoldingsTableProps = {
-  portfolio: Portfolio
-  cap: number
-  addresses: Record<string, string>
-  mode: Session["network"]["mode"]
-}
+  portfolio: Portfolio;
+  cap: number;
+  addresses: Record<string, string>;
+  mode: Session["network"]["mode"];
+};
 
-export function HoldingsTable({ portfolio, cap, addresses, mode }: HoldingsTableProps) {
-  const [live] = useLivePortfolios([portfolio], addresses)
-  const { holdings, cash, priceChecks = [] } = live ?? portfolio
-  const total = portfolioValue(live ?? portfolio) ?? 1
+export function HoldingsTable({
+  portfolio,
+  cap,
+  addresses,
+  mode,
+}: HoldingsTableProps) {
+  const [live] = useLivePortfolios([portfolio], addresses);
+  const { holdings, cash, priceChecks = [] } = live ?? portfolio;
+  const total = portfolioValue(live ?? portfolio) ?? 1;
 
   return (
     // The shared table draws its own border only in dark mode, so in light this one is given the same
@@ -35,7 +46,8 @@ export function HoldingsTable({ portfolio, cap, addresses, mode }: HoldingsTable
           <TableRow>
             <TableHead>Token</TableHead>
             <TableHead>
-              Share <span className="font-normal">· cap {formatPercent(cap)}</span>
+              Share{" "}
+              <span className="font-normal">· cap {formatPercent(cap)}</span>
             </TableHead>
             <TableHead>Bought at</TableHead>
             <TableHead>Price now</TableHead>
@@ -50,11 +62,14 @@ export function HoldingsTable({ portfolio, cap, addresses, mode }: HoldingsTable
         </TableHeader>
         <tbody>
           {holdings.map(({ symbol, units, entryPrice, cost, value }) => {
-            const weight = value / total
-            const gain = value - cost
-            const price = value / units
+            const weight = value / total;
+            const gain = value - cost;
+            const price = value / units;
             // Without a price the value is only what was paid, so none of it is shown as if it were known
-            const isUnpriced = priceChecks.some((check) => check.symbol === symbol && check.problem === "unavailable")
+            const isUnpriced = priceChecks.some(
+              check =>
+                check.symbol === symbol && check.problem === "unavailable"
+            );
             return (
               <TableRow key={symbol}>
                 <TableCell>
@@ -85,19 +100,31 @@ export function HoldingsTable({ portfolio, cap, addresses, mode }: HoldingsTable
                         <Money value={value} />
                       </Flash>
                     </TableCell>
-                    <TableCell className={TONE_TEXT_CLASSNAME[changeTone(gain)]}>
-                      <Money value={gain} signed /> · {formatPercent(value / cost - 1, { signed: true })}
+                    <TableCell
+                      className={TONE_TEXT_CLASSNAME[changeTone(gain)]}
+                    >
+                      <Money value={gain} signed /> ·{" "}
+                      {formatPercent(value / cost - 1, { signed: true })}
                     </TableCell>
                   </>
                 )}
                 <TableCell className="text-right">
                   <span className="inline-flex items-center justify-end gap-1.5">
-                    <BuyDialog portfolio={live ?? portfolio} symbol={symbol} cap={cap} mode={mode} />
-                    <SellDialog portfolio={live ?? portfolio} symbol={symbol} mode={mode} />
+                    <BuyDialog
+                      portfolio={live ?? portfolio}
+                      symbol={symbol}
+                      cap={cap}
+                      mode={mode}
+                    />
+                    <SellDialog
+                      portfolio={live ?? portfolio}
+                      symbol={symbol}
+                      mode={mode}
+                    />
                   </span>
                 </TableCell>
               </TableRow>
-            )
+            );
           })}
           <TableRow>
             <TableCell>
@@ -120,7 +147,7 @@ export function HoldingsTable({ portfolio, cap, addresses, mode }: HoldingsTable
         </tbody>
       </Table>
     </div>
-  )
+  );
 }
 
 function ShareBar({ share, cap }: { share: number; cap?: number }) {
@@ -141,7 +168,9 @@ function ShareBar({ share, cap }: { share: number; cap?: number }) {
           />
         )}
       </span>
-      <span className="w-11 text-right tabular-nums">{formatPercent(share)}</span>
+      <span className="w-11 text-right tabular-nums">
+        {formatPercent(share)}
+      </span>
     </div>
-  )
+  );
 }

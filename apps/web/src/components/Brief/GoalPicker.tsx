@@ -1,27 +1,29 @@
-"use client"
+"use client";
 
-import { PiPlus } from "react-icons/pi"
+import { PiPlus } from "react-icons/pi";
 
-import { BRIEF_GOALS } from "@/constants/brief"
+import { BRIEF_GOALS } from "@/constants/brief";
 
-import { ChipInput } from "./ChipInput"
+import { ChipInput } from "./ChipInput";
 
-type GoalPickerProps = { goals: string[]; onChange: (goals: string[]) => void }
+type GoalPickerProps = { goals: string[]; onChange: (goals: string[]) => void };
 
 const isChosen = (goals: string[], suggestion: string) =>
-  goals.some((goal) => goal.toLowerCase() === suggestion.toLowerCase())
+  goals.some(goal => goal.toLowerCase() === suggestion.toLowerCase());
 
 // Goals are chips like Include and Avoid, with the common ones a tap away. A full stop ends the goal's sentence in the idea and a comma
 // splits the list, so neither can be part of one.
 export function GoalPicker({ goals, onChange }: GoalPickerProps) {
   const write = (items: string[]) => {
     const written = items
-      .flatMap((item) => item.replace(/[.\n]/g, "").split(","))
-      .map((item) => item.trim())
-      .filter(Boolean)
-    onChange(written)
-  }
-  const suggestions = BRIEF_GOALS.filter((suggestion) => !isChosen(goals, suggestion))
+      .flatMap(item => item.replace(/[.\n]/g, "").split(","))
+      .map(item => item.trim())
+      .filter(Boolean);
+    onChange(written);
+  };
+  const suggestions = BRIEF_GOALS.filter(
+    suggestion => !isChosen(goals, suggestion)
+  );
 
   return (
     <>
@@ -35,7 +37,7 @@ export function GoalPicker({ goals, onChange }: GoalPickerProps) {
       {suggestions.length > 0 && (
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="text-ink-400 text-xs">Quick add</span>
-          {suggestions.map((suggestion) => (
+          {suggestions.map(suggestion => (
             <button
               key={suggestion}
               type="button"
@@ -49,5 +51,5 @@ export function GoalPicker({ goals, onChange }: GoalPickerProps) {
         </div>
       )}
     </>
-  )
+  );
 }

@@ -1,16 +1,21 @@
-"use client"
+"use client";
 
-import * as TooltipPrimitive from "@radix-ui/react-tooltip"
-import type { ReactNode } from "react"
+import * as TooltipPrimitive from "@radix-ui/react-tooltip";
+import type { ReactNode } from "react";
 
 type TooltipProps = {
-  title: string
-  side?: "top" | "right" | "bottom" | "left"
-  wide?: boolean
-  children: ReactNode
-}
+  title: string;
+  side?: "top" | "right" | "bottom" | "left";
+  wide?: boolean;
+  children: ReactNode;
+};
 
-export function Tooltip({ title, side = "bottom", wide, children }: TooltipProps) {
+export function Tooltip({
+  title,
+  side = "bottom",
+  wide,
+  children,
+}: TooltipProps) {
   return (
     <TooltipPrimitive.Provider delayDuration={100}>
       <TooltipPrimitive.Root>
@@ -28,5 +33,5 @@ export function Tooltip({ title, side = "bottom", wide, children }: TooltipProps
         </TooltipPrimitive.Portal>
       </TooltipPrimitive.Root>
     </TooltipPrimitive.Provider>
-  )
+  );
 }

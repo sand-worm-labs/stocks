@@ -1,19 +1,24 @@
-import { Money } from "@/components/Money/Money"
-import { StockAvatar } from "@/components/StockAvatar/StockAvatar"
-import { formatPercent } from "@/lib/format"
-import type { Report } from "@/types/report"
+import { Money } from "@/components/Money/Money";
+import { StockAvatar } from "@/components/StockAvatar/StockAvatar";
+import { formatPercent } from "@/lib/format";
+import type { Report } from "@/types/report";
 
-import { ReportSection, SectionIntro } from "../ReportSection"
+import { ReportSection, SectionIntro } from "../ReportSection";
 
-const CELL = "border-border-secondary dark:border-border-tertiary border-t py-[9px]"
+const CELL =
+  "border-border-secondary dark:border-border-tertiary border-t py-[9px]";
 
-type LiquiditySectionProps = { liquidity: Report["liquidity"]; venue: Report["venue"] }
+type LiquiditySectionProps = {
+  liquidity: Report["liquidity"];
+  venue: Report["venue"];
+};
 
 export function LiquiditySection({ liquidity, venue }: LiquiditySectionProps) {
   return (
     <ReportSection title="Tradability">
       <SectionIntro>
-        Yes. All four have more than $100K of liquidity on Base, and tokens track their shares within 0.3%.
+        Yes. All four have more than $100K of liquidity on Base, and tokens
+        track their shares within 0.3%.
       </SectionIntro>
       <div className="overflow-x-auto">
         <table className="w-full border-collapse text-[13px]">
@@ -68,8 +73,9 @@ export function LiquiditySection({ liquidity, venue }: LiquiditySectionProps) {
         ))}
       </dl>
       <p className="text-ink-400 text-xs leading-[18px]">
-        On weekends the token can drift from the share price. The agent won&apos;t buy if the gap is over 1%.
+        On weekends the token can drift from the share price. The agent
+        won&apos;t buy if the gap is over 1%.
       </p>
     </ReportSection>
-  )
+  );
 }

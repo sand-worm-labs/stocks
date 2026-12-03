@@ -1,10 +1,18 @@
-import type { ReactNode } from "react"
+import type { ReactNode } from "react";
 
-import { Card } from "@/components/ui/card"
+import { Card } from "@/components/ui/card";
 
-type SettingsSectionProps = { title: string; description: string; children: ReactNode }
+type SettingsSectionProps = {
+  title: string;
+  description: string;
+  children: ReactNode;
+};
 
-export function SettingsSection({ title, description, children }: SettingsSectionProps) {
+export function SettingsSection({
+  title,
+  description,
+  children,
+}: SettingsSectionProps) {
   return (
     <section className="flex flex-col gap-3">
       <div>
@@ -13,5 +21,5 @@ export function SettingsSection({ title, description, children }: SettingsSectio
       </div>
       <Card>{children}</Card>
     </section>
-  )
+  );
 }

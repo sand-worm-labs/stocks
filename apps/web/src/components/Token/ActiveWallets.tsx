@@ -1,20 +1,27 @@
-"use client"
+"use client";
 
-import { createColumnHelper } from "@tanstack/react-table"
+import { createColumnHelper } from "@tanstack/react-table";
 
-import { Address } from "@/components/Address/Address"
-import { Card } from "@/components/ui/card"
-import { DataTable } from "@/components/ui/data-table"
-import { TOKEN_TABLE_PAGE_SIZE } from "@/constants/token"
-import type { activeWallets } from "@/lib/markets/transfers"
+import { Address } from "@/components/Address/Address";
+import { Card } from "@/components/ui/card";
+import { DataTable } from "@/components/ui/data-table";
+import { TOKEN_TABLE_PAGE_SIZE } from "@/constants/token";
+import type { activeWallets } from "@/lib/markets/transfers";
 
-type Wallet = ReturnType<typeof activeWallets>[number]
+type Wallet = ReturnType<typeof activeWallets>[number];
 
-const column = createColumnHelper<Wallet>()
+const column = createColumnHelper<Wallet>();
 
-const amount = (value: number) => value.toLocaleString("en-US", { maximumFractionDigits: 2 })
+const amount = (value: number) =>
+  value.toLocaleString("en-US", { maximumFractionDigits: 2 });
 
-export function ActiveWallets({ wallets, symbol }: { wallets: Wallet[]; symbol: string }) {
+export function ActiveWallets({
+  wallets,
+  symbol,
+}: {
+  wallets: Wallet[];
+  symbol: string;
+}) {
   const columns = [
     column.accessor("address", {
       header: "Wallet",
@@ -24,7 +31,9 @@ export function ActiveWallets({ wallets, symbol }: { wallets: Wallet[]; symbol: 
     column.accessor("transfers", {
       header: "Transfers",
       sortDescFirst: true,
-      cell: ({ getValue }) => <span className="tabular-nums">{getValue()}</span>,
+      cell: ({ getValue }) => (
+        <span className="tabular-nums">{getValue()}</span>
+      ),
     }),
     column.accessor("received", {
       header: "Received",
@@ -44,7 +53,7 @@ export function ActiveWallets({ wallets, symbol }: { wallets: Wallet[]; symbol: 
         </span>
       ),
     }),
-  ]
+  ];
 
   return (
     <Card className="overflow-hidden [&_[data-slot=table-container]]:rounded-none [&_[data-slot=table-container]]:border-0">
@@ -57,5 +66,5 @@ export function ActiveWallets({ wallets, symbol }: { wallets: Wallet[]; symbol: 
         emptyMessage="No wallets moved this token in the last hour."
       />
     </Card>
-  )
+  );
 }

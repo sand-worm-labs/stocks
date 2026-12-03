@@ -1,4 +1,4 @@
-"use client"
+"use client";
 
 import {
   AreaSeries,
@@ -12,21 +12,25 @@ import {
   type MouseEventParams,
   type Time,
   type UTCTimestamp,
-} from "lightweight-charts"
-import { useTheme } from "next-themes"
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
-import { PiChartLineDuotone } from "react-icons/pi"
+} from "lightweight-charts";
+import { useTheme } from "next-themes";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { PiChartLineDuotone } from "react-icons/pi";
 
-import { ChartLoader } from "@/components/Charts/ChartLoader"
-import { drawFund, type Fund, slideFund } from "@/components/Charts/fund-line"
-import { TradingChartLegend } from "@/components/Charts/TradingChartLegend"
-import { EndDot, FloatingTooltip, type Tip } from "@/components/Charts/TradingChartOverlays"
-import { useComparedFunds } from "@/hooks/use-compared-funds"
-import { useInView } from "@/hooks/use-in-view"
-import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion"
-import type { BenchmarkLine } from "@/lib/benchmarks/compare"
-import { tradingChartOptions } from "@/lib/charts/options"
-import { type ComparedFund, tooltipAt } from "@/lib/charts/tooltip"
+import { ChartLoader } from "@/components/Charts/ChartLoader";
+import { drawFund, type Fund, slideFund } from "@/components/Charts/fund-line";
+import { TradingChartLegend } from "@/components/Charts/TradingChartLegend";
+import {
+  EndDot,
+  FloatingTooltip,
+  type Tip,
+} from "@/components/Charts/TradingChartOverlays";
+import { useComparedFunds } from "@/hooks/use-compared-funds";
+import { useInView } from "@/hooks/use-in-view";
+import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
+import type { BenchmarkLine } from "@/lib/benchmarks/compare";
+import { tradingChartOptions } from "@/lib/charts/options";
+import { type ComparedFund, tooltipAt } from "@/lib/charts/tooltip";
 import {
   ACCENT,
   formats,
@@ -37,103 +41,138 @@ import {
   risingTimes,
   type View,
   withAlpha,
-} from "@/lib/charts/trading"
-import { changeOver, type ValuePoint } from "@/lib/money/performance"
-import type { ChartEvent } from "@/lib/portfolios/chart"
+} from "@/lib/charts/trading";
+import { changeOver, type ValuePoint } from "@/lib/money/performance";
+import type { ChartEvent } from "@/lib/portfolios/chart";
 
-const HEIGHT = 280
+const HEIGHT = 280;
 
 type TradingChartProps = {
-  points: ValuePoint[]
-  lines: BenchmarkLine[]
-  label: string
-  name?: string
-  events?: ChartEvent[]
-}
+  points: ValuePoint[];
+  lines: BenchmarkLine[];
+  label: string;
+  name?: string;
+  events?: ChartEvent[];
+};
 
-export function TradingChart({ points, lines, label, name = "Strategy", events = [] }: TradingChartProps) {
-  const { resolvedTheme } = useTheme()
-  const reduced = usePrefersReducedMotion()
-  const [frame, inView] = useInView<HTMLDivElement>()
-  const canvas = useRef<HTMLDivElement>(null)
-  const { picked, chips, toggle } = useComparedFunds(lines.map(({ id }) => id))
-  const [view, setView] = useState<View>("value")
-  const [tip, setTip] = useState<Tip>()
-  const [dot, setDot] = useState<{ x: number; y: number }>()
-  const [wiped, setWiped] = useState(false)
-  const [landed, setLanded] = useState(false)
+export function TradingChart({
+  points,
+  lines,
+  label,
+  name = "Strategy",
+  events = [],
+}: TradingChartProps) {
+  const { resolvedTheme } = useTheme();
+  const reduced = usePrefersReducedMotion();
+  const [frame, inView] = useInView<HTMLDivElement>();
+  const canvas = useRef<HTMLDivElement>(null);
+  const { picked, chips, toggle } = useComparedFunds(lines.map(({ id }) => id));
+  const [view, setView] = useState<View>("value");
+  const [tip, setTip] = useState<Tip>();
+  const [dot, setDot] = useState<{ x: number; y: number }>();
+  const [wiped, setWiped] = useState(false);
+  const [landed, setLanded] = useState(false);
 
-  const times = useMemo(() => risingTimes(points.map(({ time }) => time)), [points])
+  const times = useMemo(
+    () => risingTimes(points.map(({ time }) => time)),
+    [points]
+  );
 
-  const chart = useRef<IChartApi>(undefined)
-  const area = useRef<ISeriesApi<"Area">>(undefined)
-  const funds = useRef(new Map<string, Fund>())
+  const chart = useRef<IChartApi>(undefined);
+  const area = useRef<ISeriesApi<"Area">>(undefined);
+  const funds = useRef(new Map<string, Fund>());
   // Set when the chart has just been made, so the funds already picked are drawn at once and only a change after it is animated
-  const fresh = useRef(true)
+  const fresh = useRef(true);
   // What the chart's callbacks should see, since they outlive a render
-  const latest = useRef({ points, times, lines, name, view, events })
-  const markers = useRef<ISeriesMarkersPluginApi<Time>>(undefined)
-  const accentColor = useRef<string>(ACCENT.light.line)
+  const latest = useRef({ points, times, lines, name, view, events });
+  const markers = useRef<ISeriesMarkersPluginApi<Time>>(undefined);
+  const accentColor = useRef<string>(ACCENT.light.line);
   // A line is drawn once there are two points to draw; more points arriving after that don't make the chart again
-  const ready = points.length >= 2
+  const ready = points.length >= 2;
 
-  const colorOf = (id: string) => picked.find((slot) => slot.id === id)?.color ?? LINE_COLORS[0] ?? "#64748b"
-  const colorOfRef = useRef(colorOf)
+  const colorOf = (id: string) =>
+    picked.find(slot => slot.id === id)?.color ?? LINE_COLORS[0] ?? "#64748b";
+  const colorOfRef = useRef(colorOf);
 
   const markersFor = () => {
-    const { times: at, events: happened } = latest.current
-    return markerTimes(at, happened).map((time) => ({
+    const { times: at, events: happened } = latest.current;
+    return markerTimes(at, happened).map(time => ({
       time,
       position: "belowBar" as const,
       shape: "circle" as const,
       color: accentColor.current,
       size: 1,
       text: happened.length === 1 ? "Started" : "",
-    }))
-  }
+    }));
+  };
 
   const paint = () => {
-    const { points: all, times: at, lines: known, view: shown } = latest.current
-    const base = all[0]?.value ?? 0
-    const mine = ownLine(all, shown)
-    area.current?.setData(mine.map((value, i) => ({ time: at[i] as UTCTimestamp, value })))
-    funds.current.forEach((fund, id) => drawFund(fund, known.find((line) => line.id === id)?.values, at, shown, base))
-    markers.current?.setMarkers(markersFor())
-  }
-  const paintRef = useRef(paint)
+    const {
+      points: all,
+      times: at,
+      lines: known,
+      view: shown,
+    } = latest.current;
+    const base = all[0]?.value ?? 0;
+    const mine = ownLine(all, shown);
+    area.current?.setData(
+      mine.map((value, i) => ({ time: at[i] as UTCTimestamp, value }))
+    );
+    funds.current.forEach((fund, id) =>
+      drawFund(
+        fund,
+        known.find(line => line.id === id)?.values,
+        at,
+        shown,
+        base
+      )
+    );
+    markers.current?.setMarkers(markersFor());
+  };
+  const paintRef = useRef(paint);
 
   const placeDot = () => {
-    const { points: all, times: at } = latest.current
-    const x = chart.current?.timeScale().timeToCoordinate(at.at(-1) as UTCTimestamp)
-    const { view: shown } = latest.current
-    const y = area.current?.priceToCoordinate(ownLine(all, shown).at(-1) ?? 0)
+    const { points: all, times: at } = latest.current;
+    const x = chart.current
+      ?.timeScale()
+      .timeToCoordinate(at.at(-1) as UTCTimestamp);
+    const { view: shown } = latest.current;
+    const y = area.current?.priceToCoordinate(ownLine(all, shown).at(-1) ?? 0);
     // The same place again is no change, so it doesn't set the chart going round again
-    setDot((current) => {
-      if (x == null || y == null) return undefined
-      const isSamePlace = current && Math.abs(current.x - x) < 0.5 && Math.abs(current.y - y) < 0.5
-      return isSamePlace ? current : { x, y }
-    })
-  }
-  const placeDotRef = useRef(placeDot)
+    setDot(current => {
+      if (x == null || y == null) return undefined;
+      const isSamePlace =
+        current &&
+        Math.abs(current.x - x) < 0.5 &&
+        Math.abs(current.y - y) < 0.5;
+      return isSamePlace ? current : { x, y };
+    });
+  };
+  const placeDotRef = useRef(placeDot);
 
   // What the chart's callbacks should see is brought up to date after each drawing, before any effect runs
   useLayoutEffect(() => {
-    latest.current = { points, times, lines, name, view, events }
-    colorOfRef.current = colorOf
-    paintRef.current = paint
-    placeDotRef.current = placeDot
-  })
+    latest.current = { points, times, lines, name, view, events };
+    colorOfRef.current = colorOf;
+    paintRef.current = paint;
+    placeDotRef.current = placeDot;
+  });
 
   useEffect(() => {
-    const host = canvas.current
-    if (!host || !inView || !ready) return
+    const host = canvas.current;
+    if (!host || !inView || !ready) return;
 
-    const dark = resolvedTheme === "dark"
-    const accent = dark ? ACCENT.dark : ACCENT.light
-    accentColor.current = accent.line
-    const biggest = Math.max(...latest.current.points.map(({ value }) => value))
-    const shape = formats(latest.current.view, biggest)
-    const api = createChart(host, tradingChartOptions(dark, accent, shape.axis))
+    const dark = resolvedTheme === "dark";
+    const accent = dark ? ACCENT.dark : ACCENT.light;
+    accentColor.current = accent.line;
+    const biggest = Math.max(
+      ...latest.current.points.map(({ value }) => value)
+    );
+    const shape = formats(latest.current.view, biggest);
+    const api = createChart(
+      host,
+      tradingChartOptions(dark, accent, shape.axis)
+    );
     const portfolio = api.addSeries(AreaSeries, {
       lineColor: accent.line,
       lineWidth: 3,
@@ -143,90 +182,131 @@ export function TradingChart({ points, lines, label, name = "Strategy", events =
       lastValueVisible: false,
       crosshairMarkerRadius: 5,
       priceFormat: shape.series,
-    })
-    chart.current = api
-    area.current = portfolio
-    markers.current = createSeriesMarkers(portfolio, [])
-    funds.current = new Map()
-    fresh.current = true
-    paintRef.current()
-    api.timeScale().fitContent()
+    });
+    chart.current = api;
+    area.current = portfolio;
+    markers.current = createSeriesMarkers(portfolio, []);
+    funds.current = new Map();
+    fresh.current = true;
+    paintRef.current();
+    api.timeScale().fitContent();
 
     const onMove = (param: MouseEventParams<Time>) => {
-      const { times: at, points: all, view: shown, name: ownName, lines: known } = latest.current
-      const index = param.time === undefined ? -1 : at.indexOf(param.time as UTCTimestamp)
-      const compared: ComparedFund[] = []
+      const {
+        times: at,
+        points: all,
+        view: shown,
+        name: ownName,
+        lines: known,
+      } = latest.current;
+      const index =
+        param.time === undefined ? -1 : at.indexOf(param.time as UTCTimestamp);
+      const compared: ComparedFund[] = [];
       funds.current.forEach(({ wanted }, id) => {
-        const fund = known.find((line) => line.id === id)
-        const value = fund?.values[index]
-        if (!wanted || !fund || value === undefined) return
-        compared.push({ name: fund.name, value, color: colorOfRef.current(id) })
-      })
+        const fund = known.find(line => line.id === id);
+        const value = fund?.values[index];
+        if (!wanted || !fund || value === undefined) return;
+        compared.push({
+          name: fund.name,
+          value,
+          color: colorOfRef.current(id),
+        });
+      });
 
-      const tooltip = tooltipAt({ index, points: all, view: shown, name: ownName, color: accent.line, funds: compared })
-      if (!param.point || !tooltip) return setTip(undefined)
-      setTip({ x: param.point.x, y: param.point.y, width: host.clientWidth, ...tooltip })
-    }
-    api.subscribeCrosshairMove(onMove)
+      const tooltip = tooltipAt({
+        index,
+        points: all,
+        view: shown,
+        name: ownName,
+        color: accent.line,
+        funds: compared,
+      });
+      if (!param.point || !tooltip) return setTip(undefined);
+      setTip({
+        x: param.point.x,
+        y: param.point.y,
+        width: host.clientWidth,
+        ...tooltip,
+      });
+    };
+    api.subscribeCrosshairMove(onMove);
 
-    const settle = () => requestAnimationFrame(() => placeDotRef.current())
-    const resize = new ResizeObserver(settle)
-    resize.observe(host)
+    const settle = () => requestAnimationFrame(() => placeDotRef.current());
+    const resize = new ResizeObserver(settle);
+    resize.observe(host);
 
     const timers = reduced
       ? [setTimeout(() => (setWiped(true), setLanded(true), settle()), 0)]
-      : [setTimeout(() => setWiped(true), 60), setTimeout(() => (setLanded(true), settle()), REVEAL_MS + 80)]
+      : [
+          setTimeout(() => setWiped(true), 60),
+          setTimeout(() => (setLanded(true), settle()), REVEAL_MS + 80),
+        ];
 
     return () => {
-      timers.forEach(clearTimeout)
-      resize.disconnect()
-      api.unsubscribeCrosshairMove(onMove)
-      funds.current.forEach(({ frame }) => frame && cancelAnimationFrame(frame))
-      api.remove()
-      chart.current = undefined
-      area.current = undefined
-      markers.current = undefined
-      funds.current = new Map()
-      setTip(undefined)
-      setDot(undefined)
-      setWiped(false)
-      setLanded(false)
-    }
-  }, [inView, resolvedTheme, ready, reduced])
+      timers.forEach(clearTimeout);
+      resize.disconnect();
+      api.unsubscribeCrosshairMove(onMove);
+      funds.current.forEach(
+        ({ frame }) => frame && cancelAnimationFrame(frame)
+      );
+      api.remove();
+      chart.current = undefined;
+      area.current = undefined;
+      markers.current = undefined;
+      funds.current = new Map();
+      setTip(undefined);
+      setDot(undefined);
+      setWiped(false);
+      setLanded(false);
+    };
+  }, [inView, resolvedTheme, ready, reduced]);
 
   const slide = (id: string, to: 0 | 1, instant: boolean) => {
-    const api = chart.current
-    const fund = funds.current.get(id)
-    if (!api || !fund) return
+    const api = chart.current;
+    const fund = funds.current.get(id);
+    if (!api || !fund) return;
 
     slideFund(fund, to, {
       instant,
       render: () => {
-        const { lines: known, times: at, view: shown, points: all } = latest.current
-        drawFund(fund, known.find((line) => line.id === id)?.values, at, shown, all[0]?.value ?? 0)
+        const {
+          lines: known,
+          times: at,
+          view: shown,
+          points: all,
+        } = latest.current;
+        drawFund(
+          fund,
+          known.find(line => line.id === id)?.values,
+          at,
+          shown,
+          all[0]?.value ?? 0
+        );
       },
       onTick: () => placeDotRef.current(),
       onDone: () => {
         if (to === 0 && funds.current.get(id) === fund) {
-          if (chart.current === api) api.removeSeries(fund.series)
-          funds.current.delete(id)
+          if (chart.current === api) api.removeSeries(fund.series);
+          funds.current.delete(id);
         }
-        placeDotRef.current()
+        placeDotRef.current();
       },
-    })
-  }
+    });
+  };
 
   useEffect(() => {
-    const api = chart.current
-    if (!api || !inView) return
+    const api = chart.current;
+    if (!api || !inView) return;
 
-    const biggest = Math.max(...latest.current.points.map(({ value }) => value))
-    const shape = formats(latest.current.view, biggest)
-    const instant = fresh.current || reduced
-    fresh.current = false
+    const biggest = Math.max(
+      ...latest.current.points.map(({ value }) => value)
+    );
+    const shape = formats(latest.current.view, biggest);
+    const instant = fresh.current || reduced;
+    fresh.current = false;
 
     for (const { id, color } of picked) {
-      let fund = funds.current.get(id)
+      let fund = funds.current.get(id);
       if (!fund) {
         const series = api.addSeries(LineSeries, {
           color: withAlpha(color, instant ? 1 : 0),
@@ -236,44 +316,49 @@ export function TradingChart({ points, lines, label, name = "Strategy", events =
           lastValueVisible: false,
           crosshairMarkerRadius: 4,
           priceFormat: shape.series,
-        })
-        fund = { series, color, progress: instant ? 1 : 0, wanted: true }
-        funds.current.set(id, fund)
+        });
+        fund = { series, color, progress: instant ? 1 : 0, wanted: true };
+        funds.current.set(id, fund);
       }
-      const settled = fund.wanted && fund.progress === 1
-      fund.wanted = true
-      fund.color = color
-      if (!settled) slide(id, 1, instant)
+      const settled = fund.wanted && fund.progress === 1;
+      fund.wanted = true;
+      fund.color = color;
+      if (!settled) slide(id, 1, instant);
     }
     funds.current.forEach((fund, id) => {
-      if (fund.wanted && !picked.some((slot) => slot.id === id)) {
-        fund.wanted = false
-        slide(id, 0, instant)
+      if (fund.wanted && !picked.some(slot => slot.id === id)) {
+        fund.wanted = false;
+        slide(id, 0, instant);
       }
-    })
-    requestAnimationFrame(() => placeDotRef.current())
-  }, [inView, resolvedTheme, ready, reduced, picked])
+    });
+    requestAnimationFrame(() => placeDotRef.current());
+  }, [inView, resolvedTheme, ready, reduced, picked]);
 
   useEffect(() => {
-    if (!chart.current) return
-    paintRef.current()
-    chart.current.timeScale().fitContent()
-    requestAnimationFrame(() => placeDotRef.current())
-  }, [points, lines, events])
+    if (!chart.current) return;
+    paintRef.current();
+    chart.current.timeScale().fitContent();
+    requestAnimationFrame(() => placeDotRef.current());
+  }, [points, lines, events]);
 
   useEffect(() => {
-    const api = chart.current
-    if (!api) return
-    const shape = formats(view, Math.max(...latest.current.points.map(({ value }) => value)))
-    api.applyOptions({ localization: { priceFormatter: shape.axis } })
-    area.current?.applyOptions({ priceFormat: shape.series })
-    funds.current.forEach(({ series }) => series.applyOptions({ priceFormat: shape.series }))
-    paintRef.current()
-    api.timeScale().fitContent()
-    requestAnimationFrame(() => placeDotRef.current())
-  }, [view])
+    const api = chart.current;
+    if (!api) return;
+    const shape = formats(
+      view,
+      Math.max(...latest.current.points.map(({ value }) => value))
+    );
+    api.applyOptions({ localization: { priceFormatter: shape.axis } });
+    area.current?.applyOptions({ priceFormat: shape.series });
+    funds.current.forEach(({ series }) =>
+      series.applyOptions({ priceFormat: shape.series })
+    );
+    paintRef.current();
+    api.timeScale().fitContent();
+    requestAnimationFrame(() => placeDotRef.current());
+  }, [view]);
 
-  const own = changeOver(points)
+  const own = changeOver(points);
 
   return (
     <div className="flex flex-col gap-3">
@@ -300,7 +385,9 @@ export function TradingChart({ points, lines, label, name = "Strategy", events =
           ref={canvas}
           style={{
             clipPath: wiped ? "inset(0 0 0 0)" : "inset(0 100% 0 0)",
-            transition: reduced ? "none" : `clip-path ${REVEAL_MS}ms cubic-bezier(0.22, 1, 0.36, 1)`,
+            transition: reduced
+              ? "none"
+              : `clip-path ${REVEAL_MS}ms cubic-bezier(0.22, 1, 0.36, 1)`,
           }}
           className="absolute inset-0"
         />
@@ -318,5 +405,5 @@ export function TradingChart({ points, lines, label, name = "Strategy", events =
         {tip && <FloatingTooltip tip={tip} />}
       </div>
     </div>
-  )
+  );
 }

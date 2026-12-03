@@ -1,21 +1,21 @@
-"use client"
+"use client";
 
-import { AppLink } from "@/components/AppLink/AppLink"
-import { useNotifications } from "@/components/Notifications/NotificationsProvider"
-import { ROUTES } from "@/config/routes"
-import { SECTIONS } from "@/constants/navigation"
-import { useCurrentTab } from "@/hooks/use-current-tab"
-import { cn } from "@/lib/utils"
-import { listItemHoverClassName } from "@/styles/interactive"
+import { AppLink } from "@/components/AppLink/AppLink";
+import { useNotifications } from "@/components/Notifications/NotificationsProvider";
+import { ROUTES } from "@/config/routes";
+import { SECTIONS } from "@/constants/navigation";
+import { useCurrentTab } from "@/hooks/use-current-tab";
+import { cn } from "@/lib/utils";
+import { listItemHoverClassName } from "@/styles/interactive";
 
 export function SectionTabs() {
-  const { unread } = useNotifications()
-  const current = useCurrentTab(SECTIONS.map(({ route }) => route))
+  const { unread } = useNotifications();
+  const current = useCurrentTab(SECTIONS.map(({ route }) => route));
 
   return (
     <nav aria-label="Sections" className="hidden items-center gap-1 md:flex">
       {SECTIONS.map(({ route, hasAlertCount }) => {
-        const isCurrent = route === current
+        const isCurrent = route === current;
 
         return (
           <AppLink
@@ -37,8 +37,8 @@ export function SectionTabs() {
               </span>
             )}
           </AppLink>
-        )
+        );
       })}
     </nav>
-  )
+  );
 }

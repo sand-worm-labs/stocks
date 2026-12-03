@@ -1,21 +1,29 @@
-import { PiArrowRight, PiPulse } from "react-icons/pi"
+import { PiArrowRight, PiPulse } from "react-icons/pi";
 
-import { AppLink } from "@/components/AppLink/AppLink"
-import { StockAvatar } from "@/components/StockAvatar/StockAvatar"
-import { Card } from "@/components/ui/card"
-import { EmptyResults } from "@/components/ui/empty-results"
-import { IconTile } from "@/components/ui/icon-tile"
-import { ACTIVITY_KIND } from "@/constants/activity"
-import { formatActivityTime } from "@/lib/dates"
-import { cn } from "@/lib/utils"
-import { listItemHoverClassName } from "@/styles/interactive"
-import type { Activity } from "@/types/activity"
+import { AppLink } from "@/components/AppLink/AppLink";
+import { StockAvatar } from "@/components/StockAvatar/StockAvatar";
+import { Card } from "@/components/ui/card";
+import { EmptyResults } from "@/components/ui/empty-results";
+import { IconTile } from "@/components/ui/icon-tile";
+import { ACTIVITY_KIND } from "@/constants/activity";
+import { formatActivityTime } from "@/lib/dates";
+import { cn } from "@/lib/utils";
+import { listItemHoverClassName } from "@/styles/interactive";
+import type { Activity } from "@/types/activity";
 
-const SHOWN = 4
+const SHOWN = 4;
 
-type RecentActivityProps = { portfolioId: string; activity: Activity[]; now: string }
+type RecentActivityProps = {
+  portfolioId: string;
+  activity: Activity[];
+  now: string;
+};
 
-export function RecentActivity({ portfolioId, activity, now }: RecentActivityProps) {
+export function RecentActivity({
+  portfolioId,
+  activity,
+  now,
+}: RecentActivityProps) {
   return (
     <Card className="flex flex-col gap-3 rounded-[14px] p-4 md:px-6 md:py-[22px]">
       <div className="flex items-baseline justify-between gap-3">
@@ -37,30 +45,41 @@ export function RecentActivity({ portfolioId, activity, now }: RecentActivityPro
         />
       )}
       <ul className="-mx-2 flex flex-col">
-        {activity.slice(0, SHOWN).map(({ id, kind, title, detail, at, trade }) => {
-          const { icon } = ACTIVITY_KIND[kind]
-          return (
-            <li key={id}>
-              <AppLink
-                route="portfolioActivity"
-                slug={portfolioId}
-                className={cn("flex items-center gap-3 p-2", listItemHoverClassName)}
-              >
-                {trade ? (
-                  <StockAvatar symbol={trade.symbol} className="size-8" />
-                ) : (
-                  <IconTile icon={icon} className="size-8" />
-                )}
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate text-[13px] font-medium">{title}</span>
-                  <span className="text-ink-400 truncate text-xs">{detail}</span>
-                </span>
-                <span className="text-ink-400 flex-none text-xs">{formatActivityTime(at, now)}</span>
-              </AppLink>
-            </li>
-          )
-        })}
+        {activity
+          .slice(0, SHOWN)
+          .map(({ id, kind, title, detail, at, trade }) => {
+            const { icon } = ACTIVITY_KIND[kind];
+            return (
+              <li key={id}>
+                <AppLink
+                  route="portfolioActivity"
+                  slug={portfolioId}
+                  className={cn(
+                    "flex items-center gap-3 p-2",
+                    listItemHoverClassName
+                  )}
+                >
+                  {trade ? (
+                    <StockAvatar symbol={trade.symbol} className="size-8" />
+                  ) : (
+                    <IconTile icon={icon} className="size-8" />
+                  )}
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <span className="truncate text-[13px] font-medium">
+                      {title}
+                    </span>
+                    <span className="text-ink-400 truncate text-xs">
+                      {detail}
+                    </span>
+                  </span>
+                  <span className="text-ink-400 flex-none text-xs">
+                    {formatActivityTime(at, now)}
+                  </span>
+                </AppLink>
+              </li>
+            );
+          })}
       </ul>
     </Card>
-  )
+  );
 }

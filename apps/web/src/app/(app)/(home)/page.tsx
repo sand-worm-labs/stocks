@@ -1,29 +1,29 @@
-import type { Metadata } from "next"
+import type { Metadata } from "next";
 
-import { ActivityFeed } from "@/components/Home/ActivityFeed"
-import { AttentionList } from "@/components/Home/AttentionList"
-import { GettingStarted } from "@/components/Home/GettingStarted"
-import { HomeLayout } from "@/components/Home/HomeLayout"
-import { HomeSummaryLive } from "@/components/Home/HomeSummaryLive"
-import { PortfolioPreviewsLive } from "@/components/Home/PortfolioPreviewsLive"
-import { StarterPortfolios } from "@/components/Home/StarterPortfolios"
-import { StartInvesting } from "@/components/Home/StartInvesting"
-import { StockList } from "@/components/Home/StockList"
-import { PageHeader } from "@/components/PageHeader/PageHeader"
-import { AddFundsDialog } from "@/components/PortfolioDetail/AddFundsDialog"
-import { PriceWarnings } from "@/components/Trading/PriceWarnings"
-import { displayFont } from "@/config/fonts"
-import { getHome } from "@/lib/home/source"
-import { pickStarters } from "@/lib/onboarding/starters"
-import { getSession } from "@/lib/session/source"
-import { cn } from "@/lib/utils"
+import { ActivityFeed } from "@/components/Home/ActivityFeed";
+import { AttentionList } from "@/components/Home/AttentionList";
+import { GettingStarted } from "@/components/Home/GettingStarted";
+import { HomeLayout } from "@/components/Home/HomeLayout";
+import { HomeSummaryLive } from "@/components/Home/HomeSummaryLive";
+import { PortfolioPreviewsLive } from "@/components/Home/PortfolioPreviewsLive";
+import { StarterPortfolios } from "@/components/Home/StarterPortfolios";
+import { StartInvesting } from "@/components/Home/StartInvesting";
+import { StockList } from "@/components/Home/StockList";
+import { PageHeader } from "@/components/PageHeader/PageHeader";
+import { AddFundsDialog } from "@/components/PortfolioDetail/AddFundsDialog";
+import { PriceWarnings } from "@/components/Trading/PriceWarnings";
+import { displayFont } from "@/config/fonts";
+import { getHome } from "@/lib/home/source";
+import { pickStarters } from "@/lib/onboarding/starters";
+import { getSession } from "@/lib/session/source";
+import { cn } from "@/lib/utils";
 
-export const metadata: Metadata = { title: "Home" }
+export const metadata: Metadata = { title: "Home" };
 
 export default async function HomePage() {
-  const [session, home] = await Promise.all([getSession(), getHome()])
-  const { user, now, interests, network } = session
-  const isNew = home.portfolios.length === 0
+  const [session, home] = await Promise.all([getSession(), getHome()]);
+  const { user, now, interests, network } = session;
+  const isNew = home.portfolios.length === 0;
 
   return (
     <div className="flex flex-col gap-8">
@@ -65,7 +65,9 @@ export default async function HomePage() {
         {isNew ? (
           <>
             <StartInvesting />
-            <StarterPortfolios starters={pickStarters(home.starters, interests)} />
+            <StarterPortfolios
+              starters={pickStarters(home.starters, interests)}
+            />
           </>
         ) : (
           <>
@@ -78,11 +80,15 @@ export default async function HomePage() {
               now={now}
               addFunds={home.addFunds && <AddFundsDialog {...home.addFunds} />}
             />
-            <PortfolioPreviewsLive portfolios={home.portfolios} addresses={home.addresses} mode={network.mode} />
+            <PortfolioPreviewsLive
+              portfolios={home.portfolios}
+              addresses={home.addresses}
+              mode={network.mode}
+            />
             <AttentionList items={home.attention} />
           </>
         )}
       </HomeLayout>
     </div>
-  )
+  );
 }

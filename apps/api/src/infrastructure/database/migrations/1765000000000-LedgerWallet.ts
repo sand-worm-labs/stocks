@@ -1,4 +1,4 @@
-import { MigrationInterface, QueryRunner } from 'typeorm';
+import { MigrationInterface, QueryRunner } from "typeorm";
 
 // The wallet that sent a trade made on the chain, kept with the trade: a strategy is only traded again from that wallet
 export class LedgerWallet1765000000000 implements MigrationInterface {

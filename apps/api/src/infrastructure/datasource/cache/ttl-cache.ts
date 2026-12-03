@@ -11,7 +11,7 @@ export class TtlCache<T> {
     private readonly load: () => Promise<T>,
     // How long to leave a feed alone after it has failed
     private readonly retryAfterMs = 60_000,
-    private readonly now: () => number = Date.now,
+    private readonly now: () => number = Date.now
   ) {}
 
   /// What there is now: fresh if it is, otherwise stale straight away while a new one is fetched, and only the first time ever is it waited for
@@ -30,12 +30,12 @@ export class TtlCache<T> {
 
   private refresh(): Promise<T | undefined> {
     this.loading ??= this.load()
-      .then((data) => {
+      .then(data => {
         this.value = { at: this.now(), data };
         return data;
       })
       .catch((error: unknown) => {
-        console.error('A market feed failed:', error);
+        console.error("A market feed failed:", error);
         this.retryAt = this.now() + this.retryAfterMs;
         return this.value?.data as T;
       })
@@ -53,7 +53,7 @@ export class KeyedCache<T> {
   constructor(
     private readonly keptMs: number,
     private readonly load: (key: string) => Promise<T>,
-    private readonly now: () => number = Date.now,
+    private readonly now: () => number = Date.now
   ) {}
 
   get(key: string): Promise<T | undefined> {
@@ -75,7 +75,7 @@ export class RememberedCache<T> {
   constructor(
     private readonly keptMs: number,
     private readonly load: (key: string) => Promise<T>,
-    private readonly now: () => number = Date.now,
+    private readonly now: () => number = Date.now
   ) {}
 
   async get(key: string): Promise<T> {
@@ -85,7 +85,7 @@ export class RememberedCache<T> {
     let pending = this.loading.get(key);
     if (!pending) {
       pending = this.load(key)
-        .then((data) => {
+        .then(data => {
           this.values.set(key, { at: this.now(), data });
           return data;
         })

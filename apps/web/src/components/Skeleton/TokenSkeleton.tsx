@@ -1,18 +1,23 @@
-"use client"
+"use client";
 
-import { useParams, useSearchParams } from "next/navigation"
+import { useParams, useSearchParams } from "next/navigation";
 
-import { BackLink } from "@/components/BackLink/BackLink"
-import { TokenTabs } from "@/components/Token/TokenTabs"
-import { DEFAULT_TOKEN_TAB, TOKEN_TABS, type TokenTabId } from "@/constants/token"
+import { BackLink } from "@/components/BackLink/BackLink";
+import { TokenTabs } from "@/components/Token/TokenTabs";
+import {
+  DEFAULT_TOKEN_TAB,
+  TOKEN_TABS,
+  type TokenTabId,
+} from "@/constants/token";
 
-import { Skeleton, SkeletonAvatar, SkeletonText } from "./Skeleton"
-import { TabSkeleton } from "./TabSkeleton"
+import { Skeleton, SkeletonAvatar, SkeletonText } from "./Skeleton";
+import { TabSkeleton } from "./TabSkeleton";
 
 export function TokenSkeleton() {
-  const { symbol } = useParams<{ symbol: string }>()
-  const tab = useSearchParams().get("tab")
-  const current = TOKEN_TABS.find(({ id }) => id === tab)?.id ?? DEFAULT_TOKEN_TAB
+  const { symbol } = useParams<{ symbol: string }>();
+  const tab = useSearchParams().get("tab");
+  const current =
+    TOKEN_TABS.find(({ id }) => id === tab)?.id ?? DEFAULT_TOKEN_TAB;
 
   return (
     <div className="flex flex-col gap-6">
@@ -27,8 +32,11 @@ export function TokenSkeleton() {
         </div>
         <Skeleton className="h-[50px] w-[203px] rounded-xl" />
       </div>
-      <TokenTabs tokenId={decodeURIComponent(symbol ?? "")} current={current as TokenTabId} />
+      <TokenTabs
+        tokenId={decodeURIComponent(symbol ?? "")}
+        current={current as TokenTabId}
+      />
       <TabSkeleton />
     </div>
-  )
+  );
 }

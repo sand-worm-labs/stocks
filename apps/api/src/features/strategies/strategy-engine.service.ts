@@ -1,30 +1,49 @@
-import { ConflictException, Injectable, Logger, OnApplicationBootstrap, OnApplicationShutdown, UnprocessableEntityException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  Logger,
+  OnApplicationBootstrap,
+  OnApplicationShutdown,
+  UnprocessableEntityException,
+} from "@nestjs/common";
 
-import { reportMockData } from '@/_mockdata/reports';
-import { StocksService } from '@/features/market/stocks.service';
-import { YahooService } from '@/infrastructure/datasource/yahoo/yahoo.service';
-import { createStockChain } from '@/infrastructure/chain/stock-market';
-import { pricesOfPools, readPools, walletSymbols } from '@/features/money/venue-prices';
-import { createLocalPipeline } from '@/features/strategies/design/local-pipeline';
-import { ResearchFailure } from '@/features/research/research-failure';
-import type { GetDailyPrices } from '@/features/research/prices';
-import { createPackFor } from '@/features/research/idea-pack';
-import { getProducer } from '@/features/research/producer.factory';
-import { completeRecord } from '@/features/strategies/lifecycle/complete-record';
-import { StoreConflict } from '@/features/strategies/lifecycle/store-conflict';
-import { createStrategyService, ProduceContext, StrategyService } from '@/features/strategies/lifecycle/strategy-lifecycle';
-import type { StrategyRecord, StrategyStore } from '@/features/strategies/types/strategy-record';
+import { reportMockData } from "@/_mockdata/reports";
+import { StocksService } from "@/features/market/stocks.service";
+import { YahooService } from "@/infrastructure/datasource/yahoo/yahoo.service";
+import { createStockChain } from "@/infrastructure/chain/stock-market";
+import {
+  pricesOfPools,
+  readPools,
+  walletSymbols,
+} from "@/features/money/venue-prices";
+import { createLocalPipeline } from "@/features/strategies/design/local-pipeline";
+import { ResearchFailure } from "@/features/research/research-failure";
+import type { GetDailyPrices } from "@/features/research/prices";
+import { createPackFor } from "@/features/research/idea-pack";
+import { getProducer } from "@/features/research/producer.factory";
+import { completeRecord } from "@/features/strategies/lifecycle/complete-record";
+import { StoreConflict } from "@/features/strategies/lifecycle/store-conflict";
+import {
+  createStrategyService,
+  ProduceContext,
+  StrategyService,
+} from "@/features/strategies/lifecycle/strategy-lifecycle";
+import type {
+  StrategyRecord,
+  StrategyStore,
+} from "@/features/strategies/types/strategy-record";
 
-import { ResearchChatLogService } from './research-chat-log.service';
-import { StrategiesService } from './strategies.service';
-import type { StrategyRecord as KeptRecord } from '@/features/strategies/types/kept-record';
+import { ResearchChatLogService } from "./research-chat-log.service";
+import { StrategiesService } from "./strategies.service";
+import type { StrategyRecord as KeptRecord } from "@/features/strategies/types/kept-record";
 
 const DEFAULT_YEARS = 3;
 
 // The database as the strategy steps know it
 function storeOver(strategies: StrategiesService): StrategyStore {
   // The two types describe one JSON document: the database's side leaves the parts it never looks into untyped
-  const read = (kept: KeptRecord) => completeRecord(kept as unknown as StrategyRecord);
+  const read = (kept: KeptRecord) =>
+    completeRecord(kept as unknown as StrategyRecord);
 
   return {
     async list(ownerId) {
@@ -39,8 +58,8 @@ function storeOver(strategies: StrategiesService): StrategyStore {
       const kept = await strategies.listRemoved(ownerId);
       return kept.map(read);
     },
-    removedBefore: (cutoff) => strategies.removedBefore(cutoff),
-    purge: (id) => strategies.purge(id),
+    removedBefore: cutoff => strategies.removedBefore(cutoff),
+    purge: id => strategies.purge(id),
     async save(record) {
       try {
         return await strategies.save(record as unknown as KeptRecord);
@@ -59,15 +78,20 @@ function pricesFrom(yahoo: YahooService): GetDailyPrices {
     try {
       return await yahoo.dailyPrices(tickers, years);
     } catch (error) {
-      if (error instanceof UnprocessableEntityException) throw new ResearchFailure(error.message);
-      throw new ResearchFailure('The prices could not be reached. Try again in a moment');
+      if (error instanceof UnprocessableEntityException)
+        throw new ResearchFailure(error.message);
+      throw new ResearchFailure(
+        "The prices could not be reached. Try again in a moment"
+      );
     }
   };
 }
 
 // The steps a strategy goes through, joined to the database, the market and whoever does the research
 @Injectable()
-export class StrategyEngine implements OnApplicationBootstrap, OnApplicationShutdown {
+export class StrategyEngine
+  implements OnApplicationBootstrap, OnApplicationShutdown
+{
   private readonly logger = new Logger(StrategyEngine.name);
   readonly store: StrategyStore;
   readonly steps: StrategyService;
@@ -79,14 +103,18 @@ export class StrategyEngine implements OnApplicationBootstrap, OnApplicationShut
     private readonly strategies: StrategiesService,
     private readonly chatLog: ResearchChatLogService,
     stocks: StocksService,
-    yahoo: YahooService,
+    yahoo: YahooService
   ) {
     this.store = storeOver(strategies);
     this.steps = createStrategyService({
       store: this.store,
       // The local stand-in until Sandworm's agent designs strategies too
       pipeline: createLocalPipeline(reportMockData[1]!),
-      producer: getProducer({ market: () => stocks.source.getStocks(), getPrices: pricesFrom(yahoo), packFor: createPackFor(() => stocks.market()) }),
+      producer: getProducer({
+        market: () => stocks.source.getStocks(),
+        getPrices: pricesFrom(yahoo),
+        packFor: createPackFor(() => stocks.market()),
+      }),
       prices: () => stocks.prices(),
       market: () => stocks.market(),
     });
@@ -112,25 +140,40 @@ export class StrategyEngine implements OnApplicationBootstrap, OnApplicationShut
   async onApplicationBootstrap() {
     await this.emptyTrash();
     // A server that stays up for days still empties it
-    this.trashTimer = setInterval(() => void this.emptyTrash(), 6 * 60 * 60 * 1000);
+    this.trashTimer = setInterval(
+      () => void this.emptyTrash(),
+      6 * 60 * 60 * 1000
+    );
     this.trashTimer.unref();
-    const left = await this.strategies.sandwormRunsInProgress().catch((error: unknown) => {
-      this.logger.error(error);
-      return [];
-    });
+    const left = await this.strategies
+      .sandwormRunsInProgress()
+      .catch((error: unknown) => {
+        this.logger.error(error);
+        return [];
+      });
     for (const { id, ownerId } of left) {
-      await this.steps.interruptRun(ownerId, id).catch((error: unknown) => this.logger.error(error));
+      await this.steps
+        .interruptRun(ownerId, id)
+        .catch((error: unknown) => this.logger.error(error));
       // What the run was showing in the chat stops too, instead of looking as if the agent is still at work
-      await this.chatLog.stop(id).catch((error: unknown) => this.logger.error(error));
+      await this.chatLog
+        .stop(id)
+        .catch((error: unknown) => this.logger.error(error));
     }
-    if (left.length) this.logger.warn(`${left.length} research run(s) were interrupted by the restart`);
+    if (left.length)
+      this.logger.warn(
+        `${left.length} research run(s) were interrupted by the restart`
+      );
   }
 
   /// Deletes for good what has been in the trash for a month
   private async emptyTrash() {
     try {
       const count = await this.steps.purgeExpired();
-      if (count) this.logger.log(`${count} strategies were deleted for good after a month in the trash`);
+      if (count)
+        this.logger.log(
+          `${count} strategies were deleted for good after a month in the trash`
+        );
     } catch (error) {
       this.logger.error(error);
     }
@@ -138,6 +181,11 @@ export class StrategyEngine implements OnApplicationBootstrap, OnApplicationShut
 
   /// Starts a waiting run's work and returns at once: it takes minutes, and what goes wrong is kept on the run for the person to see
   startResearch(ownerId: string, id: string, context: ProduceContext) {
-    this.steps.produce(ownerId, id, { ...context, chatLog: (log) => this.chatLog.keep(ownerId, id, log) }).catch((error: unknown) => this.logger.error(error));
+    this.steps
+      .produce(ownerId, id, {
+        ...context,
+        chatLog: log => this.chatLog.keep(ownerId, id, log),
+      })
+      .catch((error: unknown) => this.logger.error(error));
   }
 }

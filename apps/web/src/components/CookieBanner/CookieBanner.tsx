@@ -1,71 +1,75 @@
-"use client"
+"use client";
 
-import { env } from "env.mjs"
-import { useEffect, useState } from "react"
+import { env } from "env.mjs";
+import { useEffect, useState } from "react";
 
-import { buttonVariants } from "@/components/Button/Button"
-import { cn } from "@/lib/utils"
+import { buttonVariants } from "@/components/Button/Button";
+import { cn } from "@/lib/utils";
 
 // The same key as the main app's, so a browser that has answered there has answered here too, where they share a site
-const CONSENT_KEY = "sandworm_cookie_consent"
+const CONSENT_KEY = "sandworm_cookie_consent";
 
-const SHOW_AFTER_MS = 600
+const SHOW_AFTER_MS = 600;
 
 // As long as the exit animation
-const LEAVE_MS = 300
+const LEAVE_MS = 300;
 
-const ACCEPT = buttonVariants({ intent: "dark", size: "compact", className: "w-full text-[13px] font-medium" })
+const ACCEPT = buttonVariants({
+  intent: "dark",
+  size: "compact",
+  className: "w-full text-[13px] font-medium",
+});
 
 const DECLINE = buttonVariants({
   intent: "outline",
   size: "compact",
   className: "w-full text-[13px] font-medium",
-})
+});
 
-type Choice = "accepted" | "declined"
+type Choice = "accepted" | "declined";
 
 // Storage can be shut off (a private window, a browser setting), and asking it then throws. Without it the notice is
 // asked again on the next visit, which is the honest outcome.
 const readChoice = () => {
   try {
-    return localStorage.getItem(CONSENT_KEY)
+    return localStorage.getItem(CONSENT_KEY);
   } catch {
-    return null
+    return null;
   }
-}
+};
 
 const saveChoice = (choice: Choice) => {
   try {
-    localStorage.setItem(CONSENT_KEY, choice)
+    localStorage.setItem(CONSENT_KEY, choice);
   } catch {}
-}
+};
 
 export function CookieBanner() {
-  const [isVisible, setIsVisible] = useState(false)
-  const [isLeaving, setIsLeaving] = useState(false)
+  const [isVisible, setIsVisible] = useState(false);
+  const [isLeaving, setIsLeaving] = useState(false);
 
   useEffect(() => {
     // A page framed by another app (an embed) asks nothing of its own
-    if (window.self !== window.top) return
-    if (readChoice() !== null) return
+    if (window.self !== window.top) return;
+    if (readChoice() !== null) return;
 
-    const timer = setTimeout(() => setIsVisible(true), SHOW_AFTER_MS)
-    return () => clearTimeout(timer)
-  }, [])
+    const timer = setTimeout(() => setIsVisible(true), SHOW_AFTER_MS);
+    return () => clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
-    if (!isLeaving) return
+    if (!isLeaving) return;
 
-    const timer = setTimeout(() => setIsVisible(false), LEAVE_MS)
-    return () => clearTimeout(timer)
-  }, [isLeaving])
+    const timer = setTimeout(() => setIsVisible(false), LEAVE_MS);
+    return () => clearTimeout(timer);
+  }, [isLeaving]);
 
   const answer = (choice: Choice) => {
-    saveChoice(choice)
-    setIsLeaving(true)
-  }
+    saveChoice(choice);
+    setIsLeaving(true);
+  };
 
-  if (!isVisible) return null
+  if (!isVisible) return null;
 
   return (
     <div
@@ -78,8 +82,9 @@ export function CookieBanner() {
     >
       <h2 className="text-ink-100 mt-1 font-medium">Cookie Settings</h2>
       <p className="text-ink-500 m-0 flex-1 pr-2 text-[13px] leading-relaxed">
-        We use essential functionality cookies to make the site work. If you accept, we may also use cookies to enhance
-        your experience, measure ad performance and analyze.
+        We use essential functionality cookies to make the site work. If you
+        accept, we may also use cookies to enhance your experience, measure ad
+        performance and analyze.
         <a
           href={`${env.NEXT_PUBLIC_LANDING_URL}/privacy`}
           target="_blank"
@@ -91,13 +96,21 @@ export function CookieBanner() {
       </p>
 
       <div className="grid grid-cols-2 gap-2">
-        <button type="button" onClick={() => answer("accepted")} className={ACCEPT}>
+        <button
+          type="button"
+          onClick={() => answer("accepted")}
+          className={ACCEPT}
+        >
           Accept
         </button>
-        <button type="button" onClick={() => answer("declined")} className={DECLINE}>
+        <button
+          type="button"
+          onClick={() => answer("declined")}
+          className={DECLINE}
+        >
           Decline
         </button>
       </div>
     </div>
-  )
+  );
 }

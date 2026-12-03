@@ -1,12 +1,20 @@
-import type { ReactNode } from "react"
-import { PiCheckBold } from "react-icons/pi"
+import type { ReactNode } from "react";
+import { PiCheckBold } from "react-icons/pi";
 
-import { cn } from "@/lib/utils"
+import { cn } from "@/lib/utils";
 
-type CheckRowProps = { status: "pass" | "warn"; title: string; description: string; action?: ReactNode }
+type CheckRowProps = {
+  status: "pass" | "warn";
+  title: string;
+  description: string;
+  action?: ReactNode;
+};
 
-export function StatusMark({ status, className }: Pick<CheckRowProps, "status"> & { className?: string }) {
-  const passed = status === "pass"
+export function StatusMark({
+  status,
+  className,
+}: Pick<CheckRowProps, "status"> & { className?: string }) {
+  const passed = status === "pass";
 
   return (
     <span
@@ -20,10 +28,15 @@ export function StatusMark({ status, className }: Pick<CheckRowProps, "status"> 
     >
       {passed && <PiCheckBold size={14} aria-hidden="true" />}
     </span>
-  )
+  );
 }
 
-export function CheckRow({ status, title, description, action }: CheckRowProps) {
+export function CheckRow({
+  status,
+  title,
+  description,
+  action,
+}: CheckRowProps) {
   return (
     <div className="flex items-center gap-3.5 p-4">
       <StatusMark status={status} />
@@ -33,5 +46,5 @@ export function CheckRow({ status, title, description, action }: CheckRowProps) 
       </div>
       {action}
     </div>
-  )
+  );
 }

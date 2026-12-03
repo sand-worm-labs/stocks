@@ -1,11 +1,15 @@
-"use client"
+"use client";
 
-import { shortenAddress } from "@/lib/format"
+import { shortenAddress } from "@/lib/format";
 
-import { useWallet } from "./WalletContext"
+import { useWallet } from "./WalletContext";
 
-export function WalletAddress({ fallback = "Not connected" }: { fallback?: string }) {
-  const { address } = useWallet("now")
+export function WalletAddress({
+  fallback = "Not connected",
+}: {
+  fallback?: string;
+}) {
+  const { address } = useWallet("now");
 
-  return <>{address ? shortenAddress(address) : fallback}</>
+  return <>{address ? shortenAddress(address) : fallback}</>;
 }

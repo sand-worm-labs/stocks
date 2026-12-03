@@ -40,7 +40,12 @@ contract StockRouter is ISlipstreamRouter {
         return address(stockFactory);
     }
 
-    function exactInputSingle(ExactInputSingleParams calldata params) external payable nonReentrant returns (uint256 amountOut) {
+    function exactInputSingle(ExactInputSingleParams calldata params)
+        external
+        payable
+        nonReentrant
+        returns (uint256 amountOut)
+    {
         // forge-lint: disable-next-line(block-timestamp)
         if (params.deadline != 0 && block.timestamp > params.deadline) revert TooLate();
         StockPool pool = StockPool(stockFactory.getPool(params.tokenIn, params.tokenOut, params.tickSpacing));
@@ -61,7 +66,9 @@ contract StockRouter is ISlipstreamRouter {
             // The whole input stays in the reserves, the fee with it
             uint256 newReserveIn = reserveIn + params.amountIn;
             uint256 newReserveOut = reserveOut - amountOut;
-            uint160 newRoot = isToken0In ? AmmMath.sqrtPriceX96(newReserveIn, newReserveOut) : AmmMath.sqrtPriceX96(newReserveOut, newReserveIn);
+            uint160 newRoot = isToken0In
+                ? AmmMath.sqrtPriceX96(newReserveIn, newReserveOut)
+                : AmmMath.sqrtPriceX96(newReserveOut, newReserveIn);
             bool isPast = isToken0In ? newRoot < params.sqrtPriceLimitX96 : newRoot > params.sqrtPriceLimitX96;
             if (isPast) revert PriceLimit();
         }

@@ -1,6 +1,6 @@
-import type { ReactNode } from "react"
+import type { ReactNode } from "react";
 
-import { SkeletonScope } from "./SkeletonScope"
+import { SkeletonScope } from "./SkeletonScope";
 
 export function SkeletonShell({ children }: { children: ReactNode }) {
   return (
@@ -8,5 +8,5 @@ export function SkeletonShell({ children }: { children: ReactNode }) {
       <SkeletonScope />
       {children}
     </div>
-  )
+  );
 }

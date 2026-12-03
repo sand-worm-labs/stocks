@@ -1,9 +1,9 @@
-import { Injectable } from '@nestjs/common';
-import { DataSource } from 'typeorm';
+import { Injectable } from "@nestjs/common";
+import { DataSource } from "typeorm";
 
-import type { CategoryRecord } from '@/features/market/types/market.types';
+import type { CategoryRecord } from "@/features/market/types/market.types";
 
-import { Category } from './entities/category.entity';
+import { Category } from "./entities/category.entity";
 
 @Injectable()
 export class CategoriesService {
@@ -13,7 +13,7 @@ export class CategoriesService {
   async list(): Promise<CategoryRecord[]> {
     const categories = await this.dataSource.manager.find(Category, {
       relations: { stocks: true },
-      order: { position: 'ASC', stocks: { position: 'ASC' } },
+      order: { position: "ASC", stocks: { position: "ASC" } },
     });
     return categories.map(({ id, label, isHot, isInterest, stocks }) => ({
       id,

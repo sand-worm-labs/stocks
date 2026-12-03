@@ -1,41 +1,56 @@
-"use client"
+"use client";
 
-import { useState } from "react"
-import { PiPlus } from "react-icons/pi"
+import { useState } from "react";
+import { PiPlus } from "react-icons/pi";
 
-import { Checkbox } from "@/components/ui/checkbox"
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
-import { SearchField } from "@/components/ui/search-field"
-import { TONE_TEXT_CLASSNAME } from "@/constants/tone"
-import type { BenchmarkLine } from "@/lib/benchmarks/compare"
-import { formatPercent } from "@/lib/format"
-import { changeTone } from "@/lib/tone"
-import { cn } from "@/lib/utils"
-import { BENCHMARK_GROUPS } from "@/types/benchmarks"
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { SearchField } from "@/components/ui/search-field";
+import { TONE_TEXT_CLASSNAME } from "@/constants/tone";
+import type { BenchmarkLine } from "@/lib/benchmarks/compare";
+import { formatPercent } from "@/lib/format";
+import { changeTone } from "@/lib/tone";
+import { cn } from "@/lib/utils";
+import { BENCHMARK_GROUPS } from "@/types/benchmarks";
 
-type PickedFund = { id: string; color: string }
+type PickedFund = { id: string; color: string };
 
 type BenchmarkPickerProps = {
-  lines: BenchmarkLine[]
-  picked: PickedFund[]
-  max: number
-  onToggle: (id: string) => void
-}
+  lines: BenchmarkLine[];
+  picked: PickedFund[];
+  max: number;
+  onToggle: (id: string) => void;
+};
 
 const matches = ({ id, name, fund, group }: BenchmarkLine, query: string) =>
-  `${id} ${name} ${fund} ${group}`.toLowerCase().includes(query.trim().toLowerCase())
+  `${id} ${name} ${fund} ${group}`
+    .toLowerCase()
+    .includes(query.trim().toLowerCase());
 
-export function BenchmarkPicker({ lines, picked, max, onToggle }: BenchmarkPickerProps) {
-  const [query, setQuery] = useState("")
-  const found = lines.filter((line) => matches(line, query))
+export function BenchmarkPicker({
+  lines,
+  picked,
+  max,
+  onToggle,
+}: BenchmarkPickerProps) {
+  const [query, setQuery] = useState("");
+  const found = lines.filter(line => matches(line, query));
 
   return (
-    <Popover onOpenChange={(open) => open || setQuery("")}>
+    <Popover onOpenChange={open => open || setQuery("")}>
       <PopoverTrigger className="border-border-secondary text-ink-200 hover:text-ink-100 hover:bg-hover-bg dark:border-border-tertiary focus-visible:ring-mark/50 inline-flex items-center gap-1 rounded-[5px] border border-dashed px-2 py-1 text-xs leading-none font-medium transition-colors outline-none focus-visible:ring-2">
         <PiPlus aria-hidden="true" size={12} />
         Compare
       </PopoverTrigger>
-      <PopoverContent align="start" updatePositionStrategy="always" className="w-[min(380px,calc(100vw-2rem))] p-0">
+      <PopoverContent
+        align="start"
+        updatePositionStrategy="always"
+        className="w-[min(380px,calc(100vw-2rem))] p-0"
+      >
         <div className="p-3 pb-2">
           <SearchField
             value={query}
@@ -46,15 +61,17 @@ export function BenchmarkPicker({ lines, picked, max, onToggle }: BenchmarkPicke
           />
         </div>
         <div className="max-h-80 overflow-y-auto px-1.5 pb-1.5">
-          {BENCHMARK_GROUPS.map((group) => {
-            const rows = found.filter((line) => line.group === group)
-            if (!rows.length) return null
+          {BENCHMARK_GROUPS.map(group => {
+            const rows = found.filter(line => line.group === group);
+            if (!rows.length) return null;
 
             return (
               <div key={group} className="pb-1">
-                <p className="text-ink-400 px-2.5 pt-2 pb-1 text-xs font-medium">{group}</p>
-                {rows.map((line) => {
-                  const slot = picked.find(({ id }) => id === line.id)
+                <p className="text-ink-400 px-2.5 pt-2 pb-1 text-xs font-medium">
+                  {group}
+                </p>
+                {rows.map(line => {
+                  const slot = picked.find(({ id }) => id === line.id);
 
                   return (
                     <label
@@ -68,24 +85,34 @@ export function BenchmarkPicker({ lines, picked, max, onToggle }: BenchmarkPicke
                         aria-label={`Compare with ${line.name}`}
                       />
                       <span className="flex-1 truncate">{line.name}</span>
-                      <span className="text-ink-400 font-tertiary text-xs">{line.id}</span>
+                      <span className="text-ink-400 font-tertiary text-xs">
+                        {line.id}
+                      </span>
                       <span
-                        className={cn("w-14 text-right tabular-nums", TONE_TEXT_CLASSNAME[changeTone(line.change)])}
+                        className={cn(
+                          "w-14 text-right tabular-nums",
+                          TONE_TEXT_CLASSNAME[changeTone(line.change)]
+                        )}
                       >
                         {formatPercent(line.change, { signed: true })}
                       </span>
                     </label>
-                  )
+                  );
                 })}
               </div>
-            )
+            );
           })}
-          {!found.length && <p className="text-ink-400 px-2.5 py-6 text-center text-sm">No fund matches.</p>}
+          {!found.length && (
+            <p className="text-ink-400 px-2.5 py-6 text-center text-sm">
+              No fund matches.
+            </p>
+          )}
         </div>
         <p className="text-ink-400 border-border-secondary dark:border-border-tertiary border-t px-4 py-2.5 text-xs">
-          {picked.length} of {max} on the chart. Picking another takes the oldest off.
+          {picked.length} of {max} on the chart. Picking another takes the
+          oldest off.
         </p>
       </PopoverContent>
     </Popover>
-  )
+  );
 }

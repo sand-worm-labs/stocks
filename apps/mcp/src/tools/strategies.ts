@@ -1,29 +1,50 @@
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
-import { z } from "zod"
+import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { z } from "zod";
 
-import { currentStrategy, endSession, rememberStrategy } from "../mirror"
-import { researchResultSchema } from "../research-result"
-import { addTool, path } from "../tool"
-import { ApiError, type Api } from "../api"
+import { currentStrategy, endSession, rememberStrategy } from "../mirror";
+import { researchResultSchema } from "../research-result";
+import { addTool, path } from "../tool";
+import { ApiError, type Api } from "../api";
+import { CONDITION_MODE, RULE_TYPE } from "../rules.constants";
 
-const strategyId = z.string()
+const strategyId = z.string();
 
 // A rule as `get_rules` gives its setting. The app checks each one in full and says what is wrong with it, so this only says what to send.
 const ruleSetting = z.object({
-  type: z.enum(["budget", "max-weight", "min-liquidity", "approval", "stop-loss", "take-profit", "portfolio-stop", "condition"]),
+  type: z.enum([
+    RULE_TYPE.budget,
+    RULE_TYPE.maxWeight,
+    RULE_TYPE.minLiquidity,
+    RULE_TYPE.approval,
+    RULE_TYPE.stopLoss,
+    RULE_TYPE.takeProfit,
+    RULE_TYPE.portfolioStop,
+    RULE_TYPE.condition,
+    RULE_TYPE.schedule,
+  ]),
   amount: z.number().optional(),
   limit: z.number().optional(),
   pause: z.number().optional(),
-  mode: z.enum(["never", "only"]).optional(),
+  mode: z.enum([CONDITION_MODE.never, CONDITION_MODE.only]).optional(),
   condition: z.record(z.unknown()).optional(),
-})
+  every: z.enum(["day", "week", "month", "quarter", "year"]).optional(),
+  interval: z.number().optional(),
+  weekdays: z.array(z.number()).optional(),
+  day: z.number().optional(),
+  month: z.number().optional(),
+  from: z.string().optional(),
+});
 
 // What a person does with their strategies in the app, from making one to getting its research back and sharing the report. Each tool is one
 // of the app's own API calls (the same ones its pages make), so what is allowed and what is refused is the same in both.
 export function addStrategyTools(server: McpServer, api: Api) {
-  addTool(server, "list_strategies", "Every strategy this person has made, newest first, with where each one is: its status (draft, live, closed) and stage. What they have deleted is not here: see list_trash.", {}, () =>
-    api.get("/strategies")
-  )
+  addTool(
+    server,
+    "list_strategies",
+    "Every strategy this person has made, newest first, with where each one is: its status (draft, live, closed) and stage. What they have deleted is not here: see list_trash.",
+    {},
+    () => api.get("/strategies")
+  );
 
   addTool(
     server,
@@ -31,15 +52,15 @@ export function addStrategyTools(server: McpServer, api: Api) {
     "Start here when a session begins: which of this person's open strategies need something (rules to confirm, research waiting for an agent or failed, ready to start, a stock over its cap), each with a line saying what and, where there is one, the tool that does it. `total` is how many open strategies they have; one that isn't listed needs nothing.",
     {},
     () => api.get("/strategies/attention")
-  )
+  );
 
   addTool(
     server,
     "get_status",
     "One strategy in a few lines: its status and stage, what to do next (`attention`), and for one that is trading what it is worth, its cash and each stock's share and change (fractions: 0.35 is 35%). Much smaller than get_report: use this to answer 'how is it doing?' and read get_report only when you need the research or the full history.",
     { strategyId },
-    (input) => api.get(`/strategies/${path(input.strategyId)}/status`)
-  )
+    input => api.get(`/strategies/${path(input.strategyId)}/status`)
+  );
 
   addTool(
     server,
@@ -48,16 +69,23 @@ export function addStrategyTools(server: McpServer, api: Api) {
       "Make a strategy from an idea in plain words, such as 'big tech, no more than 25% in one stock'. It comes back with its id and `coverage`: how much of what the idea named can be bought on Base.",
       "Read `coverage` before anything else. basis 'fallback' means NOTHING the idea named is on Base, so the strategy would test the most liquid stocks instead; 'partly' means some of it isn't. Tell the person what couldn't be matched (`couldntMatch`) and what would be tested (`tests`), and let them choose: go ahead, or make a new strategy with a different idea. Never force the missing names into the rules.",
       "Read the idea yourself and pass the rules you take from it as `rules`: what the person said, as settings (a budget, a most in any one stock, how much loss they can live with as a portfolio-stop, and so on), never more than they said and never a number they didn't give. The app then starts from your rules, shows the person they are yours, and they read them and change what they want. Without `rules` the app reads the idea itself, which is less exact.",
-      "A rule is {type, ...}: budget {amount}, max-weight {limit: 0 to 1}, min-liquidity {amount}, approval, stop-loss {limit}, take-profit {limit}, portfolio-stop {limit, pause?}, condition {mode: never|only, condition}. A strategy has one each of budget, max-weight, min-liquidity, approval and portfolio-stop.",
+      "A rule is {type, ...}: budget {amount}, max-weight {limit: 0 to 1}, min-liquidity {amount}, approval, stop-loss {limit}, take-profit {limit}, portfolio-stop {limit, pause?},  condition {mode: never|only, condition}, schedule {every: day|week|month|quarter|year, weekdays? (1 Monday to 7 Sunday, for week), day? (of the month, for month, quarter, year; 31 is the last), month? (for year), interval?, from? (YYYY-MM-DD, needed when interval is over 1)}: the days it may buy, New York time; buying is refused on other days, selling never is. A strategy has one each of budget, max-weight, min-liquidity, approval, portfolio-stop and schedule.",
       "Then read the rules with get_strategy, and lock them with confirm_rules once the person has seen them.",
     ].join(" "),
-    { brief: z.string().min(1).max(2000), rules: z.array(ruleSetting).max(20).optional() },
-    (input) => api.post("/strategies", input)
-  )
+    {
+      brief: z.string().min(1).max(2000),
+      rules: z.array(ruleSetting).max(20).optional(),
+    },
+    input => api.post("/strategies", input)
+  );
 
-  addTool(server, "get_strategy", "One strategy: the person's idea, the rules it was turned into, the stocks it would hold, and how its report should come out. `coverage` says how much of what the idea named is on Base, what couldn't be matched, and what is actually tested.", { strategyId }, (input) =>
-    api.get(`/strategies/${path(input.strategyId)}/brief`)
-  )
+  addTool(
+    server,
+    "get_strategy",
+    "One strategy: the person's idea, the rules it was turned into, the stocks it would hold, and how its report should come out. `coverage` says how much of what the idea named is on Base, what couldn't be matched, and what is actually tested.",
+    { strategyId },
+    input => api.get(`/strategies/${path(input.strategyId)}/brief`)
+  );
 
   addTool(
     server,
@@ -68,40 +96,60 @@ export function addStrategyTools(server: McpServer, api: Api) {
       "Start your research here: look at these stocks, say which you used and why, and don't claim a stock that isn't in it.",
     ].join(" "),
     { strategyId },
-    (input) => api.get(`/strategies/${path(input.strategyId)}/market`)
-  )
+    input => api.get(`/strategies/${path(input.strategyId)}/market`)
+  );
 
   addTool(
     server,
     "get_rules",
     "A strategy's rules as the person sees them: each in plain words with the exact setting behind it, whether they are confirmed yet, and, once it is trading, how close each is to its limit. `coverage` says what of the person's idea isn't on Base and what is tested instead.",
     { strategyId },
-    (input) => api.get(`/strategies/${path(input.strategyId)}/rules`)
-  )
+    input => api.get(`/strategies/${path(input.strategyId)}/rules`)
+  );
 
   addTool(
     server,
     "edit_rules",
     [
       "Replace the rules of a strategy that is still being looked over (before confirm_rules). Pass the whole list: start from get_rules, whose `setting` of each rule is what to send back, changed as needed.",
-      "A rule is {type, ...}: budget {amount}, max-weight {limit: 0 to 1}, min-liquidity {amount}, approval, stop-loss {limit}, take-profit {limit}, portfolio-stop {limit, pause?}, condition {mode: never|only, condition}.",
-      "A strategy has one each of budget, max-weight, min-liquidity, approval and portfolio-stop. Once rules are confirmed the research is done on them and they can't be changed: to change a strategy that has results, use revise_strategy.",
+      "A rule is {type, ...}: budget {amount}, max-weight {limit: 0 to 1}, min-liquidity {amount}, approval, stop-loss {limit}, take-profit {limit}, portfolio-stop {limit, pause?},  condition {mode: never|only, condition}, schedule {every: day|week|month|quarter|year, weekdays? (1 Monday to 7 Sunday, for week), day? (of the month, for month, quarter, year; 31 is the last), month? (for year), interval?, from? (YYYY-MM-DD, needed when interval is over 1)}: the days it may buy, New York time; buying is refused on other days, selling never is.",
+      "A strategy has one each of budget, max-weight, min-liquidity, approval, portfolio-stop and schedule. Once rules are confirmed the research is done on them and they can't be changed: to change a strategy that has results, use revise_strategy.",
     ].join(" "),
     { strategyId, rules: z.array(ruleSetting).max(20) },
-    ({ strategyId: id, rules }) => api.put(`/strategies/${path(id)}/rules`, { rules })
-  )
+    ({ strategyId: id, rules }) =>
+      api.put(`/strategies/${path(id)}/rules`, { rules })
+  );
+
+  addTool(
+    server,
+    "set_focus",
+    [
+      "Set what a strategy that is still being looked over is for and what it invests in: goal, horizon, include, avoid. Only from the person's own words, never your own choice. Pass only what they said.",
+      "include is companies, tickers or themes (big tech, food); it replaces the stocks with the ones on Base that match, and is refused when none do. The loss limit is a rule (portfolio-stop), set with add_rule or edit_rules.",
+    ].join(" "),
+    {
+      strategyId,
+      goal: z.string().max(120).optional(),
+      horizon: z.string().max(60).optional(),
+      include: z.array(z.string().max(40)).max(12).optional(),
+      avoid: z.array(z.string().max(40)).max(12).optional(),
+    },
+    ({ strategyId: id, ...focus }) =>
+      api.put(`/strategies/${path(id)}/focus`, focus)
+  );
 
   addTool(
     server,
     "add_rule",
     [
       "Add one rule to a strategy that is still being looked over (before confirm_rules), the others left as they are.",
-      "A rule is {type, ...}: budget {amount}, max-weight {limit: 0 to 1}, min-liquidity {amount}, approval, stop-loss {limit}, take-profit {limit}, portfolio-stop {limit, pause?}, condition {mode: never|only, condition}.",
-      "A strategy has one each of budget, max-weight, min-liquidity, approval and portfolio-stop: adding one it already has is refused, so change it with edit_rules. Once rules are confirmed they can't be changed: use revise_strategy.",
+      "A rule is {type, ...}: budget {amount}, max-weight {limit: 0 to 1}, min-liquidity {amount}, approval, stop-loss {limit}, take-profit {limit}, portfolio-stop {limit, pause?},  condition {mode: never|only, condition}, schedule {every: day|week|month|quarter|year, weekdays? (1 Monday to 7 Sunday, for week), day? (of the month, for month, quarter, year; 31 is the last), month? (for year), interval?, from? (YYYY-MM-DD, needed when interval is over 1)}: the days it may buy, New York time; buying is refused on other days, selling never is.",
+      "A strategy has one each of budget, max-weight, min-liquidity, approval, portfolio-stop and schedule: adding one it already has is refused, so change it with edit_rules. Once rules are confirmed they can't be changed: use revise_strategy.",
     ].join(" "),
     { strategyId, rule: ruleSetting },
-    ({ strategyId: id, rule }) => api.post(`/strategies/${path(id)}/rules`, { rule })
-  )
+    ({ strategyId: id, rule }) =>
+      api.post(`/strategies/${path(id)}/rules`, { rule })
+  );
 
   addTool(
     server,
@@ -118,52 +166,57 @@ export function addStrategyTools(server: McpServer, api: Api) {
       add: z.array(z.string().max(32)).max(20).optional(),
       rules: z.array(ruleSetting).max(20).optional(),
     },
-    ({ strategyId: id, ...change }) => api.post(`/strategies/${path(id)}/revise`, change)
-  )
+    ({ strategyId: id, ...change }) =>
+      api.post(`/strategies/${path(id)}/revise`, change)
+  );
 
   addTool(
     server,
     "compare_revision",
     "A revision beside the strategy it was made from: each number the research found, before and after, the stocks that came and went, and a caution when the change was made after seeing results. `ready: false` says why it can't be compared yet.",
     { strategyId },
-    (input) => api.get(`/strategies/${path(input.strategyId)}/compare`)
-  )
+    input => api.get(`/strategies/${path(input.strategyId)}/compare`)
+  );
 
   addTool(
     server,
     "get_report",
     "All of a strategy as its owner sees it: its stage, what the research found, what it holds, its cash, and what has happened to it.",
     { strategyId },
-    (input) => api.get(`/strategies/${path(input.strategyId)}`)
-  )
+    input => api.get(`/strategies/${path(input.strategyId)}`)
+  );
 
-  addTool(server, "rename_strategy", "Give a strategy a new name. Allowed at any stage, even while it is trading; it changes only the name.", { strategyId, name: z.string().min(1).max(200) }, ({ strategyId: id, name }) =>
-    api.patch(`/strategies/${path(id)}`, { name })
-  )
+  addTool(
+    server,
+    "rename_strategy",
+    "Give a strategy a new name. Allowed at any stage, even while it is trading; it changes only the name.",
+    { strategyId, name: z.string().min(1).max(200) },
+    ({ strategyId: id, name }) => api.patch(`/strategies/${path(id)}`, { name })
+  );
 
   addTool(
     server,
     "confirm_rules",
     "Lock a strategy's rules and start its research. If `coverage.basis` is 'fallback' or 'partly', make sure the person has been told what isn't on Base and has said to go ahead with what is tested. After this the strategy waits for research: do it on Sandworm, then give the result back with submit_research.",
     { strategyId },
-    (input) => api.post(`/strategies/${path(input.strategyId)}/confirm`)
-  )
+    input => api.post(`/strategies/${path(input.strategyId)}/confirm`)
+  );
 
   addTool(
     server,
     "check_research",
     "Where a strategy's research has got to: its stage, any progress, and the error if it stopped.",
     { strategyId },
-    (input) => api.post(`/strategies/${path(input.strategyId)}/ready`)
-  )
+    input => api.post(`/strategies/${path(input.strategyId)}/ready`)
+  );
 
   addTool(
     server,
     "retry_research",
     "Start research again for a strategy whose research stopped with an error.",
     { strategyId },
-    (input) => api.post(`/strategies/${path(input.strategyId)}/retry`)
-  )
+    input => api.post(`/strategies/${path(input.strategyId)}/retry`)
+  );
 
   addTool(
     server,
@@ -171,7 +224,7 @@ export function addStrategyTools(server: McpServer, api: Api) {
     "Strategies whose rules the person has confirmed and that are waiting for research. Each is something to research on Sandworm: build one notebook there, then call submit_research. Each has `coverage`: research the stocks in `tests`, and say plainly in the result that what is in `couldntMatch` was not tested.",
     {},
     () => api.get("/strategies/waiting")
-  )
+  );
 
   addTool(
     server,
@@ -186,8 +239,9 @@ export function addStrategyTools(server: McpServer, api: Api) {
       "The headline and summary must only claim what was tested: if the strategy's `coverage.couldntMatch` is not empty, say in the summary that those weren't tested because they aren't on Base yet.",
     ].join(" "),
     { strategyId, result: researchResultSchema },
-    ({ strategyId: id, result }) => api.post(`/strategies/${path(id)}/research`, { result })
-  )
+    ({ strategyId: id, result }) =>
+      api.post(`/strategies/${path(id)}/research`, { result })
+  );
 
   addTool(
     server,
@@ -200,77 +254,110 @@ export function addStrategyTools(server: McpServer, api: Api) {
       parts: z
         .array(
           z.discriminatedUnion("type", [
-            z.object({ type: z.literal("thinking"), text: z.string().min(1).max(1200) }),
-            z.object({ type: z.literal("action"), state: z.enum(["making", "made", "ran"]), title: z.string().min(1).max(120), blockType: z.string().max(30).optional() }),
-            z.object({ type: z.literal("text"), text: z.string().min(1).max(3000) }),
-            z.object({ type: z.literal("error"), message: z.string().min(1).max(300) }),
+            z.object({
+              type: z.literal("thinking"),
+              text: z.string().min(1).max(1200),
+            }),
+            z.object({
+              type: z.literal("action"),
+              state: z.enum(["making", "made", "ran"]),
+              title: z.string().min(1).max(120),
+              blockType: z.string().max(30).optional(),
+            }),
+            z.object({
+              type: z.literal("text"),
+              text: z.string().min(1).max(3000),
+            }),
+            z.object({
+              type: z.literal("error"),
+              message: z.string().min(1).max(300),
+            }),
           ])
         )
         .max(20),
     },
-    ({ strategyId: id, ...told }) => api.post(`/strategies/${path(id)}/research/log`, told)
-  )
+    ({ strategyId: id, ...told }) =>
+      api.post(`/strategies/${path(id)}/research/log`, told)
+  );
 
   addTool(
     server,
     "save_reply",
     "Put the conversation into the strategy's chat in the app: what the person asked you (their words, as they wrote them) and your closing reply to it. Call it once, last, for every message they send, when you have finished the work, so they can read it there as well as here. Leave out strategyId when you have been working on one strategy: it goes to that one. It changes nothing about the strategy.",
-    { strategyId: strategyId.optional(), request: z.string().min(1).max(4000).optional(), message: z.string().min(1).max(20000) },
+    {
+      strategyId: strategyId.optional(),
+      request: z.string().min(1).max(4000).optional(),
+      message: z.string().min(1).max(20000),
+    },
     async ({ strategyId: named, ...said }) => {
-      const id = named ?? currentStrategy(server)
-      if (!id) throw new ApiError("Say which strategy this is the reply for: there is none that the person has been talking about")
-      rememberStrategy(server, id)
-      return api.post(`/strategies/${path(id)}/agent/reply`, { ...said, session: endSession(server, id) })
+      const id = named ?? currentStrategy(server);
+      if (!id)
+        throw new ApiError(
+          "Say which strategy this is the reply for: there is none that the person has been talking about"
+        );
+      rememberStrategy(server, id);
+      return api.post(`/strategies/${path(id)}/agent/reply`, {
+        ...said,
+        session: endSession(server, id),
+      });
     }
-  )
+  );
 
   addTool(
     server,
     "share_report",
     "A link anyone can open to read a strategy's report, without signing in. Only for a strategy that has a report.",
     { strategyId },
-    (input) => api.post(`/strategies/${path(input.strategyId)}/share`)
-  )
+    input => api.post(`/strategies/${path(input.strategyId)}/share`)
+  );
 
   addTool(
     server,
     "close_strategy",
     "End a strategy that is trading: everything it holds is sold at today's prices and the cash is taken out, so nothing is left in it. It is then closed: kept to read, and it can be deleted. Do this before delete_strategy for one that holds money. Ask the person first: it sells everything.",
     { strategyId },
-    (input) => api.post(`/strategies/${path(input.strategyId)}/close`)
-  )
+    input => api.post(`/strategies/${path(input.strategyId)}/close`)
+  );
 
   addTool(
     server,
     "delete_strategy",
     "Put a strategy in the trash, with its chat. It is kept for 30 days and can be put back with restore_strategy. A strategy that is still trading is refused: close_strategy first. The Sandworm notebook it was researched in stays in the person's Sandworm workspace.",
     { strategyId },
-    (input) => api.delete(`/strategies/${path(input.strategyId)}`)
-  )
+    input => api.delete(`/strategies/${path(input.strategyId)}`)
+  );
 
   addTool(
     server,
     "restore_strategy",
     "Put a strategy back from the trash, exactly as it was.",
     { strategyId },
-    (input) => api.post(`/strategies/${path(input.strategyId)}/restore`)
-  )
+    input => api.post(`/strategies/${path(input.strategyId)}/restore`)
+  );
 
-  addTool(server, "list_trash", "The strategies this person has deleted, with the day each will be deleted for good.", {}, () => api.get("/strategies/trash"))
+  addTool(
+    server,
+    "list_trash",
+    "The strategies this person has deleted, with the day each will be deleted for good.",
+    {},
+    () => api.get("/strategies/trash")
+  );
 
   addTool(
     server,
     "purge_strategy",
     "Delete a strategy that is in the trash FOR GOOD, with its chat, activity and ledger. It can't be undone. Only do it when the person has asked for exactly this; `confirmName` has to be the strategy's exact name.",
     { strategyId, confirmName: z.string().min(1).max(200) },
-    ({ strategyId: id, confirmName }) => api.post(`/strategies/${path(id)}/purge`, { confirmName })
-  )
+    ({ strategyId: id, confirmName }) =>
+      api.post(`/strategies/${path(id)}/purge`, { confirmName })
+  );
 
   addTool(
     server,
     "get_activity",
     "What has happened to this person's strategies: research started and finished, trading started, money put in, stocks bought and sold. Newest first. Pass strategyId for one strategy.",
     { strategyId: strategyId.optional() },
-    ({ strategyId: only }) => api.get(only ? `/strategies/${path(only)}/activity` : "/activity")
-  )
+    ({ strategyId: only }) =>
+      api.get(only ? `/strategies/${path(only)}/activity` : "/activity")
+  );
 }

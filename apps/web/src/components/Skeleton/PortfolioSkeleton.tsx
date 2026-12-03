@@ -1,18 +1,18 @@
-"use client"
+"use client";
 
-import { useParams, usePathname } from "next/navigation"
+import { useParams, usePathname } from "next/navigation";
 
-import { AppLink } from "@/components/AppLink/AppLink"
-import { PortfolioTabs } from "@/components/PortfolioDetail/PortfolioTabs"
-import { Card } from "@/components/ui/card"
+import { AppLink } from "@/components/AppLink/AppLink";
+import { PortfolioTabs } from "@/components/PortfolioDetail/PortfolioTabs";
+import { Card } from "@/components/ui/card";
 
-import type { PortfolioTab } from "@/types/ui"
-import { Skeleton, SkeletonText } from "./Skeleton"
+import type { PortfolioTab } from "@/types/ui";
+import { Skeleton, SkeletonText } from "./Skeleton";
 
 function tabOf(pathname: string): PortfolioTab {
-  if (pathname.endsWith("/rules")) return "rules"
-  if (pathname.endsWith("/activity")) return "activity"
-  return "overview"
+  if (pathname.endsWith("/rules")) return "rules";
+  if (pathname.endsWith("/activity")) return "activity";
+  return "overview";
 }
 
 function BlockSkeleton({ height }: { height: number }) {
@@ -21,17 +21,20 @@ function BlockSkeleton({ height }: { height: number }) {
       <SkeletonText lineHeight={28} className="w-48" />
       <Skeleton className="min-h-0 w-full flex-1 rounded-xl" />
     </Card>
-  )
+  );
 }
 
 export function PortfolioSkeleton() {
-  const { id } = useParams<{ id: string }>()
-  const tab = tabOf(usePathname() ?? "")
+  const { id } = useParams<{ id: string }>();
+  const tab = tabOf(usePathname() ?? "");
 
   return (
     <div className="flex flex-col gap-4">
       <p className="text-ink-400 flex items-center gap-2 text-sm">
-        <AppLink route="portfolios" className="hover:text-ink-100 transition-colors">
+        <AppLink
+          route="portfolios"
+          className="hover:text-ink-100 transition-colors"
+        >
           Strategies
         </AppLink>
         /
@@ -72,5 +75,5 @@ export function PortfolioSkeleton() {
         )}
       </div>
     </div>
-  )
+  );
 }

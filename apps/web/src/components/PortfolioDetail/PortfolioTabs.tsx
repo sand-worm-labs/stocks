@@ -1,18 +1,27 @@
-import { AppLink } from "@/components/AppLink/AppLink"
+import { AppLink } from "@/components/AppLink/AppLink";
 
-import type { RouteId } from "@/config/routes"
-import type { PortfolioTab } from "@/types/ui"
+import type { RouteId } from "@/config/routes";
+import type { PortfolioTab } from "@/types/ui";
 
 const TABS: { id: PortfolioTab | "report"; route: RouteId; label: string }[] = [
   { id: "overview", route: "portfolio", label: "Overview" },
   { id: "rules", route: "rules", label: "Rules" },
   { id: "activity", route: "portfolioActivity", label: "Activity" },
   { id: "report", route: "report", label: "Results" },
-]
+];
 
-export function PortfolioTabs({ portfolioId, current }: { portfolioId: string; current: PortfolioTab }) {
+export function PortfolioTabs({
+  portfolioId,
+  current,
+}: {
+  portfolioId: string;
+  current: PortfolioTab;
+}) {
   return (
-    <nav aria-label="Strategy" className="border-border-secondary dark:border-border-tertiary flex gap-1 border-b">
+    <nav
+      aria-label="Strategy"
+      className="border-border-secondary dark:border-border-tertiary flex gap-1 border-b"
+    >
       {TABS.map(({ id, route, label }) => (
         <AppLink
           key={id}
@@ -25,5 +34,5 @@ export function PortfolioTabs({ portfolioId, current }: { portfolioId: string; c
         </AppLink>
       ))}
     </nav>
-  )
+  );
 }

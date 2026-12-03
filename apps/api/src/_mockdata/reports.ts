@@ -1,24 +1,47 @@
-import type { Report } from "@/features/research/types/report.types"
+import type { Report } from "@/features/research/types/report.types";
 
-import { makeFan, makeGrowth } from "./series"
+import { makeFan, makeGrowth } from "./series";
 
-const O1 = { name: "o1", url: "https://launch.o1.exchange/stocks", title: "o1 Launchpad · stocks on Base" }
-const BASE = { name: "base.org", url: "https://www.base.org/stocks", title: "Base · tokenized stocks" }
+const O1 = {
+  name: "o1",
+  url: "https://launch.o1.exchange/stocks",
+  title: "o1 Launchpad · stocks on Base",
+};
+const BASE = {
+  name: "base.org",
+  url: "https://www.base.org/stocks",
+  title: "Base · tokenized stocks",
+};
 const VERDICT = {
   name: "verdict.co.uk",
   url: "https://www.verdict.co.uk/nvidia-q4-fy26-results/",
   title: "NVIDIA Q4 FY26 results",
-}
-const AS_OF = "2026-11-20T01:50:00Z"
+};
+const AS_OF = "2026-11-20T01:50:00Z";
 
 const original: Report = {
   version: 1,
   verdict: { label: "Some edge, mostly market risk", tone: "warning" },
-  headline: "It beat the S&P 500 in the backtest, but mostly by taking more market risk.",
+  headline:
+    "It beat the S&P 500 in the backtest, but mostly by taking more market risk.",
   plan: "Buy 4 stocks for 400 USDC · keep 100 USDC as cash",
   metrics: [
-    { id: "cagr", label: "Growth a year", term: "CAGR", value: 0.297, kind: "percent", benchmark: 0.172 },
-    { id: "drawdown", label: "Worst drop", term: "Max drawdown", value: -0.298, kind: "percent", benchmark: -0.129 },
+    {
+      id: "cagr",
+      label: "Growth a year",
+      term: "CAGR",
+      value: 0.297,
+      kind: "percent",
+      benchmark: 0.172,
+    },
+    {
+      id: "drawdown",
+      label: "Worst drop",
+      term: "Max drawdown",
+      value: -0.298,
+      kind: "percent",
+      benchmark: -0.129,
+    },
     {
       id: "sharpe",
       label: "Reward for the risk",
@@ -50,7 +73,11 @@ const original: Report = {
   ],
   checks: {
     honesty: [
-      { id: "h1", tone: "positive", text: "Beat just holding the S&P 500 after costs: +29.7% a year vs +17.2%." },
+      {
+        id: "h1",
+        tone: "positive",
+        text: "Beat just holding the S&P 500 after costs: +29.7% a year vs +17.2%.",
+      },
       {
         id: "h2",
         tone: "positive",
@@ -69,7 +96,11 @@ const original: Report = {
         term: "Factor concentration",
         text: "The 4 stocks move together: one big-tech bet explains 78% of the risk.",
       },
-      { id: "h6", tone: "negative", text: "Worst drop −30% is past the −20% you said you'd panic at." },
+      {
+        id: "h6",
+        tone: "negative",
+        text: "Worst drop −30% is past the −20% you said you'd panic at.",
+      },
     ],
     bias: [
       {
@@ -104,10 +135,26 @@ const original: Report = {
       },
     ],
     overfit: [
-      { id: "o1", tone: "positive", text: "Tested on 12 months it wasn't built on, and still ahead." },
-      { id: "o2", tone: "warning", text: "Only 36 monthly rebalances: a small sample." },
-      { id: "o3", tone: "warning", text: "A random big-tech mix of 4 would have beaten this in 38% of tries." },
-      { id: "o4", tone: "positive", text: "No settings were tuned to fit the past." },
+      {
+        id: "o1",
+        tone: "positive",
+        text: "Tested on 12 months it wasn't built on, and still ahead.",
+      },
+      {
+        id: "o2",
+        tone: "warning",
+        text: "Only 36 monthly rebalances: a small sample.",
+      },
+      {
+        id: "o3",
+        tone: "warning",
+        text: "A random big-tech mix of 4 would have beaten this in 38% of tries.",
+      },
+      {
+        id: "o4",
+        tone: "positive",
+        text: "No settings were tuned to fit the past.",
+      },
     ],
   },
   performance: {
@@ -117,8 +164,18 @@ const original: Report = {
     benchmark: makeGrowth(173_121, 0.04, 1.22 ** 2, 1.081),
   },
   periods: [
-    { label: "Built on (Nov 23–Nov 25)", term: "In-sample", portfolio: 0.331, benchmark: 0.22 },
-    { label: "Never seen (last 12 months)", term: "Out-of-sample", portfolio: 0.23, benchmark: 0.081 },
+    {
+      label: "Built on (Nov 23–Nov 25)",
+      term: "In-sample",
+      portfolio: 0.331,
+      benchmark: 0.22,
+    },
+    {
+      label: "Never seen (last 12 months)",
+      term: "Out-of-sample",
+      portfolio: 0.23,
+      benchmark: 0.081,
+    },
   ],
   drawdown: {
     text: "Its worst fall from a peak was −30%; the worst single month was May 24 at −12%. In a typical year there's a 15% chance of ending down.",
@@ -170,8 +227,16 @@ const original: Report = {
       text: "Automotive & robotics revenue was $604M of $68.1B in Q4 FY26, under 1%.",
       source: VERDICT,
     },
-    { symbol: "TSLAc", label: "Assumption", text: "Building humanoid robots; not yet a reported revenue line." },
-    { symbol: "AMZNc", label: "Assumption", text: "Runs robots across its warehouse network." },
+    {
+      symbol: "TSLAc",
+      label: "Assumption",
+      text: "Building humanoid robots; not yet a reported revenue line.",
+    },
+    {
+      symbol: "AMZNc",
+      label: "Assumption",
+      text: "Runs robots across its warehouse network.",
+    },
     {
       symbol: "GOOGLc",
       label: "Opinion",
@@ -194,9 +259,14 @@ const original: Report = {
       title: "Rockwell 8-K, Nov 2025",
       note: "Specialist check",
     },
-    { name: "Sandworm", url: "https://app.sandwormlab.xyz/", title: "Your rules, locked 20 Nov", note: "Your 4 rules" },
+    {
+      name: "Sandworm",
+      url: "https://app.sandwormlab.xyz/",
+      title: "Your rules, locked 20 Nov",
+      note: "Your 4 rules",
+    },
   ],
-}
+};
 
 const lessRisk: Report = {
   ...original,
@@ -205,10 +275,38 @@ const lessRisk: Report = {
   headline: "Less return, but a worst drop you said you could live with.",
   plan: "Version 2 · less risk: 300 USDC in 4 stocks, 200 USDC cash",
   metrics: [
-    { id: "cagr", label: "Growth a year", term: "CAGR", value: 0.214, kind: "percent", was: 0.297 },
-    { id: "drawdown", label: "Worst drop", term: "Max drawdown", value: -0.174, kind: "percent", was: -0.298 },
-    { id: "sharpe", label: "Reward for the risk", term: "Sharpe ratio", value: 1.02, kind: "ratio", was: 0.97 },
-    { id: "beta", label: "Swings vs market", term: "Beta", value: 1.03, kind: "multiple", was: 1.57 },
+    {
+      id: "cagr",
+      label: "Growth a year",
+      term: "CAGR",
+      value: 0.214,
+      kind: "percent",
+      was: 0.297,
+    },
+    {
+      id: "drawdown",
+      label: "Worst drop",
+      term: "Max drawdown",
+      value: -0.174,
+      kind: "percent",
+      was: -0.298,
+    },
+    {
+      id: "sharpe",
+      label: "Reward for the risk",
+      term: "Sharpe ratio",
+      value: 1.02,
+      kind: "ratio",
+      was: 0.97,
+    },
+    {
+      id: "beta",
+      label: "Swings vs market",
+      term: "Beta",
+      value: 1.03,
+      kind: "multiple",
+      was: 1.57,
+    },
   ],
   allocation: [
     { symbol: "NVDAc", weight: 0.15 },
@@ -218,15 +316,36 @@ const lessRisk: Report = {
     { symbol: "USDC", weight: 0.4 },
   ],
   summary: [],
-  changed: "Each stock drops from 20% to 15%, and cash rises to 40%. Same stocks, same rules.",
+  changed:
+    "Each stock drops from 20% to 15%, and cash rises to 40%. Same stocks, same rules.",
   comparison: [
     { label: "Growth a year", term: "CAGR", before: "+29.7%", after: "+21.4%" },
-    { label: "Worst drop", term: "Max drawdown", before: "−29.8%", after: "−17.4%" },
-    { label: "Reward for the risk", term: "Sharpe ratio", before: "0.97", after: "1.02" },
-    { label: "Swings vs market", term: "Beta", before: "1.57×", after: "1.03×" },
+    {
+      label: "Worst drop",
+      term: "Max drawdown",
+      before: "−29.8%",
+      after: "−17.4%",
+    },
+    {
+      label: "Reward for the risk",
+      term: "Sharpe ratio",
+      before: "0.97",
+      after: "1.02",
+    },
+    {
+      label: "Swings vs market",
+      term: "Beta",
+      before: "1.57×",
+      after: "1.03×",
+    },
     { label: "Fits your −20%", before: "No", after: "Yes" },
   ],
-  tolerance: { panic: -0.2, worst: -0.174, fits: true, text: "Yes. Its worst drop was −17%, inside your −20%." },
-}
+  tolerance: {
+    panic: -0.2,
+    worst: -0.174,
+    fits: true,
+    text: "Yes. Its worst drop was −17%, inside your −20%.",
+  },
+};
 
-export const reportMockData = { 1: original, 2: lessRisk } as const
+export const reportMockData = { 1: original, 2: lessRisk } as const;

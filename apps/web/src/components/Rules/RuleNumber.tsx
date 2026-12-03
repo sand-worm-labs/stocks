@@ -1,6 +1,12 @@
-import { cn } from "@/lib/utils"
+import { cn } from "@/lib/utils";
 
-export function RuleNumber({ children, className }: { children: number; className?: string }) {
+export function RuleNumber({
+  children,
+  className,
+}: {
+  children: number;
+  className?: string;
+}) {
   return (
     <span
       aria-hidden="true"
@@ -11,5 +17,5 @@ export function RuleNumber({ children, className }: { children: number; classNam
     >
       {children}
     </span>
-  )
+  );
 }

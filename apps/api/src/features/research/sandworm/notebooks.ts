@@ -1,42 +1,54 @@
-import type { NotebookCell } from "@/infrastructure/sandworm/sandworm.client"
-import { REPORT_SECTIONS, type SectionId, sectionTitle } from "@/features/research/report-outline"
+import type { NotebookCell } from "@/infrastructure/sandworm/sandworm.client";
+import {
+  REPORT_SECTIONS,
+  type SectionId,
+  sectionTitle,
+} from "@/features/research/report-outline";
 
 // What a notebook says when it is done: one line of JSON after this marker, printed by a python cell. It is how a notebook hands its
 // numbers back to Stocks, so nothing has to be read out of a chart. Whatever builds notebooks for Stocks, this template today and
 // Sandworm's own agent later, ends each one with such a line. The notebooks work out the numbers; Stocks only writes the sentences.
-export const RESULT_MARKER = "STOCKS_RESULT "
+export const RESULT_MARKER = "STOCKS_RESULT ";
 
 // The cells of a notebook, and where each part of the report starts in them: the position of the cell that heads it, so that once the cells are
 // added, the block of each part is known
-export type NotebookPlan = { title: string; cells: NotebookCell[]; sections: Partial<Record<SectionId, number>> }
+export type NotebookPlan = {
+  title: string;
+  cells: NotebookCell[];
+  sections: Partial<Record<SectionId, number>>;
+};
 
 // What the notebook says about the strategy beyond the prices: the person's words, the rules, what was left out, and what each pool can take
 export type NotebookContext = {
-  idea?: string
-  rules?: string[]
+  idea?: string;
+  rules?: string[];
   // What the person should know before reading it, such as what they asked for that isn't on Base
-  notes?: string[]
-  maxShare?: number
-  stocks?: { symbol: string; name?: string; liquidity: number; impact: number }[]
-}
+  notes?: string[];
+  maxShare?: number;
+  stocks?: {
+    symbol: string;
+    name?: string;
+    liquidity: number;
+    impact: number;
+  }[];
+};
 
 // What the notebooks are given: what the strategy holds, what it costs to trade, and the real prices to test it on
 export type ResearchInputs = {
-  name: string
+  name: string;
   // The share of the money in each stock; what is left is cash
-  weights: Record<string, number>
+  weights: Record<string, number>;
   // The fraction of the portfolio's high it may fall to before everything is sold, and the trading days it then waits
-  stop: number | null
-  pause: number
+  stop: number | null;
+  pause: number;
   // Paid on everything bought or sold: the swap fee and an allowance for slippage
-  cost: number
-  dates: string[]
-  closes: Record<string, number[]>
-  benchmark: string
-}
+  cost: number;
+  dates: string[];
+  closes: Record<string, number[]>;
+  benchmark: string;
+};
 
-
-const about = `Made by Sandworm Stocks for this strategy, on real daily prices of the shares each token follows. The test holds the plan's weights, looks at them again every 21 trading days, pays the cost on each trade, and sells everything if the portfolio falls to its stop. It does not model a token drifting from its share, or a pool's depth. Past results don't predict future ones.`
+const about = `Made by Sandworm Stocks for this strategy, on real daily prices of the shares each token follows. The test holds the plan's weights, looks at them again every 21 trading days, pays the cost on each trade, and sells everything if the portfolio falls to its stop. It does not model a token drifting from its share, or a pool's depth. Past results don't predict future ones.`;
 
 // The test itself, in plain python so anyone can read it and nothing has to be installed. It reads `DATA` from the cell before it and leaves its
 // working in variables that every cell after it uses, so the working is written once and the parts that follow only read from it.
@@ -127,7 +139,7 @@ idx = every_week(values)
 dd_p, dd_b = drawdowns(values), drawdowns(bench)
 drop_p, drop_b = [x * 100 for x in dd_p], [x * 100 for x in dd_b]
 print(f"Tested {n} trading days ({dates[0]} to {dates[-1]}) on {len(syms)} stocks. Each 1.00 put in ended at {values[-1]:.2f}; in the S&P 500 it ended at {bench[-1]:.2f}.")
-`
+`;
 
 // Each printed STOCKS_RESULT line stays well under the 4,000 characters Sandworm keeps of a cell's output, so a result is never cut off
 // mid-way: the numbers are one line, and each chart's series is another, printed by the cell that draws it. The words above them are for the
@@ -170,7 +182,7 @@ edge = bt["cagr"] - bt["benchCagr"]
 print(f"Over {bt['years']} years it grew {pct(bt['cagr'])} a year; the S&P 500 grew {pct(bt['benchCagr'])} a year.")
 print(f"That is {'ahead of' if edge >= 0 else 'behind'} the market by {pct(abs(edge), False)} a year, after trading costs.")
 print("${RESULT_MARKER}" + json.dumps(bt))
-`
+`;
 
 const KEY_NUMBERS = `
 rows = [
@@ -187,7 +199,7 @@ if bt["year"]:
 rows.append(("The last 12 months", pct(bt["recent"]["strategy"]), "S&P 500 " + pct(bt["recent"]["bench"])))
 for label, value, note in rows:
     print(f"{label:<30}{value:<28}{note}")
-`
+`;
 
 const MONTHS_AND_RISK = `
 monthly = [(m, values[month_end[m]] / values[month_end[months[k - 1]]] - 1) for k, m in enumerate(months) if k > 0]
@@ -210,10 +222,16 @@ print("Where the ups and downs came from (money is how much is in it; risk is it
 for s in syms:
     print(f"  {s:<10} money {w[s] * 100:5.1f}%   risk {contribution[s] * 100:5.1f}%")
 print("${RESULT_MARKER}" + json.dumps(rk))
-`
+`;
 
 // Draws one chart of two lines and prints their series as one more line, as positions in the price dates so no date is said twice
-const CHART = (title: string, kind: string, strategy: string, benchmark: string, digits: number) => `
+const CHART = (
+  title: string,
+  kind: string,
+  strategy: string,
+  benchmark: string,
+  digits: number
+) => `
 import plotly.graph_objects as go
 from sandworm_theme import chart
 
@@ -222,12 +240,21 @@ fig.add_trace(go.Scatter(x=[dates[i] for i in idx], y=[${strategy}[i] for i in i
 fig.add_trace(go.Scatter(x=[dates[i] for i in idx], y=[${benchmark}[i] for i in idx], name="S&P 500"))
 chart(fig, title="${title}", source="Source: Yahoo Finance daily closes, the test above")
 print("${RESULT_MARKER}" + json.dumps({"kind": "${kind}", "idx": idx, "strategy": [round(${strategy}[i], ${digits}) for i in idx], "bench": [round(${benchmark}[i], ${digits}) for i in idx]}, separators=(",", ":")))
-`
+`;
 
-const python = (title: string, content: string): NotebookCell => ({ type: "python", title, content })
-const markdown = (title: string, content: string): NotebookCell => ({ type: "markdown", title, content })
+const python = (title: string, content: string): NotebookCell => ({
+  type: "python",
+  title,
+  content,
+});
+const markdown = (title: string, content: string): NotebookCell => ({
+  type: "markdown",
+  title,
+  content,
+});
 
-const stopOf = (inputs: ResearchInputs) => (inputs.stop === null ? "None" : String(inputs.stop))
+const stopOf = (inputs: ResearchInputs) =>
+  inputs.stop === null ? "None" : String(inputs.stop);
 
 // The cell that checks the result against what the person asked for, in the plain words the report uses
 const limitsCell = (inputs: ResearchInputs, maxShare?: number) =>
@@ -243,7 +270,7 @@ if MAX_SHARE:
     print(f"Your cap is {MAX_SHARE * 100:.0f}% in one stock. The biggest holding is {biggest} at {w[biggest] * 100:.1f}% of the money.")
 else:
     print(f"The biggest holding is {biggest} at {w[biggest] * 100:.1f}% of the money.")`
-  )
+  );
 
 const poolsCell = (stocks: NonNullable<NotebookContext["stocks"]>) =>
   python(
@@ -252,14 +279,14 @@ const poolsCell = (stocks: NonNullable<NotebookContext["stocks"]>) =>
 print(f"{'Stock':<10}{'Pool size (USD)':>18}{'This order, as a share of the pool':>38}")
 for p in POOLS:
     print(f"{p['symbol']:<10}{p['liquidity']:>18,.0f}{p['impact'] * 100:>37.2f}%")`
-  )
+  );
 
 const ownCell = python(
   "Each stock on its own",
   `print(f"{'Stock':<10}{'Money in it':>14}{'Its own return a year':>24}{'Its own worst fall':>22}")
 for a in rk["alone"]:
     print(f"{a['symbol']:<10}{w[a['symbol']] * 100:>13.1f}%{pct(a['cagr']):>24}{pct(a['maxDrawdown']):>22}")`
-)
+);
 
 // The real daily closes of the shares each token follows (Yahoo Finance), the S&P 500 as SPY, and the plan's weights, as the first cell of a
 // notebook that tests the plan. Everything after it reads `DATA`.
@@ -272,63 +299,115 @@ export function pricesCell(inputs: ResearchInputs): NotebookCell {
     pause: inputs.pause,
     cost: inputs.cost,
     benchmark: inputs.benchmark,
-  })
+  });
   return {
     type: "python",
     title: "Prices and plan",
     content: `# Real daily closes of the shares each token follows (Yahoo Finance), the S&P 500 as SPY, and the plan's weights\nimport json\nDATA = json.loads(r'''${data}''')\nprint(len(DATA["dates"]), "days,", len(DATA["closes"]), "price series, from", DATA["dates"][0], "to", DATA["dates"][-1])`,
-  }
+  };
 }
 
-const percent = (fraction: number) => `${Math.round(fraction * 100)}%`
+const percent = (fraction: number) => `${Math.round(fraction * 100)}%`;
 
 // The cell a person starts at: what this is, what was asked, what is tested, and the parts that follow, which are the parts of the report
 function startHere(inputs: ResearchInputs, context: NotebookContext) {
   const held = Object.entries(inputs.weights)
     .map(([symbol, weight]) => `${symbol} ${percent(weight)}`)
-    .join(", ")
-  const parts = REPORT_SECTIONS.map(({ id, title, reads }) => `- **${sectionTitle(id)}**: ${reads || title}`).join("\n")
-  const notes = (context.notes ?? []).map((note) => `> ${note}`).join("\n")
+    .join(", ");
+  const parts = REPORT_SECTIONS.map(
+    ({ id, title, reads }) => `- **${sectionTitle(id)}**: ${reads || title}`
+  ).join("\n");
+  const notes = (context.notes ?? []).map(note => `> ${note}`).join("\n");
 
   return [
     `# ${inputs.name}`,
     "This notebook is the working behind the Sandworm Stocks report for this strategy. Every number in the report is printed here, and you can run the notebook again to check it.",
     context.idea ? `**Your idea:** “${context.idea}”` : "",
-    context.rules?.length ? `**Your rules:**\n${context.rules.map((rule) => `- ${rule}`).join("\n")}` : "",
+    context.rules?.length
+      ? `**Your rules:**\n${context.rules.map(rule => `- ${rule}`).join("\n")}`
+      : "",
     `**What is tested:** ${held}. What is left over is cash.`,
     notes,
     `## What is in it\nThe numbered parts match the numbered parts of the report, in the same order. Each has a heading, then a cell that prints its numbers.\n${parts}`,
     "**To read it:** run the cells from the top. The lines that start with `STOCKS_RESULT` are what the report is made from; the words printed above them are for you.",
   ]
     .filter(Boolean)
-    .join("\n\n")
+    .join("\n\n");
 }
 
 // The notebook of one strategy's research: one notebook, laid out as the report is, so the report reads as a summary of it and each part of the
 // report has its block here. Every part is given the same real prices and holds the same test, so a number in one can be checked in another.
-export function researchNotebook(inputs: ResearchInputs, context: NotebookContext = {}): NotebookPlan {
+export function researchNotebook(
+  inputs: ResearchInputs,
+  context: NotebookContext = {}
+): NotebookPlan {
   const cells: NotebookCell[] = [
     markdown("Start here", startHere(inputs, context)),
     pricesCell(inputs),
     python("The test", THE_TEST),
-  ]
-  const sections: NotebookPlan["sections"] = {}
+  ];
+  const sections: NotebookPlan["sections"] = {};
   // Each part starts with its heading, which is the block a link from the report goes to
   const part = (id: SectionId, ...body: NotebookCell[]) => {
-    sections[id] = cells.length
-    const { reads } = REPORT_SECTIONS.find((section) => section.id === id) ?? { reads: "" }
-    cells.push(markdown(sectionTitle(id), `## ${sectionTitle(id)}\n${reads}`), ...body)
-  }
+    sections[id] = cells.length;
+    const { reads } = REPORT_SECTIONS.find(section => section.id === id) ?? {
+      reads: "",
+    };
+    cells.push(
+      markdown(sectionTitle(id), `## ${sectionTitle(id)}\n${reads}`),
+      ...body
+    );
+  };
 
-  part("answer", python("The answer", THE_ANSWER))
-  part("numbers", python("Key numbers", KEY_NUMBERS))
-  part("growth", python("Growth of 1 USDC", CHART("Growth of 1 USDC: this strategy vs the S&P 500", "growth", "values", "bench", 3)))
-  part("checks", limitsCell(inputs, context.maxShare))
-  part("drawdown", python("Drop from the high", CHART("Drop from the highest value, % (strategy vs S&P 500)", "drawdown", "drop_p", "drop_b", 2)))
-  part("risk", python("Worst month and risk", MONTHS_AND_RISK))
-  part("buyable", ...(context.stocks?.length ? [poolsCell(context.stocks)] : [markdown("Pools", "How deep each pool is was not available for this run.")]))
-  part("stocks", ownCell)
-  part("sources", markdown("How the test works", `${about}\n\n**Prices:** daily closes from Yahoo Finance, from ${inputs.dates[0]} to ${inputs.dates.at(-1)}; the S&P 500 is ${inputs.benchmark}.\n\n**What it can't tell you:** nothing here says what will happen next.`))
+  part("answer", python("The answer", THE_ANSWER));
+  part("numbers", python("Key numbers", KEY_NUMBERS));
+  part(
+    "growth",
+    python(
+      "Growth of 1 USDC",
+      CHART(
+        "Growth of 1 USDC: this strategy vs the S&P 500",
+        "growth",
+        "values",
+        "bench",
+        3
+      )
+    )
+  );
+  part("checks", limitsCell(inputs, context.maxShare));
+  part(
+    "drawdown",
+    python(
+      "Drop from the high",
+      CHART(
+        "Drop from the highest value, % (strategy vs S&P 500)",
+        "drawdown",
+        "drop_p",
+        "drop_b",
+        2
+      )
+    )
+  );
+  part("risk", python("Worst month and risk", MONTHS_AND_RISK));
+  part(
+    "buyable",
+    ...(context.stocks?.length
+      ? [poolsCell(context.stocks)]
+      : [
+          markdown(
+            "Pools",
+            "How deep each pool is was not available for this run."
+          ),
+        ])
+  );
+  part("stocks", ownCell);
+  part(
+    "sources",
+    markdown(
+      "How the test works",
+      `${about}\n\n**Prices:** daily closes from Yahoo Finance, from ${inputs.dates[0]} to ${inputs.dates.at(-1)}; the S&P 500 is ${inputs.benchmark}.\n\n**What it can't tell you:** nothing here says what will happen next.`
+    )
+  );
 
-  return { title: `${inputs.name} · Research`, cells, sections }
+  return { title: `${inputs.name} · Research`, cells, sections };
 }

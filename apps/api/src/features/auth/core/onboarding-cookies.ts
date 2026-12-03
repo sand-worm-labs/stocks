@@ -4,4 +4,4 @@ export const ONBOARDING_COOKIES = {
   welcome: "sw_welcome",
   name: "sw_name",
   interests: "sw_interests",
-} as const
+} as const;

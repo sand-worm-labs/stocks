@@ -19,7 +19,6 @@ contract AerodromeStopLossCallback is AbstractCallback {
     event NothingToSell(address indexed owner);
     error SlippageOver100();
 
-
     uint256 private constant BPS = 10_000;
     uint256 private constant PRICE_UNIT = 1e18;
 

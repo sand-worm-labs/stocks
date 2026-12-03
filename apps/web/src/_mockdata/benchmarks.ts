@@ -1,8 +1,8 @@
-import type { Benchmark, BenchmarkGroup } from "@/types/benchmarks"
+import type { Benchmark, BenchmarkGroup } from "@/types/benchmarks";
 
-import { makeSeries } from "./series"
+import { makeSeries } from "./series";
 
-type Row = [string, string, string, number]
+type Row = [string, string, string, number];
 
 const GROUPS: Record<BenchmarkGroup, Row[]> = {
   "US stocks": [
@@ -26,13 +26,23 @@ const GROUPS: Record<BenchmarkGroup, Row[]> = {
   International: [
     ["EFA", "Developed markets", "iShares MSCI EAFE ETF", 0.003],
     ["EEM", "Emerging markets", "iShares MSCI Emerging Markets ETF", -0.005],
-    ["VXUS", "Total international", "Vanguard Total International Stock ETF", 0.002],
+    [
+      "VXUS",
+      "Total international",
+      "Vanguard Total International Stock ETF",
+      0.002,
+    ],
     ["FXI", "China large-cap", "iShares China Large-Cap ETF", -0.015],
   ],
   Bonds: [
     ["TLT", "US Treasuries", "iShares 20+ Year Treasury Bond ETF", 0.003],
     ["AGG", "US bonds", "iShares Core US Aggregate Bond ETF", 0.001],
-    ["HYG", "High-yield bonds", "iShares iBoxx High Yield Corporate Bond ETF", 0.0005],
+    [
+      "HYG",
+      "High-yield bonds",
+      "iShares iBoxx High Yield Corporate Bond ETF",
+      0.0005,
+    ],
     ["SHY", "Short Treasuries", "iShares 1-3 Year Treasury Bond ETF", 0.0002],
   ],
   Commodities: [
@@ -45,18 +55,20 @@ const GROUPS: Record<BenchmarkGroup, Row[]> = {
     ["IBIT", "Bitcoin", "iShares Bitcoin Trust ETF", 0.024],
     ["ETHA", "Ethereum", "iShares Ethereum Trust ETF", 0.031],
   ],
-}
+};
 
-export const benchmarksMockData: Benchmark[] = Object.entries(GROUPS).flatMap(([group, rows]) =>
-  rows.map(([id, name, fund, weekChange]) => ({
-    id,
-    name,
-    fund,
-    group: group as BenchmarkGroup,
-    weekChange,
-    series: makeSeries(
-      [...id].reduce((sum, letter) => sum * 31 + letter.charCodeAt(0), 7) % 100_000,
-      weekChange * 8 + 0.04
-    ),
-  }))
-)
+export const benchmarksMockData: Benchmark[] = Object.entries(GROUPS).flatMap(
+  ([group, rows]) =>
+    rows.map(([id, name, fund, weekChange]) => ({
+      id,
+      name,
+      fund,
+      group: group as BenchmarkGroup,
+      weekChange,
+      series: makeSeries(
+        [...id].reduce((sum, letter) => sum * 31 + letter.charCodeAt(0), 7) %
+          100_000,
+        weekChange * 8 + 0.04
+      ),
+    }))
+);

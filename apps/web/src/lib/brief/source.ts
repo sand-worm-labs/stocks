@@ -1,5 +1,5 @@
-import { briefDraftMockData } from "@/_mockdata/briefs"
+import { briefDraftMockData } from "@/_mockdata/briefs";
 
 export async function getBriefDraft() {
-  return briefDraftMockData
+  return briefDraftMockData;
 }

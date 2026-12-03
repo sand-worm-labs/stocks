@@ -1,12 +1,25 @@
-import { Inject, Injectable, OnModuleInit } from '@nestjs/common';
-import { z } from 'zod';
+import { Inject, Injectable, OnModuleInit } from "@nestjs/common";
+import { z } from "zod";
 
-import { describeToken } from './describe-token';
-import { readDisk, writeDisk } from '@/infrastructure/datasource/cache/disk-cache';
-import { COINGECKO_URL, MARKET_FETCH } from '@/infrastructure/datasource/datasource.constants';
-import { BaseToken, HistoryWindow, PricePoint } from '@/infrastructure/datasource/datasource.types';
-import { KeyedCache, TtlCache } from '@/infrastructure/datasource/cache/ttl-cache';
-import { settings } from '@/config/settings';
+import { describeToken } from "./describe-token";
+import {
+  readDisk,
+  writeDisk,
+} from "@/infrastructure/datasource/cache/disk-cache";
+import {
+  COINGECKO_URL,
+  MARKET_FETCH,
+} from "@/infrastructure/datasource/datasource.constants";
+import {
+  BaseToken,
+  HistoryWindow,
+  PricePoint,
+} from "@/infrastructure/datasource/datasource.types";
+import {
+  KeyedCache,
+  TtlCache,
+} from "@/infrastructure/datasource/cache/ttl-cache";
+import { settings } from "@/config/settings";
 
 const PAGE_SIZE = 250;
 const MAX_PAGES = 8;
@@ -16,7 +29,7 @@ const RATE_LIMIT_WAIT_MS = 20_000;
 const MINUTES = 60_000;
 const DAY_MS = 24 * 60 * MINUTES;
 const DAYS = { day: 1, week: 7, month: 30 } as const;
-const MARKETS = '/coins/markets?vs_currency=usd&per_page=250';
+const MARKETS = "/coins/markets?vs_currency=usd&per_page=250";
 
 const number = z.number().nullable().optional();
 const marketsSchema = z.array(
@@ -32,17 +45,27 @@ const marketsSchema = z.array(
     price_change_percentage_24h_in_currency: number,
     price_change_percentage_7d_in_currency: number,
     sparkline_in_7d: z.object({ price: z.array(z.number()) }).nullish(),
-  }),
+  })
 );
-const tokenHistorySchema = z.object({ prices: z.array(z.tuple([z.number(), z.number()])) });
+const tokenHistorySchema = z.object({
+  prices: z.array(z.tuple([z.number(), z.number()])),
+});
 
-const toFraction = (percent?: number | null) => (percent == null ? undefined : percent / 100);
+const toFraction = (percent?: number | null) =>
+  percent == null ? undefined : percent / 100;
 
 @Injectable()
 export class CoinGeckoService implements OnModuleInit {
-  private readonly tokenCache = new TtlCache<BaseToken[]>(MINUTES, () => this.loadTokens());
-  private readonly historyCache = new KeyedCache<PricePoint[]>(5 * MINUTES, (key) => this.loadHistory(key));
-  private readonly ethCache = new TtlCache<number | undefined>(MINUTES, () => this.loadEthPrice());
+  private readonly tokenCache = new TtlCache<BaseToken[]>(MINUTES, () =>
+    this.loadTokens()
+  );
+  private readonly historyCache = new KeyedCache<PricePoint[]>(
+    5 * MINUTES,
+    key => this.loadHistory(key)
+  );
+  private readonly ethCache = new TtlCache<number | undefined>(MINUTES, () =>
+    this.loadEthPrice()
+  );
 
   constructor(@Inject(MARKET_FETCH) private readonly send: typeof fetch) {}
 
@@ -56,7 +79,10 @@ export class CoinGeckoService implements OnModuleInit {
     return (await this.tokenCache.get()) ?? [];
   }
 
-  async tokenHistory(tokenId: string, window: HistoryWindow): Promise<PricePoint[]> {
+  async tokenHistory(
+    tokenId: string,
+    window: HistoryWindow
+  ): Promise<PricePoint[]> {
     return (await this.historyCache.get(`${window}|${tokenId}`)) ?? [];
   }
 
@@ -66,18 +92,29 @@ export class CoinGeckoService implements OnModuleInit {
 
   private headers(): Record<string, string> {
     const key = settings().coingeckoKey;
-    return { accept: 'application/json', ...(key ? { 'x-cg-demo-api-key': key } : {}) };
+    return {
+      accept: "application/json",
+      ...(key ? { "x-cg-demo-api-key": key } : {}),
+    };
   }
 
-  private async get<T>(path: string, schema: z.ZodType<T>, retry = true): Promise<T> {
-    const response = await this.send(`${COINGECKO_URL}${path}`, { headers: this.headers(), signal: AbortSignal.timeout(30_000) });
+  private async get<T>(
+    path: string,
+    schema: z.ZodType<T>,
+    retry = true
+  ): Promise<T> {
+    const response = await this.send(`${COINGECKO_URL}${path}`, {
+      headers: this.headers(),
+      signal: AbortSignal.timeout(30_000),
+    });
 
     // CoinGecko answers 429 when asked too often; waiting a little and asking once more usually works
     if (response.status === 429 && retry) {
-      await new Promise((resolve) => setTimeout(resolve, RATE_LIMIT_WAIT_MS));
+      await new Promise(resolve => setTimeout(resolve, RATE_LIMIT_WAIT_MS));
       return this.get(path, schema, false);
     }
-    if (!response.ok) throw new Error(`Market data answered ${response.status}`);
+    if (!response.ok)
+      throw new Error(`Market data answered ${response.status}`);
     return schema.parse(await response.json());
   }
 
@@ -97,15 +134,22 @@ export class CoinGeckoService implements OnModuleInit {
   }
 
   private baseAddresses() {
-    return this.daily<Record<string, string>>('base-addresses', async () => {
-      const response = await this.send(`${COINGECKO_URL}/coins/list?include_platform=true`, {
-        headers: this.headers(),
-        signal: AbortSignal.timeout(30_000),
-      });
-      if (!response.ok) throw new Error(`Market data answered ${response.status}`);
+    return this.daily<Record<string, string>>("base-addresses", async () => {
+      const response = await this.send(
+        `${COINGECKO_URL}/coins/list?include_platform=true`,
+        {
+          headers: this.headers(),
+          signal: AbortSignal.timeout(30_000),
+        }
+      );
+      if (!response.ok)
+        throw new Error(`Market data answered ${response.status}`);
 
       const addresses: Record<string, string> = {};
-      for (const { id, platforms } of (await response.json()) as { id: string; platforms?: Record<string, string> }[]) {
+      for (const { id, platforms } of (await response.json()) as {
+        id: string;
+        platforms?: Record<string, string>;
+      }[]) {
         if (platforms?.base) addresses[id] = platforms.base;
       }
       return addresses;
@@ -113,23 +157,32 @@ export class CoinGeckoService implements OnModuleInit {
   }
 
   private tokenIds(addresses: Record<string, string>) {
-    return this.daily<string[]>('token-ids', async () => {
+    return this.daily<string[]>("token-ids", async () => {
       const ids: string[] = [];
       for (let page = 1; page <= MAX_PAGES; page++) {
-        const batch = await this.get(`${MARKETS}&category=tokenized-stock&page=${page}`, marketsSchema);
+        const batch = await this.get(
+          `${MARKETS}&category=tokenized-stock&page=${page}`,
+          marketsSchema
+        );
         ids.push(...batch.map(({ id }) => id));
         if (batch.length < PAGE_SIZE) break;
       }
-      return ids.filter((id) => addresses[id]);
+      return ids.filter(id => addresses[id]);
     });
   }
 
   private async marketsOf(ids: string[]) {
-    const chunks = Array.from({ length: Math.ceil(ids.length / IDS_PER_REQUEST) }, (_, i) =>
-      ids.slice(i * IDS_PER_REQUEST, (i + 1) * IDS_PER_REQUEST),
+    const chunks = Array.from(
+      { length: Math.ceil(ids.length / IDS_PER_REQUEST) },
+      (_, i) => ids.slice(i * IDS_PER_REQUEST, (i + 1) * IDS_PER_REQUEST)
     );
     const batches = await Promise.all(
-      chunks.map((chunk) => this.get(`${MARKETS}&ids=${chunk.join(',')}&sparkline=true&price_change_percentage=1h,24h,7d`, marketsSchema)),
+      chunks.map(chunk =>
+        this.get(
+          `${MARKETS}&ids=${chunk.join(",")}&sparkline=true&price_change_percentage=1h,24h,7d`,
+          marketsSchema
+        )
+      )
     );
     return batches.flat();
   }
@@ -139,13 +192,13 @@ export class CoinGeckoService implements OnModuleInit {
     const markets = await this.marketsOf(await this.tokenIds(addresses));
 
     return markets
-      .filter((coin) => addresses[coin.id] && coin.current_price)
+      .filter(coin => addresses[coin.id] && coin.current_price)
       .sort((a, b) => (b.market_cap ?? 0) - (a.market_cap ?? 0))
       .map((coin, i) => ({
         id: coin.id,
         ...describeToken(coin.name, coin.symbol),
         image: coin.image ?? undefined,
-        address: addresses[coin.id] ?? '',
+        address: addresses[coin.id] ?? "",
         price: coin.current_price ?? 0,
         marketCap: coin.market_cap ?? undefined,
         volume: coin.total_volume ?? undefined,
@@ -153,15 +206,20 @@ export class CoinGeckoService implements OnModuleInit {
         change1h: toFraction(coin.price_change_percentage_1h_in_currency),
         change24h: toFraction(coin.price_change_percentage_24h_in_currency),
         change7d: toFraction(coin.price_change_percentage_7d_in_currency),
-        series: (coin.sparkline_in_7d?.price ?? []).filter((_, index) => index % SERIES_STEP === SERIES_STEP - 1),
+        series: (coin.sparkline_in_7d?.price ?? []).filter(
+          (_, index) => index % SERIES_STEP === SERIES_STEP - 1
+        ),
       }));
   }
 
   private async loadHistory(key: string): Promise<PricePoint[]> {
-    const [window, tokenId = ''] = key.split('|') as [HistoryWindow, string];
+    const [window, tokenId = ""] = key.split("|") as [HistoryWindow, string];
     try {
       const path = `/coins/${encodeURIComponent(tokenId)}/market_chart?vs_currency=usd&days=${DAYS[window]}`;
-      const response = await this.send(`${COINGECKO_URL}${path}`, { headers: this.headers(), signal: AbortSignal.timeout(15_000) });
+      const response = await this.send(`${COINGECKO_URL}${path}`, {
+        headers: this.headers(),
+        signal: AbortSignal.timeout(15_000),
+      });
       if (!response.ok) return [];
 
       return tokenHistorySchema
@@ -174,11 +232,17 @@ export class CoinGeckoService implements OnModuleInit {
   }
 
   private async loadEthPrice(): Promise<number | undefined> {
-    const response = await this.send(`${COINGECKO_URL}/simple/price?ids=ethereum&vs_currencies=usd`, {
-      headers: this.headers(),
-      signal: AbortSignal.timeout(8_000),
-    });
-    if (!response.ok) throw new Error(`Market data answered ${response.status}`);
-    return z.object({ ethereum: z.object({ usd: z.number() }) }).parse(await response.json()).ethereum.usd;
+    const response = await this.send(
+      `${COINGECKO_URL}/simple/price?ids=ethereum&vs_currencies=usd`,
+      {
+        headers: this.headers(),
+        signal: AbortSignal.timeout(8_000),
+      }
+    );
+    if (!response.ok)
+      throw new Error(`Market data answered ${response.status}`);
+    return z
+      .object({ ethereum: z.object({ usd: z.number() }) })
+      .parse(await response.json()).ethereum.usd;
   }
 }

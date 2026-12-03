@@ -43,7 +43,7 @@ export async function connectTools(
   try {
     const tools = await client.listTools();
     const names = Object.keys(tools);
-    const gated = names.filter(name => isDestructive(tools[name]!));
+    const gated = Object.values(tools).filter(isDestructive);
     log.info("Connected to the Stocks MCP", {
       requestId,
       tools: names.length,

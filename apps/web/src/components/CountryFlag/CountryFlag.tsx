@@ -1,13 +1,19 @@
-"use client"
+"use client";
 
-import { useState } from "react"
-import { PiGlobe } from "react-icons/pi"
+import { useState } from "react";
+import { PiGlobe } from "react-icons/pi";
 
-import { flagUrl } from "@/lib/region/countries"
-import { cn } from "@/lib/utils"
+import { flagUrl } from "@/lib/region/countries";
+import { cn } from "@/lib/utils";
 
-export function CountryFlag({ code, className }: { code: string; className?: string }) {
-  const [failed, setFailed] = useState(false)
+export function CountryFlag({
+  code,
+  className,
+}: {
+  code: string;
+  className?: string;
+}) {
+  const [failed, setFailed] = useState(false);
 
   return (
     <span
@@ -31,5 +37,5 @@ export function CountryFlag({ code, className }: { code: string; className?: str
         />
       )}
     </span>
-  )
+  );
 }

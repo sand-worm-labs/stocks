@@ -1,27 +1,38 @@
-"use client"
+"use client";
 
-import { PiCaretDown } from "react-icons/pi"
+import { PiCaretDown } from "react-icons/pi";
 
-import { BaseMark } from "@/components/BaseMark/BaseMark"
+import { BaseMark } from "@/components/BaseMark/BaseMark";
 
-import { buttonVariants } from "@/components/Button/Button"
-import { SIGN_IN_PATH } from "@/lib/auth/config"
-import { shortenAddress } from "@/lib/format"
-import { cn } from "@/lib/utils"
+import { buttonVariants } from "@/components/Button/Button";
+import { SIGN_IN_PATH } from "@/lib/auth/config";
+import { shortenAddress } from "@/lib/format";
+import { cn } from "@/lib/utils";
 
-import { type PreloadWhen, useWallet } from "./WalletContext"
+import { type PreloadWhen, useWallet } from "./WalletContext";
 
-const CONNECT = cn(buttonVariants({ intent: "dark", size: "compact" }), "hidden lg:inline-flex")
+const CONNECT = cn(
+  buttonVariants({ intent: "dark", size: "compact" }),
+  "hidden lg:inline-flex"
+);
 
 export function WalletMenu({ preload }: { preload?: PreloadWhen }) {
-  const { status, isSignedIn, address, openSignIn, linkWallet, openProfile, preload: fetchSdk } = useWallet(preload)
+  const {
+    status,
+    isSignedIn,
+    address,
+    openSignIn,
+    linkWallet,
+    openProfile,
+    preload: fetchSdk,
+  } = useWallet(preload);
 
   if (status === "off") {
     return (
       <a href={SIGN_IN_PATH} className={CONNECT}>
         Connect wallet
       </a>
-    )
+    );
   }
 
   if (!isSignedIn) {
@@ -35,7 +46,7 @@ export function WalletMenu({ preload }: { preload?: PreloadWhen }) {
       >
         Connect wallet
       </button>
-    )
+    );
   }
 
   return address ? (
@@ -54,5 +65,5 @@ export function WalletMenu({ preload }: { preload?: PreloadWhen }) {
     <button type="button" onClick={linkWallet} className={CONNECT}>
       Link a wallet
     </button>
-  )
+  );
 }

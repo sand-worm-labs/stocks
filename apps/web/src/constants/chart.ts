@@ -8,6 +8,6 @@ export const CHART_COLORS = {
   positive: "#059669",
   negative: "#dc2626",
   warning: "#d97706",
-} as const
+} as const;
 
-export const CHART_ANIMATION = { duration: 1100, easing: "ease-out" } as const
+export const CHART_ANIMATION = { duration: 1100, easing: "ease-out" } as const;

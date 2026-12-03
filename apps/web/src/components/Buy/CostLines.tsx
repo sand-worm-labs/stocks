@@ -1,6 +1,9 @@
-import { formatAmount } from "@/lib/format"
+import { formatAmount } from "@/lib/format";
 
-type CostLinesProps = { lines: { label: string; value: string }[]; total: number }
+type CostLinesProps = {
+  lines: { label: string; value: string }[];
+  total: number;
+};
 
 export function CostLines({ lines, total }: CostLinesProps) {
   return (
@@ -16,5 +19,5 @@ export function CostLines({ lines, total }: CostLinesProps) {
         <dd className="tabular-nums">{formatAmount(total)} USDC</dd>
       </div>
     </dl>
-  )
+  );
 }

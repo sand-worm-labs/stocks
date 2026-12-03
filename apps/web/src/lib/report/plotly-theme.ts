@@ -1,4 +1,4 @@
-import type { Config, Layout } from "plotly.js-basic-dist-min"
+import type { Config, Layout } from "plotly.js-basic-dist-min";
 
 // The look of a Sandworm notebook chart, so a report's charts read the same as the ones in the notebooks they come from. The colours are the
 // tokens of sandworm_theme (apps/jupyter/sandworm_theme/tokens.py); keep the two in step. A report is always drawn on white, so there is no
@@ -14,18 +14,22 @@ export const REPORT_COLORS = {
   benchmark: "#84185C",
   highlight: "#FB51BD",
   tint: "#FE83D1",
-} as const
+} as const;
 
 // "inherit" so the chart is set in the report's own typeface (Bricolage Grotesque) instead of Plotly's default
-const FONT_FAMILY = "inherit"
+const FONT_FAMILY = "inherit";
 
-const TICK_FONT = { family: FONT_FAMILY, size: 12.5, color: REPORT_COLORS.muted }
+const TICK_FONT = {
+  family: FONT_FAMILY,
+  size: 12.5,
+  color: REPORT_COLORS.muted,
+};
 
 export const REPORT_CONFIG: Partial<Config> = {
   displayModeBar: false,
   responsive: true,
   scrollZoom: false,
-}
+};
 
 export function reportLayout(height: number): Partial<Layout> {
   return {
@@ -63,5 +67,5 @@ export function reportLayout(height: number): Partial<Layout> {
       bordercolor: REPORT_COLORS.ink,
       font: { family: FONT_FAMILY, size: 13, color: "#FFFFFF" },
     },
-  }
+  };
 }

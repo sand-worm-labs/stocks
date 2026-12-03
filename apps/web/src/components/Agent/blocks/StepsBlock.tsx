@@ -1,15 +1,19 @@
-import { PiCheckBold } from "react-icons/pi"
+import { PiCheckBold } from "react-icons/pi";
 
-import { cn } from "@/lib/utils"
-import type { AgentBlock } from "@/types/agent"
+import { cn } from "@/lib/utils";
+import type { AgentBlock } from "@/types/agent";
 
-const RING = "size-4 rounded-full border-2 border-border-secondary dark:border-border-tertiary border-t-primary"
+const RING =
+  "size-4 rounded-full border-2 border-border-secondary dark:border-border-tertiary border-t-primary";
 
-type StepsBlockProps = { block: Extract<AgentBlock, { type: "steps" }> }
+type StepsBlockProps = { block: Extract<AgentBlock, { type: "steps" }> };
 
 export function StepsBlock({ block: { steps } }: StepsBlockProps) {
   return (
-    <ol data-block className="border-border-secondary dark:border-border-tertiary rounded-xl border px-3.5 py-1.5">
+    <ol
+      data-block
+      className="border-border-secondary dark:border-border-tertiary rounded-xl border px-3.5 py-1.5"
+    >
       {steps.map(({ label, state, note, url }) => (
         <li
           key={label}
@@ -32,7 +36,11 @@ export function StepsBlock({ block: { steps } }: StepsBlockProps) {
                 role="img"
                 aria-label="Running"
                 data-step-spinner
-                className={cn(RING, "absolute animate-spin", state === "done" && "motion-reduce:hidden")}
+                className={cn(
+                  RING,
+                  "absolute animate-spin",
+                  state === "done" && "motion-reduce:hidden"
+                )}
               />
             )}
             {state === "done" && (
@@ -61,5 +69,5 @@ export function StepsBlock({ block: { steps } }: StepsBlockProps) {
         </li>
       ))}
     </ol>
-  )
+  );
 }

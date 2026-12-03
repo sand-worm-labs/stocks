@@ -1,54 +1,75 @@
+import { RULE_TYPE } from "./rules.constants";
+
 // How a tool call reads in the strategy's chat in the app: one plain sentence, made from what was asked and what came back, the way the
 // Sandworm app's own chat words each step an agent takes. Calls that change nothing get a line too, so the chat shows every step.
-type Args = Record<string, unknown>
-type Result = Record<string, unknown>
+type Args = Record<string, unknown>;
+type Result = Record<string, unknown>;
 
-const MAX_ERROR = 300
+const MAX_ERROR = 300;
 
-const str = (value: unknown) => (typeof value === "string" ? value : "")
-const num = (value: unknown) => (typeof value === "number" ? value : undefined)
-const list = (value: unknown) => (Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [])
-const usd = (amount?: number) => (amount === undefined ? "" : `$${amount.toLocaleString("en-US")}`)
-const percent = (share?: number) => (share === undefined ? "" : `${Math.round(share * 100)}%`)
-const firstLine = (text: string) => text.split("\n").find((line) => line.trim())?.trim() ?? ""
-const quoted = (text: string, longest = 60) => `"${text.length > longest ? `${text.slice(0, longest).trimEnd()}…` : text}"`
-const words = (tool: string) => tool.replaceAll("_", " ")
+const str = (value: unknown) => (typeof value === "string" ? value : "");
+const num = (value: unknown) => (typeof value === "number" ? value : undefined);
+const list = (value: unknown) =>
+  Array.isArray(value)
+    ? value.filter((item): item is string => typeof item === "string")
+    : [];
+const usd = (amount?: number) =>
+  amount === undefined ? "" : `$${amount.toLocaleString("en-US")}`;
+const percent = (share?: number) =>
+  share === undefined ? "" : `${Math.round(share * 100)}%`;
+const firstLine = (text: string) =>
+  text
+    .split("\n")
+    .find(line => line.trim())
+    ?.trim() ?? "";
+const quoted = (text: string, longest = 60) =>
+  `"${text.length > longest ? `${text.slice(0, longest).trimEnd()}…` : text}"`;
+const words = (tool: string) => tool.replaceAll("_", " ");
 
 function parseResult(text: string): Result {
   try {
-    const parsed = JSON.parse(text) as unknown
-    return parsed !== null && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as Result) : {}
+    const parsed = JSON.parse(text) as unknown;
+    return parsed !== null &&
+      typeof parsed === "object" &&
+      !Array.isArray(parsed)
+      ? (parsed as Result)
+      : {};
   } catch {
-    return {}
+    return {};
   }
 }
 
 // A rule as the person reads it on the rules page
 function ruleText(rule: Args): string {
   switch (rule.type) {
-    case "budget":
-      return `budget ${usd(num(rule.amount))}`
-    case "max-weight":
-      return `no more than ${percent(num(rule.limit))} in one stock`
-    case "min-liquidity":
-      return `pools of at least ${usd(num(rule.amount))}`
-    case "stop-loss":
-      return `sell a stock that falls ${percent(num(rule.limit))}`
-    case "take-profit":
-      return `sell a stock that gains ${percent(num(rule.limit))}`
-    case "portfolio-stop":
-      return `pause the whole strategy if it falls ${percent(num(rule.limit))}`
-    case "approval":
-      return "ask before trading"
+    case RULE_TYPE.budget:
+      return `budget ${usd(num(rule.amount))}`;
+    case RULE_TYPE.maxWeight:
+      return `no more than ${percent(num(rule.limit))} in one stock`;
+    case RULE_TYPE.minLiquidity:
+      return `pools of at least ${usd(num(rule.amount))}`;
+    case RULE_TYPE.stopLoss:
+      return `sell a stock that falls ${percent(num(rule.limit))}`;
+    case RULE_TYPE.takeProfit:
+      return `sell a stock that gains ${percent(num(rule.limit))}`;
+    case RULE_TYPE.portfolioStop:
+      return `pause the whole strategy if it falls ${percent(num(rule.limit))}`;
+    case RULE_TYPE.approval:
+      return "ask before trading";
+    case RULE_TYPE.schedule:
+      return `buy only on set days (every ${str(rule.every)})`;
     default:
-      return str(rule.type).replaceAll("-", " ") || "a rule"
+      return str(rule.type).replaceAll("-", " ") || "a rule";
   }
 }
 
-const rulesText = (args: Args) => {
-  const rules = Array.isArray(args.rules) ? (args.rules as Args[]) : []
-  return rules.map(ruleText).join("; ")
-}
+// Only what the app says changed, not the whole list: the person sees the rules themselves in the app
+const changesText = (result: Result) => {
+  const changes = list(result.changes);
+  return changes.length
+    ? `Changed the rules: ${changes.join("; ")}`
+    : "Saved the rules, with nothing changed";
+};
 
 const SAYS: Record<string, (args: Args, result: Result) => string> = {
   get_attention: () => "Checked what needs attention",
@@ -65,38 +86,67 @@ const SAYS: Record<string, (args: Args, result: Result) => string> = {
   compare_revision: () => "Compared the new version with the first",
   preview_rebalance: () => "Previewed a rebalance",
   preview_switch: () => "Previewed switching to the new version",
-  list_stocks: (args) => (str(args.theme) ? `Listed the stocks for ${str(args.theme)}` : "Listed the stocks"),
-  get_stock: (args) => `Looked at ${str(args.symbol) || "a stock"}`,
+  list_stocks: args =>
+    str(args.theme)
+      ? `Listed the stocks for ${str(args.theme)}`
+      : "Listed the stocks",
+  get_stock: args => `Looked at ${str(args.symbol) || "a stock"}`,
   get_market_summary: () => "Looked at what the market holds",
-  create_strategy: (args, result) => `Made a strategy${str(result.name) ? ` called ${quoted(str(result.name))}` : ""} from the idea ${quoted(str(args.brief))}`,
-  rename_strategy: (args) => `Renamed it to ${quoted(str(args.name))}`,
-  add_rule: (args) => `Added a rule: ${ruleText((args.rule ?? {}) as Args)}`,
-  edit_rules: (args) => `Changed the rules: ${rulesText(args) || "no rules"}`,
+  create_strategy: (args, result) =>
+    `Made a strategy${str(result.name) ? ` called ${quoted(str(result.name))}` : ""} from the idea ${quoted(str(args.brief))}`,
+  rename_strategy: args => `Renamed it to ${quoted(str(args.name))}`,
+  add_rule: args => `Added a rule: ${ruleText((args.rule ?? {}) as Args)}`,
+  edit_rules: (_, result) => changesText(result),
+  set_focus: (args, result) => {
+    const stocks = list(result.stocks);
+    const set = [
+      str(args.goal) ? `goal ${str(args.goal)}` : "",
+      str(args.horizon) ? `horizon ${str(args.horizon)}` : "",
+      list(args.include).length || list(args.avoid).length
+        ? `stocks ${stocks.join(", ")}`
+        : "",
+    ].filter(Boolean);
+    return `Set ${set.join("; ") || "nothing new"}`;
+  },
   confirm_rules: () => "Locked the rules and started the research",
   retry_research: () => "Started the research again",
-  submit_research: (_, result) => `Handed back the research${str(result.stage) ? ` (now ${str(result.stage)})` : ""}`,
-  share_report: (_, result) => `Made a link to the report${str(result.url) ? `: ${str(result.url)}` : ""}`,
-  revise_strategy: (args) => {
-    const removed = list(args.remove)
-    const added = list(args.add)
-    const changes = [removed.length ? `without ${removed.join(", ")}` : "", added.length ? `with ${added.join(", ")}` : "", args.rules ? "with new rules" : ""].filter(Boolean)
-    return `Made a new version${changes.length ? ` ${changes.join(" and ")}` : ""}, and left the first as it was`
+  submit_research: (_, result) =>
+    `Handed back the research${str(result.stage) ? ` (now ${str(result.stage)})` : ""}`,
+  share_report: (_, result) =>
+    `Made a link to the report${str(result.url) ? `: ${str(result.url)}` : ""}`,
+  revise_strategy: args => {
+    const removed = list(args.remove);
+    const added = list(args.add);
+    const changes = [
+      removed.length ? `without ${removed.join(", ")}` : "",
+      added.length ? `with ${added.join(", ")}` : "",
+      args.rules ? "with new rules" : "",
+    ].filter(Boolean);
+    return `Made a new version${changes.length ? ` ${changes.join(" and ")}` : ""}, and left the first as it was`;
   },
   restore_strategy: () => "Restored it from the trash",
-  change_funds: (args) => `${args.direction === "add" ? "Added" : "Took out"} ${usd(num(args.amount))}`,
-  sell: (args) => {
-    const symbols = list(args.symbols)
-    return `Sold ${symbols.length ? symbols.join(", ") : "stocks"}${num(args.share) ? ` (${percent(num(args.share))})` : ""}`
+  change_funds: args =>
+    `${args.direction === "add" ? "Added" : "Took out"} ${usd(num(args.amount))}`,
+  sell: args => {
+    const symbols = list(args.symbols);
+    return `Sold ${symbols.length ? symbols.join(", ") : "stocks"}${num(args.share) ? ` (${percent(num(args.share))})` : ""}`;
   },
   rebalance: () => "Rebalanced it, as the preview showed",
-  switch_to_revision: () => "Switched to the new version, as the preview showed",
+  switch_to_revision: () =>
+    "Switched to the new version, as the preview showed",
   close_strategy: () => "Closed it: everything sold and the cash taken out",
   delete_strategy: () => "Moved it to the trash",
   purge_strategy: () => "Deleted it for good",
-}
+};
 
 /// What to say of a call: a refusal says so, in the app's own words, and anything else is the sentence for that tool
-export function describeCall(tool: string, args: Args, resultText: string, isError: boolean): string {
-  if (isError) return `${words(tool)} failed: ${firstLine(resultText).slice(0, MAX_ERROR)}`
-  return SAYS[tool]?.(args, parseResult(resultText)) ?? `Called ${words(tool)}`
+export function describeCall(
+  tool: string,
+  args: Args,
+  resultText: string,
+  isError: boolean
+): string {
+  if (isError)
+    return `${words(tool)} failed: ${firstLine(resultText).slice(0, MAX_ERROR)}`;
+  return SAYS[tool]?.(args, parseResult(resultText)) ?? `Called ${words(tool)}`;
 }

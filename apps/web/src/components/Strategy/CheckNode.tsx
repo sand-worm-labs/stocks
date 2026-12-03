@@ -1,16 +1,26 @@
-import { Handle, type Node, type NodeProps, Position } from "@xyflow/react"
-import { use } from "react"
-import { PiPaperPlaneTilt, PiShieldCheck, PiShieldWarning, PiTrash } from "react-icons/pi"
+import { Handle, type Node, type NodeProps, Position } from "@xyflow/react";
+import { use } from "react";
+import {
+  PiPaperPlaneTilt,
+  PiShieldCheck,
+  PiShieldWarning,
+  PiTrash,
+} from "react-icons/pi";
 
-import { HANDLE } from "@/constants/components/strategy/shared"
-import { CHECK_WIDTH , type CheckData, type CheckState } from "@/lib/rules/flow"
-import { cn } from "@/lib/utils"
+import { HANDLE } from "@/constants/components/strategy/shared";
+import { CHECK_WIDTH, type CheckData, type CheckState } from "@/lib/rules/flow";
+import { cn } from "@/lib/utils";
 
-import { HoverContext, isLit } from "./BlockNode"
-import { LEADS } from "./leads"
-import { RuleField } from "./RuleField"
+import { HoverContext, isLit } from "./BlockNode";
+import { LEADS } from "./leads";
+import { RuleField } from "./RuleField";
+import { ScheduleField } from "./ScheduleField";
+import { RULE_STATE } from "@/constants/rules";
 
-const TONE: Record<CheckState, { tint: string; bar: string; word: string; card: string }> = {
+const TONE: Record<
+  CheckState,
+  { tint: string; bar: string; word: string; card: string }
+> = {
   holds: {
     tint: "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
     bar: "bg-emerald-600",
@@ -29,22 +39,48 @@ const TONE: Record<CheckState, { tint: string; bar: string; word: string; card: 
     word: "Broken",
     card: "border-red-500/40 bg-red-50 dark:bg-red-950/40",
   },
-}
+};
 
 const EXIT_TONE = {
   tint: "border-red-500/30 bg-red-500/10 text-red-600 dark:text-red-400",
   bar: "bg-red-500",
   word: "Watching",
   card: "border-red-500/40 bg-red-50 dark:bg-red-950/40",
-}
+};
 
 export function CheckNode({ id, data }: NodeProps<Node<CheckData, "check">>) {
-  const hovered = use(HoverContext)
-  const { kind, title, detail, lead, state, closeness, word: given, exit, field, onField, onRemove } = data
-  const tone = exit ? EXIT_TONE : TONE[state]
-  const Icon = kind === "orders" ? PiPaperPlaneTilt : state === "broken" ? PiShieldWarning : PiShieldCheck
+  const hovered = use(HoverContext);
+  const {
+    kind,
+    title,
+    detail,
+    lead,
+    state,
+    closeness,
+    word: given,
+    exit,
+    field,
+    onField,
+    schedule,
+    onSchedule,
+    onRemove,
+  } = data;
+  const tone = exit ? EXIT_TONE : TONE[state];
+  const Icon =
+    kind === "orders"
+      ? PiPaperPlaneTilt
+      : state === RULE_STATE.broken
+        ? PiShieldWarning
+        : PiShieldCheck;
   const word =
-    given ?? (kind === "rule" ? tone.word : kind === "orders" ? (state === "broken" ? "Blocked" : "Ready") : undefined)
+    given ??
+    (kind === "rule"
+      ? tone.word
+      : kind === "orders"
+        ? state === RULE_STATE.broken
+          ? "Blocked"
+          : "Ready"
+        : undefined);
 
   return (
     <div
@@ -53,14 +89,23 @@ export function CheckNode({ id, data }: NodeProps<Node<CheckData, "check">>) {
         filter: `opacity(${isLit(id, hovered) ? 1 : 0.28})`,
         transition: "filter 200ms, box-shadow 150ms",
       }}
-      className={cn("animate-fade-up relative overflow-hidden rounded-xl border shadow-sm hover:shadow-lg", tone.card)}
+      className={cn(
+        "animate-fade-up relative overflow-hidden rounded-xl shadow-sm hover:shadow-lg",
+        tone.card
+      )}
     >
-      <span aria-hidden="true" className={cn("absolute inset-y-0 left-0 w-1 rounded-l-xl", tone.bar)} />
+      <span
+        aria-hidden="true"
+        className={cn("absolute inset-y-0 left-0 w-1 rounded-l-xl", tone.bar)}
+      />
       <Handle type="target" position={Position.Left} className={HANDLE} />
       <div className="flex items-center gap-3 py-2 pr-4 pl-5">
         <span
           aria-hidden="true"
-          className={cn("flex size-8 flex-none items-center justify-center rounded-lg border", tone.tint)}
+          className={cn(
+            "flex size-8 flex-none items-center justify-center rounded-lg",
+            tone.tint
+          )}
         >
           <Icon size={18} />
         </span>
@@ -87,10 +132,13 @@ export function CheckNode({ id, data }: NodeProps<Node<CheckData, "check">>) {
             onCommit={onField}
           />
         )}
+        {schedule && onSchedule && (
+          <ScheduleField rule={schedule} onCommit={onSchedule} />
+        )}
         {word && (
           <span
             className={cn(
-              "flex-none rounded-full border px-2 py-0.5 text-[10px] font-medium tracking-wider uppercase",
+              "flex-none rounded-full px-2 py-0.5 text-[10px] font-medium tracking-wider uppercase",
               tone.tint
             )}
           >
@@ -116,5 +164,5 @@ export function CheckNode({ id, data }: NodeProps<Node<CheckData, "check">>) {
         />
       )}
     </div>
-  )
+  );
 }

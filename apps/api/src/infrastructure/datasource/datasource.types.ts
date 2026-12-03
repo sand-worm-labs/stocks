@@ -37,15 +37,28 @@ export type PoolQuote = {
 };
 
 // A share's price and how it has moved over the month, oldest close first
-export type Quote = { price: number; name?: string; monthChange?: number; dayChange?: number; series: number[] };
+export type Quote = {
+  price: number;
+  name?: string;
+  monthChange?: number;
+  dayChange?: number;
+  series: number[];
+};
 
 // A price at a moment, `time` in seconds
 export type PricePoint = { time: number; price: number };
 
-export type HistoryWindow = 'day' | 'week' | 'month';
+export type HistoryWindow = "day" | "week" | "month";
 
 // Daily closing prices, the same days for every ticker, oldest first
 export type DailyPrices = { dates: string[]; closes: Record<string, number[]> };
 
 // A company Yahoo's search found for a ticker
-export type SearchHit = { symbol: string; name: string; isEquity: boolean; exchange?: string; sector?: string; industry?: string };
+export type SearchHit = {
+  symbol: string;
+  name: string;
+  isEquity: boolean;
+  exchange?: string;
+  sector?: string;
+  industry?: string;
+};

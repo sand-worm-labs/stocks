@@ -1,1 +1,1 @@
-export const HANDLE = "!size-2.5 !border-2 !border-block-surface !bg-ink-400"
+export const HANDLE = "!size-px !min-h-0 !min-w-0 !border-0 !bg-transparent";

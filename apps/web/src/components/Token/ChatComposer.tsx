@@ -1,11 +1,11 @@
-"use client"
+"use client";
 
-import { type KeyboardEvent, useState } from "react"
-import { PiPaperPlaneRight } from "react-icons/pi"
+import { type KeyboardEvent, useState } from "react";
+import { PiPaperPlaneRight } from "react-icons/pi";
 
-import { MAX_LENGTH } from "@/lib/chat/protocol"
+import { MAX_LENGTH } from "@/lib/chat/protocol";
 
-import { CommentIcon } from "./CommentIcon"
+import { CommentIcon } from "./CommentIcon";
 
 export function ChatComposer({
   symbol,
@@ -13,23 +13,28 @@ export function ChatComposer({
   placeholder,
   onSend,
 }: {
-  symbol: string
-  disabled?: boolean
-  placeholder: string
-  onSend: (text: string) => boolean
+  symbol: string;
+  disabled?: boolean;
+  placeholder: string;
+  onSend: (text: string) => boolean;
 }) {
-  const [draft, setDraft] = useState("")
+  const [draft, setDraft] = useState("");
 
   const send = () => {
-    const text = draft.trim()
-    if (text && onSend(text)) setDraft("")
-  }
+    const text = draft.trim();
+    if (text && onSend(text)) setDraft("");
+  };
 
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return
-    event.preventDefault()
-    send()
-  }
+    if (
+      event.key !== "Enter" ||
+      event.shiftKey ||
+      event.nativeEvent.isComposing
+    )
+      return;
+    event.preventDefault();
+    send();
+  };
 
   return (
     <div className="flex flex-col gap-1">
@@ -47,10 +52,10 @@ export function ChatComposer({
             disabled={disabled}
             placeholder={placeholder}
             onKeyDown={onKeyDown}
-            onChange={(event) => setDraft(event.target.value)}
+            onChange={event => setDraft(event.target.value)}
             onInput={({ currentTarget }) => {
-              currentTarget.style.height = "auto"
-              currentTarget.style.height = `${Math.min(currentTarget.scrollHeight, 96)}px`
+              currentTarget.style.height = "auto";
+              currentTarget.style.height = `${Math.min(currentTarget.scrollHeight, 96)}px`;
             }}
             className="placeholder:text-ink-400 max-h-24 min-h-7 flex-1 resize-none self-center border-0 bg-transparent text-sm leading-5 outline-none disabled:cursor-not-allowed"
           />
@@ -71,5 +76,5 @@ export function ChatComposer({
         </span>
       )}
     </div>
-  )
+  );
 }

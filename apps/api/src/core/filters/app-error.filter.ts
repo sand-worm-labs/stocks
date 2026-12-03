@@ -1,21 +1,35 @@
-import { ArgumentsHost, Catch, ExceptionFilter, HttpException, Logger } from '@nestjs/common';
-import type { FastifyReply } from 'fastify';
+import {
+  ArgumentsHost,
+  Catch,
+  ExceptionFilter,
+  HttpException,
+  Logger,
+} from "@nestjs/common";
+import type { FastifyReply } from "fastify";
 
-import { DynamicTokenError } from '@/features/auth/dynamic/dynamic-token';
-import { ProviderUnavailableError } from '@/features/auth/dynamic/identity';
-import { SandwormAccountError } from '@/features/auth/sandworm/sandworm-login';
-import { SandwormError } from '@/infrastructure/sandworm/sandworm.client';
-import { StrategyError } from '@/features/strategies/lifecycle/strategy-lifecycle';
+import { DynamicTokenError } from "@/features/auth/dynamic/dynamic-token";
+import { ProviderUnavailableError } from "@/features/auth/dynamic/identity";
+import { SandwormAccountError } from "@/features/auth/sandworm/sandworm-login";
+import { SandwormError } from "@/infrastructure/sandworm/sandworm.client";
+import { StrategyError } from "@/features/strategies/lifecycle/strategy-lifecycle";
 
-const UNEXPECTED = { status: 500, message: 'Something went wrong on our side. Try again in a moment' };
+const UNEXPECTED = {
+  status: 500,
+  message: "Something went wrong on our side. Try again in a moment",
+};
 
 // What went wrong, as a status and a sentence that is safe to show the person
 function describe(error: unknown) {
-  if (error instanceof StrategyError || error instanceof SandwormAccountError) return { status: error.status, message: error.message };
-  if (error instanceof SandwormError) return { status: error.status ?? 502, message: error.message };
-  if (error instanceof ProviderUnavailableError) return { status: 503, message: error.message };
-  if (error instanceof DynamicTokenError) return { status: 401, message: error.message };
-  if (error instanceof HttpException) return { status: error.getStatus(), message: error.message };
+  if (error instanceof StrategyError || error instanceof SandwormAccountError)
+    return { status: error.status, message: error.message };
+  if (error instanceof SandwormError)
+    return { status: error.status ?? 502, message: error.message };
+  if (error instanceof ProviderUnavailableError)
+    return { status: 503, message: error.message };
+  if (error instanceof DynamicTokenError)
+    return { status: 401, message: error.message };
+  if (error instanceof HttpException)
+    return { status: error.getStatus(), message: error.message };
   return undefined;
 }
 
@@ -30,6 +44,9 @@ export class AppErrorFilter implements ExceptionFilter {
 
     const { status, message } = known ?? UNEXPECTED;
     const reply = host.switchToHttp().getResponse<FastifyReply>();
-    void reply.header('Cache-Control', 'no-store').status(status).send({ error: message });
+    void reply
+      .header("Cache-Control", "no-store")
+      .status(status)
+      .send({ error: message });
   }
 }

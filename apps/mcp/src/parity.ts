@@ -25,6 +25,7 @@ export const TOOL_FOR = {
   "GET /strategies/:id/rules": "get_rules",
   "PUT /strategies/:id/rules": "edit_rules",
   "POST /strategies/:id/rules": "add_rule",
+  "PUT /strategies/:id/focus": "set_focus",
   "POST /strategies/:id/confirm": "confirm_rules",
   "POST /strategies/:id/ready": "check_research",
   "POST /strategies/:id/retry": "retry_research",
@@ -39,27 +40,45 @@ export const TOOL_FOR = {
   "GET /markets/stocks": "list_stocks",
   "GET /markets/stocks/:symbol": "get_stock",
   "GET /markets/summary": "get_market_summary",
-} as const
+} as const;
 
 export const NOT_FOR_AGENTS = {
-  "POST /oauth/register": "How an agent is connected (standard MCP sign-in): the agent registers itself",
-  "POST /oauth/token": "How an agent is connected (standard MCP sign-in): the code is swapped for a token",
-  "POST /oauth/approve": "How an agent is connected: the person answers the agent's request in the app, which an agent can't do for them",
-  "GET /oauth/whoami": "The MCP server's own check that an agent's token is still good",
+  "POST /oauth/register":
+    "How an agent is connected (standard MCP sign-in): the agent registers itself",
+  "POST /oauth/token":
+    "How an agent is connected (standard MCP sign-in): the code is swapped for a token",
+  "POST /oauth/approve":
+    "How an agent is connected: the person answers the agent's request in the app, which an agent can't do for them",
+  "GET /oauth/whoami":
+    "The MCP server's own check that an agent's token is still good",
   "GET /health": "The API's own health check",
-  "POST /auth/session": "Signing in is a person's wallet signature in a browser; an agent comes in with its token",
+  "POST /auth/session":
+    "Signing in is a person's wallet signature in a browser; an agent comes in with its token",
   "POST /auth/logout": "Ends a browser's sign-in; an agent has none",
-  "GET /auth/sandworm/connect": "Sends a person's browser to Sandworm to say yes to Stocks; an agent has no browser, and comes in with its own token",
-  "GET /auth/sandworm/callback": "Where Sandworm sends that browser back to, with the code Stocks swaps for the person's login",
-  "GET /strategies/:id/agent": "The conversation with the app's own agent is a screen; an agent has a tool for each thing that agent can do (rules, activity, funds, sell)",
-  "POST /strategies/:id/design": "The app's own AI designing a new strategy while the person watches; an agent designs one itself and passes the rules it wrote to create_strategy",
-  "POST /strategies/:id/agent/messages": "Talking to the app's own agent; an agent calls the tools it answers with (get_report, get_rules, change_funds, sell)",
-  "POST /strategies/:id/agent/messages/:messageId": "A person's confirm or cancel of a step the app's agent proposed; an agent makes that call itself with change_funds or sell",
-  "POST /strategies/:id/agent/log": "The MCP server's own mirror of what an agent did, told to the chat after each tool call; an agent doesn't call it, it just uses the tools",
-  "POST /strategies/:id/wallet-trade/plan": "Buying, selling and closing with real test USDC is signed by the person's own wallet in the app, which an agent can't do for them",
-  "POST /strategies/:id/wallet-trade/confirm": "Records a transaction the person's wallet has just sent from the app",
-  "GET /sandworm/mcp-access": "This server's own way of opening Sandworm's MCP server as the person, so an agent has every Sandworm tool here; a tool would only hand the agent their login",
-  "POST /sandworm/graphql": "Sandworm's own API for the app's screens, made with the person's login on Sandworm, which an agent doesn't hold; an agent has Sandworm's own MCP tools beside this server's for that",
-  "ALL /sandworm/api/*": "Any other call to Sandworm's API for the app's screens, made with the person's login on Sandworm, which an agent doesn't hold; an agent has Sandworm's own MCP tools beside this server's for that",
-  "GET /chat/ticket": "A ticket for the browser's live chat connection, which is a screen and not an action",
-} as const
+  "GET /auth/sandworm/connect":
+    "Sends a person's browser to Sandworm to say yes to Stocks; an agent has no browser, and comes in with its own token",
+  "GET /auth/sandworm/callback":
+    "Where Sandworm sends that browser back to, with the code Stocks swaps for the person's login",
+  "GET /strategies/:id/agent":
+    "The conversation with the app's own agent is a screen; an agent has a tool for each thing that agent can do (rules, activity, funds, sell)",
+  "POST /strategies/:id/design":
+    "The app's own AI designing a new strategy while the person watches; an agent designs one itself and passes the rules it wrote to create_strategy",
+  "POST /strategies/:id/agent/messages":
+    "Talking to the app's own agent; an agent calls the tools it answers with (get_report, get_rules, change_funds, sell)",
+  "POST /strategies/:id/agent/messages/:messageId":
+    "A person's confirm or cancel of a step the app's agent proposed; an agent makes that call itself with change_funds or sell",
+  "POST /strategies/:id/agent/log":
+    "The MCP server's own mirror of what an agent did, told to the chat after each tool call; an agent doesn't call it, it just uses the tools",
+  "POST /strategies/:id/wallet-trade/plan":
+    "Buying, selling and closing with real test USDC is signed by the person's own wallet in the app, which an agent can't do for them",
+  "POST /strategies/:id/wallet-trade/confirm":
+    "Records a transaction the person's wallet has just sent from the app",
+  "GET /sandworm/mcp-access":
+    "This server's own way of opening Sandworm's MCP server as the person, so an agent has every Sandworm tool here; a tool would only hand the agent their login",
+  "POST /sandworm/graphql":
+    "Sandworm's own API for the app's screens, made with the person's login on Sandworm, which an agent doesn't hold; an agent has Sandworm's own MCP tools beside this server's for that",
+  "ALL /sandworm/api/*":
+    "Any other call to Sandworm's API for the app's screens, made with the person's login on Sandworm, which an agent doesn't hold; an agent has Sandworm's own MCP tools beside this server's for that",
+  "GET /chat/ticket":
+    "A ticket for the browser's live chat connection, which is a screen and not an action",
+} as const;

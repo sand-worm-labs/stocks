@@ -1,4 +1,4 @@
-import type { Source } from "@/types/markets"
+import type { Source } from "@/types/markets";
 
 export function SourceLink({ name, url, title }: Source) {
   return (
@@ -11,5 +11,5 @@ export function SourceLink({ name, url, title }: Source) {
     >
       {name}
     </a>
-  )
+  );
 }

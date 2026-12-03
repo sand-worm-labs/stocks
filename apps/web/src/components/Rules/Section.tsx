@@ -1,10 +1,20 @@
-import type { ReactNode } from "react"
+import type { ReactNode } from "react";
 
-import { Card } from "@/components/ui/card"
+import { Card } from "@/components/ui/card";
 
-type SectionProps = { title: string; description?: string; actions?: ReactNode; children: ReactNode }
+type SectionProps = {
+  title: string;
+  description?: string;
+  actions?: ReactNode;
+  children: ReactNode;
+};
 
-export function Section({ title, description, actions, children }: SectionProps) {
+export function Section({
+  title,
+  description,
+  actions,
+  children,
+}: SectionProps) {
   return (
     <Card className="flex flex-col gap-4 rounded-[14px] p-4 md:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -16,5 +26,5 @@ export function Section({ title, description, actions, children }: SectionProps)
       </div>
       {children}
     </Card>
-  )
+  );
 }

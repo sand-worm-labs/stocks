@@ -4,13 +4,13 @@ export class StrategyError extends Error {
     message: string,
     readonly status: 400 | 401 | 404 | 409 | 422 | 503
   ) {
-    super(message)
+    super(message);
   }
 }
 
 // A step that was made from a read that is out of date: the strategy was saved by another step in between. The person can do it again.
 export class StrategyConflict extends StrategyError {
   constructor() {
-    super("It changed while you were working on it. Try again", 409)
+    super("It changed while you were working on it. Try again", 409);
   }
 }

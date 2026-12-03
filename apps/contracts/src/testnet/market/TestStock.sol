@@ -10,7 +10,6 @@ contract TestStock {
     error AllowanceTooLow();
     error BalanceTooLow();
 
-
     string public name;
     string public symbol;
     uint8 public constant decimals = 8;

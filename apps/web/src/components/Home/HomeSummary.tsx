@@ -1,44 +1,53 @@
-import { Fragment, type ReactNode } from "react"
+import { Fragment, type ReactNode } from "react";
 
-import { PiChartLineUp, PiPiggyBank, PiWallet } from "react-icons/pi"
-import { TradingChart } from "@/components/Charts/TradingChart"
-import { ProfitLine } from "@/components/Money/ProfitLine"
-import { Card } from "@/components/ui/card"
-import { UsdcMark } from "@/components/UsdcMark/UsdcMark"
-import { SUMMARY_CARD_SURFACE } from "@/constants/cards"
-import { benchmarkLines } from "@/lib/benchmarks/compare"
-import { formatDay, formatTime } from "@/lib/dates"
-import type { AllocationSlice } from "@/lib/home/allocation"
-import type { PricePoint } from "@/lib/markets/history"
-import type { ValuePoint } from "@/lib/money/performance"
-import type { ChartEvent } from "@/lib/portfolios/chart"
-import type { Benchmark } from "@/types/benchmarks"
-import type { Kpi } from "@/types/home"
+import { PiChartLineUp, PiPiggyBank, PiWallet } from "react-icons/pi";
+import { TradingChart } from "@/components/Charts/TradingChart";
+import { ProfitLine } from "@/components/Money/ProfitLine";
+import { Card } from "@/components/ui/card";
+import { UsdcMark } from "@/components/UsdcMark/UsdcMark";
+import { SUMMARY_CARD_SURFACE } from "@/constants/cards";
+import { benchmarkLines } from "@/lib/benchmarks/compare";
+import { formatDay, formatTime } from "@/lib/dates";
+import type { AllocationSlice } from "@/lib/home/allocation";
+import type { PricePoint } from "@/lib/markets/history";
+import type { ValuePoint } from "@/lib/money/performance";
+import type { ChartEvent } from "@/lib/portfolios/chart";
+import type { Benchmark } from "@/types/benchmarks";
+import type { Kpi } from "@/types/home";
 
-import { AllocationBar } from "./AllocationBar"
-import { CountUp } from "./CountUp"
+import { AllocationBar } from "./AllocationBar";
+import { CountUp } from "./CountUp";
 
 const STATS = [
   { id: "deposited", icon: PiPiggyBank },
   { id: "inStocks", icon: PiChartLineUp },
   { id: "cash", icon: PiWallet },
-]
+];
 
 type HomeSummaryProps = {
-  kpis: Kpi[]
-  points: ValuePoint[]
-  slices: AllocationSlice[]
-  benchmarks: Benchmark[]
-  funds?: Record<string, PricePoint[]>
-  events?: ChartEvent[]
-  now: string
-  addFunds: ReactNode
-}
+  kpis: Kpi[];
+  points: ValuePoint[];
+  slices: AllocationSlice[];
+  benchmarks: Benchmark[];
+  funds?: Record<string, PricePoint[]>;
+  events?: ChartEvent[];
+  now: string;
+  addFunds: ReactNode;
+};
 
-export function HomeSummary({ kpis, points, slices, benchmarks, funds, events, now, addFunds }: HomeSummaryProps) {
-  const total = kpis.find(({ id }) => id === "value")
-  const profit = kpis.find(({ id }) => id === "profit")
-  const put = kpis.find(({ id }) => id === "deposited")
+export function HomeSummary({
+  kpis,
+  points,
+  slices,
+  benchmarks,
+  funds,
+  events,
+  now,
+  addFunds,
+}: HomeSummaryProps) {
+  const total = kpis.find(({ id }) => id === "value");
+  const profit = kpis.find(({ id }) => id === "profit");
+  const put = kpis.find(({ id }) => id === "deposited");
 
   return (
     <Card className={SUMMARY_CARD_SURFACE}>
@@ -52,11 +61,15 @@ export function HomeSummary({ kpis, points, slices, benchmarks, funds, events, n
               <UsdcMark className="size-9 flex-none" />
               <CountUp value={total?.amount ?? 0} />
             </span>
-            <ProfitLine profit={profit?.amount ?? 0} put={put?.amount ?? 0} className="mt-1" />
+            <ProfitLine
+              profit={profit?.amount ?? 0}
+              put={put?.amount ?? 0}
+              className="mt-1"
+            />
             <dl className="mt-4 flex flex-wrap gap-2.5">
               {STATS.map(({ id, icon: Icon }, i) => {
-                const stat = kpis.find((kpi) => kpi.id === id)
-                if (!stat) return null
+                const stat = kpis.find(kpi => kpi.id === id);
+                if (!stat) return null;
 
                 return (
                   <div
@@ -78,7 +91,7 @@ export function HomeSummary({ kpis, points, slices, benchmarks, funds, events, n
                       </dd>
                     </div>
                   </div>
-                )
+                );
               })}
             </dl>
           </div>
@@ -99,5 +112,5 @@ export function HomeSummary({ kpis, points, slices, benchmarks, funds, events, n
         />
       </div>
     </Card>
-  )
+  );
 }

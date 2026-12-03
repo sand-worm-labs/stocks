@@ -14,7 +14,6 @@ contract AerodromeStopLossReactive is IReactive, AbstractReactive {
     event StopLossTriggered(uint256 price);
     error StopPriceIsZero();
 
-
     uint256 private constant SYNC_TOPIC_0 = uint256(keccak256("Sync(uint256,uint256)"));
     uint64 private constant CALLBACK_GAS_LIMIT = 1_000_000;
     /// @dev Prices are quote tokens per whole stock token, with 18 decimals, whatever the tokens' own decimals

@@ -1,12 +1,16 @@
-import { AppLink } from "@/components/AppLink/AppLink"
+import { AppLink } from "@/components/AppLink/AppLink";
 
 type SummarySectionProps = {
-  summary: string[]
-  portfolioId: string
-  suggestAdapt: boolean
-}
+  summary: string[];
+  portfolioId: string;
+  suggestAdapt: boolean;
+};
 
-export function SummarySection({ summary, portfolioId, suggestAdapt }: SummarySectionProps) {
+export function SummarySection({
+  summary,
+  portfolioId,
+  suggestAdapt,
+}: SummarySectionProps) {
   return (
     <section className="bg-hover-bg flex flex-col gap-2 rounded-[14px] px-4 py-[18px] md:px-[22px] dark:bg-white/5">
       <h3 className="text-[13px] font-medium">The 30-second version</h3>
@@ -23,7 +27,11 @@ export function SummarySection({ summary, portfolioId, suggestAdapt }: SummarySe
               {suggestAdapt && i === summary.length - 1 && (
                 <>
                   {" "}
-                  <AppLink route="adapt" slug={portfolioId} className="text-link font-medium hover:underline">
+                  <AppLink
+                    route="adapt"
+                    slug={portfolioId}
+                    className="text-link font-medium hover:underline"
+                  >
                     Try “less risk” →
                   </AppLink>
                 </>
@@ -33,5 +41,5 @@ export function SummarySection({ summary, portfolioId, suggestAdapt }: SummarySe
         ))}
       </ol>
     </section>
-  )
+  );
 }

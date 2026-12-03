@@ -1,31 +1,51 @@
-"use client"
+"use client";
 
-import { DEFAULT_INTEREST_ICON, INTEREST_ICONS, NOT_SURE, NOT_SURE_INTEREST } from "@/constants/onboarding"
-import { cn } from "@/lib/utils"
+import {
+  DEFAULT_INTEREST_ICON,
+  INTEREST_ICONS,
+  NOT_SURE,
+  NOT_SURE_INTEREST,
+} from "@/constants/onboarding";
+import { cn } from "@/lib/utils";
 
-import { ContinueButton } from "./ContinueButton"
-import { StepHeading } from "./StepHeading"
+import { ContinueButton } from "./ContinueButton";
+import { StepHeading } from "./StepHeading";
 
 type InterestStepProps = {
-  name?: string
-  interests: { id: string; label: string }[]
-  value: string[]
-  onChange: (value: string[]) => void
-  onContinue: () => void
-}
+  name?: string;
+  interests: { id: string; label: string }[];
+  value: string[];
+  onChange: (value: string[]) => void;
+  onContinue: () => void;
+};
 
 // What they want to invest in, as many as they like. "Not sure yet" is the way out: it stands alone, and any other choice
 // takes it back.
-export function InterestStep({ name, interests, value, onChange, onContinue }: InterestStepProps) {
+export function InterestStep({
+  name,
+  interests,
+  value,
+  onChange,
+  onContinue,
+}: InterestStepProps) {
   const options = [
-    ...interests.map(({ id, label }) => ({ id, label, icon: INTEREST_ICONS[id] ?? DEFAULT_INTEREST_ICON })),
+    ...interests.map(({ id, label }) => ({
+      id,
+      label,
+      icon: INTEREST_ICONS[id] ?? DEFAULT_INTEREST_ICON,
+    })),
     NOT_SURE_INTEREST,
-  ]
+  ];
   const toggle = (id: string) => {
-    if (id === NOT_SURE) return onChange(value.includes(NOT_SURE) ? [] : [NOT_SURE])
-    const others = value.filter((current) => current !== NOT_SURE)
-    onChange(others.includes(id) ? others.filter((current) => current !== id) : [...others, id])
-  }
+    if (id === NOT_SURE)
+      return onChange(value.includes(NOT_SURE) ? [] : [NOT_SURE]);
+    const others = value.filter(current => current !== NOT_SURE);
+    onChange(
+      others.includes(id)
+        ? others.filter(current => current !== id)
+        : [...others, id]
+    );
+  };
 
   return (
     <div className="flex flex-col items-center gap-10">
@@ -36,9 +56,13 @@ export function InterestStep({ name, interests, value, onChange, onContinue }: I
       />
       <ul className="flex max-w-3xl flex-wrap justify-center gap-x-3 gap-y-4">
         {options.map(({ id, label, icon: Icon }, i) => {
-          const selected = value.includes(id)
+          const selected = value.includes(id);
           return (
-            <li key={id} className="animate-fade-up" style={{ "--index": i } as React.CSSProperties}>
+            <li
+              key={id}
+              className="animate-fade-up"
+              style={{ "--index": i } as React.CSSProperties}
+            >
               <button
                 type="button"
                 aria-pressed={selected}
@@ -54,10 +78,10 @@ export function InterestStep({ name, interests, value, onChange, onContinue }: I
                 {label}
               </button>
             </li>
-          )
+          );
         })}
       </ul>
       <ContinueButton disabled={!value.length} onClick={onContinue} />
     </div>
-  )
+  );
 }

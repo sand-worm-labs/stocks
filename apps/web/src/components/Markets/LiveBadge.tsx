@@ -1,11 +1,11 @@
-"use client"
+"use client";
 
-import { cn } from "@/lib/utils"
+import { cn } from "@/lib/utils";
 
-import { useLiveMarketContext } from "./LiveMarket"
+import { useLiveMarketContext } from "./LiveMarket";
 
 export function LiveBadge({ compact = false }: { compact?: boolean }) {
-  const { isConnected } = useLiveMarketContext()
+  const { isConnected } = useLiveMarketContext();
 
   return (
     <span
@@ -23,10 +23,13 @@ export function LiveBadge({ compact = false }: { compact?: boolean }) {
           )}
         />
         <span
-          className={cn("relative inline-flex size-2 rounded-full", isConnected ? "bg-emerald-500" : "bg-ink-300")}
+          className={cn(
+            "relative inline-flex size-2 rounded-full",
+            isConnected ? "bg-emerald-500" : "bg-ink-300"
+          )}
         />
       </span>
       {isConnected ? "Live" : "Connecting"}
     </span>
-  )
+  );
 }

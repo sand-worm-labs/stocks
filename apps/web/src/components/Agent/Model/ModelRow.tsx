@@ -1,74 +1,111 @@
-"use client"
+"use client";
 
-import { useState } from "react"
-import { PiInfo } from "react-icons/pi"
+import { useState } from "react";
+import { PiInfo } from "react-icons/pi";
 
-import { cn } from "@/lib/utils"
-import type { NormalizedModel } from "@/lib/agent/model"
+import { cn } from "@/lib/utils";
+import type { NormalizedModel } from "@/lib/agent/model";
 
-import { ProviderIcon } from "./ProviderIcon"
-import { RECOMMENDED_MODELS } from "./providers"
+import { ProviderIcon } from "./ProviderIcon";
+import { RECOMMENDED_MODELS } from "./providers";
 
 const CAPABILITY_STYLES = {
-  free: { label: "Free", className: "text-emerald-400 bg-emerald-400/10 border-emerald-400/20" },
-  vision: { label: "Vision", className: "text-sky-400 bg-sky-400/10 border-sky-400/20" },
-  video: { label: "Video", className: "text-violet-400 bg-violet-400/10 border-violet-400/20" },
-  tools: { label: "Tools", className: "text-amber-400 bg-amber-400/10 border-amber-400/20" },
-  reasoning: { label: "Reasoning", className: "text-purple-400 bg-purple-400/10 border-purple-400/20" },
-}
+  free: {
+    label: "Free",
+    className: "text-emerald-400 bg-emerald-400/10 border-emerald-400/20",
+  },
+  vision: {
+    label: "Vision",
+    className: "text-sky-400 bg-sky-400/10 border-sky-400/20",
+  },
+  video: {
+    label: "Video",
+    className: "text-violet-400 bg-violet-400/10 border-violet-400/20",
+  },
+  tools: {
+    label: "Tools",
+    className: "text-amber-400 bg-amber-400/10 border-amber-400/20",
+  },
+  reasoning: {
+    label: "Reasoning",
+    className: "text-purple-400 bg-purple-400/10 border-purple-400/20",
+  },
+};
 
-type Capability = keyof typeof CAPABILITY_STYLES
+type Capability = keyof typeof CAPABILITY_STYLES;
 
 // OpenRouter does not always flag a reasoning model, so the well-known ones are also found by name
-const REASONING_NAME_PATTERN = /r1|thinking|o1|o3|o4|qwq/
+const REASONING_NAME_PATTERN = /r1|thinking|o1|o3|o4|qwq/;
 
 function capabilitiesOf(model: NormalizedModel): Capability[] {
-  const capabilities: Capability[] = []
-  if (model.isFree) capabilities.push("free")
-  if (model.inputModalities.includes("image")) capabilities.push("vision")
-  if (model.inputModalities.includes("video")) capabilities.push("video")
-  if (model.supportsTools) capabilities.push("tools")
-  if (model.isReasoning || REASONING_NAME_PATTERN.test(model.id.toLowerCase())) capabilities.push("reasoning")
-  return capabilities
+  const capabilities: Capability[] = [];
+  if (model.isFree) capabilities.push("free");
+  if (model.inputModalities.includes("image")) capabilities.push("vision");
+  if (model.inputModalities.includes("video")) capabilities.push("video");
+  if (model.supportsTools) capabilities.push("tools");
+  if (model.isReasoning || REASONING_NAME_PATTERN.test(model.id.toLowerCase()))
+    capabilities.push("reasoning");
+  return capabilities;
 }
 
 function formatContext(length: number | null) {
-  if (!length) return "—"
-  if (length >= 1_000_000) return `${Math.round(length / 1_000_000)}M`
-  if (length >= 1_000) return `${Math.round(length / 1_000)}K`
-  return String(length)
+  if (!length) return "—";
+  if (length >= 1_000_000) return `${Math.round(length / 1_000_000)}M`;
+  if (length >= 1_000) return `${Math.round(length / 1_000)}K`;
+  return String(length);
 }
 
 // ¢ to ¢¢¢ for what a million input tokens cost; free and unpriced models show nothing
 function PriceHint({ model }: { model: NormalizedModel }) {
-  const { promptPricePerM, outputPricePerM, isFree } = model
-  if (isFree || !promptPricePerM) return null
+  const { promptPricePerM, outputPricePerM, isFree } = model;
+  if (isFree || !promptPricePerM) return null;
 
-  const title = `$${promptPricePerM.toFixed(3)}/M in · $${(outputPricePerM ?? 0).toFixed(3)}/M out`
-  if (promptPricePerM < 0.5) return <PriceSymbol title={title} symbol="¢" className="text-emerald-400/70" />
-  if (promptPricePerM < 3) return <PriceSymbol title={title} symbol="¢¢" className="text-amber-400" />
-  return <PriceSymbol title={title} symbol="¢¢¢" className="text-rose-400" />
+  const title = `$${promptPricePerM.toFixed(3)}/M in · $${(outputPricePerM ?? 0).toFixed(3)}/M out`;
+  if (promptPricePerM < 0.5)
+    return (
+      <PriceSymbol title={title} symbol="¢" className="text-emerald-400/70" />
+    );
+  if (promptPricePerM < 3)
+    return <PriceSymbol title={title} symbol="¢¢" className="text-amber-400" />;
+  return <PriceSymbol title={title} symbol="¢¢¢" className="text-rose-400" />;
 }
 
-function PriceSymbol({ title, symbol, className }: { title: string; symbol: string; className: string }) {
+function PriceSymbol({
+  title,
+  symbol,
+  className,
+}: {
+  title: string;
+  symbol: string;
+  className: string;
+}) {
   return (
-    <span title={title} className={cn("shrink-0 font-mono text-[10px]", className)}>
+    <span
+      title={title}
+      className={cn("shrink-0 font-mono text-[10px]", className)}
+    >
       {symbol}
     </span>
-  )
+  );
 }
 
 type ModelRowProps = {
-  model: NormalizedModel
-  isSelected: boolean
-  isFocused: boolean
-  onChoose: () => void
-  rowRef: (element: HTMLButtonElement | null) => void
-}
+  model: NormalizedModel;
+  isSelected: boolean;
+  isFocused: boolean;
+  onChoose: () => void;
+  rowRef: (element: HTMLButtonElement | null) => void;
+};
 
-export function ModelRow({ model, isSelected, isFocused, onChoose, rowRef }: ModelRowProps) {
-  const [isDescriptionOpen, setIsDescriptionOpen] = useState(false)
-  const reason = RECOMMENDED_MODELS[model.id]
+export function ModelRow({
+  model,
+  isSelected,
+  isFocused,
+  onChoose,
+  rowRef,
+}: ModelRowProps) {
+  const [isDescriptionOpen, setIsDescriptionOpen] = useState(false);
+  const reason = RECOMMENDED_MODELS[model.id];
 
   return (
     <div
@@ -114,18 +151,25 @@ export function ModelRow({ model, isSelected, isFocused, onChoose, rowRef }: Mod
                 <button
                   type="button"
                   tabIndex={-1}
-                  onClick={() => setIsDescriptionOpen((isOpen) => !isOpen)}
-                  aria-label={isDescriptionOpen ? "Hide description" : "Show description"}
+                  onClick={() => setIsDescriptionOpen(isOpen => !isOpen)}
+                  aria-label={
+                    isDescriptionOpen ? "Hide description" : "Show description"
+                  }
                   className="relative flex size-5 shrink-0 items-center justify-center rounded transition-colors hover:bg-white/[0.08]"
                 >
-                  <PiInfo className={cn("size-3.5", isDescriptionOpen ? "text-primary" : "text-ink-400")} />
+                  <PiInfo
+                    className={cn(
+                      "size-3.5",
+                      isDescriptionOpen ? "text-primary" : "text-ink-400"
+                    )}
+                  />
                 </button>
               )}
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5">
-            {capabilitiesOf(model).map((capability) => (
+            {capabilitiesOf(model).map(capability => (
               <span
                 key={capability}
                 className={cn(
@@ -136,14 +180,20 @@ export function ModelRow({ model, isSelected, isFocused, onChoose, rowRef }: Mod
                 {CAPABILITY_STYLES[capability].label}
               </span>
             ))}
-            {reason && <span className="font-body text-ink-400 ml-0.5 truncate text-[10px]">— {reason}</span>}
+            {reason && (
+              <span className="font-body text-ink-400 ml-0.5 truncate text-[10px]">
+                — {reason}
+              </span>
+            )}
           </div>
         </div>
       </div>
 
       {isDescriptionOpen && (
-        <p className="font-body text-ink-400 ml-[44px] px-3 pb-2.5 text-[11px] leading-relaxed">{model.description}</p>
+        <p className="font-body text-ink-400 ml-[44px] px-3 pb-2.5 text-[11px] leading-relaxed">
+          {model.description}
+        </p>
       )}
     </div>
-  )
+  );
 }

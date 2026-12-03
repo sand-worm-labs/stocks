@@ -26,6 +26,8 @@ contract CreateStock is Script {
     }
 
     function _make(StockFaucet faucet, string memory name, string memory symbol) private returns (TestStock) {
-        return bytes(name).length != 0 && bytes(symbol).length != 0 ? faucet.createStock(name, symbol) : faucet.createRandomStock();
+        return bytes(name).length != 0 && bytes(symbol).length != 0
+            ? faucet.createStock(name, symbol)
+            : faucet.createRandomStock();
     }
 }

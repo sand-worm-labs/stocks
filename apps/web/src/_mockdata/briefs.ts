@@ -5,4 +5,4 @@ export const briefDraftMockData = {
     "Put 1,000 USDC into AI chips for 5 years. No more than 25% in one company. Avoid oil.",
     "Protect 500 USDC over 1–3 years. I'd panic at −10%. Ask before buying.",
   ],
-}
+};

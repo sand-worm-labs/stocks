@@ -1,24 +1,31 @@
-import type { ReactNode } from "react"
+import type { ReactNode } from "react";
 
-import { AppLink } from "@/components/AppLink/AppLink"
-import { buttonVariants } from "@/components/Button/Button"
-import { FancyIcon } from "@/components/ui/fancy-icon"
-import type { EmptyAction } from "@/constants/empty-state"
-import type { FancyIconName } from "@/constants/fancy-icons"
-import { cn } from "@/lib/utils"
+import { AppLink } from "@/components/AppLink/AppLink";
+import { buttonVariants } from "@/components/Button/Button";
+import { FancyIcon } from "@/components/ui/fancy-icon";
+import type { EmptyAction } from "@/constants/empty-state";
+import type { FancyIconName } from "@/constants/fancy-icons";
+import { cn } from "@/lib/utils";
 
-import { Card } from "./card"
+import { Card } from "./card";
 
 type EmptyStateProps = {
-  icon: FancyIconName
-  title: string
-  description: ReactNode
-  primary?: EmptyAction
-  secondary?: EmptyAction
-  className?: string
-}
+  icon: FancyIconName;
+  title: string;
+  description: ReactNode;
+  primary?: EmptyAction;
+  secondary?: EmptyAction;
+  className?: string;
+};
 
-function EmptyState({ icon, title, description, primary, secondary, className }: EmptyStateProps) {
+function EmptyState({
+  icon,
+  title,
+  description,
+  primary,
+  secondary,
+  className,
+}: EmptyStateProps) {
   return (
     <Card
       data-slot="empty-state"
@@ -29,13 +36,18 @@ function EmptyState({ icon, title, description, primary, secondary, className }:
     >
       <FancyIcon name={icon} size={72} />
       <h2 className="mt-5 text-2xl font-medium tracking-tight">{title}</h2>
-      <p className="text-ink-400 mt-2 max-w-md text-[15px] leading-6">{description}</p>
+      <p className="text-ink-400 mt-2 max-w-md text-[15px] leading-6">
+        {description}
+      </p>
       {(primary || secondary) && (
         <div className="mt-6 flex flex-col items-center gap-3">
           {primary && (
             <AppLink
               route={primary.route}
-              className={cn(buttonVariants({ intent: "dark", size: "compact" }), "h-11 px-6 text-base")}
+              className={cn(
+                buttonVariants({ intent: "dark", size: "compact" }),
+                "h-11 px-6 text-base"
+              )}
             >
               {primary.label}
             </AppLink>
@@ -51,7 +63,7 @@ function EmptyState({ icon, title, description, primary, secondary, className }:
         </div>
       )}
     </Card>
-  )
+  );
 }
 
-export { EmptyState }
+export { EmptyState };

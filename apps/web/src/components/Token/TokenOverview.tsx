@@ -1,26 +1,32 @@
-"use client"
+"use client";
 
-import type { ReactNode } from "react"
+import type { ReactNode } from "react";
 
-import { Address } from "@/components/Address/Address"
-import { Flash } from "@/components/Markets/Flash"
-import { useLiveMarketContext } from "@/components/Markets/LiveMarket"
-import { Money } from "@/components/Money/Money"
-import { Card } from "@/components/ui/card"
-import { formatPercent } from "@/lib/format"
-import type { TokenSupply } from "@/lib/markets/onchain"
-import { shareTicker } from "@/lib/markets/share"
-import type { BaseToken } from "@/lib/markets/tokens"
+import { Address } from "@/components/Address/Address";
+import { Flash } from "@/components/Markets/Flash";
+import { useLiveMarketContext } from "@/components/Markets/LiveMarket";
+import { Money } from "@/components/Money/Money";
+import { Card } from "@/components/ui/card";
+import { formatPercent } from "@/lib/format";
+import type { TokenSupply } from "@/lib/markets/onchain";
+import { shareTicker } from "@/lib/markets/share";
+import type { BaseToken } from "@/lib/markets/tokens";
 
-type TokenOverviewProps = { token: BaseToken; supply?: TokenSupply; ethUsd?: number }
+type TokenOverviewProps = {
+  token: BaseToken;
+  supply?: TokenSupply;
+  ethUsd?: number;
+};
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-4">
-      <h2 className="text-ink-400 text-xs font-medium tracking-wide uppercase">{title}</h2>
+      <h2 className="text-ink-400 text-xs font-medium tracking-wide uppercase">
+        {title}
+      </h2>
       <dl className="flex flex-col gap-4">{children}</dl>
     </section>
-  )
+  );
 }
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
@@ -29,24 +35,28 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
       <dt className="text-ink-400 text-sm">{label}</dt>
       <dd className="text-sm font-medium break-words">{children}</dd>
     </div>
-  )
+  );
 }
 
-const link = "text-accent dark:text-primary hover:underline"
+const link = "text-accent dark:text-primary hover:underline";
 
 export function TokenOverview({ token, supply, ethUsd }: TokenOverviewProps) {
-  const { address, symbol, issuer, company, id, marketCap, change24h } = token
-  const pool = useLiveMarketContext().quotes[address.toLowerCase()]
-  const price = pool?.price ?? token.price
-  const change = pool?.change24h === undefined ? change24h : pool.change24h / 100
-  const ticker = shareTicker(token)
+  const { address, symbol, issuer, company, id, marketCap, change24h } = token;
+  const pool = useLiveMarketContext().quotes[address.toLowerCase()];
+  const price = pool?.price ?? token.price;
+  const change =
+    pool?.change24h === undefined ? change24h : pool.change24h / 100;
+  const ticker = shareTicker(token);
 
   return (
     <Card className="grid gap-8 p-4 md:p-6 lg:grid-cols-3">
       <Section title="Overview">
         {supply && (
           <Row label="Max total supply">
-            {supply.totalSupply.toLocaleString("en-US", { maximumFractionDigits: 4 })} {symbol}
+            {supply.totalSupply.toLocaleString("en-US", {
+              maximumFractionDigits: 4,
+            })}{" "}
+            {symbol}
           </Row>
         )}
         <Row label="Issuer">{issuer}</Row>
@@ -60,10 +70,19 @@ export function TokenOverview({ token, supply, ethUsd }: TokenOverviewProps) {
             <Money value={price} />
           </Flash>
           {ethUsd && (
-            <span className="text-ink-400 font-normal tabular-nums"> @ {(price / ethUsd).toFixed(6)} ETH</span>
+            <span className="text-ink-400 font-normal tabular-nums">
+              {" "}
+              @ {(price / ethUsd).toFixed(6)} ETH
+            </span>
           )}
           {change !== undefined && (
-            <span className={change < 0 ? "text-red-700 dark:text-red-400" : "text-emerald-700 dark:text-emerald-400"}>
+            <span
+              className={
+                change < 0
+                  ? "text-red-700 dark:text-red-400"
+                  : "text-emerald-700 dark:text-emerald-400"
+              }
+            >
               {" "}
               ({formatPercent(change, { signed: true })})
             </span>
@@ -87,11 +106,24 @@ export function TokenOverview({ token, supply, ethUsd }: TokenOverviewProps) {
       </Section>
 
       <Section title="Other info">
-        <Row label={supply ? `Token contract (with ${supply.decimals} decimals)` : "Token contract"}>
+        <Row
+          label={
+            supply
+              ? `Token contract (with ${supply.decimals} decimals)`
+              : "Token contract"
+          }
+        >
           <Address value={address} kind="token" />
         </Row>
         <Row label="Pool">
-          {pool ? <Address value={pool.pair} href={`https://dexscreener.com/base/${pool.pair}`} /> : "—"}
+          {pool ? (
+            <Address
+              value={pool.pair}
+              href={`https://dexscreener.com/base/${pool.pair}`}
+            />
+          ) : (
+            "—"
+          )}
         </Row>
         <Row label="Listed on">
           <a
@@ -105,5 +137,5 @@ export function TokenOverview({ token, supply, ethUsd }: TokenOverviewProps) {
         </Row>
       </Section>
     </Card>
-  )
+  );
 }

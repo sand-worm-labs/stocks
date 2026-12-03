@@ -1,4 +1,4 @@
-import { MigrationInterface, QueryRunner } from 'typeorm';
+import { MigrationInterface, QueryRunner } from "typeorm";
 
 // What is known about the company behind each tokenized stock (its sector and industry), looked up once and kept, since it hardly ever
 // changes and finding it takes one request a stock. A stock with no row has not been looked up yet.

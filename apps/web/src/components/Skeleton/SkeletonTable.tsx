@@ -1,22 +1,36 @@
-import type { ReactNode } from "react"
+import type { ReactNode } from "react";
 
-import { Table, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { cn } from "@/lib/utils"
+import {
+  Table,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { cn } from "@/lib/utils";
 
-import { Skeleton, SkeletonAvatar, SkeletonText } from "./Skeleton"
+import { Skeleton, SkeletonAvatar, SkeletonText } from "./Skeleton";
 
 export type SkeletonColumn = {
-  width: string
-  lead?: boolean
-  className?: string
-  cell?: ReactNode
-}
+  width: string;
+  lead?: boolean;
+  className?: string;
+  cell?: ReactNode;
+};
 
-type SkeletonTableProps = { columns: SkeletonColumn[]; rows: number; avatar?: string }
+type SkeletonTableProps = {
+  columns: SkeletonColumn[];
+  rows: number;
+  avatar?: string;
+};
 
 // A table before its data: the header and the rows are as tall as the real ones, so the page doesn't move when it comes. It
 // is made of the same table parts, so the lines between rows are the real ones.
-export function SkeletonTable({ columns, rows, avatar = "size-10" }: SkeletonTableProps) {
+export function SkeletonTable({
+  columns,
+  rows,
+  avatar = "size-10",
+}: SkeletonTableProps) {
   return (
     <Table>
       <TableHeader>
@@ -51,7 +65,7 @@ export function SkeletonTable({ columns, rows, avatar = "size-10" }: SkeletonTab
         ))}
       </tbody>
     </Table>
-  )
+  );
 }
 
 export function SkeletonTableFooter({ className }: { className?: string }) {
@@ -68,5 +82,5 @@ export function SkeletonTableFooter({ className }: { className?: string }) {
         <Skeleton className="h-10 w-12 rounded-full" />
       </div>
     </div>
-  )
+  );
 }

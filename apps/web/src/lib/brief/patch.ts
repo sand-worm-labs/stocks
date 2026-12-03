@@ -1,105 +1,172 @@
-import { HORIZON_PHRASE } from "@/constants/brief"
-import type { BriefChange, BriefFields, Goal, NamedList, Span } from "@/types/brief"
-import { parseBrief } from "./parse"
+import { HORIZON_PHRASE } from "@/constants/brief";
+import type {
+  BriefChange,
+  BriefFields,
+  Goal,
+  NamedList,
+  Span,
+} from "@/types/brief";
+import { parseBrief } from "./parse";
 
 const splice = (text: string, { start, end }: Span, replacement: string) =>
-  text.slice(0, start) + replacement + text.slice(end)
+  text.slice(0, start) + replacement + text.slice(end);
 
 const joinList = (items: string[]) =>
-  items.length < 2 ? (items[0] ?? "") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`
+  items.length < 2
+    ? (items[0] ?? "")
+    : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
 
 const append = (text: string, sentence: string) => {
-  const body = text.trimEnd()
-  return `${body}${!body ? "" : /[.!?]$/.test(body) ? " " : ". "}${sentence}`
-}
+  const body = text.trimEnd();
+  return `${body}${!body ? "" : /[.!?]$/.test(body) ? " " : ". "}${sentence}`;
+};
 
 const GOAL_WORDS: Record<Goal, { verb: string; noun: string }> = {
   Growth: { verb: "grow", noun: "growth" },
   Income: { verb: "earn income on", noun: "income" },
   "Protect capital": { verb: "protect", noun: "capital protection" },
-}
-const VERBS = ["grow", "protect", "preserve"]
+};
+const VERBS = ["grow", "protect", "preserve"];
 
 const matchCase = (original: string, replacement: string) =>
-  /^[A-Z]/.test(original) ? replacement.charAt(0).toUpperCase() + replacement.slice(1) : replacement
+  /^[A-Z]/.test(original)
+    ? replacement.charAt(0).toUpperCase() + replacement.slice(1)
+    : replacement;
 
 const remove = (text: string, { start, end }: Span) =>
-  (text.slice(0, start).replace(/\s*(?:,|\band\b|&|\bor\b)\s*$/i, " ") + text.slice(end).replace(/^\s*[,]/, ""))
-    .replace(/\b(?:with|in|into|on|around)\s+(?=(?:over|for|max|only|[.,;]|$))/gi, "")
+  (
+    text.slice(0, start).replace(/\s*(?:,|\band\b|&|\bor\b)\s*$/i, " ") +
+    text.slice(end).replace(/^\s*[,]/, "")
+  )
+    .replace(
+      /\b(?:with|in|into|on|around)\s+(?=(?:over|for|max|only|[.,;]|$))/gi,
+      ""
+    )
     .replace(/\s{2,}/g, " ")
     .replace(/\s+([.,;])/g, "$1")
-    .trim()
+    .trim();
 
-function changeList(text: string, list: NamedList, items: string[], sentence: (items: string) => string) {
-  const wanted = new Set(items.map((item) => item.toLowerCase()))
-  const kept = (names: string[]) => names.filter((name) => wanted.has(name.toLowerCase()))
-  const added = items.filter((item) => !list.items.some((existing) => existing.toLowerCase() === item.toLowerCase()))
+function changeList(
+  text: string,
+  list: NamedList,
+  items: string[],
+  sentence: (items: string) => string
+) {
+  const wanted = new Set(items.map(item => item.toLowerCase()));
+  const kept = (names: string[]) =>
+    names.filter(name => wanted.has(name.toLowerCase()));
+  const added = items.filter(
+    item =>
+      !list.items.some(
+        existing => existing.toLowerCase() === item.toLowerCase()
+      )
+  );
 
-  let next = text
-  const edits: { span: Span; replacement?: string }[] = []
+  let next = text;
+  const edits: { span: Span; replacement?: string }[] = [];
 
-  for (const { item, span } of list.hits) if (!wanted.has(item.toLowerCase())) edits.push({ span })
+  for (const { item, span } of list.hits)
+    if (!wanted.has(item.toLowerCase())) edits.push({ span });
 
-  const clause = list.clause
-  const clauseItems = clause ? [...kept(clause.items), ...added] : []
+  const clause = list.clause;
+  const clauseItems = clause ? [...kept(clause.items), ...added] : [];
   if (clause) {
-    if (clauseItems.length) edits.push({ span: clause.list, replacement: joinList(clauseItems) })
-    else edits.push({ span: clause.whole })
+    if (clauseItems.length)
+      edits.push({ span: clause.list, replacement: joinList(clauseItems) });
+    else edits.push({ span: clause.whole });
   }
 
-  for (const { span, replacement } of edits.sort((a, b) => b.span.start - a.span.start)) {
-    next = replacement === undefined ? remove(next, span) : splice(next, span, replacement)
+  for (const { span, replacement } of edits.sort(
+    (a, b) => b.span.start - a.span.start
+  )) {
+    next =
+      replacement === undefined
+        ? remove(next, span)
+        : splice(next, span, replacement);
   }
 
-  return !clause && added.length ? append(next, sentence(joinList(added))) : next
+  return !clause && added.length
+    ? append(next, sentence(joinList(added)))
+    : next;
 }
 
-export function applyChange(text: string, fields: BriefFields, change: BriefChange): string {
+export function applyChange(
+  text: string,
+  fields: BriefFields,
+  change: BriefChange
+): string {
   switch (change.field) {
     case "goal": {
-      const { goal } = fields
-      if (!goal) return append(text, `Goal: ${change.value}.`)
+      const { goal } = fields;
+      if (!goal) return append(text, `Goal: ${change.value}.`);
 
       // A written-out list of goals is replaced whole by the one that was picked
-      if (fields.goalClause) return splice(text, fields.goalClause.list, change.value)
+      if (fields.goalClause)
+        return splice(text, fields.goalClause.list, change.value);
 
-      const original = text.slice(goal.span.start, goal.span.end)
-      const words = GOAL_WORDS[change.value]
+      const original = text.slice(goal.span.start, goal.span.end);
+      const words = GOAL_WORDS[change.value];
       const written = splice(
         text,
         goal.span,
-        matchCase(original, VERBS.includes(original.toLowerCase()) ? words.verb : words.noun)
-      )
+        matchCase(
+          original,
+          VERBS.includes(original.toLowerCase()) ? words.verb : words.noun
+        )
+      );
 
-      return parseBrief(written).goal?.value === change.value ? written : splice(text, goal.span, words.noun)
+      return parseBrief(written).goal?.value === change.value
+        ? written
+        : splice(text, goal.span, words.noun);
     }
     case "goals": {
-      const { goalClause } = fields
-      if (!change.items.length) return goalClause ? remove(text, goalClause.whole) : text
+      const { goalClause } = fields;
+      if (!change.items.length)
+        return goalClause ? remove(text, goalClause.whole) : text;
 
       // A goal found in the words ("Grow 500 USDC") can't be edited into a list, so the list goes after it, where it wins
-      const list = joinList(change.items)
-      return goalClause ? splice(text, goalClause.list, list) : append(text, `Goal: ${list}.`)
+      const list = joinList(change.items);
+      return goalClause
+        ? splice(text, goalClause.list, list)
+        : append(text, `Goal: ${list}.`);
     }
     case "horizon": {
-      const phrase = HORIZON_PHRASE[change.value]
-      return fields.horizon ? splice(text, fields.horizon.span, phrase) : append(text, `Horizon: ${phrase}.`)
+      const phrase = HORIZON_PHRASE[change.value];
+      return fields.horizon
+        ? splice(text, fields.horizon.span, phrase)
+        : append(text, `Horizon: ${phrase}.`);
     }
     case "horizon-custom": {
-      const phrase = `${change.amount} ${change.unit}${change.amount === 1 ? "" : "s"}`
-      return fields.horizon ? splice(text, fields.horizon.span, phrase) : append(text, `Horizon: ${phrase}.`)
+      const phrase = `${change.amount} ${change.unit}${change.amount === 1 ? "" : "s"}`;
+      return fields.horizon
+        ? splice(text, fields.horizon.span, phrase)
+        : append(text, `Horizon: ${phrase}.`);
     }
     case "loss": {
-      const phrase = `−${change.value}%`
-      return fields.loss ? splice(text, fields.loss.span, phrase) : append(text, `I'd panic at ${phrase}.`)
+      const phrase = `−${change.value}%`;
+      return fields.loss
+        ? splice(text, fields.loss.span, phrase)
+        : append(text, `I'd panic at ${phrase}.`);
     }
     case "budget": {
-      const phrase = `${change.value.toLocaleString("en-US")} USDC`
-      return fields.budget ? splice(text, fields.budget.span, phrase) : append(text, `Budget: ${phrase}.`)
+      const phrase = `${change.value.toLocaleString("en-US")} USDC`;
+      return fields.budget
+        ? splice(text, fields.budget.span, phrase)
+        : append(text, `Budget: ${phrase}.`);
     }
     case "include":
-      return changeList(text, fields.include, change.items, (items) => `Include ${items}.`)
+      return changeList(
+        text,
+        fields.include,
+        change.items,
+        items => `Include ${items}.`
+      );
     case "avoid":
-      return changeList(text, fields.avoid, change.items, (items) => `Avoid ${items}.`)
+      return changeList(
+        text,
+        fields.avoid,
+        change.items,
+        items => `Avoid ${items}.`
+      );
   }
 }

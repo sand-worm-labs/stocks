@@ -1,16 +1,18 @@
 import { z } from "zod";
+import { RULE_TYPE } from "./rules.constants";
 
 // What designing a strategy streams back, one JSON object a line, in the order it happens. The API reads these (its design/agent-stream),
 // checks each, keeps it and passes it on to the page. A new kind of step is a new member here and a tool in tools.ts.
 
 export const RULE_TYPES = [
-  "budget",
-  "max-weight",
-  "min-liquidity",
-  "approval",
-  "stop-loss",
-  "take-profit",
-  "portfolio-stop",
+  RULE_TYPE.budget,
+  RULE_TYPE.maxWeight,
+  RULE_TYPE.minLiquidity,
+  RULE_TYPE.approval,
+  RULE_TYPE.stopLoss,
+  RULE_TYPE.takeProfit,
+  RULE_TYPE.portfolioStop,
+  RULE_TYPE.schedule,
 ] as const;
 
 // A rule as the model writes it. It is flat, not one shape a type, as every model provider takes a flat tool input; what each type
@@ -29,6 +31,45 @@ export const ruleInputSchema = z.object({
     .describe(
       "A fraction, so 0.2 is 20%. Only for max-weight, stop-loss, take-profit and portfolio-stop."
     ),
+  every: z
+    .enum(["day", "week", "month", "quarter", "year"])
+    .optional()
+    .describe("Only for schedule: how often it may buy."),
+  interval: z
+    .number()
+    .int()
+    .min(1)
+    .max(52)
+    .optional()
+    .describe("Only for schedule: 2 is every second week, month and so on."),
+  weekdays: z
+    .array(z.number().int().min(1).max(7))
+    .max(7)
+    .optional()
+    .describe("Only for a weekly schedule: 1 is Monday, 7 is Sunday."),
+  day: z
+    .number()
+    .int()
+    .min(1)
+    .max(31)
+    .optional()
+    .describe(
+      "Only for a monthly, quarterly or yearly schedule: the day of the month. 31 is the last day."
+    ),
+  month: z
+    .number()
+    .int()
+    .min(1)
+    .max(12)
+    .optional()
+    .describe("Only for a yearly schedule: 1 is January."),
+  from: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .optional()
+    .describe(
+      "Only for a schedule with interval over 1: the date to count from, as 2026-12-07."
+    ),
 });
 export type RuleInput = z.infer<typeof ruleInputSchema>;
 
@@ -36,10 +77,16 @@ export const focusInputSchema = z.object({
   goal: z
     .string()
     .max(40)
-    .describe("A word or two, such as Growth, Income or Protect capital"),
+    .optional()
+    .describe(
+      "A word or two, such as Growth, Income or Protect capital. Leave out unless the idea says it."
+    ),
   horizon: z
     .enum(["Under 1 year", "1–3 years", "3+ years"])
-    .describe("How long the money is meant to be invested"),
+    .optional()
+    .describe(
+      "How long the money is meant to be invested. Leave out unless the idea says it."
+    ),
   include: z
     .array(z.string().max(40))
     .max(8)

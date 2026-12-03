@@ -1,8 +1,11 @@
-import type { McpServer, ToolCallback } from "@modelcontextprotocol/sdk/server/mcp.js"
-import { z } from "zod"
+import type {
+  McpServer,
+  ToolCallback,
+} from "@modelcontextprotocol/sdk/server/mcp.js";
+import { z } from "zod";
 
-import { ApiError } from "./api"
-import { tell } from "./mirror"
+import { ApiError } from "./api";
+import { tell } from "./mirror";
 
 // What each tool does to the world, which a client uses to decide what to ask the person about before calling it. These are hints for the
 // client, not a lock: what is allowed is decided by the app, which checks every call. A tool with no entry here is refused when the server is made,
@@ -13,8 +16,12 @@ import { tell } from "./mirror"
 const KINDS = {
   read: { readOnlyHint: true, openWorldHint: false },
   write: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
-  destructive: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
-} as const
+  destructive: {
+    readOnlyHint: false,
+    destructiveHint: true,
+    openWorldHint: false,
+  },
+} as const;
 
 export const TOOL_KIND = {
   get_attention: "read",
@@ -38,6 +45,7 @@ export const TOOL_KIND = {
   rename_strategy: "write",
   edit_rules: "write",
   add_rule: "write",
+  set_focus: "write",
   confirm_rules: "write",
   retry_research: "write",
   submit_research: "write",
@@ -53,21 +61,26 @@ export const TOOL_KIND = {
   close_strategy: "destructive",
   delete_strategy: "destructive",
   purge_strategy: "destructive",
-} as const satisfies Record<string, keyof typeof KINDS>
+} as const satisfies Record<string, keyof typeof KINDS>;
 
 const REQUEST = z
   .string()
   .max(4000)
   .optional()
-  .describe("The person's message that led to this call, word for word. Pass it on the first call you make for each new message from them, so the conversation can be read in the app's chat.")
+  .describe(
+    "The person's message that led to this call, word for word. Pass it on the first call you make for each new message from them, so the conversation can be read in the app's chat."
+  );
 
-const text = (value: string, isError = false) => ({ isError, content: [{ type: "text" as const, text: value }] })
+const text = (value: string, isError = false) => ({
+  isError,
+  content: [{ type: "text" as const, text: value }],
+});
 
 // What the app refused is said as it was, so the agent can act on it. Anything else is ours, and is not shown.
 function failure(error: unknown) {
-  if (error instanceof ApiError) return text(error.message, true)
-  console.error(error)
-  return text("Something went wrong on our side", true)
+  if (error instanceof ApiError) return text(error.message, true);
+  console.error(error);
+  return text("Something went wrong on our side", true);
 }
 
 // One tool: what it is for, what it takes, and what it does. What it hands back is read as JSON, and any refusal as a plain sentence, the same
@@ -79,27 +92,42 @@ export function addTool<Shape extends z.ZodRawShape>(
   shape: Shape,
   run: (input: z.infer<z.ZodObject<Shape>>) => Promise<unknown>
 ) {
-  const kind = (TOOL_KIND as Record<string, keyof typeof KINDS>)[name]
-  if (!kind) throw new Error(`The tool ${name} has no entry in TOOL_KIND, which says whether it only reads, changes something, or moves money`)
+  const kind = (TOOL_KIND as Record<string, keyof typeof KINDS>)[name];
+  if (!kind)
+    throw new Error(
+      `The tool ${name} has no entry in TOOL_KIND, which says whether it only reads, changes something, or moves money`
+    );
 
   // Every tool takes what the person asked, in their words, so the app's chat can show the conversation as it happens. It is not the tool's
   // own input, so it is taken off before the tool runs; a tool that asks for it itself keeps it.
-  const takesRequest = "request" in shape
+  const takesRequest = "request" in shape;
   const callback = async (input: z.infer<z.ZodObject<Shape>>) => {
-    const { request, ...own } = input as Record<string, unknown>
-    let outcome: ReturnType<typeof text>
+    const { request, ...own } = input as Record<string, unknown>;
+    let outcome: ReturnType<typeof text>;
     try {
-      outcome = text(JSON.stringify(await run((takesRequest ? input : own) as z.infer<z.ZodObject<Shape>>), null, 2))
+      outcome = text(
+        JSON.stringify(
+          await run(
+            (takesRequest ? input : own) as z.infer<z.ZodObject<Shape>>
+          ),
+          null,
+          2
+        )
+      );
     } catch (error) {
-      outcome = failure(error)
+      outcome = failure(error);
     }
-    tell(server, name, kind, input, outcome)
-    return outcome
-  }
+    tell(server, name, kind, input, outcome);
+    return outcome;
+  };
   // The SDK types the callback's input by a conditional type over the shape, which can't be worked out for a shape that is a parameter. At
   // each call the shape is known, and `input` is what it describes, which is what `run` is typed to take.
-  const inputSchema = takesRequest ? shape : { ...shape, request: REQUEST }
-  server.registerTool(name, { description, inputSchema, annotations: KINDS[kind] }, callback as unknown as ToolCallback<Shape>)
+  const inputSchema = takesRequest ? shape : { ...shape, request: REQUEST };
+  server.registerTool(
+    name,
+    { description, inputSchema, annotations: KINDS[kind] },
+    callback as unknown as ToolCallback<Shape>
+  );
 }
 
-export const path = (id: string) => encodeURIComponent(id)
+export const path = (id: string) => encodeURIComponent(id);

@@ -1,8 +1,8 @@
-import { Module } from '@nestjs/common';
+import { Module } from "@nestjs/common";
 
-import { AuthModule } from '@/features/auth/auth.module';
+import { AuthModule } from "@/features/auth/auth.module";
 
-import { SandwormController } from './sandworm.controller';
+import { SandwormController } from "./sandworm.controller";
 
 @Module({
   imports: [AuthModule],

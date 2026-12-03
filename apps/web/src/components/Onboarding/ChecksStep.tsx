@@ -1,17 +1,21 @@
-"use client"
+"use client";
 
-import { PiInfo } from "react-icons/pi"
+import { PiInfo } from "react-icons/pi";
 
-import { RegionCheckRow } from "@/components/Region/RegionCheckRow"
-import { Tooltip } from "@/components/Tooltip/Tooltip"
-import { Card } from "@/components/ui/card"
-import { UsdcCheckRow } from "@/components/Wallet/UsdcCheckRow"
-import { WalletCheckRow } from "@/components/Wallet/WalletCheckRow"
+import { RegionCheckRow } from "@/components/Region/RegionCheckRow";
+import { Tooltip } from "@/components/Tooltip/Tooltip";
+import { Card } from "@/components/ui/card";
+import { UsdcCheckRow } from "@/components/Wallet/UsdcCheckRow";
+import { WalletCheckRow } from "@/components/Wallet/WalletCheckRow";
 
-import { ContinueButton } from "./ContinueButton"
-import { StepHeading } from "./StepHeading"
+import { ContinueButton } from "./ContinueButton";
+import { StepHeading } from "./StepHeading";
 
-type ChecksStepProps = { region?: string; chain: string; onContinue: () => void }
+type ChecksStepProps = {
+  region?: string;
+  chain: string;
+  onContinue: () => void;
+};
 
 export function ChecksStep({ region, chain, onContinue }: ChecksStepProps) {
   return (
@@ -20,7 +24,11 @@ export function ChecksStep({ region, chain, onContinue }: ChecksStepProps) {
         title={
           <span className="inline-flex items-center gap-3">
             Can you trade tokenized stocks?
-            <Tooltip title="Three quick checks, so you don't test an idea you can't trade." side="top" wide>
+            <Tooltip
+              title="Three quick checks, so you don't test an idea you can't trade."
+              side="top"
+              wide
+            >
               <button
                 type="button"
                 aria-label="Why these checks"
@@ -40,9 +48,10 @@ export function ChecksStep({ region, chain, onContinue }: ChecksStepProps) {
       <div className="flex flex-col items-center gap-3">
         <ContinueButton onClick={onContinue} disabled={!region} />
         <p className="text-ink-400 text-center text-sm">
-          Buying uses test USDC from your wallet on Base Sepolia, a test network, so no real money is at risk.
+          Buying uses test USDC from your wallet on Base Sepolia, a test
+          network, so no real money is at risk.
         </p>
       </div>
     </div>
-  )
+  );
 }

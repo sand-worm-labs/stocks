@@ -1,22 +1,32 @@
-import { PiPencilSimple } from "react-icons/pi"
+import { PiPencilSimple } from "react-icons/pi";
 
-import { buttonVariants } from "@/components/Button/Button"
-import { CountryFlag } from "@/components/CountryFlag/CountryFlag"
-import { RegionPicker } from "@/components/Region/RegionPicker"
-import { ReplayTourButton } from "@/components/Tour/ReplayTourButton"
-import { resetOnboarding } from "@/lib/onboarding/actions"
-import { countryName, isRegionSupported } from "@/lib/region/countries"
+import { buttonVariants } from "@/components/Button/Button";
+import { CountryFlag } from "@/components/CountryFlag/CountryFlag";
+import { RegionPicker } from "@/components/Region/RegionPicker";
+import { ReplayTourButton } from "@/components/Tour/ReplayTourButton";
+import { resetOnboarding } from "@/lib/onboarding/actions";
+import { countryName, isRegionSupported } from "@/lib/region/countries";
 
-import { SettingRow } from "./SettingRow"
-import { SettingsSection } from "./SettingsSection"
+import { SettingRow } from "./SettingRow";
+import { SettingsSection } from "./SettingsSection";
 
-export function AccountSection({ name, region }: { name: string; region?: string }) {
+export function AccountSection({
+  name,
+  region,
+}: {
+  name: string;
+  region?: string;
+}) {
   return (
     <SettingsSection title="Account" description="Who you are.">
       <SettingRow title="Name" description={name}>
         <button
           type="button"
-          className={buttonVariants({ intent: "outline", size: "sm", className: "min-h-9 min-w-0 gap-1.5 px-3" })}
+          className={buttonVariants({
+            intent: "outline",
+            size: "sm",
+            className: "min-h-9 min-w-0 gap-1.5 px-3",
+          })}
         >
           Edit
           <PiPencilSimple aria-hidden="true" />
@@ -30,7 +40,9 @@ export function AccountSection({ name, region }: { name: string; region?: string
               <CountryFlag code={region} className="size-4" />
               {countryName(region)}
               {!isRegionSupported(region) && (
-                <span className="text-amber-700 dark:text-amber-400">· not offered here</span>
+                <span className="text-amber-700 dark:text-amber-400">
+                  · not offered here
+                </span>
               )}
             </span>
           ) : (
@@ -54,7 +66,11 @@ export function AccountSection({ name, region }: { name: string; region?: string
           <form action={resetOnboarding}>
             <button
               type="submit"
-              className={buttonVariants({ intent: "outline", size: "sm", className: "min-h-9 min-w-0 px-3" })}
+              className={buttonVariants({
+                intent: "outline",
+                size: "sm",
+                className: "min-h-9 min-w-0 px-3",
+              })}
             >
               Reset
             </button>
@@ -62,5 +78,5 @@ export function AccountSection({ name, region }: { name: string; region?: string
         </SettingRow>
       )}
     </SettingsSection>
-  )
+  );
 }

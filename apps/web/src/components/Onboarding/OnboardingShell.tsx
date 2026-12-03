@@ -1,26 +1,32 @@
-"use client"
+"use client";
 
-import { useRouter } from "next/navigation"
-import type { ReactNode } from "react"
-import { PiCaretLeft } from "react-icons/pi"
+import { useRouter } from "next/navigation";
+import type { ReactNode } from "react";
+import { PiCaretLeft } from "react-icons/pi";
 
-import { SandwormLogo } from "@/components/SandwormLogo/SandwormLogo"
-import { STEPS } from "@/constants/onboarding"
-import { cn } from "@/lib/utils"
+import { SandwormLogo } from "@/components/SandwormLogo/SandwormLogo";
+import { STEPS } from "@/constants/onboarding";
+import { cn } from "@/lib/utils";
 
-import { AuroraBackdrop } from "./AuroraBackdrop"
-import { SignOutLink } from "./SignOutLink"
+import { AuroraBackdrop } from "./AuroraBackdrop";
+import { SignOutLink } from "./SignOutLink";
 
 type OnboardingShellProps = {
-  step: number
-  onBack: () => void
-  onSkip: () => void
-  skipping: boolean
-  children: ReactNode
-}
+  step: number;
+  onBack: () => void;
+  onSkip: () => void;
+  skipping: boolean;
+  children: ReactNode;
+};
 
-export function OnboardingShell({ step, onBack, onSkip, skipping, children }: OnboardingShellProps) {
-  const router = useRouter()
+export function OnboardingShell({
+  step,
+  onBack,
+  onSkip,
+  skipping,
+  children,
+}: OnboardingShellProps) {
+  const router = useRouter();
 
   return (
     <div className="bg-page-surface font-body relative isolate flex min-h-dvh flex-col overflow-hidden">
@@ -45,7 +51,9 @@ export function OnboardingShell({ step, onBack, onSkip, skipping, children }: On
           aria-label="Sandworm Stocks"
         >
           <SandwormLogo size={26} />
-          <span className="font-tertiary text-base font-medium uppercase">Sandworm</span>
+          <span className="font-tertiary text-base font-medium uppercase">
+            Sandworm
+          </span>
           <span className="border-beta-badge-border bg-beta-badge-bg text-beta-badge-text font-tertiary rounded-lg border px-2 py-0.5 text-[0.6rem] lg:text-xs">
             stocks
           </span>
@@ -55,17 +63,24 @@ export function OnboardingShell({ step, onBack, onSkip, skipping, children }: On
         </div>
       </header>
 
-      <main className="flex flex-1 flex-col items-center justify-center px-4 pb-10">{children}</main>
+      <main className="flex flex-1 flex-col items-center justify-center px-4 pb-10">
+        {children}
+      </main>
 
       <footer className="flex items-center justify-center gap-6 px-4 pt-2 pb-9">
-        <ol className="flex gap-1.5" aria-label={`Step ${step + 1} of ${STEPS.length}`}>
+        <ol
+          className="flex gap-1.5"
+          aria-label={`Step ${step + 1} of ${STEPS.length}`}
+        >
           {STEPS.map((name, i) => (
             <li
               key={name}
               aria-hidden="true"
               className={cn(
                 "h-[3px] w-7 rounded-full transition-colors duration-300",
-                i <= step ? "bg-ink-100" : "bg-border-secondary dark:bg-border-tertiary"
+                i <= step
+                  ? "bg-ink-100"
+                  : "bg-border-secondary dark:bg-border-tertiary"
               )}
             />
           ))}
@@ -80,5 +95,5 @@ export function OnboardingShell({ step, onBack, onSkip, skipping, children }: On
         </button>
       </footer>
     </div>
-  )
+  );
 }

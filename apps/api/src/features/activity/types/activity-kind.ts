@@ -15,4 +15,4 @@ export type ActivityKind =
   | "withdrew"
   | "refused"
   | "alert"
-  | "gap"
+  | "gap";

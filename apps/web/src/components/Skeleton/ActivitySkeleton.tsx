@@ -1,11 +1,11 @@
-import { PageHeader } from "@/components/PageHeader/PageHeader"
-import { Card } from "@/components/ui/card"
+import { PageHeader } from "@/components/PageHeader/PageHeader";
+import { Card } from "@/components/ui/card";
 
-import { Skeleton, SkeletonPill, SkeletonText } from "./Skeleton"
+import { Skeleton, SkeletonPill, SkeletonText } from "./Skeleton";
 
-const DAYS = [4, 3, 5]
+const DAYS = [4, 3, 5];
 
-const FILTERS = ["w-[46px]", "w-[72px]", "w-[67px]", "w-[86px]", "w-[83px]"]
+const FILTERS = ["w-[46px]", "w-[72px]", "w-[67px]", "w-[86px]", "w-[83px]"];
 
 function EventRow() {
   return (
@@ -17,15 +17,18 @@ function EventRow() {
       </div>
       <SkeletonText lineHeight={20} className="hidden w-16 sm:flex" />
     </div>
-  )
+  );
 }
 
 export function ActivitySkeleton() {
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Activity" description={<>Trades, refusals, alerts and everything the agent did</>} />
+      <PageHeader
+        title="Activity"
+        description={<>Trades, refusals, alerts and everything the agent did</>}
+      />
       <div className="-mx-4 flex gap-2 overflow-x-hidden px-4 md:mx-0 md:px-0">
-        {FILTERS.map((width) => (
+        {FILTERS.map(width => (
           <SkeletonPill key={width} className={width} />
         ))}
       </div>
@@ -45,5 +48,5 @@ export function ActivitySkeleton() {
         ))}
       </div>
     </div>
-  )
+  );
 }

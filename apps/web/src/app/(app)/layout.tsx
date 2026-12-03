@@ -1,20 +1,20 @@
-import type { ReactNode } from "react"
+import type { ReactNode } from "react";
 
-import { LiveMarketProvider } from "@/components/Markets/LiveMarket"
-import { PriceTicker } from "@/components/Markets/PriceTicker"
-import { ResearchWatcher } from "@/components/Research/ResearchWatcher"
-import { AppShell } from "@/components/Shell/AppShell"
-import { ProductTour } from "@/components/Tour/ProductTour"
-import { NetworkFollowsWallet } from "@/components/Wallet/NetworkFollowsWallet"
-import { Toaster } from "@/components/ui/sonner"
-import { TICKER_TOKENS } from "@/constants/markets"
-import { getActivity } from "@/lib/activity/source"
-import { getAllPoolQuotes } from "@/lib/markets/pools"
-import { getBaseTokens } from "@/lib/markets/tokens"
-import { notificationsOf } from "@/lib/notifications/notifications"
-import { getNotificationState } from "@/lib/notifications/source"
-import { marketUrl } from "@/lib/realtime/url"
-import { getSession } from "@/lib/session/source"
+import { LiveMarketProvider } from "@/components/Markets/LiveMarket";
+import { PriceTicker } from "@/components/Markets/PriceTicker";
+import { ResearchWatcher } from "@/components/Research/ResearchWatcher";
+import { AppShell } from "@/components/Shell/AppShell";
+import { ProductTour } from "@/components/Tour/ProductTour";
+import { NetworkFollowsWallet } from "@/components/Wallet/NetworkFollowsWallet";
+import { Toaster } from "@/components/ui/sonner";
+import { TICKER_TOKENS } from "@/constants/markets";
+import { getActivity } from "@/lib/activity/source";
+import { getAllPoolQuotes } from "@/lib/markets/pools";
+import { getBaseTokens } from "@/lib/markets/tokens";
+import { notificationsOf } from "@/lib/notifications/notifications";
+import { getNotificationState } from "@/lib/notifications/source";
+import { marketUrl } from "@/lib/realtime/url";
+import { getSession } from "@/lib/session/source";
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const [session, tokens, activity, notificationState] = await Promise.all([
@@ -22,8 +22,8 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     getBaseTokens(),
     getActivity(),
     getNotificationState(),
-  ])
-  const pools = await getAllPoolQuotes(tokens.map(({ address }) => address))
+  ]);
+  const pools = await getAllPoolQuotes(tokens.map(({ address }) => address));
 
   return (
     <LiveMarketProvider initialPools={pools} url={marketUrl()}>
@@ -33,14 +33,16 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         notificationState={notificationState}
         ticker={
           <PriceTicker
-            tokens={tokens.slice(0, TICKER_TOKENS).map(({ id, address, symbol, image, price, change24h }) => ({
-              id,
-              address,
-              symbol,
-              image,
-              price,
-              change24h,
-            }))}
+            tokens={tokens
+              .slice(0, TICKER_TOKENS)
+              .map(({ id, address, symbol, image, price, change24h }) => ({
+                id,
+                address,
+                symbol,
+                image,
+                price,
+                change24h,
+              }))}
           />
         }
       >
@@ -51,5 +53,5 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       <ResearchWatcher />
       <Toaster />
     </LiveMarketProvider>
-  )
+  );
 }

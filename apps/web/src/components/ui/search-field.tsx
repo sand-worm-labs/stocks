@@ -1,18 +1,18 @@
-"use client"
+"use client";
 
-import { PiMagnifyingGlass, PiX } from "react-icons/pi"
+import { PiMagnifyingGlass, PiX } from "react-icons/pi";
 
-import { cn } from "@/lib/utils"
+import { cn } from "@/lib/utils";
 
 type SearchFieldProps = {
-  value: string
-  onChange: (value: string) => void
-  label: string
-  placeholder: string
-  appearance?: "filled" | "raised" | "card"
-  autoFocus?: boolean
-  className?: string
-}
+  value: string;
+  onChange: (value: string) => void;
+  label: string;
+  placeholder: string;
+  appearance?: "filled" | "raised" | "card";
+  autoFocus?: boolean;
+  className?: string;
+};
 
 export function SearchField({
   value,
@@ -29,7 +29,11 @@ export function SearchField({
         aria-hidden="true"
         className={cn(
           "text-ink-400 absolute top-1/2 -translate-y-1/2",
-          appearance === "raised" ? "left-4 size-5" : appearance === "card" ? "left-3.5 size-4" : "left-3 size-4"
+          appearance === "raised"
+            ? "left-4 size-5"
+            : appearance === "card"
+              ? "left-3.5 size-4"
+              : "left-3 size-4"
         )}
       />
       <input
@@ -38,7 +42,7 @@ export function SearchField({
         placeholder={placeholder}
         value={value}
         autoFocus={autoFocus}
-        onChange={(event) => onChange(event.target.value)}
+        onChange={event => onChange(event.target.value)}
         className={cn(
           "placeholder:text-ink-300 w-full text-sm font-normal transition outline-none placeholder:font-normal",
           appearance === "filled" &&
@@ -63,5 +67,5 @@ export function SearchField({
         </button>
       )}
     </div>
-  )
+  );
 }

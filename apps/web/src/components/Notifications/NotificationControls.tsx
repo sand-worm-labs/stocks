@@ -1,30 +1,39 @@
-"use client"
+"use client";
 
-import type { ReactNode } from "react"
-import type { IconType } from "react-icons"
-import { PiArchive, PiChecks } from "react-icons/pi"
+import type { ReactNode } from "react";
+import type { IconType } from "react-icons";
+import { PiArchive, PiChecks } from "react-icons/pi";
 
-import { SegmentedControl } from "@/components/ui/segmented-control"
-import { cn } from "@/lib/utils"
-import type { NotificationTab } from "@/types/ui"
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { cn } from "@/lib/utils";
+import type { NotificationTab } from "@/types/ui";
 
-import { useNotifications } from "./NotificationsProvider"
+import { useNotifications } from "./NotificationsProvider";
 
 const TABS: { value: NotificationTab; label: string }[] = [
   { value: "inbox", label: "Inbox" },
   { value: "archived", label: "Archived" },
-]
+];
 
-const PILL = "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[13px] font-medium"
+const PILL =
+  "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[13px] font-medium";
 
 export function NotificationTabs({
   value,
   onChange,
 }: {
-  value: NotificationTab
-  onChange: (value: NotificationTab) => void
+  value: NotificationTab;
+  onChange: (value: NotificationTab) => void;
 }) {
-  return <SegmentedControl label="Show" options={TABS} value={value} onChange={onChange} fullWidth />
+  return (
+    <SegmentedControl
+      label="Show"
+      options={TABS}
+      value={value}
+      onChange={onChange}
+      fullWidth
+    />
+  );
 }
 
 function PillButton({
@@ -33,10 +42,10 @@ function PillButton({
   onClick,
   children,
 }: {
-  icon: IconType
-  disabled?: boolean
-  onClick: () => void
-  children: ReactNode
+  icon: IconType;
+  disabled?: boolean;
+  onClick: () => void;
+  children: ReactNode;
 }) {
   return (
     <button
@@ -53,16 +62,21 @@ function PillButton({
       <Icon size={15} aria-hidden="true" />
       {children}
     </button>
-  )
+  );
 }
 
 export function NotificationToolbar() {
-  const { unread, inbox, isUnread, readAll, archiveRead } = useNotifications()
-  const hasRead = inbox.some(({ id }) => !isUnread(id))
+  const { unread, inbox, isUnread, readAll, archiveRead } = useNotifications();
+  const hasRead = inbox.some(({ id }) => !isUnread(id));
 
   return (
     <div className="flex items-center justify-between gap-2">
-      <span className={cn(PILL, "border-border-secondary text-ink-100 dark:border-border-tertiary tabular-nums")}>
+      <span
+        className={cn(
+          PILL,
+          "border-border-secondary text-ink-100 dark:border-border-tertiary tabular-nums"
+        )}
+      >
         {unread} unread
       </span>
       <div className="flex gap-2">
@@ -74,22 +88,25 @@ export function NotificationToolbar() {
         </PillButton>
       </div>
     </div>
-  )
+  );
 }
 
 export function NotificationsEmpty({ tab }: { tab: NotificationTab }) {
-  const { archived } = useNotifications()
+  const { archived } = useNotifications();
   const [title, text] =
     tab === "archived"
       ? ["No archived notifications", "Archived notices will appear here."]
       : archived.length > 0
         ? ["You're all caught up", "The ones you put away are under Archived."]
-        : ["No notifications yet", "Price alerts and notices from your agent will appear here."]
+        : [
+            "No notifications yet",
+            "Price alerts and notices from your agent will appear here.",
+          ];
 
   return (
     <div className="bg-hover-bg flex flex-col items-center gap-1.5 rounded-2xl px-6 py-9 text-center dark:bg-white/5">
       <p className="text-sm font-medium">{title}</p>
       <p className="text-ink-400 text-sm">{text}</p>
     </div>
-  )
+  );
 }

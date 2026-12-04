@@ -61,8 +61,8 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): Config {
     exaApiKey: env.EXA_API_KEY?.trim() || undefined,
     decodoApiKey: env.DECODO_API_KEY?.trim() || undefined,
     browser: browserKeysOf(env),
-    maxSteps: number(env.AGENT_MAX_STEPS, 24),
-    maxSeconds: number(env.AGENT_MAX_SECONDS, 180),
+    maxSteps: number(env.AGENT_MAX_STEPS, 40),
+    maxSeconds: number(env.AGENT_MAX_SECONDS, 270),
     logLevel: levelOf(env.LOG_LEVEL),
   };
 }

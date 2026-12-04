@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { deepSearchWith, exaTools } from "../../../src/mastra/tools/web-search";
+import { exaSearches, exaTools } from "../../../src/mastra/tools/web-search";
 
 type Run = { execute: (input: unknown) => Promise<unknown> };
 
@@ -46,12 +46,13 @@ describe("searching with Exa", () => {
 });
 
 describe("deep search", () => {
-  it("asks Exa for a deep search of the question", async () => {
+  it("asks Exa for a deep search of the question, each page its own", async () => {
     const call = answering({ results: [PAGE] });
 
-    const found = await deepSearchWith("k", call)("How is NVIDIA?");
+    const found = await exaSearches("k", { call }).searchDeeply("How?");
 
-    expect(found).toContain("https://a.com/x");
+    expect(found).toHaveLength(1);
+    expect(found[0]).toContain("https://a.com/x");
     const [, sent] = call.mock.calls[0] as [string, RequestInit];
     expect(sent.body).toContain('"type":"deep"');
   });

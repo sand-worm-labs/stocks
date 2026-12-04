@@ -11,7 +11,7 @@ const config: NextConfig = {
   reactStrictMode: true,
   // Next gives up on a request passed through to the API after 30 seconds unless told, and an answer from the agent often takes
   // longer. Longer than the API's own wait for the agent (200s), so it is the API that says what happened.
-  experimental: { proxyTimeout: 220_000 },
+  experimental: { proxyTimeout: 300_000 },
   // The repo's root has a lockfile of its own, for the one command that starts every server. Without saying where this app is, Next takes that
   // folder for the project and compiles from there.
   turbopack: { root: __dirname },

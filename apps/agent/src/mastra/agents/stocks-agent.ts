@@ -2,6 +2,7 @@ import { Agent } from "@mastra/core/agent";
 import { RequestContext } from "@mastra/core/request-context";
 
 import type { Proposal } from "../tools/approvals";
+import { answerInTime } from "./answer-in-time";
 import { toolsFor } from "./chat-tools";
 import { finalAnswer } from "./final-answer";
 import type { Config } from "../../config";
@@ -109,9 +110,13 @@ export async function answer(
     const agent = stocksAgent(config, run, given);
     const result = await agent.generate(messagesOf(run), {
       abortSignal: signal,
+      prepareStep: answerInTime(config, startedAt),
       requestContext: contextOf(run),
       providerOptions: providerOptionsFor(run),
     });
+
+    // A stopped run comes back as an empty answer, not an error, and would be sent as if it were one
+    signal.throwIfAborted();
 
     log.info("Answered", {
       requestId,

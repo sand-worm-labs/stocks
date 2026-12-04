@@ -69,6 +69,8 @@ export async function runDesign(
         emit({ type: "text", text: chunk.payload.text });
       if (chunk.type === "error") throw chunk.payload.error;
     }
+    // A stopped stream just ends, and must not be told as a finished design
+    signal.throwIfAborted();
   } finally {
     await web.close();
   }

@@ -11,14 +11,22 @@ import type { AgentMessage } from "@/types/agent";
 // Without a strategy of the person's own there is no conversation to read.
 export function useResearchThread(strategyId?: string, isResearching = false) {
   const [messages, setMessages] = useState<AgentMessage[]>([]);
+  const [otherNotebooks, setOtherNotebooks] = useState<string[]>([]);
 
   useEffect(() => {
     if (!strategyId) return;
-    return watchThread(strategyId, setMessages);
+    return watchThread(strategyId, (kept, others) => {
+      setMessages(kept);
+      setOtherNotebooks(others);
+    });
   }, [strategyId]);
 
   const findings = findingsOf(messages);
-  const research = useConversationSources(messages, isResearching);
+  const research = useConversationSources(
+    messages,
+    isResearching,
+    otherNotebooks
+  );
 
   return { findings, ...research };
 }

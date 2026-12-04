@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { isBeingResearched, notebooksByMessage } from "@/lib/notebook/links";
+import { researchNotebookIn } from "@/lib/notebook/research-link";
 import type { AgentMessage } from "@/types/agent";
 
 const WORKSPACE = "11111111-1111-1111-1111-111111111111";
@@ -49,5 +50,28 @@ describe("the notebooks of a conversation", () => {
 
     expect(isBeingResearched(messages, ref)).toBe(true);
     expect(isBeingResearched([], ref)).toBe(false);
+  });
+});
+
+describe("the notebook shown as the research", () => {
+  const research = "11111111-1111-4111-8111-111111111111";
+  const report = "22222222-2222-4222-8222-222222222222";
+  const linking = (id: string) => ({
+    id,
+    from: "agent" as const,
+    blocks: [
+      {
+        type: "text" as const,
+        text: `https://sandworm.test/workspace/${research}/documents/${id}`,
+      },
+    ],
+  });
+
+  it("is not the report written after it", () => {
+    const messages = [linking(research), linking(report)];
+
+    const shown = researchNotebookIn(messages, [report]);
+
+    expect(shown?.documentId).toBe(research);
   });
 });

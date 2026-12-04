@@ -20,17 +20,21 @@ const answerSchema = z.object({ results: z.array(resultSchema) });
 
 export type ExaResult = z.infer<typeof resultSchema>;
 
+// `call` is a test's stand-in, and `signal` ends the request with the work it is part of
+export type Asking = { call?: typeof fetch; signal?: AbortSignal };
+
 async function ask(
   apiKey: string,
   path: string,
   body: object,
-  call: typeof fetch
+  { call = fetch, signal }: Asking
 ) {
+  const tooLong = AbortSignal.timeout(WEB_SEARCH_TIMEOUT_MS);
   const response = await call(`${EXA_URL}${path}`, {
     method: "POST",
     headers: { "x-api-key": apiKey, "Content-Type": "application/json" },
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(WEB_SEARCH_TIMEOUT_MS),
+    signal: signal ? AbortSignal.any([signal, tooLong]) : tooLong,
   });
   if (!response.ok) throw new Error(`Exa answered ${response.status}`);
 
@@ -39,7 +43,7 @@ async function ask(
   return results;
 }
 
-export const searchExa = (apiKey: string, query: string, call = fetch) =>
+export const searchExa = (apiKey: string, query: string, asking: Asking = {}) =>
   ask(
     apiKey,
     "/search",
@@ -48,19 +52,23 @@ export const searchExa = (apiKey: string, query: string, call = fetch) =>
       numResults: EXA_RESULTS,
       contents: { text: { maxCharacters: EXA_RESULT_CHARS } },
     },
-    call
+    asking
   );
 
-export const readWithExa = (apiKey: string, url: string, call = fetch) =>
+export const readWithExa = (apiKey: string, url: string, asking: Asking = {}) =>
   ask(
     apiKey,
     "/contents",
     { urls: [url], text: { maxCharacters: EXA_PAGE_CHARS } },
-    call
+    asking
   );
 
 // Exa's Deep Search: it words the question several ways and searches again by itself, which takes a few seconds more
-export const searchExaDeeply = (apiKey: string, query: string, call = fetch) =>
+export const searchExaDeeply = (
+  apiKey: string,
+  query: string,
+  asking: Asking = {}
+) =>
   ask(
     apiKey,
     "/search",
@@ -70,5 +78,5 @@ export const searchExaDeeply = (apiKey: string, query: string, call = fetch) =>
       numResults: EXA_RESULTS,
       contents: { text: { maxCharacters: EXA_RESULT_CHARS } },
     },
-    call
+    asking
   );

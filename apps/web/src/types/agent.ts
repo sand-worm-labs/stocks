@@ -139,7 +139,12 @@ export type AgentMessage = {
 };
 
 // The conversation about a strategy as the API keeps it, with what the person can ask next
-export type AgentThread = { messages: AgentMessage[]; suggestions: string[] };
+export type AgentThread = {
+  messages: AgentMessage[];
+  suggestions: string[];
+  // The ids of the strategy's notebooks that are not its research
+  otherNotebooks?: string[];
+};
 
 type AgentStatus = { label: string; tone: Tone };
 

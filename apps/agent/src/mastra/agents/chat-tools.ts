@@ -10,7 +10,7 @@ import {
 } from "../tools/research-tool";
 import { SUGGEST_TOOL, suggestionsTool } from "../tools/suggest-replies-tool";
 import { reportFailures } from "../tools/tool-failures";
-import { deepSearchWith, SEARCH_TOOL } from "../tools/web-search";
+import { exaSearches, SEARCH_TOOL } from "../tools/web-search";
 import { researchJudge } from "./research-judge";
 import { researchPlanner } from "./research-planner";
 import type { Run } from "./stocks-agent";
@@ -44,13 +44,17 @@ function researchTools(
 
   const asking = { config, run, signal };
   const { exaApiKey } = config;
+  // Exa is asked directly, so each page it finds stays its own
+  const searches = exaApiKey
+    ? exaSearches(exaApiKey, { signal })
+    : { search: searchWith(searchTool) };
   const searchMs = config.maxSeconds * 1000 * SEARCH_TIME_SHARE;
   const research = researchTool({
+    ...searches,
     plan: researchPlanner(asking),
-    search: searchWith(searchTool),
-    searchDeeply: exaApiKey ? deepSearchWith(exaApiKey) : undefined,
     judge: researchJudge(asking),
     searchUntil: Date.now() + searchMs,
+    signal,
     requestId: run.requestId,
   });
   return { [RESEARCH_TOOL]: research };
@@ -64,11 +68,12 @@ export function toolsFor(inputs: ToolInputs) {
   const canSearch = Object.keys(inputs.web).length > 0;
   const browser = browserTools(inputs.config.browser);
   const canBrowse = Object.keys(browser).length > 0;
+  const webTools = { ...inputs.web, ...browser };
+  const readers = reportFailures(webTools, inputs.run.requestId);
   const tools = {
     ...stocks,
-    ...inputs.web,
+    ...readers,
     ...researchTools(inputs),
-    ...browser,
     [SUGGEST_TOOL]: suggestionsTool(suggestions),
   };
   return { tools, canSearch, canBrowse, proposals, suggestions };

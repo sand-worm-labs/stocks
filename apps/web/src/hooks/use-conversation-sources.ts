@@ -3,11 +3,8 @@
 import { createContext, useContext } from "react";
 
 import { useNotebookView } from "@/hooks/use-notebook-view";
-import {
-  isBeingResearched,
-  notebooksByMessage,
-  stepsIn,
-} from "@/lib/notebook/links";
+import { isBeingResearched, stepsIn } from "@/lib/notebook/links";
+import { researchNotebookIn } from "@/lib/notebook/research-link";
 import { sourcesOf } from "@/lib/notebook/sources";
 import type { AgentMessage } from "@/types/agent";
 import type { Finding } from "@/types/design";
@@ -18,9 +15,11 @@ export const SavedSourcesContext = createContext<Finding[]>([]);
 // Every page a conversation and its latest research notebook link to, and that notebook
 export function useConversationSources(
   messages: AgentMessage[],
-  isResearching = false
+  isResearching = false,
+  // Notebooks that are not the research, such as the report's
+  otherNotebooks: string[] = []
 ) {
-  const latest = [...notebooksByMessage(messages).values()].flat().at(-1);
+  const latest = researchNotebookIn(messages, otherNotebooks);
   const link = latest && { ...latest, revision: stepsIn(messages, latest) };
   const isLive = Boolean(link) && isBeingResearched(messages, link!);
   const { view } = useNotebookView(link, isResearching || isLive);

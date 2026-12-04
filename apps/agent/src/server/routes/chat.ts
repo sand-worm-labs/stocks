@@ -35,6 +35,8 @@ export const chatSchema = z.object({
   model: z.string().trim().regex(MODEL_PATTERN, MODEL_PATTERN_HINT),
   // The strategy's research notebook, when it has one
   notebookUrl: z.url().max(500).optional(),
+  // The strategy as it stands, in words, so the model never has to guess whether its rules are confirmed
+  standing: z.string().max(4000).optional(),
   earlier: z
     .array(
       z.object({

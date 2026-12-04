@@ -129,6 +129,18 @@ describe("the draft the steps make", () => {
   });
 });
 
+describe("two fall rules in one design", () => {
+  const stepFor = (rule: object) => stepFromAgent({ type: "rule", rule })!;
+
+  it("are both kept when they say different things, and one when not", () => {
+    const all = { type: "sell-on-fall", fall: 0.15, days: 21 };
+    const half = { type: "sell-on-fall", fall: 0.1, days: 15, share: 0.5 };
+    const steps = [stepFor(all), stepFor(half), stepFor(all)];
+    const draft = steps.reduce(applyStep, emptyDraft());
+    expect(draft.rules).toEqual([all, half]);
+  });
+});
+
 describe("the stocks the AI chose", () => {
   it("are taken as Base writes them, once each", () => {
     const step = stepFromAgent({

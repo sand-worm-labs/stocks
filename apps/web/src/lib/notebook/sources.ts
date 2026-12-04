@@ -71,6 +71,13 @@ function linksOfOutput(output: NotebookOutput): Finding[] {
 const linksOfTile = (tile: NotebookTile) =>
   tile.kind === "cell" ? tile.outputs.flatMap(linksOfOutput) : [];
 
+/// The outside pages one message of the agent's links to in its own words
+export const pagesOfAnswer = ({ blocks }: AgentMessage): Finding[] =>
+  blocks
+    .flatMap(answersIn)
+    .flatMap(linksIn)
+    .filter(({ url }) => isOutsidePage(url));
+
 /// The sources a research result was handed in with, those that have a page to open
 export const savedSourcesOf = (
   sources: { title: string; url?: string }[]

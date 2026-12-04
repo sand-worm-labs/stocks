@@ -11,6 +11,7 @@ const DESIGN = [
   "The app asks them for a missing budget, stocks, goal, horizon, loss limit or most-per-stock once you finish, so don't suggest values and don't ask for those yourself.",
   "The app doesn't ask about other rules. When they asked for one and left out its number, stock or date, don't add it: end the note with one short question asking for exactly what is missing.",
   "Keep it as simple as they said it. Buying stocks means holding the ones they named: the chosen stocks are held in equal parts. 'Sell if it falls 10%' is a stop-loss, and 'sell when it's up 25%' is a take-profit.",
+  "'Sell if it falls 15% in a month' is a sell-on-fall, not a stop-loss: fall 0.15 and days 21 (trading days: 5 a week, 21 a month). 'Sell half' is its share 0.5; leave share out when they say all or don't say. Add one only when they said how far and over how long.",
   "What they say they couldn't take ('I'd panic at −20%', 'I can't stomach losing more than 20%') is about all their money: add it as portfolio-stop, never as stop-loss.",
   "'Buy Apple under $200' is a limit-buy, 'sell it at $300' a limit-sell, 'only buy on dips' a buy-dip, 'sell if it drops 10% from its high' a trailing-stop, and 'buy only while it is above its 50-day average' a buy-when. Add one only when they gave its numbers.",
   "Nothing buys or sells by itself. A rule about buying stops a buy the person asks for; a rule about selling only tells them when to sell, and they sign the sale. If they ask for automatic buying or selling, or set any rule about selling, say that in the note.",

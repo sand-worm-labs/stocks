@@ -1,16 +1,14 @@
 import { Agent } from "@mastra/core/agent";
 import { RequestContext } from "@mastra/core/request-context";
 
-import { gateDestructive, type Proposal } from "../tools/approvals";
-import { browserTools } from "../tools/browser-tool";
-import { reportFailures } from "../tools/tool-failures";
+import type { Proposal } from "../tools/approvals";
+import { toolsFor } from "./chat-tools";
 import { finalAnswer } from "./final-answer";
 import type { Config } from "../../config";
 import { instructionsFor } from "../instructions/chat";
 import { logger } from "../../lib/log";
 import { modelFor, providerOptionsFor, type ModelChoice } from "../model";
-import { SUGGEST_TOOL, suggestionsTool } from "../tools/suggest-replies-tool";
-import { chatTools, connectTools } from "../mcp/stocks-mcp";
+import { connectTools } from "../mcp/stocks-mcp";
 import { connectWebSearch } from "../mcp/decodo-mcp";
 
 const log = logger("chat");
@@ -26,6 +24,7 @@ export type Run = ModelChoice & {
   message: string;
   earlier: Turn[];
   notebookUrl?: string;
+  standing?: string;
 };
 
 // One member for each role, so the role stays a plain word and not a union
@@ -56,6 +55,30 @@ export type Answer = {
   suggestions: string[];
 };
 
+function stocksAgent(
+  config: Config,
+  run: Run,
+  { tools, canSearch, canBrowse }: ReturnType<typeof toolsFor>
+) {
+  const { strategyId, notebookUrl, standing } = run;
+  return new Agent({
+    id: "stocks-agent",
+    name: "Stocks agent",
+    description:
+      "Works on one person's strategies and researches questions, with sources.",
+    defaultOptions: { maxSteps: config.maxSteps },
+    instructions: instructionsFor(
+      strategyId,
+      canSearch,
+      canBrowse,
+      notebookUrl,
+      standing
+    ),
+    model: modelFor(config, run),
+    tools,
+  });
+}
+
 /// One message from the person, answered. It acts through the Stocks MCP as them, with tools made for their token and closed
 /// afterwards; a step that moves money or removes something is not taken but returned, for the person to confirm. What it does on
 /// the way is told to the strategy's chat by the MCP server itself.
@@ -76,34 +99,14 @@ export async function answer(
   const connected = await connectTools(config.mcpUrl, run.token, requestId);
   const web = await connectWebSearch(config.decodoApiKey, requestId);
   try {
-    const proposals: Proposal[] = [];
-    const suggestions: string[] = [];
-    const tools = chatTools(connected.tools);
-    const reported = reportFailures(tools, requestId);
-    const gated = gateDestructive(reported, strategyId, proposals);
-    const canSearch = Object.keys(web.tools).length > 0;
-    const browser = browserTools(config.browser);
-    const canBrowse = Object.keys(browser).length > 0;
-    const agent = new Agent({
-      id: "stocks-agent",
-      name: "Stocks agent",
-      description:
-        "Works on one person's strategies and researches questions, with sources.",
-      defaultOptions: { maxSteps: config.maxSteps },
-      instructions: instructionsFor(
-        strategyId,
-        canSearch,
-        canBrowse,
-        run.notebookUrl
-      ),
-      model: modelFor(config, run),
-      tools: {
-        ...gated,
-        ...web.tools,
-        ...browser,
-        [SUGGEST_TOOL]: suggestionsTool(suggestions),
-      },
+    const given = toolsFor({
+      config,
+      run,
+      signal,
+      stocks: connected.tools,
+      web: web.tools,
     });
+    const agent = stocksAgent(config, run, given);
     const result = await agent.generate(messagesOf(run), {
       abortSignal: signal,
       requestContext: contextOf(run),
@@ -116,10 +119,11 @@ export async function answer(
       steps: result.steps.length,
       totalTokens: result.usage.totalTokens,
       finishReason: result.finishReason,
-      proposals: proposals.length,
-      suggestions: suggestions.length,
+      proposals: given.proposals.length,
+      suggestions: given.suggestions.length,
     });
     const text = finalAnswer(result.steps);
+    const { proposals, suggestions } = given;
     return { text, proposals, suggestions };
   } finally {
     await web.close();

@@ -190,7 +190,7 @@ const url = process.env.TEST_DATABASE_URL;
       );
       expect(brief.report.outline).toHaveLength(9);
       expect(brief.report.instructions).toMatch(
-        /One notebook for this strategy, and only one/
+        /One notebook for the test, and only one/
       );
 
       const renamed = await call("PATCH", `/strategies/${id}`, {

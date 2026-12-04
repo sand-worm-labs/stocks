@@ -26,7 +26,7 @@ With `SANDWORM_MCP_URL` set on the API (`https://mcp.sandwormlab.xyz/mcp`), the 
 
 ## Research
 
-It searches the web first, then runs SQL or Python for harder questions, answers as a short brief and lists every source. Findings go in a Sandworm notebook. Research only reports: it never trades because of what it found.
+It searches the web first, in rounds: `check_research` judges what the searches returned and names what is missing, at most three times (the loop of Mastra's Deep Search template). Then it runs SQL or Python for harder questions, answers as a short brief and lists every source. Findings go in a Sandworm notebook. Research only reports: it never trades because of what it found.
 
 - **Search and page reading** are Decodo's, and only those two of its tools are given to the model.
 - **`browser_read`** opens one page in a real browser, for a page plain reading gets nothing from. It never clicks or types, and each read has its own browser.

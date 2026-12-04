@@ -59,6 +59,7 @@ const EXIT_KINDS: Rule["kind"][] = [
   RULE_KIND.minHold,
   RULE_KIND.sellBy,
   RULE_KIND.sellWhen,
+  RULE_KIND.sellOnFall,
 ];
 export const isExitRule = ({ kind }: Rule) => EXIT_KINDS.includes(kind);
 export const isExit = ({ rule }: RuleReading) => isExitRule(rule);

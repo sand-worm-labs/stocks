@@ -20,7 +20,7 @@ function namesOf(sites: string[]) {
   return more > 0 ? `${named}, +${more}` : named;
 }
 
-// Every outside page the conversation rests on, gathered into one card that opens to the links
+// The outside pages one answer rests on, gathered into a card under it that opens to the links
 export function ChatSources({ findings }: { findings: Finding[] }) {
   const [isOpen, setOpen] = useState(false);
   const urls = [...new Set(findings.map(({ url }) => url))];
@@ -30,7 +30,7 @@ export function ChatSources({ findings }: { findings: Finding[] }) {
 
   return (
     <section
-      aria-label="Outside sources"
+      aria-label="Sources"
       className="bg-hover-bg flex-none rounded-2xl p-2 dark:bg-white/5"
     >
       <button
@@ -40,7 +40,7 @@ export function ChatSources({ findings }: { findings: Finding[] }) {
         className="flex w-full flex-col gap-2 rounded-xl px-2 py-1.5 text-left"
       >
         <span className="flex w-full items-center justify-between gap-2 text-sm font-medium">
-          Outside sources ({urls.length})
+          Sources ({urls.length})
           <PiCaretDown
             aria-hidden="true"
             className={cn("transition-transform", isOpen && "rotate-180")}

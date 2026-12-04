@@ -22,6 +22,8 @@ export type AgentAppAsk = {
   earlier: Turn[];
   // The strategy's research notebook, when it has one
   notebookUrl?: string;
+  // The strategy as it stands, in words
+  standing?: string;
   // Aborted when the person stops the answer. Not part of what is sent.
   stop?: AbortSignal;
 };

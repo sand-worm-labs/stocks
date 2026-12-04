@@ -75,6 +75,8 @@ const KIND_PATTERN =
 
 export function kindsOf(text: string) {
   return Array.from(text.matchAll(KIND_PATTERN), ([, phrase = ""]) => {
+    // "no technology companies" asks for no kind at all, least of all the one it refuses
+    if (/\b(?:no|not|avoid|without)\b/i.test(phrase)) return "";
     const words = phrase.split(/\s+/);
     const start =
       words.findLastIndex(
@@ -83,6 +85,15 @@ export function kindsOf(text: string) {
     return words.slice(start).join(" ");
   }).filter(kind => kind.length >= 3);
 }
+
+// Words too broad to read anywhere ("food tech"), which say what is meant right after "in": "500 in tech"
+const broadWords = (text: string) =>
+  Array.from(
+    text.matchAll(
+      /\b(?:in|into)\s+(tech|technology|healthcare)\b(?!\s+(?:\w+\s+)?(?:companies|stocks))/gi
+    ),
+    ([, word = ""]) => word.toLowerCase()
+  );
 
 // Everything the idea names that has to be found on Base: its themes, its kinds of company, and the companies it gives as examples
 export function namedBy(text: string) {
@@ -93,6 +104,7 @@ export function namedBy(text: string) {
     ...sectorWords(text),
     ...namedExamples(text),
     ...kindsOf(text),
+    ...broadWords(text),
   ];
   const unique = all.filter(
     (item, i) =>

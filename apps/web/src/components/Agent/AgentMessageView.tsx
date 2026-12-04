@@ -1,18 +1,24 @@
+import { pagesOfAnswer } from "@/lib/notebook/sources";
 import type { AgentMessage } from "@/types/agent";
 
 import { AgentThinking } from "./AgentThinking";
 import { BlockView } from "./blocks/registry";
+import { ChatSources } from "./ChatSources";
 import { MessageActions } from "./MessageActions";
 
 type AgentMessageViewProps = {
   message: AgentMessage;
   thinking?: boolean;
+  // Whether this answer is in the research already
+  isKept?: boolean;
 };
 
 export function AgentMessageView({
-  message: { id, from, blocks },
+  message,
   thinking,
+  isKept,
 }: AgentMessageViewProps) {
+  const { id, from, blocks } = message;
   if (from === "user") {
     return (
       <div
@@ -54,7 +60,8 @@ export function AgentMessageView({
       {blocks.map((block, i) => (
         <BlockView key={i} block={block} />
       ))}
-      {said && <MessageActions text={said} />}
+      <ChatSources findings={pagesOfAnswer(message)} />
+      {said && <MessageActions text={said} isKept={isKept} />}
     </div>
   );
 }

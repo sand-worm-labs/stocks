@@ -79,7 +79,9 @@ export const ruleInputSchema = z.object({
     .number()
     .positive()
     .optional()
-    .describe("Only for buy-dip: how far below its high, as a fraction."),
+    .describe(
+      "A fraction. For buy-dip, how far below its high; for sell-on-fall, how far below the price the days ago."
+    ),
   days: z
     .number()
     .int()
@@ -87,7 +89,14 @@ export const ruleInputSchema = z.object({
     .max(1000)
     .optional()
     .describe(
-      "Only for buy-dip (the trading days the high is taken over) and min-hold."
+      "For buy-dip (the trading days the high is taken over), sell-on-fall (the trading days the fall is measured over: 5 a week, 21 a month) and min-hold."
+    ),
+  share: z
+    .number()
+    .positive()
+    .optional()
+    .describe(
+      "Only for sell-on-fall: how much of the stock to sell, as a fraction. Leave out for all of it."
     ),
   date: z
     .string()

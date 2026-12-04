@@ -1,3 +1,4 @@
+import { isSaidIn } from "@/features/strategies/brief/said-numbers";
 import { questionsFor } from "@/features/agent/questions/build-questions";
 import type { Question } from "@/features/agent/types/question.types";
 import { readTolerance } from "@/features/strategies/brief/parse";
@@ -62,7 +63,10 @@ async function fromAgent(
       const step = asTheIdeaSays(read, deps.brief);
       if (step.type === "error")
         return { draft, fallback: FALLBACK_REASON.failed, why: step.message };
-      if (!changesDraft(draft, step)) continue;
+      // A number the idea never gave is not the person's rule, so it is not set and they are asked instead
+      const isInvented =
+        step.type === "rule" && !isSaidIn(step.rule, deps.brief);
+      if (isInvented || !changesDraft(draft, step)) continue;
       draft = applyStep(draft, step);
       publish(step);
     }

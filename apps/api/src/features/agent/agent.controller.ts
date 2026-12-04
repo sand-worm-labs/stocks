@@ -6,7 +6,9 @@ import { Asking, Caller } from "@/core/decorators/asking.decorator";
 import { ForPeople } from "@/core/decorators/for-people.decorator";
 import { ZodPipe } from "@/core/pipes/zod.pipe";
 import { SandwormSession } from "@/features/auth/sandworm/sandworm-session.service";
+import { NOTEBOOK_KINDS } from "@/features/strategies/notebooks/notebook.constants";
 
+import { AgentNotebooks } from "./agent-notebooks.service";
 import { AgentThread } from "./agent-thread.service";
 import { AgentQuestions } from "./questions/agent-questions.service";
 import { ResearchNotes } from "./research-notes.service";
@@ -71,6 +73,7 @@ const tellingSchema = z.object({
 const noteSchema = z.object({
   note: z.string().trim().min(1).max(REPLY_MAX_LENGTH),
 });
+const notebookSchema = z.object({ kind: z.enum(NOTEBOOK_KINDS) });
 // What the person asked an agent, in their words, and its closing reply. The reply is long, as it is written by a model.
 const replySchema = z.object({
   request: z.string().trim().min(1).max(REQUEST_MAX_LENGTH).optional(),
@@ -88,7 +91,8 @@ export class AgentController {
     private readonly thread: AgentThread,
     private readonly sandworm: SandwormSession,
     private readonly questions: AgentQuestions,
-    private readonly researchNotes: ResearchNotes
+    private readonly researchNotes: ResearchNotes,
+    private readonly notebooks: AgentNotebooks
   ) {}
 
   @Get()
@@ -164,6 +168,17 @@ export class AgentController {
   }
 
   // Keeps an answer in the strategy's research notebook
+  // The Sandworm notebook an agent is to work in, made in the strategy's folder if it has none
+  @Post("notebooks")
+  @HttpCode(200)
+  openNotebook(
+    @Asking() { ownerId }: Caller,
+    @Param("id") id: string,
+    @Body(new ZodPipe(notebookSchema)) { kind }: z.infer<typeof notebookSchema>
+  ) {
+    return this.notebooks.open(ownerId, id, kind);
+  }
+
   @Post("research-notes")
   @HttpCode(200)
   addToResearch(

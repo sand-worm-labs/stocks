@@ -3,6 +3,7 @@ import type { AgentMessage } from "@/types/agent";
 const RULE_TOOLS = new Set([
   "add_rule",
   "edit_rules",
+  "remove_rule",
   "set_focus",
   "answer_questions",
 ]);

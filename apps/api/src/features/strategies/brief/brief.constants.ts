@@ -98,6 +98,7 @@ export const NOT_A_COMPANY = [
 
 // Words that describe how a person wants to invest and not what in, so "random stocks" and "dividend stocks" name no kind of company
 export const NOT_A_KIND = [
+  "buy",
   "random",
   "good",
   "best",
@@ -160,3 +161,18 @@ export const NOT_A_KIND = [
   "base",
   "tokenized",
 ];
+
+// A message that opens like this asks something or orders something done, and so answers none of what the app asked for
+export const ASKS_OR_ORDERS =
+  /^\W*(?:(?:ok|okay|please|pls|so|and)\W+)*(?:what|why|how|when|which|who|is|are|can|could|do|does|did|should|would|will|research|search|find|explain|tell|show|list|use|run|estimate|check|compare|look|sell|remove|delete|drop|undo|change)\b/i;
+// Words that say not to
+export const REFUSES =
+  /\b(?:don'?t|do not|never)\s+(?:set|put|add|use|invest|make)\b/i;
+// A stock named beside one of these is not being picked
+export const NOT_PICKING =
+  /\b(?:no|not|don'?t|never|without|except|avoid|hate|dislike|remove|delete|sell|drop|exclude|take out|what|why|price)\b/i;
+// A message that is a number and nothing else: the amount, when that is what is asked for
+export const AMOUNT_ALONE = /^\W*\$?\s?(\d[\d,]*(?:\.\d+)?)\s?(k)?\W*$/i;
+// Taking something away, said anywhere in the message, answers nothing: "take out the 3 weeks one" sets no horizon of three weeks
+export const TAKES_AWAY =
+  /\b(?:take\s+(?:\S+\s+){0,4}?(?:out|off|away)|remove|delete|delet|get rid of|undo)\b/i;

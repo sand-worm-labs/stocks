@@ -146,13 +146,14 @@ export function asTheIdeaSays(step: DesignStep, brief: string): DesignStep {
   return rule ? ruleStep(rule) : step;
 }
 
-// A limit price is about one stock, and conditions can say different things, so those may come more than once. Of every other kind the
-// first stands.
+// A limit price is about one stock, and conditions and falls can say different things, so those may come more than once. Of every other
+// kind the first stands.
 function saysAgain(kept: RuleSpec, added: RuleSpec) {
   if (kept.type !== added.type) return false;
   if ("symbol" in kept && "symbol" in added)
     return kept.symbol.toLowerCase() === added.symbol.toLowerCase();
-  if ("condition" in kept) return isDeepStrictEqual(kept, added);
+  if ("condition" in kept || kept.type === RULE_TYPE.sellOnFall)
+    return isDeepStrictEqual(kept, added);
   return true;
 }
 

@@ -1,8 +1,8 @@
 import { buyRefusal } from "@/features/strategies/rules/buy-guards";
 import { ruleChanges } from "@/features/strategies/rules/rule-changes";
 import {
-  alreadyHas,
   repeatedKinds,
+  withRule,
 } from "@/features/strategies/rules/rules-edit";
 import {
   describeRule,
@@ -197,7 +197,7 @@ describe("rules about buying and selling", () => {
       days: 15,
       share: 0.5,
     };
-    expect(alreadyHas([all], half)).toBeUndefined();
+    expect(withRule([all], half)).toEqual([all, half]);
     expect(repeatedKinds([all, half])).toEqual([]);
     expect(ruleChanges([all], [all, half])).toEqual([
       "added Sell 50% of a stock that falls 10% in 15 trading days",

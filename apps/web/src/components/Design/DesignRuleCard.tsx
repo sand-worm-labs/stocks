@@ -39,6 +39,7 @@ const ICON: Record<RuleSpec["type"], IconType> = {
   [RULE_TYPE.minHold]: PiHourglass,
   [RULE_TYPE.sellBy]: PiCalendarCheck,
   [RULE_TYPE.sellWhen]: PiFunnel,
+  [RULE_TYPE.sellOnFall]: PiTrendDown,
 };
 
 // What each kind of rule is for, said under it while the person watches it being added
@@ -62,6 +63,7 @@ const PURPOSE: Record<RuleSpec["type"], string> = {
   [RULE_TYPE.minHold]: "Shows how long you have held",
   [RULE_TYPE.sellBy]: "Tells you to sell by this date",
   [RULE_TYPE.sellWhen]: "Tells you to sell when this holds",
+  [RULE_TYPE.sellOnFall]: "Tells you to sell after a fall over these days",
 };
 
 /// One rule the AI has just added, landing on the canvas

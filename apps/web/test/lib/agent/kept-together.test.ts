@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { withKeptTogether } from "@/lib/agent/thread";
+import { answersKept, withKeptTogether } from "@/lib/agent/thread";
 import type { AgentMessage } from "@/types/agent";
 
 const ran = (id: string, tool: string): AgentMessage => ({
@@ -39,5 +39,25 @@ describe("things kept in the research one after another", () => {
     ]);
 
     expect(shown.map(({ id }) => id)).toEqual(["a", "b", "c"]);
+  });
+});
+
+const said = (id: string, from: "user" | "agent"): AgentMessage => ({
+  id,
+  from,
+  blocks: [{ type: "text", text: id }],
+});
+
+describe("answers already in the research", () => {
+  it("are the ones the agent kept something for", () => {
+    const kept = answersKept([
+      said("ask", "user"),
+      ran("cell", "add_cell"),
+      said("research", "agent"),
+      said("question", "user"),
+      said("reply", "agent"),
+    ]);
+
+    expect([...kept]).toEqual(["research"]);
   });
 });

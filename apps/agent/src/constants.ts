@@ -45,6 +45,8 @@ export const OUTSIDE_ONLY_TOOLS = [
   "log_research",
   "save_reply",
   "create_strategy",
+  // The app's agent changes one rule at a time (add_rule, remove_rule): sent the whole list, a model drops rules it wasn't asked to
+  "edit_rules",
 ];
 
 // Stocks tools that take nothing away but can't be taken lightly, so the person confirms them as they do money steps. Each says on its card
@@ -109,6 +111,13 @@ export const BROWSER_TEXT_CHARS = 20_000;
 export const MAX_SUGGESTIONS = 4;
 export const MAX_SUGGESTION_CHARS = 120;
 
+// What is said when the work stopped before the model had words for it: out of time or out of steps
+export const CUT_SHORT =
+  "I stopped before I could finish, so don't take this as done. The steps above show what was and wasn't changed.";
+
+// How often one tool may fail in a turn before it is no longer run: a model that gets a call wrong this often goes on getting it wrong
+export const MAX_TOOL_FAILURES = 3;
+
 // What the person is told when a message can't be answered
 export const MESSAGES = {
   signIn: "Sign in to Sandworm Stocks",
@@ -129,3 +138,12 @@ export const MESSAGES = {
   notFound: "Not found",
   usePost: "Use POST",
 } as const;
+
+// Research is searched, judged and searched again at most this many times, so it can't run up a bill
+export const MAX_RESEARCH_ROUNDS = 3;
+export const MAX_RESEARCH_GAPS = 3;
+// What of the pages read is put before the judge, in all and from any one of them
+export const MAX_CHECKED_CHARS = 30_000;
+export const MAX_CHECKED_PAGE_CHARS = 6_000;
+// The share of a message's time that may go on searching. The rest is for writing the answer.
+export const SEARCH_TIME_SHARE = 0.5;

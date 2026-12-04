@@ -19,7 +19,7 @@ import {
   toMessage,
 } from "./conversation/message-rows";
 import { reply, say } from "./conversation/replies";
-import { researchNotebookOf } from "./conversation/research-notebook";
+import { AgentNotebooks } from "./agent-notebooks.service";
 import { AgentMessageRow } from "./entities/agent-message.entity";
 import { earlierTurns, modelReply } from "./model-reply";
 import type { Reply, Suggestions } from "./types/agent-message.types";
@@ -35,6 +35,7 @@ export type ModelChatRequest = {
   model: string;
   // The strategy's backtest, whose notebook research is kept out of
   backtest?: ResearchRun;
+  standing?: string;
   // The words are in the chat already (the idea a strategy was made from), so they are answered but not kept again
   isAlreadyKept?: boolean;
 };
@@ -55,7 +56,10 @@ export class ModelChat {
   private readonly log = new Logger(ModelChat.name);
   private readonly runs = new StoppableRuns();
 
-  constructor(private readonly dataSource: DataSource) {}
+  constructor(
+    private readonly dataSource: DataSource,
+    private readonly notebooks: AgentNotebooks
+  ) {}
 
   private get messages() {
     return this.dataSource.getRepository(AgentMessageRow);
@@ -69,6 +73,12 @@ export class ModelChat {
     fallback: () => Promise<Reply>,
     stageNow: () => Promise<string>
   ) {
+    // Two answers at once work on one strategy and one notebook, each unaware of what the other changed
+    if (this.runs.isRunning(request.strategyId))
+      throw new StrategyError(
+        "I'm still answering your last message. Wait for it, or press stop",
+        409
+      );
     const run = this.runs.begin(request.strategyId);
     try {
       return await this.turn(request, fallback, stageNow, run.signal);
@@ -139,15 +149,6 @@ export class ModelChat {
     return earlierTurns(newestFirst.reverse());
   }
 
-  private async notebookOf(strategyId: string, backtest?: ResearchRun) {
-    const rows = await this.messages.find({
-      where: { strategyId, author: "agent" },
-      order: { createdAt: "ASC", id: "ASC" },
-    });
-    const blocks = rows.flatMap(row => row.blocks);
-    return researchNotebookOf(blocks, backtest);
-  }
-
   // Kept before the model starts, so what it does on the way reads after the person's words
   private keepPersonsWords(ownerId: string, strategyId: string, text: string) {
     const row = this.messages.create({
@@ -200,7 +201,7 @@ export class ModelChat {
   ): Promise<{ replies: Reply[]; offered?: string[] }> {
     const { agentUrl, ownerId, sandwormToken, strategyId, text, model } =
       request;
-    const { backtest } = request;
+    const { backtest, standing } = request;
     const startedAt = Date.now();
     const where = `strategy ${strategyId}, model ${model}`;
     this.log.log(
@@ -208,9 +209,13 @@ export class ModelChat {
     );
 
     try {
-      const notebookUrl = await this.notebookOf(strategyId, backtest);
+      const notebookUrl = await this.notebooks.researchUrl(
+        strategyId,
+        backtest
+      );
       const ask = {
         notebookUrl,
+        standing,
         ownerId,
         sandwormToken,
         strategyId,

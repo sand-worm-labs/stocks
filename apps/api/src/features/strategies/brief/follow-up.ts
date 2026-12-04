@@ -9,6 +9,13 @@ import type { Market } from "@/features/strategies/design/pipeline.types";
 import type { Strategy } from "@/features/strategies/types/strategy.types";
 import type { SettingField } from "./brief.types";
 import { namedBy } from "./idea-coverage";
+import {
+  AMOUNT_ALONE,
+  ASKS_OR_ORDERS,
+  NOT_PICKING,
+  REFUSES,
+  TAKES_AWAY,
+} from "./brief.constants";
 import { mentionedStocks, shortName } from "./mentioned";
 import { parseBrief } from "./parse";
 import { RULE_TYPE } from "@/features/strategies/rules/rules.constants";
@@ -90,6 +97,13 @@ function rulesIn(text: string): RuleSpec[] {
   });
 }
 
+function amountAlone(text: string): RuleSpec[] {
+  const [, digits, thousands] = AMOUNT_ALONE.exec(text) ?? [];
+  if (!digits) return [];
+  const amount = Number(digits.replace(/,/g, "")) * (thousands ? 1_000 : 1);
+  return amount > 0 ? [{ type: RULE_TYPE.budget, amount }] : [];
+}
+
 /// What something the person typed settles: only what was still not set, so it never changes a rule the person already has. Nothing when the
 /// reply settles none of it, or is a question of the person's own.
 export function answersIn(
@@ -97,9 +111,13 @@ export function answersIn(
   settings: Settings,
   market?: Market
 ): Answers | undefined {
-  if (text.includes("?")) return undefined;
+  const isForTheAgent =
+    text.includes("?") ||
+    [ASKS_OR_ORDERS, REFUSES, TAKES_AWAY].some(says => says.test(text));
+  if (isForTheAgent) return undefined;
 
-  const rules = rulesIn(text).filter(({ type }) => !has(settings.rules, type));
+  const read = [...rulesIn(text), ...amountAlone(text)];
+  const rules = read.filter(({ type }) => !has(settings.rules, type));
   const fields = parseBrief(text);
   const goal = hasRow(settings.summary, GOAL_ROW)
     ? undefined
@@ -107,7 +125,8 @@ export function answersIn(
   const horizon = hasRow(settings.summary, HORIZON_ROW)
     ? undefined
     : fields.horizon?.value;
-  const named = hasStocks(settings) ? [] : stocksIn(text, market);
+  const isPicking = !hasStocks(settings) && !NOT_PICKING.test(text);
+  const named = isPicking ? stocksIn(text, market) : [];
   const include = named.length ? named : undefined;
   return rules.length || goal || horizon || include
     ? { rules, goal, horizon, include }

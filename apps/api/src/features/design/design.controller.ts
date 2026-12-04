@@ -28,6 +28,13 @@ const designSchema = z.object({ model: z.string().trim().max(120).optional() });
 export class DesignController {
   constructor(private readonly runs: DesignRuns) {}
 
+  /// The stop button: the AI's part ends here, and the design is finished from the idea
+  @Post("stop")
+  @HttpCode(200)
+  stop(@Asking() { ownerId }: Caller, @Param("id") id: string) {
+    return this.runs.stop(ownerId, id);
+  }
+
   /// Starts the design, or joins the one going on, and streams each step as it is made, one JSON object a line, from the first
   @Post()
   @HttpCode(200)

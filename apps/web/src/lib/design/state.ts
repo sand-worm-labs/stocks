@@ -3,6 +3,7 @@ import type { DesignAction, DesignState, DesignStep } from "@/types/design";
 export const initialDesign: DesignState = {
   phase: "starting",
   said: "",
+  findings: [],
   rules: [],
   actions: [],
 };
@@ -11,6 +12,8 @@ export const initialDesign: DesignState = {
 // strategy's chat (apps/api/src/features/design/design-activity.ts), so the two are kept alike.
 function actionText(step: DesignStep) {
   switch (step.type) {
+    case "finding":
+      return step.text;
     case "name":
       return `Named it “${step.name}”`;
     case "focus":
@@ -37,10 +40,11 @@ function actionText(step: DesignStep) {
 function withAction(state: DesignState, step: DesignStep): DesignAction[] {
   const text = actionText(step);
   if (!text) return state.actions;
+  const isRead = step.type === "search" || step.type === "finding";
   const action: DesignAction = {
     id: state.actions.length + 1,
     tool: step.type,
-    kind: step.type === "search" ? "read" : "write",
+    kind: isRead ? "read" : "write",
     text,
     isError: step.type === "fallback",
   };
@@ -62,6 +66,10 @@ export function applyDesignStep(
   switch (step.type) {
     case "text":
       return { ...next, said: state.said + step.text };
+    case "finding": {
+      const { text, url } = step;
+      return { ...next, findings: [...state.findings, { text, url }] };
+    }
     case "name":
       return { ...next, name: step.name };
     case "focus": {

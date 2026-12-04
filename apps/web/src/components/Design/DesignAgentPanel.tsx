@@ -5,6 +5,8 @@ import { PiArrowClockwise, PiWarningCircle } from "react-icons/pi";
 
 import { AgentHeader } from "@/components/Agent/AgentHeader";
 import { ToolRunBlock } from "@/components/Agent/blocks/ToolRunBlock";
+import { RotatingGradientRing } from "@/components/Agent/RotatingGradientRing";
+import { StopButton } from "@/components/Agent/StopButton";
 import { BriefOrb } from "@/components/Brief/BriefOrb";
 import type { DesignState } from "@/types/design";
 
@@ -12,13 +14,15 @@ type DesignAgentPanelProps = {
   brief: string;
   design: DesignState;
   onRetry: () => void;
+  onStop: () => void;
 };
 
 // What the agent is doing, said beside the orb, for each part of the design
-function statusOf({ phase, said, name, rules }: DesignState) {
+function statusOf({ phase, said, name, findings, focus, rules }: DesignState) {
   if (phase === "done") return "Done. Opening your rules…";
   if (phase === "failed") return "I couldn't finish designing it";
   if (!said && !name) return "Reading your idea…";
+  if (findings.length && !focus) return "Researching your idea…";
   return rules.length ? "Writing your rules…" : "Designing your strategy…";
 }
 
@@ -28,6 +32,7 @@ export function DesignAgentPanel({
   brief,
   design,
   onRetry,
+  onStop,
 }: DesignAgentPanelProps) {
   const stream = useRef<HTMLDivElement>(null);
   const { phase, said, actions, error } = design;
@@ -44,7 +49,7 @@ export function DesignAgentPanel({
   return (
     <aside
       aria-label="Agent"
-      className="animate-panel border-border-secondary bg-block-surface dark:border-border-tertiary flex h-full flex-col border-t lg:border-t-0 lg:border-l"
+      className="animate-panel flex h-full min-h-0 flex-col"
     >
       <AgentHeader />
       <div
@@ -53,20 +58,18 @@ export function DesignAgentPanel({
         aria-live="polite"
       >
         <div className="flex justify-end pl-10">
-          <p className="bg-hover-bg border-hover-border dark:border-border-tertiary w-fit max-w-full rounded-2xl rounded-br-sm border px-4 py-2.5 text-[13px] leading-relaxed break-words whitespace-pre-wrap dark:bg-white/5">
+          <p className="bg-hover-bg w-fit max-w-full rounded-3xl px-4 py-2.5 text-sm leading-6 break-words whitespace-pre-wrap dark:bg-white/5">
             {brief}
           </p>
         </div>
 
         <div className="flex flex-col gap-3">
           <div role="status" className="flex min-h-8 items-center gap-3">
-            <BriefOrb
-              className={
-                isWorking
-                  ? "block size-8 flex-none"
-                  : "block size-8 flex-none opacity-60"
-              }
-            />
+            {isWorking ? (
+              <RotatingGradientRing />
+            ) : (
+              <BriefOrb className="block size-8 flex-none opacity-60" />
+            )}
             <span
               key={statusOf(design)}
               className="animate-fade-up text-ink-400 text-[13px] font-medium"
@@ -91,6 +94,7 @@ export function DesignAgentPanel({
             <ToolRunBlock
               block={{ type: "tool-run", steps: actions }}
               isWorking={isWorking}
+              isStartingOpen
             />
           )}
 
@@ -112,11 +116,14 @@ export function DesignAgentPanel({
           )}
         </div>
       </div>
-      <p className="border-border-secondary text-ink-400 dark:border-border-tertiary border-t px-4 py-3 text-xs">
-        {isWorking
-          ? "You can chat here once your rules are written."
-          : "Your rules are ready to read."}
-      </p>
+      <div className="border-border-secondary text-ink-400 dark:border-border-tertiary flex items-center justify-between gap-3 border-t px-4 py-3 text-xs">
+        <p>
+          {isWorking
+            ? "You can chat here once your rules are written."
+            : "Your rules are ready to read."}
+        </p>
+        {isWorking && <StopButton onStop={onStop} />}
+      </div>
     </aside>
   );
 }

@@ -7,6 +7,8 @@ const list = (items: string[]) => items.join(", ");
 // What the person is told a step did, in a few words: the same list the page shows beside the AI's words while it designs
 function textOf(step: DesignStep) {
   switch (step.type) {
+    case "finding":
+      return step.text;
     case "name":
       return `Named it “${step.name}”`;
     case "focus":
@@ -35,6 +37,14 @@ function textOf(step: DesignStep) {
 export function activityOf(step: DesignStep): ToolStep | undefined {
   const text = textOf(step);
   if (!text) return undefined;
-  const kind = step.type === "search" ? "read" : "write";
-  return { tool: step.type, kind, text, isError: step.type === "fallback" };
+  const isRead = step.type === "search" || step.type === "finding";
+  const kind = isRead ? "read" : "write";
+  const line: ToolStep = {
+    tool: step.type,
+    kind,
+    text,
+    isError: step.type === "fallback",
+  };
+  // A finding keeps its link, so its source is still there once the design is done
+  return step.type === "finding" ? { ...line, url: step.url } : line;
 }

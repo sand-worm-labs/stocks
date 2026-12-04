@@ -5,11 +5,17 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PiArrowDown } from "react-icons/pi";
 
 import { AgentComposer } from "@/components/Flow/AgentComposer";
+import {
+  useCover,
+  WorkspaceCover,
+} from "@/components/Workspace/WorkspaceCover";
 import { useAgentConversation } from "@/hooks/use-agent-conversation";
 import { useAgentMotion } from "@/hooks/use-agent-motion";
 import { type ThreadState, useAgentThread } from "@/hooks/use-agent-thread";
+import { useConversationSources } from "@/hooks/use-conversation-sources";
 import { useRefreshWhenDone } from "@/hooks/use-refresh-when-done";
 import { ASK_AGENT_EVENT } from "@/lib/agent/ask";
+import { addResearchNote } from "@/lib/agent/client";
 import { openCard } from "@/lib/agent/questions";
 import { hasRunningWork } from "@/lib/agent/thread";
 import { pluralize } from "@/lib/format";
@@ -25,17 +31,17 @@ import { AgentHeader } from "./AgentHeader";
 import { AgentMessageView } from "./AgentMessageView";
 import { AgentSuggestions } from "./AgentSuggestions";
 import { AgentThinking } from "./AgentThinking";
+import { ChatSources } from "./ChatSources";
 import { WalletQuestionCard } from "./questions/WalletQuestionCard";
 import { ThreadStatus } from "./ThreadStatus";
 
 const BOTTOM_SLACK_PX = 48;
-// What a kept conversation's empty box says when nothing is offered. The made-up examples would be about someone else's rules.
-const OPEN_HINTS = ["Ask about this strategy, or say what to change"];
 
 type Conversation = {
   messages: AgentMessage[];
   thinking: boolean;
   send: (message: string) => void;
+  stop: () => void;
   decide?: (messageId: string, decision: "confirm" | "cancel") => void;
   answer?: (messageId: string, answers: Answer[]) => Promise<void>;
   suggestions?: string[];
@@ -70,11 +76,13 @@ function ScriptedAgent({
   script: AgentScript;
   actions?: readonly ComposerAction[];
 }) {
-  const { messages, thinking, send } = useAgentConversation(script.messages);
+  const { messages, thinking, send, stop } = useAgentConversation(
+    script.messages
+  );
   return (
     <AgentPanel
       script={script}
-      conversation={{ messages, thinking, send }}
+      conversation={{ messages, thinking, send, stop }}
       actions={actions}
       isScripted
     />
@@ -108,8 +116,18 @@ function StoredAgent({
     await thread.decide(messageId, decision);
     router.refresh();
   };
+  // The conversation is read again, as it then says where the answer went
+  const { retry: reload } = thread;
+  const addToResearch = useCallback(
+    async (note: string) => {
+      await addResearchNote(strategyId, note);
+      await reload();
+    },
+    [strategyId, reload]
+  );
   return (
     <AgentPanel
+      addToResearch={addToResearch}
       script={{ ...script, messages: [] }}
       intro={script.messages}
       conversation={{ ...thread, answer, decide }}
@@ -125,6 +143,7 @@ type AgentPanelProps = {
   intro?: AgentMessage[];
   actions?: readonly ComposerAction[];
   isScripted?: boolean;
+  addToResearch?: (note: string) => Promise<void>;
 };
 
 function AgentPanel({
@@ -133,10 +152,12 @@ function AgentPanel({
   intro = [],
   actions,
   isScripted = false,
+  addToResearch,
 }: AgentPanelProps) {
   const {
     thinking,
     send,
+    stop,
     decide,
     answer,
     suggestions = [],
@@ -145,7 +166,10 @@ function AgentPanel({
   } = conversation;
   const stream = useRef<HTMLDivElement>(null);
   const [atBottom, setAtBottom] = useState(true);
-  const context = useMemo(() => ({ send, decide }), [send, decide]);
+  const context = useMemo(
+    () => ({ send, decide, addToResearch }),
+    [send, decide, addToResearch]
+  );
   // Nothing is drawn until the kept conversation is in, so it arrives whole and in order instead of piece by piece
   const messages =
     state === "loading" ? [] : [...intro, ...conversation.messages];
@@ -155,12 +179,19 @@ function AgentPanel({
 
   useAgentMotion(stream, messages.length);
 
-  const hints = suggestions.length || isScripted ? suggestions : OPEN_HINTS;
-
   // The questions still waiting open over the page, until the person would rather type
   const card = openCard(messages);
   const [closedCard, setClosedCard] = useState<string>();
   const isAsking = Boolean(card) && card?.id !== closedCard && !thinking;
+
+  // Nothing said yet: the chat opens on a greeting, where there is no cover to open on
+  const cover = useCover();
+  const isNew =
+    !cover && !isScripted && state === "ready" && !conversation.messages.length;
+  const { sources } = useConversationSources(messages);
+  // What the conversation rests on: the pages it has read or linked and the strategy's stocks
+  const sourceCount =
+    new Set(sources.map(({ url }) => url)).size + (cover?.stocks.length ?? 0);
 
   const scrollToBottom = useCallback(() => {
     stream.current?.scrollTo({
@@ -185,6 +216,11 @@ function AgentPanel({
     if (thinking) scrollToBottom();
   }, [thinking, scrollToBottom]);
 
+  // Questions arrive at the end of the conversation, so it is followed there
+  useEffect(() => {
+    if (isAsking) scrollToBottom();
+  }, [isAsking, scrollToBottom]);
+
   // A keyboard coming up, or the box growing a line, shortens the stream. Whoever was at the end of it stays there.
   const wasAtBottom = useRef(atBottom);
   useEffect(() => {
@@ -205,23 +241,31 @@ function AgentPanel({
   useEffect(() => {
     const element = stream.current;
     if (element && atBottom) element.scrollTo({ top: element.scrollHeight });
-  }, [kept, atBottom]);
+  }, [kept, suggestions.length, atBottom]);
 
   return (
     <AgentContext value={context}>
-      <aside
-        aria-label="Agent"
-        className="border-border-secondary bg-block-surface dark:border-border-tertiary flex h-full flex-col border-t lg:border-t-0 lg:border-l"
-      >
+      <aside aria-label="Agent" className="flex h-full min-h-0 flex-col">
         <AgentHeader activityHref={script.activityHref} />
         <div className="relative min-h-0 flex-1">
           <div
             ref={stream}
             aria-live="polite"
             aria-busy={state === "loading"}
-            className="absolute inset-0 flex flex-col gap-4 overflow-y-auto overscroll-contain px-4 py-4"
+            className="absolute inset-0 flex flex-col gap-5 overflow-y-auto overscroll-contain px-[max(1rem,calc((100%-46rem)/2))] py-4"
           >
+            {cover && <WorkspaceCover {...cover} sourceCount={sourceCount} />}
             <ThreadStatus state={state} onRetry={retry} />
+            {isNew && (
+              <div className="flex flex-col gap-2 pt-4">
+                <span aria-hidden="true" className="text-3xl">
+                  👋
+                </span>
+                <h3 className="text-2xl leading-tight tracking-tight">
+                  Ask about this strategy…
+                </h3>
+              </div>
+            )}
             {messages.map(message => (
               <AgentMessageView
                 key={message.id}
@@ -229,10 +273,36 @@ function AgentPanel({
                 thinking={message.id === firstReply}
               />
             ))}
+            <ChatSources findings={sources} />
             {thinking && (
               <div className="animate-fade-up">
                 <AgentThinking />
               </div>
+            )}
+            {card && answer && (
+              <WalletQuestionCard
+                key={card.id}
+                questions={card.items}
+                isOpen={isAsking}
+                onApply={answers => answer(card.id, answers)}
+                onClose={() => setClosedCard(card.id)}
+              />
+            )}
+            {card && card.id === closedCard && (
+              <button
+                type="button"
+                onClick={() => setClosedCard(undefined)}
+                className="bg-hover-bg flex-none self-start rounded-full px-3.5 py-1.5 text-xs font-medium dark:bg-white/5"
+              >
+                Answer {pluralize(card.items.length, "question")}
+              </button>
+            )}
+            {state === "ready" && !thinking && !isAsking && (
+              <AgentSuggestions
+                suggestions={suggestions}
+                actions={actions}
+                onPick={send}
+              />
             )}
           </div>
           {!atBottom && (
@@ -246,34 +316,16 @@ function AgentPanel({
             </button>
           )}
         </div>
-        <div className="flex flex-col gap-2.5 p-3">
-          {card && answer && (
-            <WalletQuestionCard
-              key={card.id}
-              questions={card.items}
-              isOpen={isAsking}
-              onApply={answers => answer(card.id, answers)}
-              onClose={() => setClosedCard(card.id)}
-            />
-          )}
-          {card && card.id === closedCard && (
-            <button
-              type="button"
-              onClick={() => setClosedCard(undefined)}
-              className="border-border hover:bg-hover-bg dark:border-border-tertiary self-start rounded-full border px-3 py-1 text-xs font-medium"
-            >
-              Answer {pluralize(card.items.length, "question")}
-            </button>
-          )}
-          {state === "ready" && !thinking && !isAsking && (
-            <AgentSuggestions suggestions={suggestions} onPick={send} />
-          )}
+        <div className="mx-auto flex w-full max-w-3xl flex-col gap-1.5 px-3 pt-2 pb-2">
           <AgentComposer
             onSend={send}
-            prompts={hints}
-            actions={actions}
             isDisabled={thinking || state === "loading"}
+            onStop={thinking ? stop : undefined}
+            sourceCount={cover ? sourceCount : undefined}
           />
+          <p className="text-ink-400 text-center text-[11px]">
+            Sandworm can make mistakes, so double-check it.
+          </p>
         </div>
       </aside>
     </AgentContext>

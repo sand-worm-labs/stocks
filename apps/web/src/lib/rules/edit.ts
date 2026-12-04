@@ -1,5 +1,5 @@
-import type { RuleSpec } from "./spec";
 import { RULE_TYPE } from "@/constants/rules";
+import type { RuleSpec } from "./spec";
 
 // Changing a strategy's rules one at a time, the way the rules diagram does. A strategy has one of each of these, as the API insists.
 // Nothing is filled in for the person: a rule exists only once they add it, with the value they give it.

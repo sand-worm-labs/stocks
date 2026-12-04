@@ -2,33 +2,39 @@
 
 import { useEffect, useState } from "react";
 
-import { BriefOrb } from "@/components/Brief/BriefOrb";
+import { pickNextVerb } from "@/constants/agent-verbs";
 
-// Past this, a person wonders whether it has stopped
-const LONG_WAIT_MS = 15_000;
+import { RotatingGradientRing } from "./RotatingGradientRing";
 
-// Only what is known while an answer is awaited: that it is being worked on. What the agent really does is told in the chat as
-// its own steps, so nothing is guessed at here.
+const VERB_INTERVAL_MS = 2200;
+
+// Sandworm's in-progress line: the turning ring and a verb that changes. What the agent really does is told in the chat as its
+// own steps.
 export function AgentThinking() {
-  const [isLong, setLong] = useState(false);
+  const [verb, setVerb] = useState(() => pickNextVerb(""));
 
   useEffect(() => {
-    const timer = setTimeout(() => setLong(true), LONG_WAIT_MS);
-    return () => clearTimeout(timer);
+    const timer = setInterval(
+      () => setVerb(current => pickNextVerb(current)),
+      VERB_INTERVAL_MS
+    );
+    return () => clearInterval(timer);
   }, []);
 
+  // A screen reader is told once that it is working, not each new verb
   return (
     <div
       role="status"
-      aria-live="polite"
-      className="flex min-h-8 items-center gap-3"
+      aria-label="Thinking"
+      className="flex min-h-8 items-center gap-2"
     >
-      <BriefOrb className="block size-8 flex-none" />
+      <RotatingGradientRing />
       <span
-        key={String(isLong)}
-        className="animate-fade-up text-ink-400 min-w-0 text-[13px] font-medium"
+        key={verb}
+        aria-hidden="true"
+        className="animate-fade-up text-ink-400 min-w-0 text-[13px]"
       >
-        {isLong ? "Still working on it. This can take a while…" : "Thinking…"}
+        {verb}…
       </span>
     </div>
   );

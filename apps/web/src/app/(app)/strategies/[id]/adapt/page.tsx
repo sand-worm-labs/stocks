@@ -11,8 +11,8 @@ import { PortfolioBreadcrumb } from "@/components/Flow/PortfolioBreadcrumb";
 import { MetricTiles } from "@/components/Report/MetricTiles";
 import { ReportActionBar } from "@/components/Report/ReportActionBar";
 import { ReportHeader } from "@/components/Report/ReportHeader";
-import { getAdaptScript } from "@/lib/agent/source";
 import { routeHref } from "@/config/routes";
+import { getAdaptScript } from "@/lib/agent/source";
 import { getPortfolio } from "@/lib/portfolios/source";
 import { getOrders, getReport } from "@/lib/report/source";
 import { getSession } from "@/lib/session/source";
@@ -43,49 +43,47 @@ export default async function AdaptPage({
   const script = await getAdaptScript(portfolio);
 
   return (
-    <div className="flex flex-col gap-4">
-      <PortfolioBreadcrumb name={portfolio.name} />
-      <FlowLayout
-        aside={
-          <AgentWorkspace
-            script={script}
-            strategyId={portfolio.own ? portfolio.id : undefined}
-          />
+    <FlowLayout
+      steps={<PortfolioBreadcrumb name={portfolio.name} />}
+      aside={
+        <AgentWorkspace
+          script={script}
+          strategyId={portfolio.own ? portfolio.id : undefined}
+        />
+      }
+    >
+      <ReportActionBar plan={report.plan} verdict={report.verdict} />
+      <ReportHeader
+        report={report}
+        eyebrow={`Strategy results · ${portfolio.name}`}
+      />
+      <MetricTiles metrics={report.metrics} />
+      <AdaptColumn
+        report={report}
+        portfolioId={portfolio.id}
+        actions={
+          <>
+            <ReviewAndBuy
+              label="Keep this version"
+              orders={orders}
+              report={report}
+              portfolioId={portfolio.id}
+              network={session.network}
+              demo={!(await getOwnStrategy(id))}
+            />
+            <AppLink
+              route="report"
+              slug={portfolio.id}
+              className={buttonVariants({
+                intent: "outline",
+                size: "compact",
+              })}
+            >
+              Undo
+            </AppLink>
+          </>
         }
-      >
-        <ReportActionBar plan={report.plan} verdict={report.verdict} />
-        <ReportHeader
-          report={report}
-          eyebrow={`Strategy results · ${portfolio.name}`}
-        />
-        <MetricTiles metrics={report.metrics} />
-        <AdaptColumn
-          report={report}
-          portfolioId={portfolio.id}
-          actions={
-            <>
-              <ReviewAndBuy
-                label="Keep this version"
-                orders={orders}
-                report={report}
-                portfolioId={portfolio.id}
-                network={session.network}
-                demo={!(await getOwnStrategy(id))}
-              />
-              <AppLink
-                route="report"
-                slug={portfolio.id}
-                className={buttonVariants({
-                  intent: "outline",
-                  size: "compact",
-                })}
-              >
-                Undo
-              </AppLink>
-            </>
-          }
-        />
-      </FlowLayout>
-    </div>
+      />
+    </FlowLayout>
   );
 }

@@ -1,29 +1,37 @@
+import { PiArrowBendDownRight } from "react-icons/pi";
+
+import type { ComposerAction } from "@/types/agent";
+
+const MOST_CARDS = 3;
+
 type AgentSuggestionsProps = {
   suggestions: string[];
+  // What this step of the strategy can always ask for, offered while nothing else is suggested
+  actions?: readonly ComposerAction[];
   onPick: (message: string) => void;
 };
 
-// What the person might say next, one tap away: up to four, written by the model for where the chat stands, or none
+// What the person might say next, one tap away
 export function AgentSuggestions({
   suggestions,
+  actions = [],
   onPick,
 }: AgentSuggestionsProps) {
-  if (!suggestions.length) return null;
+  const written = suggestions.map(text => ({ label: text, message: text }));
+  const cards = (written.length ? written : actions).slice(0, MOST_CARDS);
+  if (!cards.length) return null;
 
-  // On a phone they are one row to swipe, so they never push the conversation off the screen
   return (
-    <div
-      className="flex flex-wrap gap-2 max-lg:-mx-3 max-lg:flex-nowrap max-lg:overflow-x-auto max-lg:px-3 max-lg:[scrollbar-width:none]"
-      aria-label="Things to ask"
-    >
-      {suggestions.map(suggestion => (
+    <div className="flex flex-wrap gap-2" aria-label="Things to ask">
+      {cards.map(({ label, message }) => (
         <button
-          key={suggestion}
+          key={label}
           type="button"
-          onClick={() => onPick(suggestion)}
-          className="border-border hover:border-primary hover:bg-hover-bg dark:border-border-tertiary dark:hover:bg-sidebar-hover rounded-2xl border px-3 py-1 text-left text-xs transition-[background-color,border-color] duration-200 ease-out max-lg:flex-none max-lg:rounded-full max-lg:px-3.5 max-lg:py-2 max-lg:text-[13px]"
+          onClick={() => onPick(message)}
+          className="bg-hover-bg hover:bg-mark-soft flex min-w-[8.5rem] flex-1 flex-col justify-between gap-2 rounded-2xl p-3 text-left text-[13px] leading-5 transition-colors dark:bg-white/5"
         >
-          {suggestion}
+          {label}
+          <PiArrowBendDownRight aria-hidden="true" className="text-ink-400" />
         </button>
       ))}
     </div>

@@ -16,8 +16,8 @@ import {
   PiVault,
 } from "react-icons/pi";
 
-import type { RuleSpec } from "@/lib/rules/spec";
 import { RULE_TYPE } from "@/constants/rules";
+import type { RuleSpec } from "@/lib/rules/spec";
 
 const ICON: Record<RuleSpec["type"], IconType> = {
   [RULE_TYPE.budget]: PiCoins,

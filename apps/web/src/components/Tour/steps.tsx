@@ -1,5 +1,5 @@
-import { env } from "env.mjs";
 import type { ReactNode } from "react";
+import { env } from "env.mjs";
 
 const EXAMPLE = "/strategies/steady-leaders";
 

@@ -14,8 +14,8 @@ import { ReportActionBar } from "@/components/Report/ReportActionBar";
 import { ReportActions } from "@/components/Report/ReportActions";
 import { ReportDocument } from "@/components/Report/ReportDocument";
 import { ReportHeader } from "@/components/Report/ReportHeader";
-import { getReportScript, getResultScript } from "@/lib/agent/source";
 import { routeHref } from "@/config/routes";
+import { getReportScript, getResultScript } from "@/lib/agent/source";
 import { getPortfolio } from "@/lib/portfolios/source";
 import { getOrders, getReport } from "@/lib/report/source";
 import { getSession } from "@/lib/session/source";
@@ -83,54 +83,47 @@ export default async function ReportPage({
     );
 
   return (
-    <div className="flex flex-col gap-4">
-      <PortfolioBreadcrumb name={portfolio.name} />
-      <FlowLayout
-        aside={
-          <AgentWorkspace
-            script={script}
-            strategyId={portfolio.own ? portfolio.id : undefined}
-          />
-        }
-        agent={
-          portfolio.status === "live" || portfolio.status === "closed"
-            ? "on-demand"
-            : "open"
-        }
+    <FlowLayout
+      steps={<PortfolioBreadcrumb name={portfolio.name} />}
+      aside={
+        <AgentWorkspace
+          script={script}
+          strategyId={portfolio.own ? portfolio.id : undefined}
+        />
+      }
+    >
+      <ReportActionBar
+        plan={report.plan}
+        verdict={result?.verdict ? verdictOf(result.verdict) : report.verdict}
       >
-        <ReportActionBar
-          plan={report.plan}
-          verdict={result?.verdict ? verdictOf(result.verdict) : report.verdict}
+        <AppLink
+          route="adapt"
+          slug={portfolio.id}
+          className={buttonVariants({ intent: "outline", size: "compact" })}
         >
-          <AppLink
-            route="adapt"
-            slug={portfolio.id}
-            className={buttonVariants({ intent: "outline", size: "compact" })}
-          >
-            Refine
-          </AppLink>
-          {portfolio.status !== "live" && portfolio.status !== "closed" && (
-            <ReviewAndBuy
-              orders={orders}
-              report={report}
-              portfolioId={portfolio.id}
-              network={session.network}
-              demo={!own}
-              research={result}
-            />
-          )}
-        </ReportActionBar>
-        {document ?? (
-          <>
-            <ReportHeader
-              report={report}
-              eyebrow={`Strategy results · ${portfolio.name}`}
-            />
-            <MetricTiles metrics={report.metrics} />
-            <ReportColumn report={report} portfolioId={portfolio.id} />
-          </>
+          Refine
+        </AppLink>
+        {portfolio.status !== "live" && portfolio.status !== "closed" && (
+          <ReviewAndBuy
+            orders={orders}
+            report={report}
+            portfolioId={portfolio.id}
+            network={session.network}
+            demo={!own}
+            research={result}
+          />
         )}
-      </FlowLayout>
-    </div>
+      </ReportActionBar>
+      {document ?? (
+        <>
+          <ReportHeader
+            report={report}
+            eyebrow={`Strategy results · ${portfolio.name}`}
+          />
+          <MetricTiles metrics={report.metrics} />
+          <ReportColumn report={report} portfolioId={portfolio.id} />
+        </>
+      )}
+    </FlowLayout>
   );
 }

@@ -40,12 +40,15 @@ export function earlierTurns(rows: Said[]): Turn[] {
 
 // What the model needs to answer one message in the chat of one strategy
 export type ModelAsk = {
+  notebookUrl?: string;
   ownerId: string;
   sandwormToken: string;
   strategyId: string;
   text: string;
   model: string;
   earlier: Turn[];
+  // Aborted when the person stops the answer
+  stop?: AbortSignal;
 };
 
 // What the model came back with: what it said, and the one step it asked for that moves money, as a card to confirm
@@ -78,14 +81,17 @@ export async function modelReply(
   ask: ModelAsk
 ): Promise<ModelReply> {
   const token = await issueAppAgentToken(ask.ownerId);
-  const { text, proposals, suggestions } = await askAgentApp(agentUrl, {
+  const asked = {
     token,
     sandwormToken: ask.sandwormToken,
     strategyId: ask.strategyId,
     model: ask.model,
     message: ask.text,
     earlier: ask.earlier,
-  });
+    notebookUrl: ask.notebookUrl,
+    stop: ask.stop,
+  };
+  const { text, proposals, suggestions } = await askAgentApp(agentUrl, asked);
 
   const [first] = proposals;
   return {

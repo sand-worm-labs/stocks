@@ -1,7 +1,7 @@
+import { RULE_TYPE } from "@/constants/rules";
 import type { RuleSpec } from "@/lib/rules/spec";
 import type { StrategyRow } from "@/types/rules";
 import type { StrategyRecord } from "@/types/store";
-import { RULE_TYPE } from "@/constants/rules";
 
 const LOSS_ROW = "Loss you can live with";
 

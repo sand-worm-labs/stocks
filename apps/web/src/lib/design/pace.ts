@@ -6,6 +6,7 @@ const MS_PER_CHARACTER = 12;
 const MOST_FOR_WORDS_MS = 240;
 const PART_MS = 420;
 const PARTS = new Set<DesignStep["type"]>([
+  "finding",
   "name",
   "focus",
   "search",

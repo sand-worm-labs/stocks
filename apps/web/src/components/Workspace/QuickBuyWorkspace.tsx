@@ -11,6 +11,7 @@ import type { Portfolio } from "@/types/portfolios";
 import type { StrategyRecord } from "@/types/store";
 
 import { EditableName } from "./EditableName";
+import { SourcesPanel } from "./SourcesPanel";
 
 type QuickBuyWorkspaceProps = { portfolio: Portfolio; own: StrategyRecord };
 
@@ -28,6 +29,13 @@ export async function QuickBuyWorkspace({
   return (
     <FlowLayout
       aside={<AgentWorkspace script={script} strategyId={portfolio.id} />}
+      sources={
+        <SourcesPanel
+          strategyId={portfolio.id}
+          idea={portfolio.brief}
+          stocks={symbolsIn(own.strategy)}
+        />
+      }
     >
       <div className="flex flex-col gap-6">
         <PortfolioBreadcrumb name={portfolio.name} />

@@ -3,13 +3,13 @@ import { PiListChecks } from "react-icons/pi";
 import { StockAvatar } from "@/components/StockAvatar/StockAvatar";
 import type { ResearchResult } from "@/lib/research/result";
 
+import { ResultSection, SectionHeading } from "./SectionFrame";
 import {
   ReportTable,
   ReportTableCell,
   ReportTableHead,
   ReportTableRow,
 } from "../ReportTable";
-import { ResultSection, SectionHeading } from "./SectionFrame";
 
 type SelectionCardProps = {
   selection: ResearchResult["selection"];

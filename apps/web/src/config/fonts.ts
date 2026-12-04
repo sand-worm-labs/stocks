@@ -38,3 +38,20 @@ export const reportFont = localFont({
   weight: "400 700",
   display: "swap",
 });
+
+// Newsreader (OFL), latin, upright and italic: the words of a report, as Sandworm's report mode sets them.
+export const proseFont = localFont({
+  src: [
+    {
+      path: "../../public/fonts/newsreader/Newsreader-Latin-Variable.woff2",
+      weight: "400 700",
+      style: "normal",
+    },
+    {
+      path: "../../public/fonts/newsreader/Newsreader-Latin-Italic.woff2",
+      weight: "400 700",
+      style: "italic",
+    },
+  ],
+  display: "swap",
+});

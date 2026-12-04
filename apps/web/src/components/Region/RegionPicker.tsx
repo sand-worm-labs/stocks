@@ -17,11 +17,7 @@ import {
 import { EmptyResults } from "@/components/ui/empty-results";
 import { SearchField } from "@/components/ui/search-field";
 import { saveRegion } from "@/lib/region/actions";
-import {
-  COUNTRIES,
-  countryName,
-  isRegionSupported,
-} from "@/lib/region/countries";
+import { COUNTRIES, isRegionSupported } from "@/lib/region/countries";
 import { searchBy } from "@/lib/search";
 import { cn } from "@/lib/utils";
 

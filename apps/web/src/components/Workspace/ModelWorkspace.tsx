@@ -1,43 +1,51 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { Fragment, type ReactNode, useCallback, useState } from "react";
 import {
-  Fragment,
-  type ReactNode,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+  PiChartLineUp,
+  PiFileText,
+  PiListChecks,
+  PiNotebook,
+} from "react-icons/pi";
 import { toast } from "sonner";
 
-import { FlowLayout } from "@/components/Flow/FlowLayout";
 import { StrategyNotebook } from "@/components/Notebook/StrategyNotebook";
 
 import { RESEARCH_EVENT } from "@/constants/research";
 import { type Tone } from "@/constants/tone";
 import { useIdeaCoverage } from "@/hooks/use-idea-coverage";
+import { useResearchThread } from "@/hooks/use-research-thread";
+import { pluralize } from "@/lib/format";
 import {
   confirmRules,
   errorMessage,
   finishResearch,
   skipResearch,
 } from "@/lib/strategies/client";
-import { cn } from "@/lib/utils";
 
 import type { AgentStep } from "@/types/agent";
 import type { WorkspacePhase } from "@/types/ui";
 import { CoverageNotice, CoverageStrip } from "./CoverageNotice";
-import { DraftHeader } from "./DraftHeader";
 import { DraftFlowProvider } from "./DraftFlow";
-import { LeaveNotice } from "./LeaveNotice";
+import { DraftHeader } from "./DraftHeader";
+import { NoBacktest } from "./NoBacktest";
+import { NotebookLayout } from "./NotebookLayout";
 import { ResearchProgress } from "./ResearchProgress";
 import { ResearchWaiting } from "./ResearchWaiting";
+import { SourcesPanel } from "./SourcesPanel";
+import { StudioTabs } from "./StudioTabs";
+import { CoverContext } from "./WorkspaceCover";
 
 const STATUS: Record<WorkspacePhase, { label: string; tone: Tone }> = {
   rules: { label: "Draft", tone: "warning" },
   researching: { label: "Researching", tone: "info" },
   ready: { label: "Results ready", tone: "positive" },
+};
+
+const STOPPED: { label: string; tone: Tone } = {
+  label: "Research stopped",
+  tone: "warning",
 };
 
 type ModelWorkspaceProps = {
@@ -56,7 +64,6 @@ type ModelWorkspaceProps = {
   hasResult: boolean;
   stage?: WorkspacePhase;
   agents: Record<WorkspacePhase, ReactNode>;
-  breadcrumb: ReactNode;
   // Said under the name, for a strategy that is a revision of another
   notice?: ReactNode;
   name: string;
@@ -69,8 +76,12 @@ type ModelWorkspaceProps = {
   hasBudget?: boolean;
   // Whether there is any stock to research. None is added that the idea did not ask for.
   hasStocks?: boolean;
+  // The strategy's stocks, to research one at a time
+  stocks?: string[];
   plan: string;
   verdict: ReactNode;
+  // How it would have done on past prices, once that has been worked out
+  backtest?: ReactNode;
   report: ReactNode;
   buy: ReactNode;
 };
@@ -82,7 +93,6 @@ export function ModelWorkspace({
   research: run,
   stage,
   agents,
-  breadcrumb,
   notice,
   name,
   brief,
@@ -90,8 +100,10 @@ export function ModelWorkspace({
   confirmedRules,
   hasBudget = true,
   hasStocks = true,
+  stocks,
   plan,
   verdict,
+  backtest,
   report,
   buy,
 }: ModelWorkspaceProps) {
@@ -106,9 +118,7 @@ export function ModelWorkspace({
   }
   const [confirming, setConfirming] = useState(false);
   const [skipping, setSkipping] = useState(false);
-  const shown = useRef(false);
-  const research = useRef<HTMLDivElement>(null);
-  const reportSection = useRef<HTMLDivElement>(null);
+  const [isStopped, setStopped] = useState(false);
 
   // The research is done: kept, then shown. If it can't be kept the page stays as it is, and a reload picks the research up again.
   const finish = useCallback(async () => {
@@ -129,7 +139,7 @@ export function ModelWorkspace({
     setPhase("ready");
   }, [id, real, router]);
 
-  // The rules are confirmed and the agent starts. The page is asked for again so it has what the agent made by the time it is shown.
+  // Asked for by name: the rules are confirmed and the backtest starts. The page is asked for again so it has the result when it is shown.
   const confirm = async () => {
     if (phase !== "rules" || confirming) return;
     setConfirming(true);
@@ -177,144 +187,224 @@ export function ModelWorkspace({
     }
   };
 
-  useEffect(() => {
-    // Not on the first showing: a page that opens part way along starts at its top
-    if (!shown.current) return void (shown.current = true);
-    // A real report arrives when it arrives, perhaps long after, so the page isn't moved under whoever is reading it
-    const target =
-      phase === "researching"
-        ? research.current
-        : phase === "ready" && !real
-          ? reportSection.current
-          : null;
-    target?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }, [phase, real]);
-
   // A real report is shown once the page has what the research found, never the stand-in's before that
   const isReportShown = phase === "ready" && (!real || hasResult);
 
+  // The studio opens on what this step is about, and follows the strategy as it moves on. While research runs it is the tiles and
+  // what has been made, as the conversation is where to look
+  const sectionOfStep = () => {
+    if (phase === "rules") return "rules";
+    return isReportShown ? "report" : null;
+  };
+  const step = sectionOfStep();
+  const [section, setSection] = useState<string | null>(step);
+  const [seenStep, setSeenStep] = useState(step);
+  if (step !== seenStep) {
+    setSeenStep(step);
+    setSection(step);
+  }
+
+  // What the research has left behind, for the studio's list
+  const { sources, link } = useResearchThread(
+    real ? id : undefined,
+    phase === "researching"
+  );
+  const pageCount = new Set(sources.map(({ url }) => url)).size;
+  const hasResearch = Boolean(link) || pageCount > 0;
+
+  // Where the run has got to is said over the conversation, and is there whatever the studio shows, so it is always being watched
+  const progress =
+    phase === "rules" ? null : real && run?.mode === "waiting" ? (
+      <ResearchWaiting
+        id={id}
+        running={phase === "researching"}
+        runner={run.runner}
+        failure={run.error}
+        progress={run.progress}
+        startedAt={run.startedAt}
+        onDone={finish}
+        onStopped={setStopped}
+      />
+    ) : (
+      <ResearchProgress
+        running={phase === "researching"}
+        startedAt={run?.startedAt}
+        readyAt={run?.readyAt}
+        onDone={finish}
+      />
+    );
+
+  const rulesSection = (
+    <div className="flex flex-col gap-4">
+      {notice}
+      {phase === "rules" && (
+        <CoverageNotice coverage={coverage} brief={brief} />
+      )}
+      <section aria-label="Rules" className="flex flex-col gap-3">
+        {phase === "rules" ? (
+          <>
+            <div className="flex min-h-9 flex-wrap items-center gap-x-3">
+              {/* Only what stands in the way of confirming */}
+              <span className="text-ink-400 text-sm">
+                {!hasStocks
+                  ? "Say what to invest in first."
+                  : !hasBudget && "Set a budget to go on."}
+              </span>
+              {/* A backtest is optional, so there is a way past it that isn't one of the header's buttons */}
+              {real && (
+                <button
+                  type="button"
+                  onClick={buyNow}
+                  disabled={confirming || !hasStocks || !hasBudget}
+                  className="text-ink-400 hover:text-ink-100 ml-auto text-sm underline underline-offset-4 disabled:opacity-50"
+                >
+                  Buy without backtest
+                </button>
+              )}
+            </div>
+            {rules}
+          </>
+        ) : (
+          confirmedRules
+        )}
+      </section>
+    </div>
+  );
+
+  const nothingYet = (
+    <p className="text-ink-400 py-10 text-center text-sm">
+      Nothing researched yet. Ask in the chat.
+    </p>
+  );
+  const researchSection = real ? (
+    <div className="flex flex-col gap-4">
+      <StrategyNotebook
+        strategyId={id}
+        isResearching={phase === "researching"}
+        // An outside agent writes only when asked, so nothing is promised as coming from it
+        isWriting={
+          phase === "researching" && !isStopped && run?.runner !== "agent"
+        }
+        empty={nothingYet}
+      />
+      <CoverageStrip coverage={coverage} />
+    </div>
+  ) : (
+    nothingYet
+  );
+
+  const reportSection = (
+    <div className="animate-fade-up flex flex-col gap-4">
+      {/* Buying is the title bar's one button, so it isn't repeated here */}
+      <div className="bg-hover-bg flex flex-col gap-1.5 rounded-2xl px-4 py-3 dark:bg-white/5">
+        <p className="text-[15px] leading-[22px] font-medium">{plan}</p>
+        <span>{verdict}</span>
+      </div>
+      <CoverageStrip coverage={coverage} />
+      {report}
+    </div>
+  );
+
   return (
     <DraftFlowProvider value={{ skip, busy: skipping }}>
-      <FlowLayout aside={<Fragment key={phase}>{agents[phase]}</Fragment>}>
-        <div className="flex flex-col gap-6">
-          {breadcrumb}
-
+      <NotebookLayout
+        title={
           <DraftHeader
             id={id}
             name={name}
-            brief={brief}
             isReal={real}
             phase={phase}
-            status={STATUS[phase]}
+            status={
+              phase === "researching" && isStopped ? STOPPED : STATUS[phase]
+            }
             confirm={{
-              label: "Continue to research",
+              label: "Run backtest",
               onConfirm: confirm,
               isBusy: confirming,
               isBlocked: !hasStocks || !hasBudget,
             }}
             actions={isReportShown && buy}
           />
-
-          {notice}
-
-          {phase === "rules" && (
-            <CoverageNotice coverage={coverage} brief={brief} />
-          )}
-
-          {/* Research asked for before the rules are confirmed is read first, then the rules */}
-          {phase === "rules" && real && <StrategyNotebook strategyId={id} />}
-
-          {/* While the research runs, what it finds takes this place and the rules move under it */}
-          <section
-            aria-label="Rules"
-            className={cn(
-              "flex flex-col gap-3",
-              phase === "researching" && "order-last"
-            )}
-          >
-            {phase === "rules" ? (
-              <>
-                <div className="flex min-h-9 items-center gap-3">
-                  <h2 className="text-lg font-medium">Rules</h2>
-                  {/* Only what stands in the way of confirming */}
-                  <span className="text-ink-400 text-sm">
-                    {!hasStocks
-                      ? "Say what to invest in first."
-                      : !hasBudget && "Set a budget to go on."}
-                  </span>
-                  {/* Research is optional, so there is a way past it that isn't one of the header's buttons */}
-                  {real && (
-                    <button
-                      type="button"
-                      onClick={buyNow}
-                      disabled={confirming || !hasStocks || !hasBudget}
-                      className="text-ink-400 hover:text-ink-100 ml-auto text-sm underline underline-offset-4 disabled:opacity-50"
-                    >
-                      Buy without research
-                    </button>
-                  )}
-                </div>
-                {rules}
-              </>
-            ) : (
-              confirmedRules
-            )}
-          </section>
-
-          {phase !== "rules" && (
-            <div
-              ref={research}
-              className="animate-fade-up flex scroll-mt-[calc(var(--shell-top)+1rem)] flex-col gap-4"
-            >
-              {real && (
-                <StrategyNotebook
-                  strategyId={id}
-                  isResearching={phase === "researching"}
-                />
-              )}
-              <CoverageStrip coverage={coverage} />
-              {real && run?.mode === "waiting" ? (
-                <ResearchWaiting
-                  id={id}
-                  running={phase === "researching"}
-                  runner={run.runner}
-                  failure={run.error}
-                  progress={run.progress}
-                  startedAt={run.startedAt}
-                  onDone={finish}
-                />
-              ) : (
-                <ResearchProgress
-                  running={phase === "researching"}
-                  startedAt={run?.startedAt}
-                  readyAt={run?.readyAt}
-                  onDone={finish}
-                />
-              )}
-              {phase === "researching" && real && <LeaveNotice />}
-            </div>
-          )}
-
-          {isReportShown && (
-            <div
-              ref={reportSection}
-              className="animate-fade-up flex scroll-mt-[calc(var(--shell-top)+1rem)] flex-col gap-4"
-            >
-              <div className="border-border-secondary bg-block-surface/95 dark:border-border-tertiary z-20 flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3 shadow-sm backdrop-blur-md md:sticky md:top-[calc(var(--shell-top)+0.5rem)]">
-                <div className="flex min-w-0 flex-col gap-1.5">
-                  <p className="text-[15px] leading-[22px] font-medium">
-                    {plan}
-                  </p>
-                  <span>{verdict}</span>
-                </div>
-                <div className="flex flex-none gap-2">{buy}</div>
+        }
+        sources={
+          <SourcesPanel
+            strategyId={real ? id : undefined}
+            stocks={stocks}
+            isResearching={phase === "researching"}
+          />
+        }
+        chat={
+          <div className="flex h-full min-h-0 flex-col">
+            {progress && (
+              <div className="max-h-[35%] flex-none overflow-y-auto p-2 pb-0">
+                {progress}
               </div>
-              <CoverageStrip coverage={coverage} />
-              {report}
+            )}
+            <div className="min-h-0 flex-1">
+              <CoverContext
+                value={{ title: name, summary: brief, stocks: stocks ?? [] }}
+              >
+                <Fragment key={phase}>{agents[phase]}</Fragment>
+              </CoverContext>
             </div>
-          )}
-        </div>
-      </FlowLayout>
+          </div>
+        }
+        studio={
+          <StudioTabs
+            current={section}
+            onChange={setSection}
+            sections={[
+              {
+                id: "rules",
+                label: "Rules",
+                icon: PiListChecks,
+                tint: "text-violet-500",
+                content: rulesSection,
+              },
+              {
+                id: "research",
+                label: "Research",
+                icon: PiNotebook,
+                tint: "text-sky-500",
+                made: hasResearch
+                  ? {
+                      title: "Research notebook",
+                      detail: pluralize(pageCount, "source"),
+                    }
+                  : undefined,
+                content: researchSection,
+              },
+              {
+                id: "backtest",
+                label: "Backtest",
+                icon: PiChartLineUp,
+                tint: "text-emerald-500",
+                made:
+                  isReportShown && backtest
+                    ? { title: "Backtest", detail: "On past prices" }
+                    : undefined,
+                content:
+                  isReportShown && backtest ? (
+                    backtest
+                  ) : (
+                    <NoBacktest canAsk={real} />
+                  ),
+              },
+              {
+                id: "report",
+                label: "Report",
+                icon: PiFileText,
+                tint: "text-amber-500",
+                isLocked: !isReportShown,
+                made: isReportShown
+                  ? { title: "Report", detail: "Results ready" }
+                  : undefined,
+                content: isReportShown ? reportSection : null,
+              },
+            ]}
+          />
+        }
+      />
     </DraftFlowProvider>
   );
 }

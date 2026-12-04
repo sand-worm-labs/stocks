@@ -95,13 +95,29 @@ describe("what a notebook shows", () => {
     expect(view.dashboard.map(({ id }) => id)).toEqual(["b", "a"]);
   });
 
+  it("gives the notebook's name, and how long a cell's code is without the code", () => {
+    const doc = notebook({
+      a: {
+        ...python([{ type: "stdio", name: "stdout", text: "ok" }]),
+        source: new Y.Text("secret = 1\nprint('ok')\n"),
+      },
+    });
+    doc.getXmlFragment("title").insert(0, [new Y.XmlText("Robotics")]);
+
+    const view = notebookViewOf(doc);
+
+    expect(view.title).toBe("Robotics");
+    expect(view.notebook).toMatchObject([{ codeLines: 2 }]);
+    expect(JSON.stringify(view)).not.toContain("secret");
+  });
+
   it("says a cell failed without passing on its traceback", () => {
     const view = notebookViewOf(
       notebook({ a: python([{ type: "error", traceback: ["secret"] }]) })
     );
 
     expect(view.notebook).toMatchObject([
-      { outputs: [{ type: "unshown", why: "This cell failed" }] },
+      { type: "python", outputs: [{ type: "failed" }] },
     ]);
     expect(JSON.stringify(view)).not.toContain("secret");
   });

@@ -69,6 +69,8 @@ export const TITLE = {
 export const NOTHING_MOVES = "Nothing moves until you confirm.";
 
 export const TEXT = {
+  // What is said when the person stops an answer
+  stopped: "Stopped.",
   // What is said once the person has given what was asked for
   filled: {
     set: (what: string) => `Set: ${what}.`,

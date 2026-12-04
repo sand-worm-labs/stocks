@@ -1,7 +1,7 @@
+import { isLive } from "@/lib/portfolios/portfolio";
 import type { Stock } from "@/types/markets";
 
 import type { Holding, Portfolio } from "@/types/portfolios";
-import { isLive } from "@/lib/portfolios/portfolio";
 
 const round = (value: number) => Math.round(value * 100) / 100;
 

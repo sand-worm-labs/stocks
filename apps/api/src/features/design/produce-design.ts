@@ -1,5 +1,6 @@
 import { questionsFor } from "@/features/agent/questions/build-questions";
 import type { Question } from "@/features/agent/types/question.types";
+import { readTolerance } from "@/features/strategies/brief/parse";
 import { assembleDesign } from "@/features/strategies/design/assemble";
 import { draftFromIdea } from "@/features/strategies/design/draft-from-idea";
 import type {
@@ -13,6 +14,7 @@ import { activityOf } from "./design-activity";
 import { FALLBACK_REASON } from "./design.constants";
 import {
   applyStep,
+  asTheIdeaSays,
   changesDraft,
   emptyDraft,
   filledFrom,
@@ -38,6 +40,8 @@ export type DesignDeps = {
   finish: (design: Design) => Promise<void>;
   // Keeps the design in the strategy's chat: what the AI said, and each thing it did, so they stay once the page shows the rules
   keepReply: (reply: DesignReply) => Promise<void>;
+  // Whether the person stopped the AI, which ends its part early
+  isStopped?: () => boolean;
   // Says why the AI's part ended early, for the log
   warn: (message: string) => void;
 };
@@ -53,8 +57,9 @@ async function fromAgent(
 
   try {
     for await (const raw of deps.agentSteps()) {
-      const step = stepFromAgent(raw);
-      if (!step || step.type === "done") continue;
+      const read = stepFromAgent(raw);
+      if (!read || read.type === "done") continue;
+      const step = asTheIdeaSays(read, deps.brief);
       if (step.type === "error")
         return { draft, fallback: FALLBACK_REASON.failed, why: step.message };
       if (!changesDraft(draft, step)) continue;
@@ -63,6 +68,7 @@ async function fromAgent(
     }
     return { draft };
   } catch (error) {
+    if (deps.isStopped?.()) return { draft, fallback: FALLBACK_REASON.stopped };
     return {
       draft,
       fallback: FALLBACK_REASON.failed,
@@ -91,7 +97,8 @@ export async function produceDesign(
   if (fromAi.why) deps.warn(fromAi.why);
 
   const fallback = draftFromIdea(deps.brief);
-  const { missing, draft } = filledFrom(fromAi.draft, fallback);
+  const tolerance = readTolerance(deps.brief);
+  const { missing, draft } = filledFrom(fromAi.draft, fallback, tolerance);
   // The person is told the AI didn't write it all only when part of what they see came from the fixed rules
   if (missing.length && (fromAi.fallback || isIncomplete(fromAi.draft))) {
     publish({

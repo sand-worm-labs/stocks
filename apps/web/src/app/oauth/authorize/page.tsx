@@ -12,7 +12,7 @@ const first = (value: string | string[] | undefined) =>
   Array.isArray(value) ? value[0] : value;
 
 // Where an agent such as Claude sends a person to connect it. Someone who isn't signed in is sent through the sign-in first and brought back
-// here, as for any page of the app (middleware.ts), so this is only ever seen by a person who is.
+// here, as for any page of the app (proxy.ts), so this is only ever seen by a person who is.
 export default async function AuthorizePage({
   searchParams,
 }: {

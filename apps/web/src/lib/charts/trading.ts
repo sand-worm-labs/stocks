@@ -1,7 +1,7 @@
 import type { Time, UTCTimestamp } from "lightweight-charts";
 
-import type { ChartEvent } from "@/lib/portfolios/chart";
 import { returnsOf, type ValuePoint } from "@/lib/money/history";
+import type { ChartEvent } from "@/lib/portfolios/chart";
 
 // The strategy's own line: violet by day, white by night, where violet doesn't read
 export const ACCENT = {

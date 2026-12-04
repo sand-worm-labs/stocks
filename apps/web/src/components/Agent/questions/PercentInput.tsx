@@ -2,6 +2,7 @@ import { asPercentText } from "@/lib/agent/questions";
 import { formatAmount } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
+import { RecommendedTag } from "./RecommendedTag";
 import { CHIP, FIELD, TEXT_INPUT } from "./styles";
 
 type PercentInputProps = {
@@ -30,18 +31,20 @@ export function PercentInput({
     budget && !error ? formatAmount((budget * percent) / 100) : undefined;
 
   return (
-    <div className="flex flex-col gap-2.5">
-      <div className="flex flex-wrap items-center gap-1.5">
+    <div className="flex flex-col gap-3">
+      <div className="grid grid-cols-3 gap-2">
         {suggestions.map(suggestion => (
           <button
             key={suggestion}
             type="button"
             aria-pressed={text === asPercentText(suggestion)}
             onClick={() => onText(asPercentText(suggestion))}
-            className={cn(CHIP, recommended === suggestion && "border-mark")}
+            className={cn(CHIP, "flex flex-col items-center gap-1 py-4")}
           >
-            {asPercentText(suggestion)}%
-            {recommended === suggestion && " · Recommended"}
+            <span className="text-2xl tracking-tight">
+              {asPercentText(suggestion)}%
+            </span>
+            {recommended === suggestion && <RecommendedTag />}
           </button>
         ))}
       </div>

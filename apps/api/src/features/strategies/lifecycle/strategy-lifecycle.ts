@@ -36,7 +36,6 @@ import {
   withLines,
 } from "@/features/money/ledger";
 import type { AgentStep } from "@/features/research/types/agent-step.types";
-import type { ResearchChatLog } from "@/features/research/types/research-chat.types";
 import type {
   Design,
   Market,
@@ -152,15 +151,13 @@ export type ProduceContext = {
   submittedByAgent?: boolean;
   // Told by the producer as it goes, so the person can watch the run and open each notebook when it exists
   progress?: (steps: AgentStep[]) => Promise<void>;
-  // Told as Sandworm's agent works, so the person can follow what it does from the strategy's own chat. A run with no chat has nothing to tell.
-  chatLog?: (log: ResearchChatLog) => Promise<void>;
 };
 
 // Whoever does the research. With a producer the run is "waiting": it ends when a result comes in. A producer that can `run` does the work
-// from here (Sandworm's agent, started after the request is answered); one that can't is waited on, and an agent from outside reports with
+// from here (a notebook run on Sandworm, started after the request is answered); one that can't is waited on, and an agent from outside reports with
 // `completeResearch`. Without a producer the stand-in's timed run is used.
 export type Producer = {
-  // Who does the work, so the person is told the truth about what they are waiting for. Sandworm's agent runs from here, in this process.
+  // Who does the work, so the person is told the truth about what they are waiting for. A run on Sandworm is made from here, in this process.
   runner?: "sandworm" | "agent";
   // True when the work is done as the person on Sandworm, so it can't start without their login there
   needsSandworm?: boolean;

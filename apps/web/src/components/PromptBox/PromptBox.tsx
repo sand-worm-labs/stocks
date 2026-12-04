@@ -12,16 +12,17 @@ type PromptBoxProps = {
   value: string;
   onChange: (value: string) => void;
   onSubmit?: () => void;
-  prompts: readonly string[];
+  // Typed out one after another as the hint. A conversation's box has one hint that stays still.
+  prompts?: readonly string[];
   controls: ReactNode;
-  // Buttons for what can be asked in one tap, kept inside the box
-  actions?: ReactNode;
+  // At the front of a conversation's box, before the words
+  lead?: ReactNode;
   className?: string;
-  // A conversation's box: on a phone it is one line that grows, as in a messaging app, under a hint that stays still
+  // A conversation's box: one line that grows, as in a messaging app
   isChat?: boolean;
 };
 
-const PHONE_HINT = "Ask a question…";
+const CHAT_HINT = "Ask a question or create something";
 
 // A finger's keyboard has no Shift+Enter, so there Enter starts a new line and the button sends
 const hasTouchKeyboard = () =>
@@ -33,21 +34,23 @@ export function PromptBox({
   value,
   onChange,
   onSubmit,
-  prompts,
+  prompts = [],
   controls,
-  actions,
+  lead,
   className,
   isChat = false,
 }: PromptBoxProps) {
-  const placeholder = useTypewriterPlaceholder(prompts, value.length === 0);
+  const placeholder = useTypewriterPlaceholder(
+    prompts,
+    !isChat && value.length === 0
+  );
 
   return (
     <div
       className={cn(
         "border-hover-border bg-block-surface dark:border-chat-input-border dark:bg-chat-input-bg focus-within:border-primary relative flex min-h-[120px] w-full flex-col rounded-3xl border-[1.5px] shadow-[0_3.5px_24px_rgba(120,147,208,0.09)] transition-all duration-300 dark:shadow-none",
-        isChat && "max-lg:min-h-0 max-lg:flex-row max-lg:items-end",
-        // On a phone the buttons take a line of their own under what is typed
-        isChat && Boolean(actions) && "max-lg:flex-wrap",
+        isChat &&
+          "border-border-secondary dark:border-border-tertiary min-h-0 flex-row items-end rounded-[32px] border shadow-[0_2px_14px_rgba(0,0,0,0.07)]",
         className
       )}
     >
@@ -56,16 +59,22 @@ export function PromptBox({
           aria-hidden="true"
           className={cn(
             "text-ink-300 dark:text-ink-400 pointer-events-none absolute top-4 right-5 left-5 text-base break-words whitespace-pre-wrap md:text-sm",
-            isChat && "max-lg:top-3 max-lg:left-4"
+            isChat &&
+              "top-4 right-32 left-5 overflow-hidden text-sm text-ellipsis whitespace-nowrap",
+            isChat && lead && "left-14"
           )}
         >
-          <span className={cn(isChat && "max-lg:hidden")}>
-            {placeholder}
-            <span className="bg-ink-300 dark:bg-ink-400 ml-0.5 inline-block h-[13px] w-px animate-pulse align-middle" />
-          </span>
-          {isChat && <span className="lg:hidden">{PHONE_HINT}</span>}
+          {isChat ? (
+            CHAT_HINT
+          ) : (
+            <>
+              {placeholder}
+              <span className="bg-ink-300 dark:bg-ink-400 ml-0.5 inline-block h-[13px] w-px animate-pulse align-middle" />
+            </>
+          )}
         </p>
       )}
+      {lead && <div className="flex-none self-end pb-2.5 pl-2.5">{lead}</div>}
       <label className="sr-only" htmlFor={id}>
         {label}
       </label>
@@ -83,24 +92,14 @@ export function PromptBox({
         }}
         className={cn(
           "field-sizing-content max-h-64 min-h-[4.5rem] w-full resize-none bg-transparent px-5 pt-4 pb-2 text-base outline-none md:text-sm",
-          isChat &&
-            "max-lg:max-h-32 max-lg:min-h-12 max-lg:min-w-0 max-lg:flex-1 max-lg:py-3 max-lg:pr-1 max-lg:pl-4"
+          isChat && "max-h-32 min-h-14 min-w-0 flex-1 py-4 pr-1 pl-5",
+          isChat && lead && "pl-1.5"
         )}
       />
-      {actions && (
-        <div
-          className={cn(
-            "flex flex-wrap gap-2 px-4 pb-2",
-            isChat && "max-lg:order-last max-lg:w-full max-lg:px-3"
-          )}
-        >
-          {actions}
-        </div>
-      )}
       <div
         className={cn(
           "flex items-center justify-between gap-2 px-4 pb-3",
-          isChat && "max-lg:flex-none max-lg:p-1.5"
+          isChat && "flex-none p-2"
         )}
       >
         <button
@@ -109,8 +108,8 @@ export function PromptBox({
           title="Attach files"
           className={cn(
             "border-border-cool text-ink-100 dark:text-ink-400 hover:bg-hover-bg hover:border-primary flex-none rounded-full border p-2.5 transition-colors dark:hover:bg-white/5",
-            // Attaching does nothing yet, and a phone's chat line has no room for what does nothing
-            isChat && "max-lg:hidden"
+            // Attaching does nothing yet, and a chat's line has no room for what does nothing
+            isChat && "hidden"
           )}
         >
           <PiPlus size={18} />

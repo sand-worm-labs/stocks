@@ -366,7 +366,7 @@ describe("the Sandworm producer", () => {
     );
     expect(result.blocks?.answer).toMatch(/^c1-\d+$/);
     expect(result.isExample).toBe(false);
-    expect(result.notebook.title).toContain("Research");
+    expect(result.notebook.title).toContain("Backtest");
     // Both parts of the one notebook are linked from their steps
     expect(result.steps.find(({ label }) => label === "Backtest")?.url).toBe(
       result.notebook.url

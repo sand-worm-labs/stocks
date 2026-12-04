@@ -11,12 +11,29 @@ export type Output =
       rows: unknown[][];
       rowCount: number;
     }
+  // The cell's last run ended in an error. What the error said stays in the notebook.
+  | { type: "failed" }
   // Something the cell has that Stocks can't draw: the person is told to open the notebook for it
   | { type: "unshown"; why: string };
 
+// What kind of cell it is, which says how it is headed
+export type CellType = "markdown" | "text" | "python" | "sql" | "other";
+
 export type Tile =
   | { id: string; kind: "heading"; text: string }
-  | { id: string; kind: "cell"; title: string; outputs: Output[] };
+  | {
+      id: string;
+      kind: "cell";
+      type: CellType;
+      title: string;
+      // How long the code of a cell that runs is. The code itself stays in the notebook.
+      codeLines?: number;
+      outputs: Output[];
+    };
 
 // A notebook as the app shows it: its cells in order, less those the agent hid, and what the agent put on its dashboard, if anything
-export type NotebookView = { notebook: Tile[]; dashboard: Tile[] };
+export type NotebookView = {
+  title: string;
+  notebook: Tile[];
+  dashboard: Tile[];
+};

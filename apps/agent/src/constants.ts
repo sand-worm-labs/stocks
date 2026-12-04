@@ -61,6 +61,9 @@ export const MAX_TOOL_NAME_CHARS = 60;
 export const CARD_VALUE_CHARS = 80;
 export const MAX_CARD_ROWS = 8;
 
+// The most of a tool's failure that is logged: enough for the reason, not for everything it was sent
+export const MAX_LOGGED_ERROR_CHARS = 300;
+
 // How long to wait when asking the API who a token is for
 export const WHOAMI_TIMEOUT_MS = 10_000;
 
@@ -69,6 +72,9 @@ export const MARKET_TIMEOUT_MS = 15_000;
 export const SEARCH_RESULTS = 15;
 // The most stocks one strategy is given to test
 export const MAX_CHOSEN_STOCKS = 12;
+
+// The most things a design shows from its research, so it stays something a person reads
+export const MAX_FINDINGS = 4;
 
 // Decodo's hosted MCP server, which searches the web. Only its tools that read are given to the model.
 export const WEB_SEARCH_URL = "https://mcp.decodo.com/mcp";
@@ -102,6 +108,8 @@ export const MESSAGES = {
   badDesignRequest: "Send { idea, model }",
   tookTooLong:
     "That took too long, so it was stopped. Ask again, or in smaller steps.",
+  toolsUnavailable:
+    "The Stocks tools could not be reached, so nothing was done. Try again in a moment.",
   wentWrong: "Something went wrong on our side",
   notFound: "Not found",
   usePost: "Use POST",

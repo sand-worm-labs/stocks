@@ -11,7 +11,7 @@ import type { Output } from "./notebook-view.types";
 type Stored = Record<string, unknown>;
 
 const TOO_BIG: Output = { type: "unshown", why: "Too large to show here" };
-const FAILED: Output = { type: "unshown", why: "This cell failed" };
+const FAILED: Output = { type: "failed" };
 
 const isStored = (value: unknown): value is Stored =>
   typeof value === "object" && value !== null;
@@ -67,6 +67,20 @@ function ofQuery(result: unknown): Output[] {
   const rowCount = typeof result.count === "number" ? result.count : 0;
   return [{ type: "table", columns, rows, rowCount }];
 }
+
+/// How many lines of code a cell that runs has
+export function codeLinesOf(block: Y.XmlElement) {
+  const attribute = (name: string): unknown => block.getAttribute(name);
+  const type = attribute("type");
+  if (type !== "PYTHON" && type !== "SQL") return undefined;
+
+  const code = textOf(attribute("source")).trimEnd();
+  return code ? code.split("\n").length : undefined;
+}
+
+/// The notebook's name, as it is headed on Sandworm
+export const titleOf = (doc: Y.Doc) =>
+  wordsIn(doc.getXmlFragment("title")).trim();
 
 /// What a cell of a notebook shows: its words for a text cell, and what it last put out for one that runs
 export function outputsOf(block: Y.XmlElement): Output[] {

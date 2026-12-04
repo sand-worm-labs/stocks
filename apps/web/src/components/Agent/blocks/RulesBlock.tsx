@@ -1,10 +1,10 @@
 import { PiLockKey, PiWarningCircleFill } from "react-icons/pi";
 
 import { RuleNumber } from "@/components/Rules/RuleNumber";
+import { RULE_STATE } from "@/constants/rules";
 import type { AgentBlock } from "@/types/agent";
 
 import { BlockFrame } from "./BlockFrame";
-import { RULE_STATE } from "@/constants/rules";
 
 type RulesBlockProps = { block: Extract<AgentBlock, { type: "rules" }> };
 

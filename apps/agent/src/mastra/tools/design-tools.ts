@@ -1,7 +1,7 @@
 import { createTool } from "@mastra/core/tools";
 import { z } from "zod";
 
-import { MAX_CHOSEN_STOCKS } from "../../constants";
+import { MAX_CHOSEN_STOCKS, MAX_FINDINGS } from "../../constants";
 import {
   focusInputSchema,
   ruleInputSchema,
@@ -37,6 +37,7 @@ export function checkChosen(symbols: string[], stocks: MarketStock[]) {
 export function designTools(emit: Emit, market: () => Promise<MarketStock[]>) {
   const taken: RuleInput[] = [];
   let chosen: string[] = [];
+  let findings = 0;
   const stocksOrNothing = () => market().catch(() => undefined);
 
   // A rule that names stocks is held to the ones on Base before it is passed on
@@ -71,6 +72,26 @@ export function designTools(emit: Emit, market: () => Promise<MarketStock[]>) {
       execute: async focus => {
         emit({ type: "focus", focus });
         return "Focus set.";
+      },
+    }),
+
+    add_finding: createTool({
+      id: "add_finding",
+      description: `Show the person one thing your web research found about their idea, with the link of the page it came from. Call it once a finding, at most ${MAX_FINDINGS} times, before you write any rule.`,
+      inputSchema: z.object({
+        text: z.string().min(1).max(400).describe("One or two plain sentences"),
+        url: z
+          .string()
+          .max(500)
+          .regex(/^https?:\/\/\S+$/)
+          .describe("A link web_search or web_scrape_as_markdown gave you"),
+      }),
+      execute: async ({ text, url }) => {
+        if (findings >= MAX_FINDINGS)
+          return "Not added. That is enough research.";
+        findings += 1;
+        emit({ type: "finding", text: text.trim(), url });
+        return "Shown.";
       },
     }),
 

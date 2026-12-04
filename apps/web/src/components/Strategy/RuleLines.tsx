@@ -1,5 +1,6 @@
 import { PiCheck, PiTrash, PiX } from "react-icons/pi";
 
+import { RULE_STATE, RULE_TYPE } from "@/constants/rules";
 import { TONE_TILE_CLASSNAME } from "@/constants/tone";
 import { fieldOf } from "@/lib/rules/edit";
 import { isExitRule } from "@/lib/rules/readings";
@@ -12,7 +13,6 @@ import { LEADS } from "./leads";
 import { RuleField } from "./RuleField";
 import { ScheduleField } from "./ScheduleField";
 import type { RuleEditing } from "./StrategyCanvas";
-import { RULE_STATE, RULE_TYPE } from "@/constants/rules";
 
 const LEAD =
   "flex-none rounded-md px-1.5 py-0.5 text-[11px] font-medium tracking-wide uppercase";

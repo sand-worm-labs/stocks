@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 
+import { blockLink, SECTION_IDS, sectionNumber } from "@/lib/research/outline";
 import {
   SECTION_IDS as appSections,
   sectionTitle,
 } from "../../../../api/src/features/research/report-outline";
-import { blockLink, SECTION_IDS, sectionNumber } from "@/lib/research/outline";
 
 describe("the parts of the report", () => {
   it("are the same, in the same order, as the notebook's, so a number is the same number in both", () => {

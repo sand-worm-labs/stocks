@@ -3,6 +3,7 @@ import { isDeepStrictEqual } from "node:util";
 import { z } from "zod";
 
 import { NOT_SET } from "@/features/strategies/brief/follow-up";
+import { readTolerance } from "@/features/strategies/brief/parse";
 import type { DesignDraft } from "@/features/strategies/design/pipeline.types";
 import {
   describeRule,
@@ -19,6 +20,7 @@ import {
   MAX_TERM_LENGTH,
   MAX_TERMS,
   MAX_TEXT_PIECE,
+  MAX_URL_LENGTH,
 } from "./design.constants";
 import type { DesignStep } from "./types/design-step.types";
 import { RULE_TYPE } from "@/features/strategies/rules/rules.constants";
@@ -30,6 +32,15 @@ const terms = z
   .max(MAX_TERMS);
 const agentEventSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("text"), text: z.string().max(MAX_TEXT_PIECE) }),
+  // Only a web address, as the page makes a link of it
+  z.object({
+    type: z.literal("finding"),
+    text: z.string().trim().min(1).max(MAX_NOTE_LENGTH),
+    url: z
+      .string()
+      .max(MAX_URL_LENGTH)
+      .regex(/^https?:\/\/\S+$/),
+  }),
   z.object({
     type: z.literal("name"),
     name: z.string().trim().min(1).max(MAX_NAME_LENGTH),
@@ -123,6 +134,18 @@ export function stepsOfDraft({
   ];
 }
 
+/// A model may file "I'd panic at −20%" as a stop-loss on each stock, which they never gave, and then they are asked for the limit they
+/// did give. Unless the idea asks for a stop-loss by name, that number is the whole strategy's limit.
+export function asTheIdeaSays(step: DesignStep, brief: string): DesignStep {
+  if (step.type !== "rule" || step.rule.type !== RULE_TYPE.stopLoss)
+    return step;
+  if (/stop[- ]?loss/i.test(brief)) return step;
+  const { limit } = step.rule;
+  if (limit !== readTolerance(brief)) return step;
+  const rule = ruleFrom({ type: RULE_TYPE.portfolioStop, limit });
+  return rule ? ruleStep(rule) : step;
+}
+
 // A limit price is about one stock, and conditions can say different things, so those may come more than once. Of every other kind the
 // first stands.
 function saysAgain(kept: RuleSpec, added: RuleSpec) {
@@ -185,13 +208,28 @@ function budgetLeftOut(kept: RuleSpec[], read: RuleSpec[]) {
   return isOtherNumber ? [] : [budget];
 }
 
+// Nor is the fall they said they couldn't take
+function toleranceLeftOut(kept: RuleSpec[], limit?: number) {
+  if (limit === undefined) return [];
+  if (kept.some(rule => rule.type === RULE_TYPE.portfolioStop)) return [];
+  const rule = ruleFrom({ type: RULE_TYPE.portfolioStop, limit });
+  return rule ? [rule] : [];
+}
+
 // The goal or horizon as said, or nothing when the AI marked it as not set
 const stated = (value?: string) => (value === NOT_SET ? undefined : value);
 
 /// What the AI left out, from the draft read by fixed rules: the steps to tell for it, and the whole draft with them in
-export function filledFrom(draft: PartialDraft, fallback: DesignDraft) {
+export function filledFrom(
+  draft: PartialDraft,
+  fallback: DesignDraft,
+  tolerance?: number
+) {
   const missingRules = draft.rules.length
-    ? budgetLeftOut(draft.rules, fallback.rules)
+    ? [
+        ...budgetLeftOut(draft.rules, fallback.rules),
+        ...toleranceLeftOut(draft.rules, tolerance),
+      ]
     : fallback.rules;
   const missing: DesignStep[] = [
     ...(draft.name ? [] : [{ type: "name" as const, name: fallback.name }]),

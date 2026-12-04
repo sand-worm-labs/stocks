@@ -3,6 +3,7 @@ export const MAX_NAME_LENGTH = 60;
 export const MAX_TERM_LENGTH = 40;
 export const MAX_TERMS = 8;
 export const MAX_NOTE_LENGTH = 400;
+export const MAX_URL_LENGTH = 500;
 // The most stocks the AI may choose for one strategy; a ticker is at most this long
 export const MAX_CHOSEN_STOCKS = 12;
 export const MAX_SYMBOL_LENGTH = 12;
@@ -21,4 +22,5 @@ export const FALLBACK_REASON = {
   signedOut:
     "You're signed out of Sandworm, which your AI runs through, so I read the rules from your idea.",
   failed: "Your AI couldn't finish, so I read the rest from your idea.",
+  stopped: "You stopped your AI, so I read the rest from your idea.",
 } as const;

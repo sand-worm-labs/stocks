@@ -54,6 +54,7 @@ export const TOOL_KIND = {
   submit_research: "write",
   log_research: "write",
   save_reply: "write",
+  add_to_research: "write",
   share_report: "write",
   revise_strategy: "write",
   restore_strategy: "write",

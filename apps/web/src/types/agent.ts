@@ -29,6 +29,8 @@ export type RunStatus = "running" | "done" | "failed";
 // One step an agent from outside took through the Stocks MCP: what to say of it, and whether it only looked, changed the strategy, or moved money
 export type ToolStep = {
   tool: string;
+  // Where what it says came from, for a step that is a finding from the web
+  url?: string;
   kind: "read" | "write" | "destructive";
   text: string;
   isError: boolean;

@@ -67,6 +67,15 @@ const unauthorized = (
     }
   );
 
+// A connection that closes before it is answered is a caller who stopped: their calls to the app are given up
+function whenCallerLeaves(response: ServerResponse) {
+  const left = new AbortController();
+  response.on("close", () => {
+    if (!response.writableFinished) left.abort();
+  });
+  return left.signal;
+}
+
 // One request, answered on its own (no session is kept), as whoever the token is for. The app is what knows who that is, so the token is
 // checked there first: one that is missing, wrong or has run out is answered with the standard 401, and the agent signs in again or refreshes.
 async function handleMcp(
@@ -78,7 +87,8 @@ async function handleMcp(
   if (!token)
     return unauthorized(response, config, "Sign in to Sandworm Stocks");
 
-  const api = createApi(config.apiUrl, token, config.fetchImpl);
+  const callerLeft = whenCallerLeaves(response);
+  const api = createApi(config.apiUrl, token, config.fetchImpl, callerLeft);
   try {
     await api.get("/oauth/whoami");
   } catch (error) {

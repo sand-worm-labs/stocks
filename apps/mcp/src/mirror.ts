@@ -7,7 +7,7 @@ import type { Api } from "./api";
 const SESSION_GAP_MS = 30 * 60 * 1000;
 
 // These write their own part of the chat
-const NOT_TOLD = new Set(["save_reply", "log_research"]);
+const NOT_TOLD = new Set(["save_reply", "log_research", "add_to_research"]);
 
 type Session = { startedAt: number; lastAt: number; request?: string };
 // `told` is the calls still on their way. The app adds to a message with one change each, but they go one after another all the same, so the

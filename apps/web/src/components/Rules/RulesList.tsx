@@ -2,9 +2,9 @@ import { PiCheckCircle, PiWarningCircle } from "react-icons/pi";
 
 import { RuleNumber } from "@/components/Rules/RuleNumber";
 import { CardRow } from "@/components/ui/card";
+import { RULE_STATE } from "@/constants/rules";
 import { cn } from "@/lib/utils";
 import type { Rule } from "@/types/rules";
-import { RULE_STATE } from "@/constants/rules";
 
 export function RulesList({ rules }: { rules: Rule[] }) {
   return (

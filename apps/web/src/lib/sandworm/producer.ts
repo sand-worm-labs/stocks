@@ -1,3 +1,4 @@
+import { RULE_TYPE } from "@/constants/rules";
 import { SWAP_FEE_RATE } from "@/constants/trade";
 import { BENCHMARK, getDailyPrices, shareOf } from "@/lib/research/prices";
 import { prioritiesOf } from "@/lib/research/report-spec";
@@ -24,7 +25,6 @@ import {
   SLIPPAGE,
   toResult,
 } from "./report";
-import { RULE_TYPE } from "@/constants/rules";
 
 const DEFAULT_PAUSE_DAYS = 63;
 const DEFAULT_PANIC = 0.2;

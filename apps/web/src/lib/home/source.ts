@@ -18,7 +18,6 @@ import { getRules } from "@/lib/rules/source";
 
 import type { AttentionItem, LiveStock } from "@/types/home";
 import type { Stock } from "@/types/markets";
-import type { Portfolio } from "@/types/portfolios";
 
 const POPULAR_COUNT = 5;
 

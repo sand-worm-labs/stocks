@@ -59,6 +59,7 @@
   --accent-foreground: 0 0% 100%;
   --error: 0 100% 50%;
   --page-surface: 0 0% 100%;
+  --workspace: #f6f7f9;
   --block-surface: 0 0% 100%;
   --dropdown-bg: 0 0% 100%;
   --dropdown-hover: 210 17% 96%;
@@ -128,6 +129,7 @@
   --mark: #ffffff;
   --mark-soft: rgba(255, 255, 255, 0.07);
   --page-surface: 0 0% 8.6%; /* #161616 */
+  --workspace: #101010;
   --block-surface: 0 0% 11.8%; /* #1E1E1E */
   --dropdown-bg: 0 0% 15.7%; /* #282828 */
   --dropdown-hover: 0 0% 20%;
@@ -212,6 +214,7 @@
   --color-accent-foreground: hsl(var(--accent-foreground));
   --color-error: hsl(var(--error));
   --color-page-surface: hsl(var(--page-surface));
+  --color-workspace: var(--workspace);
   --color-block-surface: hsl(var(--block-surface));
   --color-dropdown-bg: hsl(var(--dropdown-bg));
   --color-dropdown-hover: hsl(var(--dropdown-hover));
@@ -396,7 +399,12 @@
     position: absolute;
     inset: 0;
     transform: translateX(-100%);
-    background-image: linear-gradient(90deg, transparent, var(--skeleton-shine), transparent);
+    background-image: linear-gradient(
+      90deg,
+      transparent,
+      var(--skeleton-shine),
+      transparent
+    );
     animation: skeleton-shine 1.8s ease-in-out infinite;
   }
 
@@ -585,7 +593,11 @@ html[data-skeleton] .animate-grow-x {
 }
 
 @utility scanlines {
-  background-image: repeating-linear-gradient(to bottom, transparent 0 2px, hsl(var(--page-surface) / 0.8) 2px 4px);
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0 2px,
+    hsl(var(--page-surface) / 0.8) 2px 4px
+  );
   animation: scanlines 6s linear infinite;
   will-change: transform;
 
@@ -703,7 +715,11 @@ html[data-skeleton] .animate-grow-x {
 
 /* A field of dots, faded out toward the edges, sliding one cell each loop so the join never shows, and breathing. */
 @utility animate-dots {
-  background-image: radial-gradient(circle, currentColor 1.2px, transparent 1.6px);
+  background-image: radial-gradient(
+    circle,
+    currentColor 1.2px,
+    transparent 1.6px
+  );
   background-size: 28px 28px;
   mask-image: radial-gradient(ellipse at center, black 15%, transparent 72%);
   animation:
@@ -803,7 +819,6 @@ nav {
   -webkit-user-select: none;
   user-select: none;
 }
-
 
 /* A report saved as PDF: only the report, on white, with each card kept whole across pages */
 @media print {
@@ -1012,7 +1027,13 @@ nav {
 
 /* A phone's browser zooms the page in on a field with text under 16px, and leaves it zoomed. Fields that are bigger already are left be. */
 @media (pointer: coarse) {
-  input:not([type="checkbox"], [type="radio"], [type="range"], .text-xl),
+  input:not(
+    [type="checkbox"],
+    [type="radio"],
+    [type="range"],
+    .text-xl,
+    .text-4xl
+  ),
   select,
   textarea {
     font-size: max(16px, 1em);

@@ -1,16 +1,16 @@
 import { AgentWorkspace } from "@/components/Agent/AgentWorkspace";
 import { ReviewAndBuy } from "@/components/Buy/ReviewAndBuy";
-import { PortfolioBreadcrumb } from "@/components/Flow/PortfolioBreadcrumb";
 import { ReportColumn } from "@/components/Flow/ReportColumn";
 import { MetricTiles } from "@/components/Report/MetricTiles";
-import { ReportActions } from "@/components/Report/ReportActions";
-import { ReportDocument } from "@/components/Report/ReportDocument";
 import { ReportHeader } from "@/components/Report/ReportHeader";
+import { ReportSummary } from "@/components/Report/ReportSummary";
+import { ResearchResultView } from "@/components/Report/ResearchResultView";
 import { VerdictPill } from "@/components/Report/VerdictPill";
+import { SavedSources } from "@/components/Research/SavedSources";
 import { ConfirmedRules } from "@/components/Rules/ConfirmedRules";
 import { RuleEditor } from "@/components/Rules/RuleEditor";
-import { RulesWatcher } from "@/components/Rules/RulesWatcher";
 import { RulesList } from "@/components/Rules/RulesList";
+import { RulesWatcher } from "@/components/Rules/RulesWatcher";
 import { RevisionNotice } from "@/components/Strategy/RevisionNotice";
 import { Card } from "@/components/ui/card";
 import { RESEARCH_ACTIONS, RULES_ACTIONS } from "@/constants/research";
@@ -21,14 +21,15 @@ import {
   getResultScript,
   getRulesScript,
 } from "@/lib/agent/source";
+import { savedSourcesOf } from "@/lib/notebook/sources";
 import { getOrders, getReport } from "@/lib/report/source";
 import { hasBudget } from "@/lib/rules/edit";
 import { exitsFirst, readRules } from "@/lib/rules/readings";
 import { getRules } from "@/lib/rules/source";
 import { checkRules } from "@/lib/rules/spec";
 import { getSession } from "@/lib/session/source";
-import { symbolsIn } from "@/lib/strategy/edit";
 import { getOwnStrategy } from "@/lib/strategies/source";
+import { symbolsIn } from "@/lib/strategy/edit";
 import { getStrategy } from "@/lib/strategy/source";
 import type { Portfolio } from "@/types/portfolios";
 
@@ -69,123 +70,111 @@ export async function DraftWorkspace({ portfolio }: { portfolio: Portfolio }) {
   ]);
 
   return (
-    <ModelWorkspace
-      id={portfolio.id}
-      real={real}
-      hasResult={Boolean(result)}
-      research={own?.research}
-      // A strategy still being designed is drawn by the page as the design studio, never here
-      stage={portfolio.stage === "designing" ? "rules" : portfolio.stage}
-      agents={{
-        rules: (
-          <AgentWorkspace
-            script={rulesScript}
-            strategyId={strategyId}
-            actions={RULES_ACTIONS}
-          />
-        ),
-        researching: (
-          <AgentWorkspace
-            script={researchScript}
-            strategyId={strategyId}
-            actions={RESEARCH_ACTIONS}
-          />
-        ),
-        ready: <AgentWorkspace script={reportScript} strategyId={strategyId} />,
-      }}
-      breadcrumb={<PortfolioBreadcrumb name={portfolio.name} />}
-      notice={own?.basedOn && <RevisionNotice basedOn={own.basedOn} />}
-      name={portfolio.name}
-      brief={portfolio.brief}
-      hasBudget={!own || portfolio.stage !== "rules" || hasBudget(own.rules)}
-      hasStocks={
-        !own ||
-        portfolio.stage !== "rules" ||
-        symbolsIn(own.strategy).length > 0
-      }
-      rules={
-        own && portfolio.stage === "rules" ? (
-          <div>
-            <RulesWatcher
-              id={portfolio.id}
-              rules={own.rules}
-              summary={own.summary}
+    <SavedSources sources={savedSourcesOf(result?.sources ?? [])}>
+      <ModelWorkspace
+        id={portfolio.id}
+        real={real}
+        hasResult={Boolean(result)}
+        research={own?.research}
+        // A strategy still being designed is drawn by the page as the design studio, never here
+        stage={portfolio.stage === "designing" ? "rules" : portfolio.stage}
+        agents={{
+          rules: (
+            <AgentWorkspace
+              script={rulesScript}
+              strategyId={strategyId}
+              actions={RULES_ACTIONS}
             />
-            <RuleEditor
-              id={portfolio.id}
-              portfolio={portfolio}
-              strategy={own.strategy}
-              initial={own.rules}
+          ),
+          researching: (
+            <AgentWorkspace
+              script={researchScript}
+              strategyId={strategyId}
+              actions={RESEARCH_ACTIONS}
             />
-          </div>
-        ) : (
-          <Card>
-            <RulesList rules={rules} />
-          </Card>
-        )
-      }
-      confirmedRules={
-        <ConfirmedRules
-          strategy={strategy}
-          readings={readings}
-          // A draft hasn't traded, so its rules can still be changed
-          editor={
-            own && (
+          ),
+          ready: (
+            <AgentWorkspace script={reportScript} strategyId={strategyId} />
+          ),
+        }}
+        notice={own?.basedOn && <RevisionNotice basedOn={own.basedOn} />}
+        name={portfolio.name}
+        brief={portfolio.brief}
+        hasBudget={!own || portfolio.stage !== "rules" || hasBudget(own.rules)}
+        hasStocks={
+          !own ||
+          portfolio.stage !== "rules" ||
+          symbolsIn(own.strategy).length > 0
+        }
+        stocks={own ? symbolsIn(own.strategy) : []}
+        rules={
+          own && portfolio.stage === "rules" ? (
+            <div>
+              <RulesWatcher
+                id={portfolio.id}
+                rules={own.rules}
+                summary={own.summary}
+              />
               <RuleEditor
                 id={portfolio.id}
                 portfolio={portfolio}
                 strategy={own.strategy}
                 initial={own.rules}
-                discardsResearch
               />
-            )
-          }
-        />
-      }
-      plan={report.plan}
-      verdict={
-        result?.verdict ? (
-          <span className="text-sm font-medium">{result.verdict.label}</span>
-        ) : (
-          <VerdictPill verdict={report.verdict} />
-        )
-      }
-      report={
-        result && own ? (
-          <ReportDocument
-            id={own.id}
-            name={own.name}
-            brief={own.brief}
-            result={result}
-            amount={own.budget}
-            preparedAt={
-              own.events.find(({ kind }) => kind === "ready")?.at ??
-              own.updatedAt
-            }
-            actions={<ReportActions strategyId={own.id} name={own.name} />}
-          />
-        ) : (
-          // One element, not a fragment: a fragment of several children comes across to the client as a list with no keys
-          <div className="flex flex-col gap-4">
-            <ReportHeader
-              report={report}
-              eyebrow={`Strategy results · ${portfolio.name}`}
+            </div>
+          ) : (
+            <Card>
+              <RulesList rules={rules} />
+            </Card>
+          )
+        }
+        confirmedRules={
+          <ConfirmedRules strategy={strategy} readings={readings} />
+        }
+        plan={report.plan}
+        verdict={
+          result?.verdict ? (
+            <span className="text-sm font-medium">{result.verdict.label}</span>
+          ) : (
+            <VerdictPill verdict={report.verdict} />
+          )
+        }
+        backtest={
+          result &&
+          own && (
+            <ResearchResultView
+              result={result}
+              amount={own.budget}
+              show="backtest"
             />
-            <MetricTiles metrics={report.metrics} />
-            <ReportColumn report={report} portfolioId={portfolio.id} />
-          </div>
-        )
-      }
-      buy={
-        <ReviewAndBuy
-          orders={orders}
-          report={report}
-          portfolioId={portfolio.id}
-          network={session.network}
-          demo={!real}
-          research={result}
-        />
-      }
-    />
+          )
+        }
+        report={
+          result && own ? (
+            <ReportSummary id={own.id} result={result} amount={own.budget} />
+          ) : (
+            // One element, not a fragment: a fragment of several children comes across to the client as a list with no keys
+            <div className="flex flex-col gap-4">
+              <ReportHeader
+                report={report}
+                eyebrow={`Strategy results · ${portfolio.name}`}
+              />
+              <MetricTiles metrics={report.metrics} />
+              <ReportColumn report={report} portfolioId={portfolio.id} />
+            </div>
+          )
+        }
+        buy={
+          <ReviewAndBuy
+            orders={orders}
+            report={report}
+            portfolioId={portfolio.id}
+            network={session.network}
+            demo={!real}
+            research={result}
+          />
+        }
+      />
+    </SavedSources>
   );
 }

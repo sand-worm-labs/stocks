@@ -12,7 +12,7 @@ export function StepsBlock({ block: { steps } }: StepsBlockProps) {
   return (
     <ol
       data-block
-      className="border-border-secondary dark:border-border-tertiary rounded-xl border px-3.5 py-1.5"
+      className="bg-hover-bg rounded-2xl px-3.5 py-1.5 dark:bg-white/5"
     >
       {steps.map(({ label, state, note, url }) => (
         <li

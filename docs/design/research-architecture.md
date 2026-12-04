@@ -5,10 +5,10 @@ Written 2026-11-25. Built and tested this session unless marked **not tested**.
 ## The idea in one picture
 
 ```
-confirm rules ─▶ research run (strategy is "researching", mode "waiting")
+run backtest  ─▶ research run (strategy is "researching", mode "waiting")
                     │ one producer fills it (RESEARCH_PRODUCER):
                     ├─ (unset)    stand-in: timed run, template report            lib/pipeline
-                    ├─ sandworm   our server → Sandworm API as the person         lib/sandworm
+                    ├─ template   our server → Sandworm API as the person         lib/sandworm
                     └─ agent      Claude → Stocks MCP, builds notebooks with
                                   Sandworm's MCP, then submits                    lib/mcp
                     ▼
@@ -29,7 +29,8 @@ is written by a model.
 
 ## The three producers
 
-**sandworm** (`lib/sandworm/`), the default whenever `SANDWORM_API_URL` is set. On "Confirm rules" it:
+**template** (`lib/sandworm/`), the default whenever `SANDWORM_API_URL` is set. No model is involved, and it runs only when the person
+asks for a backtest. Web research is separate: our agent (`apps/agent`) does it in the chat. When asked, it:
 1. gets real daily prices for the plan's stocks and the S&P 500 (SPY) from Yahoo (`lib/research/prices.ts`, 3 years, the same days for all);
 2. builds two notebooks in the signed-in person's own Sandworm workspace (`notebooks.ts`): **Backtest** (growth vs the S&P 500, return a year,
    Sharpe, beta, alpha, last 12 months) and **Risk** (worst fall, worst month, share of the risk by stock, the portfolio stop). The test is plain
@@ -75,26 +76,13 @@ person, made when they connect (the way Sandworm's MCP does it with OAuth): `lib
 
 **stand-in**. Unchanged: a timed run and a template report, so the app works with nothing connected.
 
-## Making Sandworm's own AI work for Stocks
-
-The AI that writes notebooks lives in `sandworm-web/apps/ai` (services `agent`, `block_planner`, `prompt_rules`, `sandworm_tools`), reached
-through the API's chat. **Not read in depth yet.** What Stocks needs from it is already fixed by the contract above, so the work is:
-
-1. A Stocks mode for the agent: rules that say what a strategy research notebook is (read prices, test the rules, one notebook per result
-   such as performance, risk, holdings) and what it must end with (the `STOCKS_RESULT` line per notebook).
-2. A producer that sends the brief and rules as a chat turn on a new notebook, as the person, and waits for the run to finish.
-   It is a new `plan` in `createSandwormProducer`, or a sibling producer, in `lib/research/source.ts`.
-3. Bounded cost: the producer, not the agent, decides how many notebooks and turns a run may use.
-
-Until then the same contract can be met by an agent outside (the agent producer) with Sandworm's MCP.
-
 ## How to try each
 
 - **Agent (Claude):** set `RESEARCH_PRODUCER=agent`, `STOCKS_AGENT_TOKEN`, `STOCKS_AGENT_OWNER_ID`; restart. Add the MCP to Claude Code:
-  `claude mcp add --transport http stocks http://localhost:3001/api/mcp --header "Authorization: Bearer <token>"`. Confirm a strategy's
-  rules in the app, then ask Claude: "research the waiting strategy in Stocks". Verified here with the same calls by hand: list, notebooks
+  `claude mcp add --transport http stocks http://localhost:3001/api/mcp --header "Authorization: Bearer <token>"`. Run a strategy's
+  backtest in the app, then ask Claude: "research the waiting strategy in Stocks". Verified here with the same calls by hand: list, notebooks
   built and run with Sandworm's MCP, submit, results page renders with both notebook links.
-- **Sandworm producer:** sign out and in once (so the Sandworm login is kept), create a strategy, confirm its rules.
+- **Template producer:** sign out and in once (so the Sandworm login is kept), create a strategy, press Run backtest.
   Tested: the notebook python runs for real in the unit tests on synthetic prices, and the same engine and chart cells ran in Sandworm
   (a validation notebook: success, result line returned); the client and producer against a fake that follows the real calls; the result
   built from real three-year prices renders on the Results page. **Not tested end to end**: the app calling Sandworm with a real login.

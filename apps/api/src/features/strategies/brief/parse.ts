@@ -158,6 +158,18 @@ function readLoss(text: string): Found<number> | undefined {
     : undefined;
 }
 
+/// The fall they say they couldn't take ("I'd panic at −20%"), as a fraction. It is about all their money, never one stock.
+export function readTolerance(text: string): number | undefined {
+  const match = first(
+    new RegExp(
+      String.raw`(?:panic|stomach)\D{0,25}?${SIGN}\s?(\d{1,3})\s?%`,
+      FLAGS
+    ),
+    text
+  );
+  return match ? Number(match[1]) / 100 : undefined;
+}
+
 const GOALS: { goal: Goal; pattern: RegExp }[] = [
   { goal: "Income", pattern: /\b(income|dividends?|yield|passive)\b/gi },
   {

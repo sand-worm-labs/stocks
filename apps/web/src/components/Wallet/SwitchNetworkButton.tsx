@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { baseSepolia } from "viem/chains";
 import { toast } from "sonner";
+import { baseSepolia } from "viem/chains";
 
 import { ACTION } from "@/constants/components/wallet/wallet-check-row";
 

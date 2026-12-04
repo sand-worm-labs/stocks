@@ -8,6 +8,7 @@ import {
 } from "react-icons/pi";
 
 import { HANDLE } from "@/constants/components/strategy/shared";
+import { RULE_STATE } from "@/constants/rules";
 import { CHECK_WIDTH, type CheckData, type CheckState } from "@/lib/rules/flow";
 import { cn } from "@/lib/utils";
 
@@ -15,7 +16,6 @@ import { HoverContext, isLit } from "./BlockNode";
 import { LEADS } from "./leads";
 import { RuleField } from "./RuleField";
 import { ScheduleField } from "./ScheduleField";
-import { RULE_STATE } from "@/constants/rules";
 
 const TONE: Record<
   CheckState,

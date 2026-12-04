@@ -1,4 +1,4 @@
-import { ApiError } from "@/lib/strategies/client";
+import { ApiError, call } from "@/lib/strategies/client";
 import type { DesignStep } from "@/types/design";
 
 const addressOf = (strategyId: string) =>
@@ -51,3 +51,7 @@ export async function* followDesign(
     if (line.trim()) yield JSON.parse(line) as DesignStep;
   }
 }
+
+// Ends the AI's part of the design. The stream then finishes it from the idea.
+export const stopDesign = (strategyId: string) =>
+  call<{ stopped: boolean }>(`${addressOf(strategyId)}/stop`, "POST");

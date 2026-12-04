@@ -1,9 +1,8 @@
+import { RULE_TYPE } from "@/constants/rules";
 import { formatPercent } from "@/lib/format";
 import { describeCondition } from "@/lib/strategy/describe";
 import { plainCondition } from "@/lib/strategy/explain";
 import type { Condition } from "@/types/strategy";
-
-import { RULE_TYPE } from "@/constants/rules";
 
 // The rules about one side of a trade, as the web app has to draw them. Whether one allows a buy, and whether a sale is due, is the API's
 // to say (apps/api/src/features/strategies/rules): nothing here decides it. The labels are the API's `describeTradeRule`.

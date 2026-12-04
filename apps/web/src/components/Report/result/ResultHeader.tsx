@@ -1,5 +1,5 @@
-import { cn } from "@/lib/utils";
 import type { ResearchResult } from "@/lib/research/result";
+import { cn } from "@/lib/utils";
 
 const TONE_DOT = {
   good: "bg-emerald-500",

@@ -4,6 +4,8 @@ import type { RuleSpec } from "@/features/strategies/rules/spec";
 // order it was made. The page draws each as it comes, so it watches the strategy being written. A new kind of step is a member here.
 export type DesignStep =
   | { type: "text"; text: string }
+  // One thing the web said about the idea before any rule was written, with the page it came from
+  | { type: "finding"; text: string; url: string }
   | { type: "name"; name: string }
   | {
       type: "focus";

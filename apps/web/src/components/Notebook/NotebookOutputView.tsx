@@ -1,4 +1,7 @@
+import { PiWarning } from "react-icons/pi";
+
 import { Markdown } from "@/components/Agent/blocks/Markdown";
+import { reportFont } from "@/config/fonts";
 import type { NotebookOutput } from "@/lib/notebook/view";
 
 import { NotebookChart } from "./NotebookChart";
@@ -11,10 +14,16 @@ type NotebookOutputViewProps = { output: NotebookOutput; label: string };
 export function NotebookOutputView({ output, label }: NotebookOutputViewProps) {
   switch (output.type) {
     case "markdown":
-      return <Markdown text={output.text} />;
+      return (
+        <Markdown
+          text={output.text}
+          isDocument
+          headingClassName={reportFont.className}
+        />
+      );
     case "text":
       return (
-        <pre className="max-h-60 overflow-auto text-[11.5px] leading-5 whitespace-pre-wrap">
+        <pre className="max-h-72 overflow-auto font-mono text-xs leading-5 whitespace-pre-wrap">
           {output.text}
         </pre>
       );
@@ -39,6 +48,19 @@ export function NotebookOutputView({ output, label }: NotebookOutputViewProps) {
       );
     case "table":
       return <NotebookTable {...output} />;
+    case "failed":
+      return (
+        <div className="border-error/50 flex gap-3 border p-3 text-xs">
+          <PiWarning
+            aria-hidden="true"
+            className="text-error size-4 flex-none"
+          />
+          <div className="flex flex-col gap-1">
+            <p className="font-semibold">Your code could not be executed</p>
+            <p className="text-ink-400">Open the notebook to see the error.</p>
+          </div>
+        </div>
+      );
     case "unshown":
       return <p className="text-ink-400 text-xs">{output.why}</p>;
   }

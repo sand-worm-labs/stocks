@@ -4,7 +4,8 @@ import type { Config } from "../../config";
 import { logger } from "../../lib/log";
 import { modelFor, providerOptionsFor, type ModelChoice } from "../model";
 import type { Emit } from "../tools/design-events";
-import { DESIGN_INSTRUCTIONS, ideaMessage } from "../instructions/design";
+import { designInstructions, ideaMessage } from "../instructions/design";
+import { connectWebSearch } from "../mcp/decodo-mcp";
 import { readMarket, type MarketStock } from "../../lib/market";
 import { designTools } from "../tools/design-tools";
 
@@ -45,24 +46,31 @@ export async function runDesign(
   const startedAt = Date.now();
   log.info("Designing", { requestId: run.requestId, model: run.model });
 
-  const agent = new Agent({
-    id: "stocks-designer",
-    name: "Strategy designer",
-    description: "Designs a strategy from one person's idea, step by step.",
-    defaultOptions: { maxSteps: config.maxSteps },
-    instructions: DESIGN_INSTRUCTIONS,
-    model: modelFor(config, run),
-    tools: designTools(emit, marketOnce(config, run.token)),
-  });
-  const output = await agent.stream(ideaMessage(run.idea), {
-    abortSignal: signal,
-    providerOptions: providerOptionsFor(run),
-  });
+  const web = await connectWebSearch(config.decodoApiKey, run.requestId);
+  try {
+    const canSearch = Object.keys(web.tools).length > 0;
+    const tools = designTools(emit, marketOnce(config, run.token));
+    const agent = new Agent({
+      id: "stocks-designer",
+      name: "Strategy designer",
+      description: "Designs a strategy from one person's idea, step by step.",
+      defaultOptions: { maxSteps: config.maxSteps },
+      instructions: designInstructions(canSearch),
+      model: modelFor(config, run),
+      tools: { ...tools, ...web.tools },
+    });
+    const output = await agent.stream(ideaMessage(run.idea), {
+      abortSignal: signal,
+      providerOptions: providerOptionsFor(run),
+    });
 
-  for await (const chunk of output.fullStream) {
-    if (chunk.type === "text-delta")
-      emit({ type: "text", text: chunk.payload.text });
-    if (chunk.type === "error") throw chunk.payload.error;
+    for await (const chunk of output.fullStream) {
+      if (chunk.type === "text-delta")
+        emit({ type: "text", text: chunk.payload.text });
+      if (chunk.type === "error") throw chunk.payload.error;
+    }
+  } finally {
+    await web.close();
   }
 
   log.info("Designed", {

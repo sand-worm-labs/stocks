@@ -6,14 +6,18 @@ import { PiCheck, PiCopy, PiThumbsDown, PiThumbsUp } from "react-icons/pi";
 import { Tooltip } from "@/components/Tooltip/Tooltip";
 import { cn } from "@/lib/utils";
 
+import { AddToResearch } from "./AddToResearch";
+import { useAgent } from "./AgentContext";
+
 const BUTTON =
-  "text-ink-300 hover:text-ink-400 hover:bg-hover-bg flex size-6 items-center justify-center rounded-md transition-colors max-lg:size-9";
+  "text-ink-400 hover:text-ink-100 hover:bg-hover-bg flex size-8 items-center justify-center rounded-full transition-colors max-lg:size-9";
 
 type Rating = "up" | "down" | null;
 
 export function MessageActions({ text }: { text: string }) {
   const [copied, setCopied] = useState(false);
   const [rating, setRating] = useState<Rating>(null);
+  const { addToResearch } = useAgent();
 
   const copy = async () => {
     try {
@@ -29,7 +33,7 @@ export function MessageActions({ text }: { text: string }) {
     setRating(current => (current === value ? null : value));
 
   return (
-    <div data-block className="-mt-1 flex items-center gap-0.5">
+    <div data-block className="-mt-1 -ml-2 flex flex-wrap items-center gap-0.5">
       <Tooltip title={copied ? "Copied" : "Copy"} side="top">
         <button
           type="button"
@@ -37,7 +41,7 @@ export function MessageActions({ text }: { text: string }) {
           onClick={copy}
           className={BUTTON}
         >
-          {copied ? <PiCheck size={13} /> : <PiCopy size={13} />}
+          {copied ? <PiCheck size={15} /> : <PiCopy size={15} />}
         </button>
       </Tooltip>
       {(["up", "down"] as const).map(value => {
@@ -59,11 +63,12 @@ export function MessageActions({ text }: { text: string }) {
                   "text-primary bg-primary/10 hover:text-primary"
               )}
             >
-              <Icon size={13} />
+              <Icon size={15} />
             </button>
           </Tooltip>
         );
       })}
+      {addToResearch && <AddToResearch note={text} onAdd={addToResearch} />}
     </div>
   );
 }

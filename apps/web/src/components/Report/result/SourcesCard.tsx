@@ -4,13 +4,13 @@ import { buttonVariants } from "@/components/Button/Button";
 import { SourceLogo } from "@/components/SourceLink/SourceLogo";
 import type { ResearchResult } from "@/lib/research/result";
 
+import { ResultSection, SectionHeading } from "./SectionFrame";
 import {
   ReportTable,
   ReportTableCell,
   ReportTableHead,
   ReportTableRow,
 } from "../ReportTable";
-import { ResultSection, SectionHeading } from "./SectionFrame";
 
 type SourcesCardProps = Pick<
   ResearchResult,

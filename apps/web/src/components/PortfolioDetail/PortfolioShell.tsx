@@ -1,12 +1,13 @@
 import type { ReactNode } from "react";
 
-import { StrategyNotebook } from "@/components/Notebook/StrategyNotebook";
 import { AgentWorkspace } from "@/components/Agent/AgentWorkspace";
 import { FlowLayout } from "@/components/Flow/FlowLayout";
 import { PortfolioBreadcrumb } from "@/components/Flow/PortfolioBreadcrumb";
+import { StrategyNotebook } from "@/components/Notebook/StrategyNotebook";
 import { StrategyManage } from "@/components/Strategy/StrategyManage";
 import { PriceWarnings } from "@/components/Trading/PriceWarnings";
 import { RecordPendingTrade } from "@/components/Trading/RecordPendingTrade";
+import { SourcesPanel } from "@/components/Workspace/SourcesPanel";
 import { getLiveScript } from "@/lib/agent/source";
 import { portfolioValue } from "@/lib/portfolios/portfolio";
 import { maxWeightOf } from "@/lib/rules/readings";
@@ -49,7 +50,15 @@ export async function PortfolioShell({
           strategyId={portfolio.own ? portfolio.id : undefined}
         />
       }
-      agent="on-demand"
+      sources={
+        portfolio.own && (
+          <SourcesPanel
+            strategyId={portfolio.id}
+            idea={portfolio.brief}
+            stocks={portfolio.holdings.map(({ symbol }) => symbol)}
+          />
+        )
+      }
     >
       <PortfolioHeader
         portfolio={portfolio}

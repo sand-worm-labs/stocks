@@ -13,7 +13,12 @@ const STEPS: DesignStep[] = [
 function show(...steps: DesignStep[]) {
   const design = steps.reduce(applyDesignStep, initialDesign);
   render(
-    <DesignAgentPanel brief="food and oil" design={design} onRetry={() => {}} />
+    <DesignAgentPanel
+      brief="food and oil"
+      design={design}
+      onRetry={() => {}}
+      onStop={() => {}}
+    />
   );
   const card = screen.getByRole("region", { name: "Your agent at work" });
   // The two steps above, so a row for each

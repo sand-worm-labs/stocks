@@ -8,12 +8,12 @@ import { Lines } from "./Lines";
 import { ChecksCard } from "./result/ChecksCard";
 import { ResultHeader } from "./result/ResultHeader";
 import { ResultMetrics } from "./result/ResultMetrics";
-import { SelectionCard } from "./result/SelectionCard";
 import {
   type Icon,
   ResultSection,
   SectionHeading,
 } from "./result/SectionFrame";
+import { SelectionCard } from "./result/SelectionCard";
 import { SourcesCard } from "./result/SourcesCard";
 import { TradabilityCard } from "./result/TradabilityCard";
 import { WhatIf } from "./WhatIf";
@@ -79,9 +79,12 @@ function PrintedOutcome({
 export function ResearchResultView({
   result,
   amount,
+  show = "all",
 }: {
   result: ResearchResult;
   amount: number;
+  // The whole report, or one of the two halves the workspace gives a tile each
+  show?: "all" | "answer" | "backtest";
 }) {
   const {
     metrics,
@@ -109,13 +112,18 @@ export function ResearchResultView({
         }))
       : [];
 
+  const hasAnswer = show !== "backtest";
+  const hasBacktest = show !== "answer";
+
   return (
     <div className="flex flex-col gap-5">
-      <ResultHeader {...result} answerLink={openPart("answer")} />
+      {hasAnswer && (
+        <ResultHeader {...result} answerLink={openPart("answer")} />
+      )}
 
-      {metrics.length > 0 && <ResultMetrics metrics={metrics} />}
+      {hasBacktest && metrics.length > 0 && <ResultMetrics metrics={metrics} />}
 
-      {points.length > 1 && (
+      {hasBacktest && points.length > 1 && (
         <>
           <div className="print:hidden">
             <WhatIf points={points} amount={amount} year={result.yearRange} />
@@ -124,11 +132,11 @@ export function ResearchResultView({
         </>
       )}
 
-      {checks.length > 0 && (
+      {hasAnswer && checks.length > 0 && (
         <ChecksCard checks={checks} link={openPart("checks")} />
       )}
 
-      {growth && (
+      {hasBacktest && growth && (
         <ChartCard
           icon={PiChartLineUp}
           chart={growth}
@@ -137,7 +145,7 @@ export function ResearchResultView({
           tip="What 1 USDC put in on the first day would have grown to, next to the same money in the S&P 500. The further apart the lines, the bigger the difference."
         />
       )}
-      {drop && (
+      {hasBacktest && drop && (
         <ChartCard
           icon={PiTrendDown}
           area
@@ -148,7 +156,7 @@ export function ResearchResultView({
         />
       )}
 
-      {holdings.length > 0 && (
+      {hasBacktest && holdings.length > 0 && (
         <ResultSection>
           <SectionHeading
             icon={PiShieldWarning}
@@ -161,18 +169,20 @@ export function ResearchResultView({
         </ResultSection>
       )}
 
-      {tradability && (
+      {hasAnswer && tradability && (
         <TradabilityCard tradability={tradability} link={openPart("buyable")} />
       )}
-      {selection.length > 0 && (
+      {hasAnswer && selection.length > 0 && (
         <SelectionCard selection={selection} link={openPart("stocks")} />
       )}
-      <SourcesCard
-        sources={sources}
-        notebook={notebook}
-        dataNote={dataNote}
-        link={openPart("sources")}
-      />
+      {hasAnswer && (
+        <SourcesCard
+          sources={sources}
+          notebook={notebook}
+          dataNote={dataNote}
+          link={openPart("sources")}
+        />
+      )}
     </div>
   );
 }

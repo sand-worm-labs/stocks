@@ -9,6 +9,7 @@ import { SandwormSession } from "@/features/auth/sandworm/sandworm-session.servi
 
 import { AgentThread } from "./agent-thread.service";
 import { AgentQuestions } from "./questions/agent-questions.service";
+import { ResearchNotes } from "./research-notes.service";
 import {
   MOST_ANSWERS,
   MOST_STOCKS_PICKED,
@@ -66,6 +67,10 @@ const tellingSchema = z.object({
   // The Sandworm notebook the step worked in
   notebookUrl: z.string().url().max(500).optional(),
 });
+// An answer the person keeps, as it was written: markdown, with its links
+const noteSchema = z.object({
+  note: z.string().trim().min(1).max(REPLY_MAX_LENGTH),
+});
 // What the person asked an agent, in their words, and its closing reply. The reply is long, as it is written by a model.
 const replySchema = z.object({
   request: z.string().trim().min(1).max(REQUEST_MAX_LENGTH).optional(),
@@ -82,7 +87,8 @@ export class AgentController {
   constructor(
     private readonly thread: AgentThread,
     private readonly sandworm: SandwormSession,
-    private readonly questions: AgentQuestions
+    private readonly questions: AgentQuestions,
+    private readonly researchNotes: ResearchNotes
   ) {}
 
   @Get()
@@ -123,6 +129,13 @@ export class AgentController {
     });
   }
 
+  // The stop button: the answer being worked on is given up, and its message says so
+  @Post("stop")
+  @HttpCode(200)
+  stop(@Asking() { ownerId }: Caller, @Param("id") id: string) {
+    return this.thread.stop(ownerId, id);
+  }
+
   // What an agent from outside (Claude, through the Stocks MCP) did on the strategy, told as it goes so the person can read it here
   @Post("log")
   @HttpCode(200)
@@ -146,6 +159,17 @@ export class AgentController {
   ) {
     await this.thread.keepReply(ownerId, id, body);
     return { ok: true };
+  }
+
+  // Keeps an answer in the strategy's research notebook
+  @Post("research-notes")
+  @HttpCode(200)
+  addToResearch(
+    @Asking() { ownerId }: Caller,
+    @Param("id") id: string,
+    @Body(new ZodPipe(noteSchema)) { note }: z.infer<typeof noteSchema>
+  ) {
+    return this.researchNotes.add(ownerId, id, note);
   }
 
   // Confirms or cancels a step the agent proposed in one of its messages

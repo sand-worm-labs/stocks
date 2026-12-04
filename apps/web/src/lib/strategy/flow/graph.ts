@@ -1,6 +1,5 @@
 import type { Node, Strategy } from "@/types/strategy";
 
-import { editorHeight } from "../condition";
 import {
   assetDisplay,
   cashDisplay,
@@ -21,6 +20,7 @@ import type {
   FlowNode,
   GraphView,
 } from "./types";
+import { editorHeight } from "../condition";
 
 const onlyStocks = (node: Node) =>
   node.type === "group" &&

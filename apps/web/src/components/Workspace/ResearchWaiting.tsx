@@ -1,25 +1,22 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import {
-  PiCheckCircle,
-  PiCircleNotch,
-  PiRobot,
-  PiWarningCircle,
-} from "react-icons/pi";
+import { PiCheckCircle, PiRobot, PiWarningCircle } from "react-icons/pi";
 
+import { BriefOrb } from "@/components/Brief/BriefOrb";
 import { buttonVariants } from "@/components/Button/Button";
-import { Card } from "@/components/ui/card";
 import { useNow } from "@/hooks/use-now";
 import {
   errorMessage,
   finishResearch,
   retryResearch,
 } from "@/lib/strategies/client";
+import { cn } from "@/lib/utils";
 import type { AgentStep } from "@/types/agent";
 
-const POLL_MS = 4000;
+import { ResearchSteps } from "./ResearchSteps";
 
+const POLL_MS = 4000;
 type ResearchWaitingProps = {
   id: string;
   running: boolean;
@@ -32,6 +29,8 @@ type ResearchWaitingProps = {
   // When the run began, for the time it has taken so far
   startedAt?: string;
   onDone: () => void | Promise<void>;
+  // Told when the run stops with an error, and again when it is tried anew
+  onStopped?: (isStopped: boolean) => void;
 };
 
 const TICK_MS = 1000;
@@ -54,7 +53,12 @@ function words({
   error?: string;
   isFinished: boolean;
 }) {
-  if (error) return { title: "The research stopped", text: error };
+  // The title already says it stopped, so the reason doesn't say it again
+  if (error)
+    return {
+      title: "The research stopped",
+      text: error.replace(/^The research stopped: /, ""),
+    };
   if (isFinished)
     return {
       title: "Research finished",
@@ -68,7 +72,7 @@ function words({
   }
   return {
     title: "Sandworm is researching",
-    text: "It is testing this strategy on real prices, in a notebook in your Sandworm account. The results appear here when they are ready.",
+    text: "Testing this strategy on real prices, in your Sandworm notebook.",
   };
 }
 
@@ -82,6 +86,7 @@ export function ResearchWaiting({
   progress,
   startedAt,
   onDone,
+  onStopped,
 }: ResearchWaitingProps) {
   const [error, setError] = useState(failure);
   const [steps, setSteps] = useState(progress ?? []);
@@ -101,6 +106,10 @@ export function ResearchWaiting({
       setRetrying(false);
     }
   };
+
+  useEffect(() => {
+    onStopped?.(Boolean(error));
+  }, [error, onStopped]);
 
   useEffect(() => {
     if (!running || error) return;
@@ -131,57 +140,75 @@ export function ResearchWaiting({
       ? elapsed(now - Date.parse(startedAt))
       : undefined;
 
+  const canRetry = Boolean(error) && runner === "sandworm";
+
+  const isWorking = running && !error && runner === "sandworm";
+
   return (
-    <Card className="flex items-start gap-3 p-5 md:p-6">
-      {error ? (
-        <PiWarningCircle size={20} className="text-ink-400 mt-0.5 flex-none" />
+    <div className="bg-hover-bg flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl px-3.5 py-2.5 dark:bg-white/5">
+      {isWorking ? (
+        <BriefOrb className="relative block size-8 flex-none" />
+      ) : error ? (
+        <PiWarningCircle
+          size={18}
+          className="flex-none text-amber-600 dark:text-amber-400"
+        />
       ) : isFinished ? (
         <PiCheckCircle
-          size={20}
-          className="mt-0.5 flex-none text-emerald-700 dark:text-emerald-400"
+          size={18}
+          className="flex-none text-emerald-700 dark:text-emerald-400"
         />
-      ) : runner === "agent" ? (
-        <PiRobot size={20} className="text-ink-400 mt-0.5 flex-none" />
       ) : (
-        <PiCircleNotch
-          size={20}
-          className="text-ink-400 mt-0.5 flex-none animate-spin"
-        />
+        <PiRobot size={18} className="text-ink-400 flex-none" />
       )}
-      <div className="flex flex-col gap-1">
-        <h2 className="text-lg font-medium">{title}</h2>
-        <p className="text-ink-400 text-sm">{text}</p>
-        {error && runner === "sandworm" && (
-          <button
-            type="button"
-            onClick={retry}
-            disabled={retrying}
-            className={buttonVariants({
-              intent: "outline",
-              size: "compact",
-              className: "mt-2 self-start",
-            })}
-          >
-            {retrying ? "Starting…" : "Try again"}
-          </button>
-        )}
+      <div className="relative flex min-w-48 flex-1 flex-col">
+        <h2 className="text-xs font-medium">{title}</h2>
+        {/* A long reason is cut to one line; pointing at it shows the rest */}
+        <p
+          title={error ? text : undefined}
+          className={cn(
+            "text-ink-400 text-xs leading-5 [overflow-wrap:anywhere]",
+            error && "line-clamp-1"
+          )}
+        >
+          {text}
+        </p>
         {isWatching && (
-          <p className="text-ink-400 mt-2 text-xs tabular-nums">
+          <p className="text-ink-400 text-xs tabular-nums">
             {current?.note ?? current?.label}
             {took && ` · ${took}`}
           </p>
         )}
-        {notebookUrl && (
-          <a
-            href={notebookUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-ink-400 hover:text-ink-100 mt-1 self-start text-sm"
-          >
-            Open the notebook ↗
-          </a>
-        )}
       </div>
-    </Card>
+      {notebookUrl && (
+        <a
+          href={notebookUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-ink-400 hover:text-ink-100 relative flex-none text-xs"
+        >
+          Open the notebook ↗
+        </a>
+      )}
+      {canRetry && (
+        <button
+          type="button"
+          onClick={retry}
+          disabled={retrying}
+          className={buttonVariants({
+            intent: "outline",
+            size: "compact",
+            className: "flex-none px-3 py-1 text-xs",
+          })}
+        >
+          {retrying ? "Starting…" : "Try again"}
+        </button>
+      )}
+      {isWorking && steps.length > 0 && (
+        <div className="relative w-full">
+          <ResearchSteps steps={steps} />
+        </div>
+      )}
+    </div>
   );
 }

@@ -2,10 +2,11 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { PiDotsThree } from "react-icons/pi";
+import { PiDotsThree, PiDotsThreeVertical } from "react-icons/pi";
 import { toast } from "sonner";
 
 import { buttonVariants } from "@/components/Button/Button";
+import { WalletTradeFooter } from "@/components/Trading/WalletTradeFooter";
 import {
   Dialog,
   DialogClose,
@@ -19,7 +20,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { WalletTradeFooter } from "@/components/Trading/WalletTradeFooter";
 import { formatAmount, pluralize } from "@/lib/format";
 import {
   closeStrategy,
@@ -46,6 +46,8 @@ type StrategyManageProps = {
   cash?: number;
   // Bought with the wallet's USDC, so closing is sales the wallet signs
   isWallet?: boolean;
+  // Three dots and no word, for a header with no room to spare
+  isIconOnly?: boolean;
 };
 
 type Dialogs = "rename" | "close" | "delete";
@@ -60,6 +62,7 @@ export function StrategyManage({
   value = 0,
   cash = 0,
   isWallet,
+  isIconOnly = false,
 }: StrategyManageProps) {
   const [open, setOpen] = useState<Dialogs>();
   const isTrading = status === "live";
@@ -68,15 +71,25 @@ export function StrategyManage({
     <>
       <DropdownMenu>
         <DropdownMenuTrigger
-          className={buttonVariants({
-            intent: "outline",
-            size: "compact",
-            className: "gap-1.5",
-          })}
+          className={
+            isIconOnly
+              ? "hover:bg-hover-bg flex size-9 flex-none items-center justify-center rounded-full transition-colors"
+              : buttonVariants({
+                  intent: "outline",
+                  size: "compact",
+                  className: "gap-1.5",
+                })
+          }
           aria-label={`Manage ${name}`}
         >
-          <PiDotsThree size={18} aria-hidden="true" />
-          Manage
+          {isIconOnly ? (
+            <PiDotsThreeVertical size={20} aria-hidden="true" />
+          ) : (
+            <>
+              <PiDotsThree size={18} aria-hidden="true" />
+              Manage
+            </>
+          )}
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-64">
           <DropdownMenuItem onSelect={() => setOpen("rename")}>

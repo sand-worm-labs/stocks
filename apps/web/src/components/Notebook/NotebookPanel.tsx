@@ -1,42 +1,41 @@
 "use client";
 
 import { useState } from "react";
+import { PiArrowUpRight } from "react-icons/pi";
 
+import { reportFont } from "@/config/fonts";
 import { useNotebookView } from "@/hooks/use-notebook-view";
 import type { NotebookLink } from "@/lib/notebook/links";
 import type { NotebookTile } from "@/lib/notebook/view";
 import { cn } from "@/lib/utils";
 
-import { NotebookOutputView } from "./NotebookOutputView";
+import { NotebookCell } from "./NotebookCell";
 
 const TABS = [
-  { id: "dashboard", label: "Highlights" },
   { id: "notebook", label: "Notebook" },
+  { id: "dashboard", label: "Highlights" },
 ] as const;
 
 type Tab = (typeof TABS)[number]["id"];
 
 function Tile({ tile }: { tile: NotebookTile }) {
   if (tile.kind === "heading")
-    return <h3 className="pt-1 text-[13px] font-semibold">{tile.text}</h3>;
+    return (
+      <h3 className={cn(reportFont.className, "text-lg font-semibold")}>
+        {tile.text}
+      </h3>
+    );
 
-  return (
-    <section className="border-border-secondary dark:border-border-tertiary flex min-w-0 flex-col gap-2 rounded-xl border p-3 text-[13px] leading-relaxed [overflow-wrap:anywhere]">
-      {tile.title && <h4 className="text-xs font-semibold">{tile.title}</h4>}
-      {tile.outputs.map((output, index) => (
-        <NotebookOutputView key={index} output={output} label={tile.title} />
-      ))}
-    </section>
-  );
+  return <NotebookCell cell={tile} />;
 }
 
 type NotebookPanelProps = { link: NotebookLink; isLive: boolean };
 
-// The research notebook, in the chat, filling in as the agent works. What is in it is the agent's choice: Highlights is what it put on the
-// dashboard, Notebook is every cell it hasn't hidden.
+// The research notebook, read-only, filling in as the agent works. What is in it is the agent's choice: Notebook is every cell
+// it hasn't hidden, Highlights is what it put on the dashboard.
 export function NotebookPanel({ link, isLive }: NotebookPanelProps) {
   const { view, hasFailed } = useNotebookView(link, isLive);
-  const [picked, setPicked] = useState<Tab>("dashboard");
+  const [picked, setPicked] = useState<Tab>("notebook");
   const hasHighlights = Boolean(view?.dashboard.length);
   const tab = hasHighlights ? picked : "notebook";
   const tiles = view?.[tab] ?? [];
@@ -44,7 +43,8 @@ export function NotebookPanel({ link, isLive }: NotebookPanelProps) {
   if (!view && !hasFailed) return null;
 
   return (
-    <div data-block className="flex w-full flex-col gap-2">
+    <div data-block className="flex w-full flex-col gap-4">
+      {/* The page already says the strategy's name, so the notebook's own title is left to the notebook */}
       <header className="flex items-center justify-between gap-2 text-xs">
         <div className="flex gap-1">
           {hasHighlights &&
@@ -67,9 +67,10 @@ export function NotebookPanel({ link, isLive }: NotebookPanelProps) {
           href={link.url}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-ink-400 hover:text-ink-100 whitespace-nowrap"
+          className="text-ink-400 hover:text-ink-100 flex items-center gap-1 whitespace-nowrap"
         >
-          Open notebook ↗
+          Open notebook
+          <PiArrowUpRight aria-hidden="true" />
         </a>
       </header>
       {hasFailed && !view && (
@@ -77,8 +78,13 @@ export function NotebookPanel({ link, isLive }: NotebookPanelProps) {
           The notebook can&rsquo;t be shown here just now.
         </p>
       )}
+      {/* A cell slides open as it arrives, so what is under it moves down smoothly while the agent writes */}
       {tiles.map(tile => (
-        <Tile key={tile.id} tile={tile} />
+        <div key={tile.id} className="animate-row-in grid">
+          <div className="min-h-0 overflow-hidden">
+            <Tile tile={tile} />
+          </div>
+        </div>
       ))}
     </div>
   );

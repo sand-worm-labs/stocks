@@ -11,7 +11,6 @@ import {
   useDynamicContext,
   useDynamicModals,
 } from "@dynamic-labs/sdk-react-core";
-import { env } from "env.mjs";
 import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -20,6 +19,7 @@ import { toast } from "sonner";
 import { APP_CHAINS } from "@/constants/chains";
 import { ONBOARDING_PATH } from "@/constants/onboarding";
 import { DEFAULT_AFTER_SIGN_IN, SIGN_IN_PATH } from "@/lib/auth/config";
+import { env } from "env.mjs";
 
 import type { ApproveWith, Published, SendTransaction } from "./WalletContext";
 

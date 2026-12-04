@@ -1,8 +1,8 @@
 import { formatDay, formatTime } from "@/lib/dates";
 
+import { isLive, portfolioValue } from "@/lib/portfolios/portfolio";
 import type { Portfolio } from "@/types/portfolios";
 import { returnsOf, sumLines, type ValuePoint, withLiveEnd } from "./history";
-import { isLive, portfolioValue } from "@/lib/portfolios/portfolio";
 
 export type { ValuePoint };
 

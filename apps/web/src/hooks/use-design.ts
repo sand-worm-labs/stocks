@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useReducer, useRef } from "react";
 
 import { readAgentModel } from "@/lib/agent/model";
-import { followDesign } from "@/lib/design/client";
+import { followDesign, stopDesign } from "@/lib/design/client";
 import { paced } from "@/lib/design/pace";
 import { applyDesignStep, initialDesign } from "@/lib/design/state";
 import { errorMessage } from "@/lib/strategies/client";
@@ -64,5 +64,9 @@ export function useDesign(strategyId: string) {
     restart();
   }, []);
 
-  return { design, retry };
+  const stop = useCallback(() => {
+    void stopDesign(strategyId).catch(() => undefined);
+  }, [strategyId]);
+
+  return { design, retry, stop };
 }

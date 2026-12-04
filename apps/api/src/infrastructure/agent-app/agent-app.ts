@@ -20,6 +20,10 @@ export type AgentAppAsk = {
   model: string;
   message: string;
   earlier: Turn[];
+  // The strategy's research notebook, when it has one
+  notebookUrl?: string;
+  // Aborted when the person stops the answer. Not part of what is sent.
+  stop?: AbortSignal;
 };
 
 // A step the model asked for that moves money or removes something. It was not done: the person confirms it first.
@@ -53,6 +57,13 @@ export class AgentAppError extends Error {
   }
 }
 
+// How long a request to the agent is held open: until it has taken too long, or the person stops it. Closing it is what
+// stops the agent's run.
+export function waitSignal(stop?: AbortSignal) {
+  const tooLong = AbortSignal.timeout(AGENT_APP_WAIT_MS);
+  return stop ? AbortSignal.any([tooLong, stop]) : tooLong;
+}
+
 async function errorOf(response: Response) {
   const body: unknown = await response.json().catch(() => undefined);
   const parsed = z.object({ error: z.string() }).safeParse(body);
@@ -68,7 +79,7 @@ export async function askAgentApp(
   ask: AgentAppAsk,
   send: typeof fetch = fetch
 ): Promise<AgentAnswer> {
-  const { token, sandwormToken, ...body } = ask;
+  const { token, sandwormToken, stop, ...body } = ask;
   const response = await send(`${baseUrl}/chat`, {
     method: "POST",
     headers: {
@@ -77,7 +88,7 @@ export async function askAgentApp(
       [SANDWORM_TOKEN_HEADER]: sandwormToken,
     },
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(AGENT_APP_WAIT_MS),
+    signal: waitSignal(stop),
   }).catch((error: unknown) => {
     throw new AgentAppError(
       `The agent could not be reached: ${error instanceof Error ? error.message : String(error)}`
@@ -117,7 +128,7 @@ export async function runAgentTool(
       Authorization: `Bearer ${token}`,
     },
     body: JSON.stringify({ tool, args }),
-    signal: AbortSignal.timeout(AGENT_APP_WAIT_MS),
+    signal: waitSignal(),
   }).catch((error: unknown) => {
     throw new AgentAppError(
       `The agent could not be reached: ${error instanceof Error ? error.message : String(error)}`

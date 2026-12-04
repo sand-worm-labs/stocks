@@ -1,6 +1,7 @@
 import { Injectable, Logger } from "@nestjs/common";
 
 import { LiveFeed } from "@/common/live-feed";
+import { StoppableRuns } from "@/common/stoppable-runs";
 import { settings } from "@/config/settings";
 import { AgentThread } from "@/features/agent/agent-thread.service";
 import { issueAppAgentToken } from "@/features/auth/mcp-oauth/oauth";
@@ -26,6 +27,7 @@ import type { DesignStep } from "./types/design-step.types";
 export class DesignRuns {
   private readonly log = new Logger(DesignRuns.name);
   private readonly runs = new Map<string, LiveFeed<DesignStep>>();
+  private readonly stoppable = new StoppableRuns();
 
   constructor(
     private readonly engine: StrategyEngine,
@@ -49,6 +51,13 @@ export class DesignRuns {
     return this.start(record, model);
   }
 
+  /// Stops the AI designing one of the person's strategies. The design still ends: what the AI had made is kept, and the rest is
+  /// read from the idea.
+  async stop(ownerId: string, id: string) {
+    await this.owned(ownerId, id);
+    return { stopped: this.stoppable.stop(id) };
+  }
+
   private async owned(ownerId: string, id: string) {
     const record = await this.engine.store.get(id);
     if (!record || record.ownerId !== ownerId || record.deletedAt)
@@ -59,9 +68,10 @@ export class DesignRuns {
   private start(record: StrategyRecord, model: string) {
     const feed = new LiveFeed<DesignStep>();
     this.runs.set(record.id, feed);
+    const run = this.stoppable.begin(record.id);
     this.log.log(`Designing ${record.id} on ${model}`);
 
-    this.depsFor(record, model)
+    this.depsFor(record, model, run.signal)
       .then(deps => produceDesign(deps, step => feed.push(step)))
       .catch((error: unknown) => {
         this.log.error(
@@ -76,6 +86,7 @@ export class DesignRuns {
       })
       .finally(() => {
         feed.end();
+        run.end();
         // Kept a moment after it ends, for a page that opened just as it finished, then let go
         setTimeout(
           () => this.runs.delete(record.id),
@@ -87,11 +98,13 @@ export class DesignRuns {
 
   private async depsFor(
     { id, ownerId, brief }: StrategyRecord,
-    model: string
+    model: string,
+    stop: AbortSignal
   ): Promise<DesignDeps> {
     return {
       brief,
-      ...(await this.agentFor(ownerId, brief, model)),
+      ...(await this.agentFor(ownerId, brief, model, stop)),
+      isStopped: () => stop.aborted,
       market: () => this.stocks.market(),
       finish: async design =>
         void (await this.engine.steps.finishDesign(ownerId, id, design)),
@@ -106,7 +119,8 @@ export class DesignRuns {
   private async agentFor(
     ownerId: string,
     idea: string,
-    model: string
+    model: string,
+    stop: AbortSignal
   ): Promise<Pick<DesignDeps, "agentSteps" | "whyNoAgent">> {
     const agentUrl = settings().agentApp.url;
     if (!agentUrl) return { whyNoAgent: FALLBACK_REASON.notSetUp };
@@ -116,9 +130,9 @@ export class DesignRuns {
     if (!sandwormToken) return { whyNoAgent: FALLBACK_REASON.signedOut };
 
     const token = await issueAppAgentToken(ownerId);
+    const ask = { token, sandwormToken, idea, model, stop };
     return {
-      agentSteps: () =>
-        streamAgentDesign(agentUrl, { token, sandwormToken, idea, model }),
+      agentSteps: () => streamAgentDesign(agentUrl, ask),
     };
   }
 }

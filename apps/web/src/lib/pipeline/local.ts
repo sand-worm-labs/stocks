@@ -1,3 +1,4 @@
+import { RULE_TYPE } from "@/constants/rules";
 import { analyzeBrief } from "@/lib/brief/analyze";
 import { isBuyable } from "@/lib/markets/stock";
 import type { RuleSpec } from "@/lib/rules/spec";
@@ -5,7 +6,6 @@ import type { Stock } from "@/types/markets";
 import type { Design, Market, Pipeline, Research } from "@/types/pipeline";
 import type { Report } from "@/types/report";
 import type { Strategy } from "@/types/strategy";
-import { RULE_TYPE } from "@/constants/rules";
 
 const DEFAULT_BUDGET = 500;
 const DEFAULT_LOSS_LIMIT = 25;

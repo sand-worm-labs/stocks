@@ -1,4 +1,3 @@
-import type { StrategyRecord } from "@/types/store";
 import { cache } from "react";
 
 import { authRequired, LOCAL_USER_ID } from "@/lib/auth/config";
@@ -7,6 +6,7 @@ import { getStocks } from "@/lib/markets/source";
 import { getMarket, getPipeline } from "@/lib/pipeline/source";
 import { getProducer } from "@/lib/research/source";
 import { getStore } from "@/lib/store";
+import type { StrategyRecord } from "@/types/store";
 
 import { createStrategyService } from "./service";
 

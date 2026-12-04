@@ -1,7 +1,7 @@
 import { NETWORK_FEE, SWAP_FEE_RATE } from "@/constants/trade";
 
-import type { Portfolio } from "@/types/portfolios";
 import { portfolioValue } from "@/lib/portfolios/portfolio";
+import type { Portfolio } from "@/types/portfolios";
 
 export function splitDeposit(
   portfolio: Portfolio,

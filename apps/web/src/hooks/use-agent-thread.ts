@@ -7,6 +7,7 @@ import {
   decideStep,
   loadThread,
   sendMessage,
+  stopAnswer,
 } from "@/lib/agent/client";
 import { useAgentModel } from "@/lib/agent/model";
 import {
@@ -132,6 +133,11 @@ export function useAgentThread(strategyId: string) {
     [strategyId, model, load]
   );
 
+  // The message being answered then comes back saying it was stopped. If the stop doesn't get through, the button is still there.
+  const stop = useCallback(() => {
+    void stopAnswer(strategyId).catch(() => undefined);
+  }, [strategyId]);
+
   const decide = useCallback(
     async (messageId: string, decision: "confirm" | "cancel") => {
       isBusy.current = true;
@@ -191,6 +197,7 @@ export function useAgentThread(strategyId: string) {
     state,
     thinking,
     send,
+    stop,
     decide,
     answer,
     retry: load,

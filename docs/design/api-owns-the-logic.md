@@ -13,7 +13,7 @@ The target is the main Sandworm web (`sandworm-web/apps/web`): a client app. The
 | Next keeps | Screens, routing, the wallet-connect button and the pages' own state. Pages fetch from the API (in the browser, or on the server with the person's cookie forwarded). No API routes, no business rules, no data of its own. |
 | Who calls the API | The browser, directly, as the person (session cookie). Not through Next. The shared service key between Next and the API goes away. |
 | One origin | The API is reached at `/api/*` on the same origin as the web app (a rewrite in `next.config.ts` in production and in development), as the main Sandworm does (`app.sandwormlab.xyz/api`). The cookie then needs no CORS and no cross-site setting. |
-| Sign-in | The API verifies the wallet signature, makes the account and sets the session cookie. Next's middleware only checks the same signed cookie to redirect to `/signin`. |
+| Sign-in | The API verifies the wallet signature, makes the account and sets the session cookie. Next's proxy only checks the same signed cookie to redirect to `/signin`. |
 | Agents | The MCP server and the agent OAuth endpoints (register, token, authorize context, confirm) live in the API, as `mcp-oauth` does in the main Sandworm. The "Connect to Sandworm Stocks" page stays a thin page over them. The parity rule checks the API's routes. |
 | Demo strategies | Removed from the product (real strategies only), once the move reaches them. Not yet done. |
 | Naming | `strategy` everywhere, replacing `portfolio` (about 1,375 uses), with a `GLOSSARY.md`. Not yet done. |

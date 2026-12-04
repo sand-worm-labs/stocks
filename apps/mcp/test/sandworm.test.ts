@@ -6,6 +6,7 @@ import { z } from "zod";
 
 import { ApiError } from "../src/api";
 import { notebookUrlIn, SHOWS_IN_CHAT } from "../src/notebook-calls";
+import { SANDWORM_LIST_WAIT_MS } from "../src/sandworm";
 import { createServer } from "../src/server";
 import { fakeApi, textOf } from "./testing/connect";
 
@@ -36,11 +37,14 @@ function sandwormServer() {
   return { server, run, status };
 }
 
-async function agent(options: { access?: unknown; fails?: boolean } = {}) {
+async function agent(
+  options: { access?: unknown; fails?: boolean; hangs?: boolean } = {}
+) {
   const sandworm = sandwormServer();
   const closed = vi.fn();
   const connectSandworm = vi.fn(async () => {
     if (options.fails) throw new Error("down");
+    if (options.hangs) await new Promise<never>(() => {});
     const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
     await sandworm.server.connect(serverSide);
     const client = new Client({ name: "stocks", version: "0" });
@@ -143,6 +147,21 @@ describe("Sandworm's tools beside the Stocks ones", () => {
     });
     expect(sandworm.status).toHaveBeenCalledTimes(1);
     expect(api.get).toHaveBeenCalledWith("/strategies/s-1/status");
+  });
+
+  it("lists the Stocks tools alone when Sandworm doesn't answer in time", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { client, connectSandworm } = await agent({ hangs: true });
+    vi.useFakeTimers();
+
+    const listing = namesOf(client);
+    await vi.waitFor(() => expect(connectSandworm).toHaveBeenCalled());
+    await vi.advanceTimersByTimeAsync(SANDWORM_LIST_WAIT_MS);
+    const names = await listing;
+    vi.useRealTimers();
+
+    expect(names).toContain("get_attention");
+    expect(names).not.toContain("run_notebook");
   });
 
   it("is the Stocks tools alone when the person hasn't connected Sandworm, and says how to when one of Sandworm's is asked for", async () => {

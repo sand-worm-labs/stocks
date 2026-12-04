@@ -8,6 +8,14 @@ export class ApiError extends Error {
   }
 }
 
+// The longest one call to the app is waited for. A little under the minute an MCP client waits for a tool, so it is this server
+// that stops it and says so.
+const CALL_WAIT_MS = 55_000;
+
+const TOOK_TOO_LONG =
+  "That took too long, so it was stopped. The app may still finish it: check how things stand before trying again.";
+export const CALLER_LEFT = "Stopped, as the request was cancelled.";
+
 export type Api = {
   get(path: string): Promise<unknown>;
   post(path: string, body?: unknown): Promise<unknown>;
@@ -21,9 +29,15 @@ export type Api = {
 export function createApi(
   baseUrl: string,
   token: string,
-  fetchImpl: typeof fetch = fetch
+  fetchImpl: typeof fetch = fetch,
+  // Aborted when whoever asked has gone, so nothing is waited for on their behalf
+  callerLeft?: AbortSignal
 ): Api {
   async function call(method: string, path: string, body?: unknown) {
+    const tooLong = AbortSignal.timeout(CALL_WAIT_MS);
+    const signal = callerLeft
+      ? AbortSignal.any([tooLong, callerLeft])
+      : tooLong;
     let response: Response;
     try {
       response = await fetchImpl(new URL(path, baseUrl), {
@@ -33,8 +47,11 @@ export function createApi(
           "Content-Type": "application/json",
         },
         body: body === undefined ? undefined : JSON.stringify(body),
+        signal,
       });
     } catch {
+      if (callerLeft?.aborted) throw new ApiError(CALLER_LEFT);
+      if (tooLong.aborted) throw new ApiError(TOOK_TOO_LONG);
       throw new ApiError("The Sandworm Stocks app could not be reached");
     }
 

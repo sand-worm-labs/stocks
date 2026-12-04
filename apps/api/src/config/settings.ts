@@ -4,7 +4,6 @@ import { z } from "zod";
 // A value that is set but wrong stops the API with its name, instead of it quietly doing something else.
 
 const RESEARCH_PRODUCERS = [
-  "sandworm",
   "template",
   "agent",
   "standin",
@@ -87,9 +86,9 @@ function read(environment: NodeJS.ProcessEnv) {
 export function settings() {
   const env = read(process.env);
   const isProduction = env.NODE_ENV === "production";
-  // With Sandworm to ask, its chat does the research unless something else is chosen; without it, the stand-in does
+  // With Sandworm to run on, an asked-for backtest runs there unless something else is chosen; without it, the stand-in does
   const defaultProducer: ResearchProducer = env.SANDWORM_API_URL
-    ? "sandworm"
+    ? "template"
     : "standin";
 
   return {
@@ -139,8 +138,7 @@ export function checkSettings() {
       "AUTH_SECRET is not set. It is the web app's, 32 characters or more"
     );
 
-  const needsSandworm =
-    researchProducer === "sandworm" || researchProducer === "template";
+  const needsSandworm = researchProducer === "template";
   if (needsSandworm && !sandworm.apiUrl)
     throw new Error(
       `RESEARCH_PRODUCER=${researchProducer} needs SANDWORM_API_URL`

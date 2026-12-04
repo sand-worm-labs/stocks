@@ -1,3 +1,5 @@
+import { unstable_rethrow } from "next/navigation";
+
 import { callStocksApi, stocksApiUrl } from "./stocks-api";
 
 let hasSaidItIsMissing = false;
@@ -22,6 +24,8 @@ export async function fromMarket<T>(
     const response = await callStocksApi(path, {}, timeoutMs);
     return response.ok ? ((await response.json()) as T) : fallback;
   } catch (error) {
+    // Next's own signal that a page can't be made ahead of time is thrown, not caught: it is no failure of the market
+    unstable_rethrow(error);
     console.error(`Market data is not available (${path}):`, error);
     return fallback;
   }

@@ -57,6 +57,7 @@ export class StrategyStoreController {
   private async withPoolPrices(records: StrategyRecord[]) {
     if (!records.some(({ funding }) => funding?.mode === "live"))
       return records;
+    // The engine's type and this one describe one JSON document; the engine's side names the parts this one leaves untyped
     const engineRecords = records as unknown as EngineRecord[];
     const [pools, market] = await Promise.all([
       this.engine.pools(engineRecords),

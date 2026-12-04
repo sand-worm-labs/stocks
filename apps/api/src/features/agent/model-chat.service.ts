@@ -1,21 +1,25 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { DataSource } from "typeorm";
 
+import { StoppableRuns } from "@/common/stoppable-runs";
 import { settings } from "@/config/settings";
 import { issueAppAgentToken } from "@/features/auth/mcp-oauth/oauth";
 import { StrategyError } from "@/features/strategies/lifecycle/strategy-lifecycle";
+import type { ResearchRun } from "@/features/strategies/types/strategy-record";
 import {
   AgentAppError,
   runAgentTool,
 } from "@/infrastructure/agent-app/agent-app";
 
 import { HISTORY_ROWS_READ } from "./agent.constants";
+import { TEXT } from "./conversation/conversation.constants";
 import {
   rowOf,
   supersedePending,
   toMessage,
 } from "./conversation/message-rows";
-import { say } from "./conversation/replies";
+import { reply, say } from "./conversation/replies";
+import { researchNotebookOf } from "./conversation/research-notebook";
 import { AgentMessageRow } from "./entities/agent-message.entity";
 import { earlierTurns, modelReply } from "./model-reply";
 import type { Reply, Suggestions } from "./types/agent-message.types";
@@ -29,9 +33,19 @@ export type ModelChatRequest = {
   strategyId: string;
   text: string;
   model: string;
+  // The strategy's backtest, whose notebook research is kept out of
+  backtest?: ResearchRun;
   // The words are in the chat already (the idea a strategy was made from), so they are answered but not kept again
   isAlreadyKept?: boolean;
 };
+
+// What is said of a run that was ended, by the person or for taking too long. Nothing else may answer it: the rules could
+// act on the same words again.
+function endedReply(error: AgentAppError, stop: AbortSignal) {
+  if (stop.aborted) return reply(say(TEXT.stopped));
+  if (error.status === 504) return reply(say(error.message));
+  return undefined;
+}
 
 // A turn of the conversation answered by the model. The steps it takes on the way are told to the chat by the MCP server as
 // it takes them, so they read between the person's words and the model's closing answer. A step that moves money is not
@@ -39,6 +53,7 @@ export type ModelChatRequest = {
 @Injectable()
 export class ModelChat {
   private readonly log = new Logger(ModelChat.name);
+  private readonly runs = new StoppableRuns();
 
   constructor(private readonly dataSource: DataSource) {}
 
@@ -54,6 +69,25 @@ export class ModelChat {
     fallback: () => Promise<Reply>,
     stageNow: () => Promise<string>
   ) {
+    const run = this.runs.begin(request.strategyId);
+    try {
+      return await this.turn(request, fallback, stageNow, run.signal);
+    } finally {
+      run.end();
+    }
+  }
+
+  /// Stops what is being answered in one strategy's chat. The caller has checked the strategy is the person's.
+  stop(strategyId: string) {
+    return this.runs.stop(strategyId);
+  }
+
+  private async turn(
+    request: ModelChatRequest,
+    fallback: () => Promise<Reply>,
+    stageNow: () => Promise<string>,
+    stop: AbortSignal
+  ) {
     const { ownerId, strategyId, text } = request;
 
     // Read before the person's own message is kept, so the model is not told the same words twice
@@ -61,7 +95,12 @@ export class ModelChat {
     const asked = request.isAlreadyKept
       ? undefined
       : await this.keepPersonsWords(ownerId, strategyId, text);
-    const { replies, offered } = await this.answer(request, earlier, fallback);
+    const { replies, offered } = await this.answer(
+      request,
+      earlier,
+      fallback,
+      stop
+    );
     const suggestions = offered && {
       items: offered,
       stage: await stageNow(),
@@ -98,6 +137,15 @@ export class ModelChat {
       take: HISTORY_ROWS_READ,
     });
     return earlierTurns(newestFirst.reverse());
+  }
+
+  private async notebookOf(strategyId: string, backtest?: ResearchRun) {
+    const rows = await this.messages.find({
+      where: { strategyId, author: "agent" },
+      order: { createdAt: "ASC", id: "ASC" },
+    });
+    const blocks = rows.flatMap(row => row.blocks);
+    return researchNotebookOf(blocks, backtest);
   }
 
   // Kept before the model starts, so what it does on the way reads after the person's words
@@ -147,10 +195,12 @@ export class ModelChat {
   private async answer(
     request: ModelChatRequest,
     earlier: ReturnType<typeof earlierTurns>,
-    fallback: () => Promise<Reply>
+    fallback: () => Promise<Reply>,
+    stop: AbortSignal
   ): Promise<{ replies: Reply[]; offered?: string[] }> {
     const { agentUrl, ownerId, sandwormToken, strategyId, text, model } =
       request;
+    const { backtest } = request;
     const startedAt = Date.now();
     const where = `strategy ${strategyId}, model ${model}`;
     this.log.log(
@@ -158,17 +208,19 @@ export class ModelChat {
     );
 
     try {
-      const { said, proposal, dropped, suggestions } = await modelReply(
-        agentUrl,
-        {
-          ownerId,
-          sandwormToken,
-          strategyId,
-          text,
-          model,
-          earlier,
-        }
-      );
+      const notebookUrl = await this.notebookOf(strategyId, backtest);
+      const ask = {
+        notebookUrl,
+        ownerId,
+        sandwormToken,
+        strategyId,
+        text,
+        model,
+        earlier,
+        stop,
+      };
+      const answered = await modelReply(agentUrl, ask);
+      const { said, proposal, dropped, suggestions } = answered;
       this.log.log(
         `The agent answered (${where}) in ${Date.now() - startedAt}ms${proposal ? ", with a step to confirm" : ""}`
       );
@@ -183,6 +235,11 @@ export class ModelChat {
     } catch (error) {
       // The agent is down or refused, or Sandworm would not run the model: the rules answer. Anything else is a bug.
       if (!(error instanceof AgentAppError)) throw error;
+      const ended = endedReply(error, stop);
+      if (ended) {
+        this.log.warn(`The answer was stopped (${where}): ${error.message}`);
+        return { replies: [ended] };
+      }
       const status = error.status ?? "no status";
       this.log.warn(
         `The agent could not answer (${where}) after ${Date.now() - startedAt}ms, so the rules did: ${error.message} [${status}]`

@@ -140,6 +140,8 @@ export type FocusInput = z.infer<typeof focusInputSchema>;
 export type DesignEvent =
   // Words the model says as it works, a piece at a time
   | { type: "text"; text: string }
+  // One thing the web said about the idea, with the page it came from. Research comes before any rule.
+  | { type: "finding"; text: string; url: string }
   | { type: "name"; name: string }
   | { type: "focus"; focus: FocusInput }
   | { type: "rule"; rule: RuleInput }

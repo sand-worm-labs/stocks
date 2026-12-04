@@ -16,6 +16,22 @@ const answer = (status: number, body: unknown) =>
     new Response(JSON.stringify(body), { status })) as unknown as typeof fetch;
 
 describe("asking the agent", () => {
+  it("closes the request when the person stops the answer", async () => {
+    const stop = new AbortController();
+    const send = ((_url: unknown, init?: RequestInit) =>
+      new Promise((_resolve, reject) => {
+        init?.signal?.addEventListener("abort", () =>
+          reject(new Error("aborted"))
+        );
+      })) as typeof fetch;
+
+    const stoppable = { ...ask, stop: stop.signal };
+    const asked = askAgentApp("http://agent", stoppable, send);
+    stop.abort();
+
+    await expect(asked).rejects.toBeInstanceOf(AgentAppError);
+  });
+
   it("sends the person’s token as the bearer, and the chat, the model and the words in the body", async () => {
     const seen: { url?: unknown; init?: RequestInit } = {};
     const send = (async (url: unknown, init?: RequestInit) => {

@@ -2,7 +2,6 @@ import { TradingChart } from "@/components/Charts/TradingChart";
 import { Card } from "@/components/ui/card";
 import { benchmarkLines } from "@/lib/benchmarks/compare";
 import { formatPercent } from "@/lib/format";
-import type { ChartData } from "@/lib/portfolios/chart";
 import { withLiveEnd } from "@/lib/money/history";
 import {
   changeOver,
@@ -10,6 +9,7 @@ import {
   valueOverWeek,
   worstDipOf,
 } from "@/lib/money/performance";
+import type { ChartData } from "@/lib/portfolios/chart";
 import { portfolioValue } from "@/lib/portfolios/portfolio";
 import type { Benchmark } from "@/types/benchmarks";
 import type { Portfolio } from "@/types/portfolios";

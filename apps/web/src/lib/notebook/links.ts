@@ -7,6 +7,8 @@ const NOTEBOOK =
 
 export type NotebookLink = NotebookRef & { url: string };
 
+export const isNotebookLink = (url: string) => url.match(NOTEBOOK) !== null;
+
 const linksIn = (text: string): NotebookLink[] =>
   [...text.matchAll(NOTEBOOK)].map(([url, workspaceId, documentId]) => ({
     url,

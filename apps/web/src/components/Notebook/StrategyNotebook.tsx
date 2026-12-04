@@ -1,49 +1,46 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import type { ReactNode } from "react";
 
-import { loadThread } from "@/lib/agent/client";
-import { isBeingResearched, notebooksByMessage } from "@/lib/notebook/links";
-import type { AgentMessage } from "@/types/agent";
+import { ResearchFindings } from "@/components/Research/ResearchFindings";
+import { useResearchThread } from "@/hooks/use-research-thread";
 
 import { NotebookPanel } from "./NotebookPanel";
+import { NotebookSkeleton } from "./NotebookSkeleton";
 
-const LIVE_MS = 5000;
-const QUIET_MS = 30_000;
+type StrategyNotebookProps = {
+  strategyId: string;
+  isResearching?: boolean;
+  // Whether more of it is being written right now, so there is room held for what is coming
+  isWriting?: boolean;
+  // Said when there is no research yet, where the place for it would otherwise be blank
+  empty?: ReactNode;
+};
 
-type StrategyNotebookProps = { strategyId: string; isResearching?: boolean };
-
-// The cells of the strategy's latest research notebook, in the page itself. Which notebook that is comes from the strategy's conversation,
-// where whoever did the research (Sandworm's agent, the app's, or one from outside) left it.
+// The strategy's research, in the page itself: what was found before its rules were written, and the cells of its latest research notebook.
+// Both come from the strategy's conversation, where whoever did the research (Sandworm's agent, the app's, or one from outside) left it.
 export function StrategyNotebook({
   strategyId,
   isResearching = false,
+  isWriting = false,
+  empty = null,
 }: StrategyNotebookProps) {
-  const [messages, setMessages] = useState<AgentMessage[]>([]);
-
-  useEffect(() => {
-    let isGone = false;
-    const read = async () => {
-      const thread = await loadThread(strategyId).catch(() => undefined);
-      if (!isGone && thread) setMessages(thread.messages);
-    };
-    void read();
-    const timer = setInterval(read, isResearching ? LIVE_MS : QUIET_MS);
-    return () => {
-      isGone = true;
-      clearInterval(timer);
-    };
-  }, [strategyId, isResearching]);
-
-  const link = [...notebooksByMessage(messages).values()].flat().at(-1);
-  if (!link) return null;
+  const { findings, link, isLive } = useResearchThread(
+    strategyId,
+    isResearching
+  );
+  if (!link && !findings.length && !isWriting) return empty;
 
   return (
-    <section aria-label="Research notebook">
-      <NotebookPanel
-        link={link}
-        isLive={isResearching || isBeingResearched(messages, link)}
-      />
-    </section>
+    <div className="flex min-w-0 flex-col gap-4">
+      {/* Once there is a notebook the findings are a cell of it */}
+      {!link && <ResearchFindings findings={findings} />}
+      {link && (
+        <section aria-label="Research notebook">
+          <NotebookPanel link={link} isLive={isLive} />
+        </section>
+      )}
+      {isWriting && <NotebookSkeleton />}
+    </div>
   );
 }

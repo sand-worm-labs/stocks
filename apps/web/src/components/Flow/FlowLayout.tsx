@@ -1,19 +1,19 @@
 import type { ReactNode } from "react";
 
-import { AgentDock } from "./AgentDock";
-import { AgentSplit } from "./AgentSplit";
+import { NotebookLayout } from "@/components/Workspace/NotebookLayout";
 
 type FlowLayoutProps = {
   steps?: ReactNode;
+  // The agent. With one, the page is the workspace: what is beside it goes in the studio.
   aside?: ReactNode;
-  agent?: "open" | "on-demand";
+  sources?: ReactNode;
   children: ReactNode;
 };
 
 export function FlowLayout({
   steps,
   aside,
-  agent = "open",
+  sources,
   children,
 }: FlowLayoutProps) {
   if (!aside) {
@@ -25,19 +25,12 @@ export function FlowLayout({
     );
   }
 
-  if (agent === "on-demand") {
-    return (
-      <AgentDock aside={aside}>
-        {steps}
-        {children}
-      </AgentDock>
-    );
-  }
-
   return (
-    <AgentSplit aside={aside}>
-      {steps}
-      {children}
-    </AgentSplit>
+    <NotebookLayout
+      title={steps}
+      sources={sources}
+      chat={aside}
+      studio={<div className="flex flex-col gap-4">{children}</div>}
+    />
   );
 }

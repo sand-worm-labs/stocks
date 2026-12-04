@@ -1,12 +1,12 @@
-import type { TradeRule } from "@/lib/rules/trade-words";
-import type { TradingDays } from "@/lib/rules/trading-days";
-import type { Condition } from "@/types/strategy";
 import {
   CONDITION_MODE,
   RULE_KIND,
   RULE_STATE,
   RULE_TYPE,
 } from "@/constants/rules";
+import type { TradeRule } from "@/lib/rules/trade-words";
+import type { TradingDays } from "@/lib/rules/trading-days";
+import type { Condition } from "@/types/strategy";
 
 export type Rule = {
   id: number;

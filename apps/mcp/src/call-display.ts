@@ -136,6 +136,7 @@ const SAYS: Record<string, (args: Args, result: Result) => string> = {
   confirm_rules: () => "Locked the rules and started the research",
   buy_without_research: () => "Made it ready to buy, with no research",
   retry_research: () => "Started the research again",
+  add_to_research: () => "Added to the research notebook",
   submit_research: (_, result) =>
     `Handed back the research${str(result.stage) ? ` (now ${str(result.stage)})` : ""}`,
   share_report: (_, result) =>

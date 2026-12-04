@@ -1,6 +1,7 @@
 import { type ReactNode, useState } from "react";
 import { PiCaretDown } from "react-icons/pi";
 
+import { RULE_STATE } from "@/constants/rules";
 import { isExit, type RuleReading } from "@/lib/rules/readings";
 import { explainStrategy, termsOf } from "@/lib/strategy/explain";
 import { cn } from "@/lib/utils";
@@ -8,7 +9,6 @@ import type { Strategy } from "@/types/strategy";
 
 import { RuleLine, StepLine } from "./RuleLines";
 import type { RuleEditing } from "./StrategyCanvas";
-import { RULE_STATE } from "@/constants/rules";
 
 function Fold({
   title,

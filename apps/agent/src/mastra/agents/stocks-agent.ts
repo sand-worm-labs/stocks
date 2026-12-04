@@ -3,6 +3,7 @@ import { RequestContext } from "@mastra/core/request-context";
 
 import { gateDestructive, type Proposal } from "../tools/approvals";
 import { browserTools } from "../tools/browser-tool";
+import { reportFailures } from "../tools/tool-failures";
 import type { Config } from "../../config";
 import { instructionsFor } from "../instructions/chat";
 import { logger } from "../../lib/log";
@@ -23,6 +24,7 @@ export type Run = ModelChoice & {
   strategyId: string;
   message: string;
   earlier: Turn[];
+  notebookUrl?: string;
 };
 
 // One member for each role, so the role stays a plain word and not a union
@@ -75,7 +77,8 @@ export async function answer(
   try {
     const proposals: Proposal[] = [];
     const suggestions: string[] = [];
-    const gated = gateDestructive(connected.tools, strategyId, proposals);
+    const reported = reportFailures(connected.tools, requestId);
+    const gated = gateDestructive(reported, strategyId, proposals);
     const canSearch = Object.keys(web.tools).length > 0;
     const browser = browserTools(config.browser);
     const canBrowse = Object.keys(browser).length > 0;
@@ -85,7 +88,12 @@ export async function answer(
       description:
         "Works on one person's strategies and researches questions, with sources.",
       defaultOptions: { maxSteps: config.maxSteps },
-      instructions: instructionsFor(strategyId, canSearch, canBrowse),
+      instructions: instructionsFor(
+        strategyId,
+        canSearch,
+        canBrowse,
+        run.notebookUrl
+      ),
       model: modelFor(config, run),
       tools: {
         ...gated,

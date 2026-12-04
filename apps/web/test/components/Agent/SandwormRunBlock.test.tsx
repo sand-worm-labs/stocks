@@ -29,7 +29,7 @@ describe("Sandworm's agent at work, in the strategy's chat", () => {
     );
   });
 
-  it("shows what it does in order: the cells it writes and runs, with their kind, and what it says", () => {
+  it("says what the agent said straight off, and shows the cells it wrote and ran once opened, with their kind", () => {
     render(
       <SandwormRunBlock
         block={block({
@@ -52,12 +52,15 @@ describe("Sandworm's agent at work, in the strategy's chat", () => {
       />
     );
 
+    expect(screen.getByText("Testing the plan.")).toBeInTheDocument();
+    expect(screen.queryByRole("listitem")).not.toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Writing “Growth chart”…"
+    );
+    fireEvent.click(screen.getByRole("button", { name: /Sandworm's agent/ }));
+
     const items = screen.getAllByRole("listitem").map(item => item.textContent);
-    expect(items).toEqual([
-      "Testing the plan.",
-      "RanBacktestPython",
-      "WritingGrowth chartChart",
-    ]);
+    expect(items).toEqual(["RanBacktestPython", "WritingGrowth chartChart"]);
   });
 
   it("keeps its thinking out of the way until it is opened", () => {
@@ -70,6 +73,7 @@ describe("Sandworm's agent at work, in the strategy's chat", () => {
       />
     );
 
+    fireEvent.click(screen.getByRole("button", { name: /Sandworm's agent/ }));
     const toggle = screen.getByRole("button", { name: /Thought/ });
     expect(
       screen.queryByText("I'll plan the backtest first.")
@@ -86,6 +90,7 @@ describe("Sandworm's agent at work, in the strategy's chat", () => {
         block={block({ parts: [{ type: "thinking", text: "Hm" }] })}
       />
     );
+    fireEvent.click(screen.getByRole("button", { name: /Sandworm's agent/ }));
     expect(
       screen.getByRole("button", { name: /Thinking/ })
     ).toBeInTheDocument();
@@ -114,10 +119,11 @@ describe("Sandworm's agent at work, in the strategy's chat", () => {
       />
     );
     expect(screen.getByRole("status")).toHaveTextContent("Stopped");
+    expect(screen.getByText("Out of credit")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Sandworm's agent/ }));
     expect(
       screen.getByText(/Stocks asked it to put that right/)
     ).toBeInTheDocument();
-    expect(screen.getByText("Out of credit")).toBeInTheDocument();
   });
 
   it("has no link when there is no notebook yet", () => {

@@ -1,5 +1,5 @@
-import type { Portfolio } from "@/types/portfolios";
 import { returnOnDeposit } from "@/lib/money/performance";
+import type { Portfolio } from "@/types/portfolios";
 import { isLive, portfolioValue } from "./portfolio";
 
 export const PORTFOLIO_VIEWS = [

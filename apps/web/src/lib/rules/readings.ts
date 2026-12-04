@@ -1,3 +1,4 @@
+import { CONDITION_MODE, RULE_KIND } from "@/constants/rules";
 import { formatCompactUsd, formatPercent, pluralize } from "@/lib/format";
 import { portfolioValue } from "@/lib/portfolios/portfolio";
 import { holds } from "@/lib/strategy/evaluate";
@@ -8,7 +9,6 @@ import type { Rule } from "@/types/rules";
 import type { Condition, History } from "@/types/strategy";
 
 import { standingOf } from "./trading-days";
-import { CONDITION_MODE, RULE_KIND } from "@/constants/rules";
 
 export type RuleReading = {
   rule: Rule;

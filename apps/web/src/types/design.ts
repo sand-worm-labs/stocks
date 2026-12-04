@@ -5,6 +5,8 @@ import type { ToolStep } from "@/types/agent";
 // as it comes.
 export type DesignStep =
   | { type: "text"; text: string }
+  // One thing the web said about the idea before any rule was written, with the page it came from
+  | { type: "finding"; text: string; url: string }
   | { type: "name"; name: string }
   | {
       type: "focus";
@@ -30,12 +32,16 @@ export type DesignFocus = Omit<Extract<DesignStep, { type: "focus" }>, "type">;
 // draws the same card while designing as the chat does afterwards.
 export type DesignAction = ToolStep & { id: number };
 
+export type Finding = { text: string; url: string };
+
 export type DesignPhase = "starting" | "designing" | "done" | "failed";
 
 // The design as the page draws it: built up one step at a time, from nothing
 export type DesignState = {
   phase: DesignPhase;
   said: string;
+  // What the research found, which comes before the rules
+  findings: Finding[];
   name?: string;
   focus?: DesignFocus;
   // Missing until the AI has chosen; an empty list when it found nothing on Base that fits

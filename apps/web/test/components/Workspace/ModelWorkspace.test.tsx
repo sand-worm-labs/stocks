@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { ModelWorkspace } from "@/components/Workspace/ModelWorkspace";
@@ -17,6 +17,10 @@ vi.mock("@/lib/strategies/client", () => ({
   retryResearch: vi.fn(),
   errorMessage: (error: unknown) => String(error),
 }));
+// The studio's list reads what research has left in the conversation
+vi.mock("@/lib/agent/client", () => ({
+  loadThread: vi.fn().mockResolvedValue({ messages: [] }),
+}));
 // The notebook reads the strategy's conversation; it has a test of its own
 vi.mock("@/components/Notebook/StrategyNotebook", () => ({
   StrategyNotebook: () => null,
@@ -27,10 +31,8 @@ vi.mock("@/components/Strategy/StrategyManage", () => ({
 vi.mock("@/components/Workspace/EditableName", () => ({
   EditableName: ({ name }: { name: string }) => <h1>{name}</h1>,
 }));
-vi.mock("@/components/Flow/FlowLayout", () => ({
-  FlowLayout: ({ children }: { children: React.ReactNode }) => (
-    <div>{children}</div>
-  ),
+vi.mock("@/components/Workspace/SourcesPanel", () => ({
+  SourcesPanel: () => null,
 }));
 
 const show = (props: {
@@ -50,7 +52,6 @@ const show = (props: {
         runner: "sandworm",
       }}
       agents={{ rules: null, researching: null, ready: null }}
-      breadcrumb={null}
       name="Steady leaders"
       brief="Big steady companies"
       rules={<p>The rules</p>}
@@ -91,6 +92,7 @@ describe("the report taking its place when research is done", () => {
 describe("the rules after they are confirmed", () => {
   it("are the confirmed view, not the place they are set", () => {
     show({ stage: "researching", hasResult: false });
+    fireEvent.click(screen.getByRole("button", { name: "Rules" }));
     expect(screen.getByText("The confirmed rules")).toBeInTheDocument();
     expect(screen.queryByText("The rules")).not.toBeInTheDocument();
   });

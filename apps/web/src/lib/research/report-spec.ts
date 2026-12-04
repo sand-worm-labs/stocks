@@ -1,5 +1,5 @@
-import type { RuleSpec } from "@/lib/rules/spec";
 import { RULE_TYPE } from "@/constants/rules";
+import type { RuleSpec } from "@/lib/rules/spec";
 
 // What a person cares about, read from how they put it. It decides which four numbers lead their report, so a person who said they'd panic
 // at a loss sees the worst fall first, and one who wants to beat the market sees how far ahead it is.

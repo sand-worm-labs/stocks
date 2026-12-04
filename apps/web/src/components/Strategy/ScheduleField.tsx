@@ -8,6 +8,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { RULE_TYPE } from "@/constants/rules";
 import {
   describeDays,
   MONTHS,
@@ -17,7 +18,6 @@ import {
   WEEKDAYS,
 } from "@/lib/rules/trading-days";
 import { cn } from "@/lib/utils";
-import { RULE_TYPE } from "@/constants/rules";
 
 const PERIODS: { value: Period; label: string; many: string }[] = [
   { value: "day", label: "Day", many: "days" },

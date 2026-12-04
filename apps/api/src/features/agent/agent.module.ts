@@ -8,11 +8,12 @@ import { AgentController } from "./agent.controller";
 import { AgentThread } from "./agent-thread.service";
 import { ModelChat } from "./model-chat.service";
 import { AgentQuestions } from "./questions/agent-questions.service";
+import { ResearchNotes } from "./research-notes.service";
 
 @Module({
   imports: [AuthModule, StrategiesModule, MarketModule],
   controllers: [AgentController],
-  providers: [AgentThread, ModelChat, AgentQuestions],
+  providers: [AgentThread, ModelChat, AgentQuestions, ResearchNotes],
   exports: [AgentThread],
 })
 export class AgentModule {}

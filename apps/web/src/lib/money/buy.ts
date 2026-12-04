@@ -1,7 +1,7 @@
 import { SWAP_FEE_RATE } from "@/constants/trade";
 
-import type { Portfolio } from "@/types/portfolios";
 import { portfolioValue } from "@/lib/portfolios/portfolio";
+import type { Portfolio } from "@/types/portfolios";
 
 export function buyRoom(portfolio: Portfolio, symbol: string, cap: number) {
   const holding = portfolio.holdings.find(h => h.symbol === symbol);

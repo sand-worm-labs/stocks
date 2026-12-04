@@ -3,8 +3,8 @@
 import { useState } from "react";
 import { PiInfo } from "react-icons/pi";
 
-import { cn } from "@/lib/utils";
 import type { NormalizedModel } from "@/lib/agent/model";
+import { cn } from "@/lib/utils";
 
 import { ProviderIcon } from "./ProviderIcon";
 import { RECOMMENDED_MODELS } from "./providers";

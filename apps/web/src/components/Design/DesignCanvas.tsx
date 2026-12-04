@@ -1,5 +1,6 @@
 import { PiWarningCircle } from "react-icons/pi";
 
+import { ResearchFindings } from "@/components/Research/ResearchFindings";
 import { StockAvatar } from "@/components/StockAvatar/StockAvatar";
 import type { DesignState } from "@/types/design";
 
@@ -73,9 +74,9 @@ function ChosenStocks({
 /// The space the AI fills while the person watches: blank at first, then what the strategy is for, then each rule as it is added, then its
 /// note. Where the next rule will land is held while it is still writing.
 export function DesignCanvas({ design }: { design: DesignState }) {
-  const { focus, stocks, rules, note, fallback, phase } = design;
+  const { findings, focus, stocks, rules, note, fallback, phase } = design;
   const isWriting = phase === "starting" || phase === "designing";
-  const isEmpty = !focus && !rules.length;
+  const isEmpty = !findings.length && !focus && !rules.length;
 
   return (
     <div className={CANVAS} aria-live="polite" aria-busy={isWriting}>
@@ -90,6 +91,7 @@ export function DesignCanvas({ design }: { design: DesignState }) {
           {fallback}
         </p>
       )}
+      <ResearchFindings findings={findings} />
       {focus && <FocusRow focus={focus} />}
       {stocks && <ChosenStocks stocks={stocks} />}
       {(rules.length > 0 || (focus && isWriting)) && (

@@ -1,6 +1,6 @@
+import { RULES_SAVED_EVENT } from "@/constants/rules";
 import { TRADE_SIDE, type TradeSide } from "@/lib/money/trade.constants";
 import type { RuleSpec } from "@/lib/rules/spec";
-import { RULES_SAVED_EVENT } from "@/constants/rules";
 import { connectSandworm, needsConnect } from "@/lib/sandworm/connect";
 import type { AgentStep } from "@/types/agent";
 import type { IdeaCoverage } from "@/types/coverage";

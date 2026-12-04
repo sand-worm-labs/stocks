@@ -4,7 +4,7 @@ Written 2026-11-24. The app behaves the way production will: nothing opens witho
 
 ## The flow
 
-1. **Signed out, any page** goes to `/signin?next=<where they were going>`. Only `/signin` is open (`src/middleware.ts`). There is no list of
+1. **Signed out, any page** goes to `/signin?next=<where they were going>`. Only `/signin` is open (`src/proxy.ts`). There is no list of
    protected pages to keep up to date. It is on by default; `AUTH_REQUIRED=false` switches it off for working without a wallet
    (the Playwright tests set it).
 2. **Signing in** with a provider ends in our own session cookie (`sw_session`). Nothing downstream knows which provider was used.

@@ -1,13 +1,22 @@
 import * as Y from "yjs";
 
-import { MOST_TILES } from "./notebook-view.constants";
-import type { NotebookView, Tile } from "./notebook-view.types";
-import { outputsOf } from "./outputs-of";
+import { MOST_TILES, SUMMARY_PLACEHOLDER } from "./notebook-view.constants";
+import type { CellType, NotebookView, Tile } from "./notebook-view.types";
+import { codeLinesOf, outputsOf, titleOf } from "./outputs-of";
 
 type Blocks = Y.Map<Y.XmlElement>;
 
 const numberOf = (item: Y.XmlElement, name: string) =>
   Number(item.getAttribute(name) ?? 0);
+
+// Sandworm's own names for its cells. A kind not listed is headed by its title alone.
+const CELL_TYPES: Record<string, CellType> = {
+  MARKDOWN: "markdown",
+  RICH_TEXT: "text",
+  PYTHON: "python",
+  POWER_TOOLBOX: "python",
+  SQL: "sql",
+};
 
 function tileOf(blockId: string, block: Y.XmlElement): Tile {
   const attribute = (name: string): unknown => block.getAttribute(name);
@@ -21,14 +30,19 @@ function tileOf(blockId: string, block: Y.XmlElement): Tile {
   return {
     id: blockId,
     kind: "cell",
+    type: CELL_TYPES[String(attribute("type"))] ?? "other",
     title: String(attribute("title") ?? ""),
+    codeLines: codeLinesOf(block),
     outputs: outputsOf(block),
   };
 }
 
 // A cell that has put nothing out (one that only imports, or hasn't run yet) has nothing to read
 const hasSomething = (tile: Tile) =>
-  tile.kind === "heading" || tile.outputs.length > 0;
+  tile.kind === "heading" ||
+  tile.outputs.some(
+    output => output.type !== "markdown" || output.text !== SUMMARY_PLACEHOLDER
+  );
 
 function tilesOf(blockIds: string[], blocks: Blocks) {
   const tiles = blockIds.flatMap(blockId => {
@@ -68,6 +82,7 @@ function cellIdsOnDashboard(doc: Y.Doc) {
 export function notebookViewOf(doc: Y.Doc): NotebookView {
   const blocks = doc.getMap<Y.XmlElement>("blocks");
   return {
+    title: titleOf(doc),
     notebook: tilesOf(cellIdsInOrder(doc), blocks),
     dashboard: tilesOf(cellIdsOnDashboard(doc), blocks),
   };

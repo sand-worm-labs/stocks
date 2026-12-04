@@ -368,6 +368,15 @@ export function addStrategyTools(server: McpServer, api: Api) {
 
   addTool(
     server,
+    "add_to_research",
+    "Keep something from the conversation in the strategy's research notebook: markdown, with a link for every source it names. For when the person asks you to keep or save an answer. It makes the notebook if there is none, says so in the strategy's chat, and does not add the same words twice.",
+    { strategyId, note: z.string().min(1).max(20000) },
+    ({ strategyId: id, note }) =>
+      api.post(`/strategies/${path(id)}/agent/research-notes`, { note })
+  );
+
+  addTool(
+    server,
     "share_report",
     "A link anyone can open to read a strategy's report, without signing in. Only for a strategy that has a report.",
     { strategyId },

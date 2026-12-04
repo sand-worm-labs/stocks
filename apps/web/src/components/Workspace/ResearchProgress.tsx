@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import { PiCheckCircle, PiCircleNotch } from "react-icons/pi";
 
-import { Card } from "@/components/ui/card";
 import { useNow } from "@/hooks/use-now";
 
 // How long the stand-in's run takes when the server has not said when it ends
@@ -43,7 +42,7 @@ export function ResearchProgress({
   const isFinished = !running || isOver;
 
   return (
-    <Card className="flex items-center gap-3 p-5 md:p-6">
+    <div className="bg-hover-bg flex items-center gap-3 rounded-2xl px-3.5 py-2.5 dark:bg-white/5">
       {isFinished ? (
         <PiCheckCircle size={20} className="text-mark flex-none" />
       ) : (
@@ -52,9 +51,9 @@ export function ResearchProgress({
           className="text-ink-400 flex-none animate-spin"
         />
       )}
-      <h2 className="text-lg font-medium">
+      <h2 className="text-xs font-medium">
         {isFinished ? "Research done" : "Researching…"}
       </h2>
-    </Card>
+    </div>
   );
 }

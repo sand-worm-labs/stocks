@@ -168,36 +168,3 @@ export function marketPackFor(
   };
 }
 
-const usd = (amount: number | undefined) => {
-  if (amount === undefined) return "–";
-  return amount >= 1000
-    ? `$${Math.round(amount / 1000)}K`
-    : `$${Math.round(amount)}`;
-};
-
-function poolText(stock: PackStock) {
-  if (stock.isBuyable) return usd(stock.liquidity);
-  return stock.isPreIpo ? "not listed yet" : "no pool yet";
-}
-
-/// The pack as the research is told it: a table of what to consider and a few plain lines about what is missing
-export function packMarkdown(pack: MarketPack): string {
-  const rows = pack.candidates.map(
-    stock =>
-      `| ${stock.symbol} | ${stock.name} | ${stock.sector ?? "–"} / ${stock.industry ?? "–"} | ${poolText(stock)} | ${stock.why} |`
-  );
-  const header = [
-    "| Stock | Company | Sector / industry | Pool on Base | Why |",
-    "| --- | --- | --- | --- | --- |",
-  ];
-  const table = rows.length
-    ? [...header, ...rows].join("\n")
-    : "Nothing matched.";
-  const { listed, buyable, preIpo } = pack.universe;
-  const preIpoText = preIpo ? `, ${preIpo} not on an exchange yet` : "";
-  return [
-    `**On Base now:** ${listed} stocks listed, ${buyable} with a pool to buy in${preIpoText}.`,
-    table,
-    ...pack.notes.map(note => `- ${note}`),
-  ].join("\n\n");
-}

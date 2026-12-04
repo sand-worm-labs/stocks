@@ -4,13 +4,13 @@ import {
   strategyMockData,
   unmeetableRulesMockData,
 } from "@/_mockdata/rules";
+import { RULE_TYPE } from "@/constants/rules";
 import { pick, seedOf } from "@/lib/seed";
 import { getOwnStrategy } from "@/lib/strategies/source";
 import type { Portfolio } from "@/types/portfolios";
 
 import type { StrategyRow } from "@/types/rules";
 import { ruleOf, type RuleSpec } from "./spec";
-import { RULE_TYPE } from "@/constants/rules";
 
 function generatedProfile(portfolio: Portfolio) {
   const seed = seedOf(portfolio.id);

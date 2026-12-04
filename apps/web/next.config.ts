@@ -9,6 +9,9 @@ const config: NextConfig = {
   // A second dev server can keep its own cache folder, so one that has gone wrong never spoils the other
   distDir: process.env.NEXT_DIST_DIR ?? ".next",
   reactStrictMode: true,
+  // Next gives up on a request passed through to the API after 30 seconds unless told, and an answer from the agent often takes
+  // longer. Longer than the API's own wait for the agent (200s), so it is the API that says what happened.
+  experimental: { proxyTimeout: 220_000 },
   // The repo's root has a lockfile of its own, for the one command that starts every server. Without saying where this app is, Next takes that
   // folder for the project and compiles from there.
   turbopack: { root: __dirname },

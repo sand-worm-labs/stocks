@@ -14,7 +14,7 @@ export function ThreadStatus({
     return (
       <div
         role="alert"
-        className="border-border-secondary dark:border-border-tertiary flex flex-col items-start gap-2 rounded-xl border p-3.5 text-sm leading-6"
+        className="text-ink-400 flex flex-col items-start gap-1 text-sm leading-6"
       >
         <span>
           I couldn&apos;t load this conversation. Your messages are kept, so

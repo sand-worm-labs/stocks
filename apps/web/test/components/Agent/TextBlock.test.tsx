@@ -51,4 +51,19 @@ describe("what the agent writes in the chat", () => {
     expect(container.querySelector("img")).toBeNull();
     expect(container).toHaveTextContent("<img src=x onerror=alert(1)>");
   });
+
+  it("puts the site's logo on a link to the web, and none on the app's own", () => {
+    const { container } = render(
+      <TextBlock
+        text={
+          "[Filing](https://www.sec.gov/x) and [yours](http://localhost:3002/strategies/a)."
+        }
+      />
+    );
+    const filing = screen.getByRole("link", { name: "Filing" });
+    expect(filing.querySelector("img")?.getAttribute("src")).toContain(
+      "sec.gov"
+    );
+    expect(container.querySelectorAll("img")).toHaveLength(1);
+  });
 });

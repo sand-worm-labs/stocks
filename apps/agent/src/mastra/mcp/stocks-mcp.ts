@@ -8,7 +8,7 @@ import {
   SANDWORM_PREFIX,
   TOOL_PREFIX,
 } from "../../constants";
-import { logger } from "../../lib/log";
+import { describeError, logger } from "../../lib/log";
 
 const log = logger("tools");
 
@@ -39,6 +39,27 @@ const isRefused = (error: unknown) => {
   return /\b401\b|unauthori[sz]ed/i.test(message);
 };
 
+// The Stocks tools could not be listed, so there is nothing to act or look
+// things up with
+export class ToolsUnavailable extends Error {}
+
+type Listed<Tool> = {
+  tools: Record<string, Tool>;
+  errors: Record<string, string>;
+};
+
+/// The tools out of what the client listed. A server that failed is only noted
+/// beside an empty list, and a model with no tools answers from nothing, so
+/// both are refused here.
+export function toolsFrom<Tool>({ tools, errors }: Listed<Tool>) {
+  const failure = errors[MCP_SERVER_NAME];
+  if (failure) throw new ToolsUnavailable(failure);
+  if (Object.keys(tools).length === 0) {
+    throw new ToolsUnavailable("The server listed no tools");
+  }
+  return tools;
+}
+
 /// The tools of the Stocks MCP, as the person whose token this is. One
 /// connection per message: the token is theirs alone, so nothing is shared
 /// between people, and the connection is closed when the message is answered.
@@ -59,7 +80,8 @@ export async function connectTools(
   });
 
   try {
-    const tools = await client.listTools();
+    const listed = await client.listToolsWithErrors();
+    const tools = toolsFrom(listed);
     const names = Object.keys(tools);
     const gated = Object.entries(tools).filter(([key, tool]) =>
       waitsForConfirm(key, tool)
@@ -76,6 +98,10 @@ export async function connectTools(
       log.warn("The Stocks MCP refused the token", { requestId });
       throw new NotSignedIn();
     }
+    log.error("The Stocks tools could not be listed", {
+      requestId,
+      ...describeError(error),
+    });
     throw error;
   }
 }

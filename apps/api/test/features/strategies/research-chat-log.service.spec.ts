@@ -46,7 +46,7 @@ const log = (
 
 const url = process.env.TEST_DATABASE_URL;
 (url ? describe : describe.skip)(
-  "the log of what Sandworm's agent does",
+  "the log of what an agent does while it researches",
   () => {
     let dataSource: DataSource;
     let service: ResearchChatLogService;
@@ -66,7 +66,13 @@ const url = process.env.TEST_DATABASE_URL;
       await strategies.save(researching("a"));
       service = new ResearchChatLogService(dataSource);
     });
-    afterEach(() => service.onApplicationShutdown());
+
+    // One thing told of a run, as the log is added to
+    const keep = (
+      ownerId: string,
+      id: string,
+      { runStartedAt, ...told }: ResearchChatLog
+    ) => service.append(ownerId, id, runStartedAt, told);
 
     const rows = () =>
       dataSource
@@ -74,7 +80,7 @@ const url = process.env.TEST_DATABASE_URL;
         .find({ where: { strategyId: "a" } });
 
     it("is one message of the strategy's chat, from the agent, at the time the run began, drawn as the run", async () => {
-      await service.keep(ME, "a", log("running"));
+      await keep(ME, "a", log("running"));
       const [row] = await rows();
 
       expect(row).toMatchObject({
@@ -93,46 +99,20 @@ const url = process.env.TEST_DATABASE_URL;
       ]);
     });
 
-    it("is the same message each time it is kept, and what it says is the latest", async () => {
-      await service.keep(ME, "a", log("running", "One"));
-      await service.keep(ME, "a", log("done", "Two"));
+    it("is the same message each time it is kept, and each thing told is added to it", async () => {
+      await keep(ME, "a", log("running", "One"));
+      await keep(ME, "a", log("done", "Two"));
       const found = await rows();
       expect(found).toHaveLength(1);
       expect(found[0]!.blocks[0]).toMatchObject({
         status: "done",
-        parts: [{ text: "Two" }],
-      });
-    });
-
-    it("is written at most once a second while the agent works, the first at once and the last never lost", async () => {
-      await service.keep(ME, "a", log("running", "first"));
-      await service.keep(ME, "a", log("running", "second"));
-      await service.keep(ME, "a", log("running", "third"));
-      // Inside the window only the first was written
-      expect((await rows())[0]!.blocks[0]).toMatchObject({
-        parts: [{ text: "first" }],
-      });
-
-      await new Promise(resolve => setTimeout(resolve, 1300));
-      expect((await rows())[0]!.blocks[0]).toMatchObject({
-        parts: [{ text: "third" }],
-      });
-    });
-
-    it("is written at once when the run ends, and nothing that was waiting overwrites it afterwards", async () => {
-      await service.keep(ME, "a", log("running", "first"));
-      await service.keep(ME, "a", log("running", "second"));
-      await service.keep(ME, "a", log("done", "final"));
-      await new Promise(resolve => setTimeout(resolve, 1300));
-      expect((await rows())[0]!.blocks[0]).toMatchObject({
-        status: "done",
-        parts: [{ text: "final" }],
+        parts: [{ text: "One" }, { text: "Two" }],
       });
     });
 
     it("is a message for each run, so a research started again is told apart", async () => {
-      await service.keep(ME, "a", log("failed", "old run"));
-      await service.keep(ME, "a", {
+      await keep(ME, "a", log("failed", "old run"));
+      await keep(ME, "a", {
         ...log("running", "new run"),
         runStartedAt: "2026-11-26T11:00:00.000Z",
       });
@@ -145,8 +125,8 @@ const url = process.env.TEST_DATABASE_URL;
     });
 
     it("says a run that was going has stopped, when whoever was running it is gone, and leaves finished runs alone", async () => {
-      await service.keep(ME, "a", log("running"));
-      await service.keep(ME, "a", {
+      await keep(ME, "a", log("running"));
+      await keep(ME, "a", {
         ...log("done", "finished"),
         runStartedAt: "2026-11-25T11:00:00.000Z",
       });
@@ -252,7 +232,7 @@ const url = process.env.TEST_DATABASE_URL;
     it("never stops the research when it cannot be kept: a strategy deleted for good while it runs", async () => {
       await strategies.purge("a");
       await expect(
-        service.keep(ME, "a", log("running"))
+        keep(ME, "a", log("running"))
       ).resolves.toBeUndefined();
       expect(await rows()).toEqual([]);
     });

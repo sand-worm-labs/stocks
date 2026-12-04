@@ -1,10 +1,10 @@
 "use client";
 
-import { env } from "env.mjs";
 import { useEffect, useState } from "react";
 
 import { buttonVariants } from "@/components/Button/Button";
 import { cn } from "@/lib/utils";
+import { env } from "env.mjs";
 
 // The same key as the main app's, so a browser that has answered there has answered here too, where they share a site
 const CONSENT_KEY = "sandworm_cookie_consent";

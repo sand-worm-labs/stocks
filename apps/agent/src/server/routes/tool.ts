@@ -11,7 +11,11 @@ import {
 import { NotSignedIn } from "../../lib/identity";
 import { logger } from "../../lib/log";
 import { bearerOf, readJson, send } from "../request";
-import { runConfirmedTool, ToolRefused } from "../../mastra/mcp/stocks-mcp";
+import {
+  runConfirmedTool,
+  ToolRefused,
+  ToolsUnavailable,
+} from "../../mastra/mcp/stocks-mcp";
 
 const log = logger("tool-route");
 
@@ -55,6 +59,9 @@ export async function handleTool(
     }
     if (error instanceof ToolRefused) {
       return send(response, 400, { error: error.message });
+    }
+    if (error instanceof ToolsUnavailable) {
+      return send(response, 503, { error: MESSAGES.toolsUnavailable });
     }
     // What the tool refused with is for the person to read: it says why
     const message = error instanceof Error ? error.message : String(error);

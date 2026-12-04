@@ -1,7 +1,7 @@
 import { isMarkdown, Markdown } from "./Markdown";
 
 const WORDS =
-  "w-fit max-w-full text-[13px] leading-relaxed [overflow-wrap:anywhere] max-lg:text-[15px]";
+  "w-fit max-w-full text-sm leading-7 [overflow-wrap:anywhere] max-lg:text-[15px]";
 
 // A plain sentence is streamed in by the agent's motion, from `data-stream`, so what is here is the whole of it for anyone the motion doesn't
 // run for. Markdown is shown as it is formatted, whole: the motion types text in as plain text, which would flatten the list or the link.

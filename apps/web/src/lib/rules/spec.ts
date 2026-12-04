@@ -1,5 +1,11 @@
 import { z } from "zod";
 
+import {
+  CONDITION_MODE,
+  RULE_KIND,
+  RULE_STATE,
+  RULE_TYPE,
+} from "@/constants/rules";
 import { formatCompactUsd, formatPercent } from "@/lib/format";
 import { describeCondition } from "@/lib/strategy/describe";
 import { plainCondition } from "@/lib/strategy/explain";
@@ -17,12 +23,6 @@ import {
   type TradeRule,
 } from "./trade-words";
 import { describeDays, type TradingDays } from "./trading-days";
-import {
-  CONDITION_MODE,
-  RULE_KIND,
-  RULE_STATE,
-  RULE_TYPE,
-} from "@/constants/rules";
 
 export type RuleSpec =
   | { type: typeof RULE_TYPE.budget; amount: number }

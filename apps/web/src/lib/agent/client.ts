@@ -19,6 +19,10 @@ export const sendMessage = (strategyId: string, text: string, model: string) =>
     { text, model }
   );
 
+// Gives up the answer being worked on. The message that asked for it then comes back saying it was stopped.
+export const stopAnswer = (strategyId: string) =>
+  call<{ stopped: boolean }>(`${addressOf(strategyId)}/stop`, "POST");
+
 // The step's own message as it stands now, and the agent's answer when there is one
 export const decideStep = (
   strategyId: string,
@@ -31,6 +35,14 @@ export const decideStep = (
     {
       decision,
     }
+  );
+
+// Keeps an answer in the strategy's research notebook
+export const addResearchNote = (strategyId: string, note: string) =>
+  call<{ notebookUrl: string; isAlreadyAdded: boolean }>(
+    `${addressOf(strategyId)}/research-notes`,
+    "POST",
+    { note }
   );
 
 // What the person picked on a card of questions; none closes it with nothing set

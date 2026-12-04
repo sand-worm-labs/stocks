@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { ModelRules } from "@/components/Strategy/ModelRules";
 import { StrategyCanvas } from "@/components/Strategy/StrategyCanvas";
 import { buttonClassName } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import {
   Popover,
   PopoverContent,
@@ -28,14 +29,11 @@ export function RuleEditor({
   portfolio,
   strategy,
   initial,
-  discardsResearch = false,
 }: {
   id: string;
   portfolio: Portfolio;
   strategy: Strategy;
   initial: RuleSpec[];
-  // Set when the rules were already confirmed, so the person is told what the change cost
-  discardsResearch?: boolean;
 }) {
   const router = useRouter();
   const [rules, setRules] = useState(initial);
@@ -64,8 +62,6 @@ export function RuleEditor({
     setSent(all => [...all, JSON.stringify(next)]);
     try {
       await saveRules(id, next);
-      if (discardsResearch)
-        toast.info("Research cleared. Confirm the rules to run it again");
       router.refresh();
     } catch (error) {
       setRules(before);
@@ -138,7 +134,13 @@ export function RuleEditor({
       </div>
 
       {view === "words" ? (
-        <ModelRules strategy={strategy} readings={readings} onRule={editing} />
+        <Card className="rounded-[14px] p-4 md:p-6">
+          <ModelRules
+            strategy={strategy}
+            readings={readings}
+            onRule={editing}
+          />
+        </Card>
       ) : (
         <StrategyCanvas
           strategy={strategy}

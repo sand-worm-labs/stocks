@@ -24,6 +24,7 @@ const Plot = dynamic(
         import("react-plotly.js/factory"),
         import("plotly.js-dist-min"),
       ]);
+    // The factory is typed against the full Plotly typings and the bundle has its own; they describe the same object
     return createPlotlyComponent(Plotly as never) as ComponentType<PlotProps>;
   },
   {

@@ -4,8 +4,8 @@ import { isExitRule } from "@/lib/rules/readings";
 import {
   describeRule,
   explainRule,
-  type RuleSpec,
   ruleOf,
+  type RuleSpec,
   specOf,
 } from "@/lib/rules/spec";
 import { standingsFrom, withStandings } from "@/lib/rules/standings";

@@ -35,6 +35,7 @@ export const TOOL_FOR = {
   "POST /strategies/:id/research": "submit_research",
   "POST /strategies/:id/research/log": "log_research",
   "POST /strategies/:id/agent/reply": "save_reply",
+  "POST /strategies/:id/agent/research-notes": "add_to_research",
   "POST /strategies/:id/share": "share_report",
   "POST /strategies/:id/funds": "change_funds",
   "POST /strategies/:id/sell": "sell",
@@ -66,6 +67,10 @@ export const NOT_FOR_AGENTS = {
     "The conversation with the app's own agent is a screen; an agent has a tool for each thing that agent can do (rules, activity, funds, sell)",
   "POST /strategies/:id/design":
     "The app's own AI designing a new strategy while the person watches; an agent designs one itself and passes the rules it wrote to create_strategy",
+  "POST /strategies/:id/agent/stop":
+    "The stop button for the app's own agent; an agent from outside stops by calling no more tools",
+  "POST /strategies/:id/design/stop":
+    "The stop button for the app's own design AI; an agent from outside designs on its own side",
   "POST /strategies/:id/agent/messages":
     "Talking to the app's own agent; an agent calls the tools it answers with (get_report, get_rules, change_funds, sell)",
   "POST /strategies/:id/agent/messages/:messageId":

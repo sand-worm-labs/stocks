@@ -4,7 +4,6 @@ import { Address } from "@/components/Address/Address";
 import { AppLink } from "@/components/AppLink/AppLink";
 import { BaseMark } from "@/components/BaseMark/BaseMark";
 import { buttonVariants } from "@/components/Button/Button";
-import { cn } from "@/lib/utils";
 import { StockAvatar } from "@/components/StockAvatar/StockAvatar";
 import { CardRow } from "@/components/ui/card";
 import { IconTile } from "@/components/ui/icon-tile";
@@ -14,6 +13,7 @@ import { ACTIVITY_KIND, explorerTxUrl } from "@/constants/activity";
 import { formatTime } from "@/lib/dates";
 import { formatAmount } from "@/lib/format";
 import { TRADE_SIDE } from "@/lib/money/trade.constants";
+import { cn } from "@/lib/utils";
 import type { Activity, TradeReceipt } from "@/types/activity";
 
 import { NotificationActions, NotificationDot } from "./NotificationMark";

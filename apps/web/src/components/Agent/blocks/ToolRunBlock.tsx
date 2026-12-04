@@ -9,14 +9,18 @@ import {
   PiWarningCircle,
 } from "react-icons/pi";
 
+import { pluralize } from "@/lib/format";
 import type { AgentBlock, ToolStep } from "@/types/agent";
 
 import { PILL } from "./SandwormRunBlock";
+import { Thoughts } from "./Thoughts";
 
 type ToolRunBlockProps = {
   block: Extract<AgentBlock, { type: "tool-run" }>;
   // The agent hasn't finished: its newest step turns until the next one lands
   isWorking?: boolean;
+  // Open from the start, where watching the steps land is the point
+  isStartingOpen?: boolean;
 };
 type Icon = ComponentType<{
   size?: number;
@@ -32,6 +36,19 @@ const KIND: Record<ToolStep["kind"], { label: string; icon: Icon }> = {
   destructive: { label: "Money", icon: PiCoins },
 };
 
+function Refusal({ text }: { text: string }) {
+  return (
+    <p className="text-ink-400 flex items-start gap-2 text-[13px] leading-5">
+      <PiWarningCircle
+        size={15}
+        aria-hidden="true"
+        className="text-error mt-0.5 flex-none"
+      />
+      <span className="[overflow-wrap:anywhere]">{text}</span>
+    </p>
+  );
+}
+
 type StepRowProps = { step: ToolStep; isRunning: boolean };
 
 function StepRow({ step: { kind, text, isError }, isRunning }: StepRowProps) {
@@ -39,32 +56,27 @@ function StepRow({ step: { kind, text, isError }, isRunning }: StepRowProps) {
 
   if (isError) {
     return (
-      <li
-        data-item
-        className="flex items-center gap-2 rounded-lg border border-red-500/30 px-2.5 py-1.5 text-[11.5px] text-red-700 dark:text-red-400"
-      >
-        <PiWarningCircle size={14} aria-hidden="true" className="flex-none" />
-        <span className="[overflow-wrap:anywhere]">{text}</span>
+      <li data-item className="px-3 py-1">
+        <Refusal text={text} />
       </li>
     );
   }
+
   return (
     <li
       data-item
-      className="bg-hover-bg flex items-center gap-3 rounded-xl px-3 py-1.5 dark:bg-white/5"
+      className="bg-hover-bg flex items-center gap-2.5 rounded-2xl px-3 py-2 dark:bg-white/5"
     >
-      <span className="bg-block-surface flex size-6 flex-none items-center justify-center rounded-lg border border-[#B1DDE8] dark:border-[#1A3A52]">
-        {isRunning ? (
-          <PiCircleNotch
-            size={14}
-            role="img"
-            aria-label="Working"
-            className="text-ink-400 animate-spin"
-          />
-        ) : (
-          <Icon size={14} aria-hidden className="text-ink-200" />
-        )}
-      </span>
+      {isRunning ? (
+        <PiCircleNotch
+          size={15}
+          role="img"
+          aria-label="Working"
+          className="text-mark flex-none animate-spin"
+        />
+      ) : (
+        <Icon size={15} aria-hidden className="text-mark flex-none" />
+      )}
       <span className="min-w-0 flex-1 text-[12.5px] font-medium [overflow-wrap:anywhere]">
         {text}
       </span>
@@ -78,32 +90,56 @@ function StepRow({ step: { kind, text, isError }, isRunning }: StepRowProps) {
 export function ToolRunBlock({
   block: { client, steps },
   isWorking,
+  isStartingOpen,
 }: ToolRunBlockProps) {
+  const refused = steps.filter(step => step.isError);
+  // Said on the shut line: money moving is never something to go looking for
+  const hasMovedMoney = steps.some(
+    step => step.kind === "destructive" && !step.isError
+  );
+  const latest = isWorking ? steps.at(-1)?.text : undefined;
+
+  const title = (
+    <span>
+      Your agent
+      {client && (
+        <span className="text-ink-400 ml-1 font-normal">through {client}</span>
+      )}
+    </span>
+  );
+  const progress = (
+    <>
+      <span className="text-ink-400 min-w-0 truncate">
+        {latest ?? pluralize(steps.length, "step")}
+      </span>
+      {hasMovedMoney && (
+        <span className="bg-mark-soft flex-none rounded-full px-2 py-0.5 text-[11px] font-medium">
+          Moved money
+        </span>
+      )}
+    </>
+  );
+
   return (
-    <section
-      data-block
-      aria-label="Your agent at work"
-      className="bg-block-surface border-border-secondary dark:border-border-tertiary flex w-full flex-col gap-2 rounded-2xl rounded-bl-sm border px-3 py-2.5"
-    >
-      <header className="flex items-center gap-2 text-[12.5px] font-medium">
-        <span
-          aria-hidden="true"
-          className="size-1.5 flex-none rounded-full bg-emerald-600"
-        />
-        Your agent
-        {client && (
-          <span className="text-ink-400 font-normal">through {client}</span>
-        )}
-      </header>
-      <ol className="flex flex-col gap-1.5">
-        {steps.map((step, index) => (
-          <StepRow
-            key={index}
-            step={step}
-            isRunning={Boolean(isWorking) && index === steps.length - 1}
-          />
+    <section data-block aria-label="Your agent at work" className="w-full">
+      <Thoughts
+        title={title}
+        aside={progress}
+        isStartingOpen={isStartingOpen}
+        whenShut={refused.map((step, index) => (
+          <Refusal key={index} text={step.text} />
         ))}
-      </ol>
+      >
+        <ol className="flex flex-col gap-1.5">
+          {steps.map((step, index) => (
+            <StepRow
+              key={index}
+              step={step}
+              isRunning={Boolean(isWorking) && index === steps.length - 1}
+            />
+          ))}
+        </ol>
+      </Thoughts>
     </section>
   );
 }

@@ -11,8 +11,10 @@ import {
   PiWarningCircle,
 } from "react-icons/pi";
 
-import { cn } from "@/lib/utils";
+import { pluralize } from "@/lib/format";
 import type { AgentBlock, RunPart, RunStatus } from "@/types/agent";
+
+import { Thoughts } from "./Thoughts";
 
 type SandwormRunBlockProps = {
   block: Extract<AgentBlock, { type: "sandworm-run" }>;
@@ -22,6 +24,8 @@ type Icon = ComponentType<{
   className?: string;
   "aria-hidden"?: boolean;
 }>;
+type Part<Type extends RunPart["type"]> = Extract<RunPart, { type: Type }>;
+type Step = Part<"thinking" | "action" | "asked">;
 
 // The kinds of cell the agent writes, with the icon and the word the main Sandworm app's chat gives them
 const CELL: Record<string, { label: string; icon: Icon }> = {
@@ -40,7 +44,22 @@ const STATUS_TEXT: Record<RunStatus, string> = {
 const ACTION_WORD = { making: "Writing", made: "Created", ran: "Ran" } as const;
 
 export const PILL =
-  "text-ink-400 dark:text-ink-300 border-border dark:border-border-tertiary bg-block-surface flex-none rounded-md border px-1.5 py-0.5 text-[10px] font-medium";
+  "text-ink-400 bg-block-surface flex-none rounded-full px-2 py-0.5 text-[10px] font-medium";
+
+const isStep = (part: RunPart): part is Step =>
+  part.type === "thinking" || part.type === "action" || part.type === "asked";
+const isSaid = (part: RunPart): part is Part<"text"> => part.type === "text";
+const isFailure = (part: RunPart): part is Part<"error"> =>
+  part.type === "error";
+
+// What the shut line says it is doing: the cell it is on, while it is on one
+function statusOf(status: RunStatus, parts: RunPart[]) {
+  const last = parts.at(-1);
+  if (status !== "running" || last?.type !== "action")
+    return STATUS_TEXT[status];
+
+  return `${ACTION_WORD[last.state]} “${last.title}”…`;
+}
 
 function Dots() {
   return (
@@ -52,15 +71,15 @@ function Dots() {
         <span
           key={i}
           style={{ animationDelay: `${i * 0.22}s` }}
-          className="block size-[3px] animate-pulse rounded-full bg-[#7F77DD]"
+          className="bg-mark block size-[3px] animate-pulse rounded-full"
         />
       ))}
     </span>
   );
 }
 
-// A cell the agent is writing or has run: the same row the main Sandworm app's chat draws, with its kind and whether it is done
-function ActionRow({ part }: { part: Extract<RunPart, { type: "action" }> }) {
+// A cell the agent is writing or has run, with its kind and whether it is done
+function ActionRow({ part }: { part: Part<"action"> }) {
   const cell = CELL[part.blockType?.toLowerCase() ?? ""];
   const Icon = cell?.icon ?? PiOctagon;
   const isMaking = part.state === "making";
@@ -68,21 +87,19 @@ function ActionRow({ part }: { part: Extract<RunPart, { type: "action" }> }) {
   return (
     <li
       data-item
-      className="bg-hover-bg flex items-center gap-3 rounded-xl px-3 py-1.5 dark:bg-white/5"
+      className="bg-hover-bg flex items-center gap-2.5 rounded-2xl px-3 py-2 dark:bg-white/5"
     >
-      <span className="bg-block-surface flex size-6 flex-none items-center justify-center rounded-lg border border-[#B1DDE8] dark:border-[#1A3A52]">
-        {isMaking ? (
-          <PiCircleNotch
-            size={14}
-            aria-hidden
-            className="text-ink-400 animate-spin"
-          />
-        ) : (
-          <Icon size={14} aria-hidden className="text-ink-200" />
-        )}
-      </span>
+      {isMaking ? (
+        <PiCircleNotch
+          size={15}
+          aria-hidden
+          className="text-mark flex-none animate-spin"
+        />
+      ) : (
+        <Icon size={15} aria-hidden className="text-mark flex-none" />
+      )}
       <span className="flex min-w-0 flex-1 items-baseline gap-1.5 text-[12.5px] font-medium">
-        <span className="text-ink-300 flex-none">
+        <span className="text-ink-400 flex-none">
           {ACTION_WORD[part.state]}
         </span>
         <span className="truncate">{part.title}</span>
@@ -98,7 +115,7 @@ function ThinkingRow({ text, isActive }: { text: string; isActive: boolean }) {
   return (
     <li
       data-item
-      className="text-ink-400 flex flex-col gap-1 px-1 text-[12.5px]"
+      className="text-ink-400 flex flex-col gap-1 px-3 text-[12.5px]"
     >
       <button
         type="button"
@@ -119,26 +136,17 @@ function ThinkingRow({ text, isActive }: { text: string; isActive: boolean }) {
   );
 }
 
-function Row({ part, isActive }: { part: RunPart; isActive: boolean }) {
+function StepRow({ part, isActive }: { part: Step; isActive: boolean }) {
   switch (part.type) {
     case "thinking":
       return <ThinkingRow text={part.text} isActive={isActive} />;
     case "action":
       return <ActionRow part={part} />;
-    case "text":
-      return (
-        <li
-          data-item
-          className="text-[13px] leading-relaxed [overflow-wrap:anywhere] whitespace-pre-wrap"
-        >
-          {part.text}
-        </li>
-      );
     case "asked":
       return (
         <li
           data-item
-          className="text-ink-400 border-border-secondary dark:border-border-tertiary border-t pt-2 text-xs leading-5 [overflow-wrap:anywhere]"
+          className="text-ink-400 px-3 text-xs leading-5 [overflow-wrap:anywhere]"
         >
           <span className="font-medium">
             Stocks asked it to put that right:
@@ -146,80 +154,94 @@ function Row({ part, isActive }: { part: RunPart; isActive: boolean }) {
           {part.text}
         </li>
       );
-    case "error":
-      return (
-        <li
-          data-item
-          className="flex items-center gap-2 rounded-lg border border-red-500/30 px-2.5 py-1.5 text-[11.5px] text-red-700 dark:text-red-400"
-        >
-          <PiWarningCircle size={14} aria-hidden="true" />
-          {part.message}
-        </li>
-      );
   }
 }
 
-// Sandworm's agent at work, shown in the strategy's own chat so the person can follow it from here: what it thinks, which cells it writes and
-// runs, and what it says, as it goes. The work itself is in the notebook, which is one click away.
+// Sandworm's agent at work, shown in the strategy's own chat so the person can follow it from here. Its steps fold into one line; what it
+// says and what went wrong are read straight off. The work itself is in the notebook, which is one click away.
 export function SandwormRunBlock({
   block: { status, notebookUrl, runner, parts },
 }: SandwormRunBlockProps) {
   const isRunning = status === "running";
+  const who = runner === "agent" ? "Your agent" : "Sandworm's agent";
+  const steps = parts.filter(isStep);
+  const said = parts.filter(isSaid);
+  const failures = parts.filter(isFailure);
+  const lastPart = parts.at(-1);
+
+  const progress = (
+    <>
+      <span role="status" className="text-ink-400 min-w-0 truncate">
+        {statusOf(status, parts)}
+        {isRunning && <Dots />}
+      </span>
+      {notebookUrl && (
+        <a
+          href={notebookUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-ink-400 hover:text-ink-100 ml-auto text-xs whitespace-nowrap transition-colors"
+        >
+          Open notebook ↗
+        </a>
+      )}
+    </>
+  );
 
   return (
     <section
       data-block
-      aria-label={
-        runner === "agent" ? "Your agent at work" : "Sandworm's agent at work"
-      }
-      className="bg-block-surface border-border-secondary dark:border-border-tertiary flex w-full flex-col gap-2 rounded-2xl rounded-bl-sm border px-3 py-2.5"
+      aria-label={`${who} at work`}
+      className="flex w-full flex-col gap-3"
     >
-      <header className="flex items-center justify-between gap-2">
-        <span className="flex items-center gap-2 text-[12.5px] font-medium">
-          <span
-            aria-hidden="true"
-            className={cn(
-              "size-1.5 flex-none rounded-full",
-              isRunning
-                ? "animate-pulse bg-emerald-500"
-                : status === "done"
-                  ? "bg-emerald-600"
-                  : "bg-red-600"
-            )}
-          />
-          {runner === "agent" ? "Your agent" : "Sandworm's agent"}
-          <span role="status" className="text-ink-400 font-normal">
-            {STATUS_TEXT[status]}
-          </span>
-        </span>
-        {notebookUrl && (
-          <a
-            href={notebookUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-ink-400 hover:text-ink-100 text-xs whitespace-nowrap transition-colors"
-          >
-            Open notebook ↗
-          </a>
+      <Thoughts title={who} aside={progress}>
+        {steps.length === 0 ? (
+          <p className="text-ink-400 text-[12.5px]">Nothing to show yet</p>
+        ) : (
+          <>
+            <p className="sr-only">{pluralize(steps.length, "step")}</p>
+            <ol className="flex flex-col gap-1.5">
+              {steps.map((part, index) => (
+                <StepRow
+                  key={index}
+                  part={part}
+                  isActive={isRunning && part === lastPart}
+                />
+              ))}
+            </ol>
+          </>
         )}
-      </header>
+      </Thoughts>
 
-      {parts.length === 0 ? (
-        <p className="text-ink-400 flex items-center text-[12.5px]">
-          Getting started
-          {isRunning && <Dots />}
-        </p>
-      ) : (
-        <ol className="flex flex-col gap-1.5">
-          {parts.map((part, index) => (
-            <Row
-              key={index}
-              part={part}
-              isActive={isRunning && index === parts.length - 1}
-            />
-          ))}
-        </ol>
+      {parts.length === 0 && (
+        <p className="text-ink-400 text-[13px]">Getting started</p>
       )}
+      {said.map((part, index) => (
+        <p
+          key={index}
+          className="text-sm leading-7 [overflow-wrap:anywhere] whitespace-pre-wrap"
+        >
+          {part.text}
+        </p>
+      ))}
+      {failures.map((part, index) => (
+        <p
+          key={index}
+          className="text-ink-400 flex items-start gap-2 text-[13px] leading-5"
+        >
+          <PiWarningCircle
+            size={15}
+            aria-hidden="true"
+            className="text-error mt-0.5 flex-none"
+          />
+          <span
+            title={part.message}
+            className="line-clamp-2 min-w-0 [overflow-wrap:anywhere]"
+          >
+            {part.message}
+          </span>
+        </p>
+      ))}
     </section>
   );
 }

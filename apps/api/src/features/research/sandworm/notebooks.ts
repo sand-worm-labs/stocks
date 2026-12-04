@@ -409,5 +409,5 @@ export function researchNotebook(
     )
   );
 
-  return { title: `${inputs.name} · Research`, cells, sections };
+  return { title: `${inputs.name} · Backtest`, cells, sections };
 }

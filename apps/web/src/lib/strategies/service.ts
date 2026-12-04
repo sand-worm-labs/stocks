@@ -1,14 +1,7 @@
+import { RULE_TYPE } from "@/constants/rules";
 import { MIN_BUY_AMOUNT, SWAP_FEE_RATE } from "@/constants/trade";
 import { analyzeBrief } from "@/lib/brief/analyze";
 import { splitDeposit } from "@/lib/money/deposit";
-import { ResearchFailure } from "@/lib/research/failure";
-import {
-  isSandwormLink,
-  type ResearchResult,
-  researchResultSchema,
-} from "@/lib/research/result";
-import type { RuleSpec } from "@/lib/rules/spec";
-import { StoreConflict } from "@/lib/store/conflict";
 import { withFee } from "@/lib/money/fee";
 import {
   depositLines,
@@ -19,6 +12,14 @@ import {
   withdrawLine,
   withLines,
 } from "@/lib/money/ledger";
+import { ResearchFailure } from "@/lib/research/failure";
+import {
+  isSandwormLink,
+  type ResearchResult,
+  researchResultSchema,
+} from "@/lib/research/result";
+import type { RuleSpec } from "@/lib/rules/spec";
+import { StoreConflict } from "@/lib/store/conflict";
 import type { AgentStep } from "@/types/agent";
 import type { Market, Pipeline } from "@/types/pipeline";
 import type { Holding } from "@/types/portfolios";
@@ -30,7 +31,6 @@ import type {
 } from "@/types/store";
 import { toPortfolio } from "./portfolio";
 import { repeatedKinds, withRules } from "./rules-edit";
-import { RULE_TYPE } from "@/constants/rules";
 
 export const NAME_MAX_LENGTH = 60;
 export const RESEARCH_MS = 45_000;

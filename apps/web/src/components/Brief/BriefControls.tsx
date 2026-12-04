@@ -10,7 +10,6 @@ import {
 
 import { buttonVariants } from "@/components/Button/Button";
 import { Tooltip } from "@/components/Tooltip/Tooltip";
-import { UsdcMark } from "@/components/UsdcMark/UsdcMark";
 import {
   Dialog,
   DialogClose,
@@ -21,6 +20,7 @@ import {
 } from "@/components/ui/dialog";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Slider } from "@/components/ui/slider";
+import { UsdcMark } from "@/components/UsdcMark/UsdcMark";
 import {
   BRIEF_BUDGETS,
   CUSTOM_BUDGET,
@@ -39,9 +39,6 @@ import type { BriefChange, BriefFields } from "@/types/brief";
 import { ChipInput } from "./ChipInput";
 import { CustomHorizon } from "./CustomHorizon";
 import { GoalPicker } from "./GoalPicker";
-
-const asOptions = <T extends string>(values: readonly T[]) =>
-  values.map(value => ({ value, label: value }));
 
 const SECTIONS = [
   "goal",

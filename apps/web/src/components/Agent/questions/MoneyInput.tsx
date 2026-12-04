@@ -1,5 +1,6 @@
 import { UsdcMark } from "@/components/UsdcMark/UsdcMark";
 import { formatAmount } from "@/lib/format";
+import { cn } from "@/lib/utils";
 
 import { CHIP, FIELD } from "./styles";
 
@@ -36,9 +37,9 @@ export function MoneyInput({
   const shownError = text.trim() ? error : undefined;
 
   return (
-    <div className="flex flex-col gap-2.5">
-      <div className={FIELD}>
-        <UsdcMark className="size-6 flex-none" />
+    <div className="flex flex-col gap-3">
+      <div className={cn(FIELD, "px-4")}>
+        <UsdcMark className="size-8 flex-none" />
         <input
           type="text"
           inputMode="decimal"
@@ -48,7 +49,7 @@ export function MoneyInput({
           placeholder="0.00"
           value={text}
           onChange={event => onText(event.target.value)}
-          className="h-12 min-w-0 flex-1 bg-transparent text-xl tabular-nums outline-none"
+          className="h-20 w-full min-w-0 flex-1 bg-transparent text-4xl font-medium tracking-tight tabular-nums outline-none"
         />
         <span className="text-ink-400 text-xs">{currency}</span>
         {mostNow >= min && (
@@ -56,13 +57,13 @@ export function MoneyInput({
             type="button"
             // Rounded down, so it is never a cent more than is there
             onClick={() => onText((Math.floor(mostNow * 100) / 100).toFixed(2))}
-            className="hover:bg-hover-bg rounded-md px-2 py-1 text-xs font-medium"
+            className="bg-mark-soft text-mark rounded-full px-3 py-1 text-xs font-medium"
           >
             Max
           </button>
         )}
       </div>
-      <div className="flex flex-wrap items-center gap-1.5">
+      <div className="grid grid-cols-3 gap-2">
         {suggestions.map(suggestion => (
           <button
             key={suggestion}
@@ -74,12 +75,12 @@ export function MoneyInput({
             {suggestion.toLocaleString("en-US")}
           </button>
         ))}
-        {balance !== undefined && (
-          <span className="text-ink-400 ml-auto text-xs tabular-nums">
-            Balance {formatAmount(balance)} {currency}
-          </span>
-        )}
       </div>
+      {balance !== undefined && (
+        <p className="text-ink-400 text-xs tabular-nums">
+          Balance {formatAmount(balance)} {currency}
+        </p>
+      )}
       {shownError && (
         <p role="alert" className="text-xs text-red-600 dark:text-red-400">
           {shownError}

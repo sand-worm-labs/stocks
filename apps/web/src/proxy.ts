@@ -20,7 +20,7 @@ const safeNext = (next: string | null) =>
 //   signed in, first time    -> the first run (the stepper), before anything else
 //   signed in, been through  -> where they were going; the sign-in page has nothing for them
 // Who signed in, and with which provider, makes no difference here: it is our own session that is read.
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   // On by default. Only switched off to work on the app without a wallet.
   if (!authRequired()) return NextResponse.next();
 

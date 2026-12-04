@@ -1,7 +1,7 @@
 import type { Node, Strategy } from "@/types/strategy";
 
-import { describeCondition, describeIndicator } from "../describe";
 import type { BlockDisplay, Chip } from "./types";
+import { describeCondition, describeIndicator } from "../describe";
 
 type NodeOf<Type extends Node["type"]> = Extract<Node, { type: Type }>;
 

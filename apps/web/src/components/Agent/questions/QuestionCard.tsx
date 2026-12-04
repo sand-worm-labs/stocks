@@ -7,15 +7,9 @@ import {
   useRef,
   useState,
 } from "react";
-import { PiCaretLeft, PiCaretRight, PiX } from "react-icons/pi";
+import { PiArrowRight, PiCheckBold, PiSparkleFill } from "react-icons/pi";
 
 import { buttonVariants } from "@/components/Button/Button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import {
   answersFrom,
   type Draft,
@@ -27,6 +21,7 @@ import { errorMessage } from "@/lib/strategies/client";
 import type { Answer, Question } from "@/types/agent";
 
 import { QuestionBody } from "./QuestionBody";
+import { QuestionHeader } from "./QuestionHeader";
 import { ReviewStep } from "./ReviewStep";
 
 export type QuestionCardProps = {
@@ -38,14 +33,11 @@ export type QuestionCardProps = {
   onClose: () => void;
 };
 
-const ARROW =
-  "hover:bg-hover-bg rounded-md p-1 disabled:pointer-events-none disabled:opacity-30";
-
 const isTyping = (target: EventTarget) =>
   target instanceof HTMLInputElement &&
   ["text", "search"].includes(target.type);
 
-// The agent's questions in a modal, one at a time, then one look over everything before it is saved
+// The agent's questions as a card in the conversation, one at a time, then one look over everything before it is saved
 export function QuestionCard({
   questions,
   balance,
@@ -107,8 +99,9 @@ export function QuestionCard({
     if (canGoOn) go(index + 1);
   };
 
-  // A number picks that row of a choice
+  // Esc shuts the card, and a number picks that row of a choice
   const onKeyDown = (event: KeyboardEvent) => {
+    if (event.key === "Escape") return onClose();
     if (question?.input.kind !== "choice" || isTyping(event.target)) return;
     const option = question.input.options[Number(event.key) - 1];
     if (option) setDraft(question.id, option.value);
@@ -120,74 +113,54 @@ export function QuestionCard({
     return answers.length ? "Apply" : "Skip all";
   };
 
-  // Esc and a click outside shut it, as the X does
-  return (
-    <Dialog open={isOpen} onOpenChange={open => !open && onClose()}>
-      <DialogContent
-        // The form takes the focus, so a number picks a choice at once
-        onOpenAutoFocus={event => {
-          event.preventDefault();
-          form.current?.focus();
-        }}
-        className="max-w-[480px] gap-0 p-0 sm:p-0"
-      >
-        <form
-          ref={form}
-          tabIndex={-1}
-          aria-label="Questions from the agent"
-          noValidate
-          onSubmit={submit}
-          onKeyDown={onKeyDown}
-          className="outline-none"
-        >
-          <header className="flex items-start gap-2 px-4 pt-3">
-            <div className="min-w-0 flex-1">
-              <DialogTitle className="text-[13.5px]">
-                {question ? question.prompt : "Check your answers"}
-              </DialogTitle>
-              <DialogDescription className="text-xs">
-                {question
-                  ? (question.recommendation?.reason ?? question.why)
-                  : "Nothing is saved until you apply it."}
-              </DialogDescription>
-            </div>
-            <div className="text-ink-400 flex flex-none items-center text-xs">
-              <button
-                type="button"
-                aria-label="Previous question"
-                disabled={index === 0}
-                onClick={() => go(index - 1)}
-                className={ARROW}
-              >
-                <PiCaretLeft aria-hidden="true" />
-              </button>
-              <span className="tabular-nums">
-                {question ? `${index + 1} of ${questions.length}` : "Review"}
-              </span>
-              <button
-                type="button"
-                aria-label="Next question"
-                disabled={!question}
-                onClick={() => go(index + 1)}
-                className={ARROW}
-              >
-                <PiCaretRight aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                aria-label="Close and type instead"
-                onClick={onClose}
-                className={`${ARROW} ml-1`}
-              >
-                <PiX aria-hidden="true" />
-              </button>
-            </div>
-          </header>
+  const choices =
+    question?.input.kind === "choice" ? question.input.options.length : 0;
+  const reason = question?.recommendation?.reason;
+  const SubmitIcon = question ? PiArrowRight : PiCheckBold;
 
-          <div className="max-h-[55dvh] overflow-y-auto px-4 py-3">
+  // Hidden when shut, not removed, so what was picked is still there when it is opened again
+  return (
+    <section
+      hidden={!isOpen}
+      className="border-border-secondary bg-block-surface dark:border-border-tertiary flex-none overflow-hidden rounded-3xl border"
+    >
+      <form
+        ref={form}
+        tabIndex={-1}
+        aria-label="Questions from the agent"
+        noValidate
+        onSubmit={submit}
+        onKeyDown={onKeyDown}
+        className="flex flex-col outline-none"
+      >
+        <QuestionHeader
+          index={index}
+          total={questions.length}
+          onGo={go}
+          onClose={onClose}
+        />
+
+        <div className="px-5 py-4">
+          {/* Keyed, so each question slides in as it comes */}
+          <div key={question?.id ?? "review"} className="animate-panel">
+            <h3 className="text-lg leading-tight tracking-tight text-balance">
+              {question ? question.prompt : "Check your answers"}
+            </h3>
+            <p className="text-ink-400 mt-1.5 mb-4 flex gap-1.5 text-[13px]">
+              {reason && (
+                <PiSparkleFill
+                  aria-hidden="true"
+                  className="text-mark mt-0.5 flex-none"
+                />
+              )}
+              <span>
+                {question
+                  ? (reason ?? question.why)
+                  : "Nothing is saved until you apply it."}
+              </span>
+            </p>
             {question ? (
               <QuestionBody
-                key={question.id}
                 question={question}
                 draft={drafts[question.id]}
                 balance={balance}
@@ -197,50 +170,62 @@ export function QuestionCard({
             ) : (
               <ReviewStep questions={questions} drafts={drafts} onChange={go} />
             )}
-            {failure && (
-              <p
-                role="alert"
-                className="mt-2 text-xs text-red-600 dark:text-red-400"
-              >
-                {failure}
-              </p>
-            )}
           </div>
+          {failure && (
+            <p
+              role="alert"
+              className="mt-3 text-xs text-red-600 dark:text-red-400"
+            >
+              {failure}
+            </p>
+          )}
+        </div>
 
-          <footer className="border-border-secondary dark:border-border-tertiary flex items-center gap-2 border-t px-4 py-2.5">
+        <footer className="flex items-center gap-2 px-5 pb-4">
+          <div className="text-ink-400 mr-auto flex items-center gap-3 text-xs">
             <button
               type="button"
               onClick={onClose}
-              className="text-ink-400 hover:text-ink-100 mr-auto text-xs"
+              className="hover:text-ink-100 transition-colors"
             >
               Type instead
             </button>
-            {question && (
-              <button
-                type="button"
-                onClick={skip}
-                className={buttonVariants({
-                  intent: "outline",
-                  size: "compact",
-                })}
-              >
-                Skip
-              </button>
+            {choices > 0 && (
+              <span className="hidden sm:inline">
+                or press 1–{choices} to pick
+              </span>
             )}
+          </div>
+          {question && (
             <button
-              type="submit"
-              disabled={!canGoOn || isSaving}
+              type="button"
+              onClick={skip}
               className={buttonVariants({
-                intent: "dark",
+                intent: "outline",
                 size: "compact",
-                className: "disabled:opacity-50",
+                className: "px-5",
               })}
             >
-              {submitLabel()}
+              Skip
             </button>
-          </footer>
-        </form>
-      </DialogContent>
-    </Dialog>
+          )}
+          <button
+            type="submit"
+            disabled={!canGoOn || isSaving}
+            className={buttonVariants({
+              intent: "dark",
+              size: "compact",
+              className: "group font-medium disabled:opacity-40",
+            })}
+          >
+            {submitLabel()}
+            <SubmitIcon
+              aria-hidden="true"
+              className="transition-transform group-enabled:group-hover:translate-x-0.5"
+            />
+          </button>
+        </footer>
+      </form>
+    </section>
   );
 }

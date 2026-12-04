@@ -14,12 +14,17 @@ async function* agentSaying(...events: unknown[]) {
   yield* events;
 }
 
-function design(agentSteps?: DesignDeps["agentSteps"]) {
+function design(
+  agentSteps?: DesignDeps["agentSteps"],
+  isStopped?: DesignDeps["isStopped"],
+  brief = IDEA
+) {
   const steps: DesignStep[] = [];
   const kept: { design?: Design; reply?: DesignReply } = {};
   const deps: DesignDeps = {
-    brief: IDEA,
+    brief,
     agentSteps,
+    isStopped,
     market: async () => market,
     finish: async made => void (kept.design = made),
     keepReply: async reply => void (kept.reply = reply),
@@ -95,6 +100,23 @@ describe("designing a strategy in front of the person", () => {
     expect(kept.reply?.steps.length).toBeGreaterThan(1);
   });
 
+  it("says the person stopped it, and still finishes the design", async () => {
+    const { run, steps, kept } = design(
+      async function* () {
+        throw new Error("aborted");
+      },
+      () => true
+    );
+    await run();
+
+    expect(steps[0]).toEqual({
+      type: "fallback",
+      reason: "You stopped your AI, so I read the rest from your idea.",
+    });
+    expect(steps.at(-1)).toEqual({ type: "done" });
+    expect(kept.design).toBeDefined();
+  });
+
   it("keeps what the AI made before it failed, and fills in the rest", async () => {
     const { run, steps, kept } = design(async function* () {
       yield { type: "name", name: "Food on the table" };
@@ -121,6 +143,42 @@ describe("designing a strategy in front of the person", () => {
     expect(kept.design?.budget).toBe(500);
     const asked = kept.reply?.questions?.map(({ field }) => field);
     expect(asked).not.toContain("budget");
+  });
+
+  it("takes the fall they'd panic at as the whole strategy's limit, and doesn't ask for it", async () => {
+    const wrongly = { type: "rule", rule: { type: "stop-loss", limit: 0.2 } };
+    for (const events of [
+      [wrongly],
+      [{ type: "rule", rule: { type: "max-weight", limit: 0.2 } }],
+    ]) {
+      const { run, kept } = design(
+        () => agentSaying(...events),
+        undefined,
+        "Grow 500 USDC with robotics. I'd panic at −20%."
+      );
+      await run();
+
+      const types = kept.design?.rules.map(({ type }) => type);
+      expect(types).toContain("portfolio-stop");
+      expect(types).not.toContain("stop-loss");
+      const asked = kept.reply?.questions?.map(({ field }) => field);
+      expect(asked).not.toContain("portfolio-stop");
+    }
+  });
+
+  it("keeps a stop-loss the idea asks for by name", async () => {
+    const { run, kept } = design(
+      () =>
+        agentSaying({
+          type: "rule",
+          rule: { type: "stop-loss", limit: 0.2 },
+        }),
+      undefined,
+      "Food, with a stop-loss of 20% on each stock"
+    );
+    await run();
+
+    expect(kept.design?.rules.map(({ type }) => type)).toContain("stop-loss");
   });
 
   it("drops a step the app wouldn't take, and doesn't show a second rule of a kind", async () => {

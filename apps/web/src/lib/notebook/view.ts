@@ -7,13 +7,24 @@ export type NotebookOutput =
   | { type: "image"; data: string }
   | { type: "chart"; data: unknown[]; layout: Record<string, unknown> }
   | { type: "table"; columns: string[]; rows: unknown[][]; rowCount: number }
+  | { type: "failed" }
   | { type: "unshown"; why: string };
+
+export type CellType = "markdown" | "text" | "python" | "sql" | "other";
 
 export type NotebookTile =
   | { id: string; kind: "heading"; text: string }
-  | { id: string; kind: "cell"; title: string; outputs: NotebookOutput[] };
+  | {
+      id: string;
+      kind: "cell";
+      type: CellType;
+      title: string;
+      codeLines?: number;
+      outputs: NotebookOutput[];
+    };
 
 export type NotebookView = {
+  title: string;
   notebook: NotebookTile[];
   dashboard: NotebookTile[];
 };

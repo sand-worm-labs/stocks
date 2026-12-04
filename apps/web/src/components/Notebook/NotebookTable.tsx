@@ -12,7 +12,7 @@ export function NotebookTable({ columns, rows, rowCount }: Table) {
     <div className="flex flex-col gap-1">
       <div className="max-h-72 overflow-auto">
         <table className="w-full text-left text-[11.5px]">
-          <thead>
+          <thead className="bg-hover-bg">
             <tr>
               {columns.map(column => (
                 <th key={column} className="px-2 py-1 font-semibold">

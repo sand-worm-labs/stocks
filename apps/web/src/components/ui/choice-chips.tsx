@@ -20,7 +20,11 @@ export function ChoiceChips<T extends string | number>({
   fill,
 }: ChoiceChipsProps<T>) {
   return (
-    <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-1.5">
+    <div
+      role="radiogroup"
+      aria-label={label}
+      className="flex flex-wrap gap-1.5"
+    >
       {choices.map(choice => (
         <button
           key={choice.value}

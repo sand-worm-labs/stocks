@@ -18,6 +18,7 @@ import {
 import { NotSignedIn, whoOwns } from "../../lib/identity";
 import { describeError, logger } from "../../lib/log";
 import { credentialsOf, readJson, send, stopWhenGone } from "../request";
+import { ToolsUnavailable } from "../../mastra/mcp/stocks-mcp";
 
 const log = logger("chat-route");
 
@@ -32,6 +33,8 @@ export const chatSchema = z.object({
     .max(MAX_STRATEGY_ID_CHARS)
     .regex(STRATEGY_ID_PATTERN, STRATEGY_ID_HINT),
   model: z.string().trim().regex(MODEL_PATTERN, MODEL_PATTERN_HINT),
+  // The strategy's research notebook, when it has one
+  notebookUrl: z.string().url().max(500).optional(),
   earlier: z
     .array(
       z.object({
@@ -85,6 +88,10 @@ export async function handleChat(
     if (signal.aborted) {
       log.warn("Stopped: the person left or it took too long", { requestId });
       return send(response, 504, { error: MESSAGES.tookTooLong });
+    }
+    // Already logged with its reason where the tools were listed
+    if (error instanceof ToolsUnavailable) {
+      return send(response, 503, { error: MESSAGES.toolsUnavailable });
     }
     log.error("The message could not be answered", {
       requestId,

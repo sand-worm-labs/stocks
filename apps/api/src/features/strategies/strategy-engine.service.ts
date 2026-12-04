@@ -19,7 +19,6 @@ import {
 import { createLocalPipeline } from "@/features/strategies/design/local-pipeline";
 import { ResearchFailure } from "@/features/research/research-failure";
 import type { GetDailyPrices } from "@/features/research/prices";
-import { createPackFor } from "@/features/research/idea-pack";
 import { getProducer } from "@/features/research/producer.factory";
 import { completeRecord } from "@/features/strategies/lifecycle/complete-record";
 import { StoreConflict } from "@/features/strategies/lifecycle/store-conflict";
@@ -113,7 +112,6 @@ export class StrategyEngine
       producer: getProducer({
         market: () => stocks.source.getStocks(),
         getPrices: pricesFrom(yahoo),
-        packFor: createPackFor(() => stocks.market()),
       }),
       prices: () => stocks.prices(),
       market: () => stocks.market(),
@@ -182,10 +180,7 @@ export class StrategyEngine
   /// Starts a waiting run's work and returns at once: it takes minutes, and what goes wrong is kept on the run for the person to see
   startResearch(ownerId: string, id: string, context: ProduceContext) {
     this.steps
-      .produce(ownerId, id, {
-        ...context,
-        chatLog: log => this.chatLog.keep(ownerId, id, log),
-      })
+      .produce(ownerId, id, context)
       .catch((error: unknown) => this.logger.error(error));
   }
 }

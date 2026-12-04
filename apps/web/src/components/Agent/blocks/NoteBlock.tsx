@@ -12,7 +12,7 @@ export function NoteBlock({
     return (
       <div
         data-block
-        className="border-border-secondary dark:border-border-tertiary flex flex-col gap-1 rounded-xl border p-3.5 text-sm leading-6"
+        className="bg-hover-bg flex flex-col gap-1 rounded-2xl p-3.5 text-sm leading-6 dark:bg-white/5"
       >
         <span className="text-ink-400 flex items-center gap-2 text-xs font-medium">
           <span

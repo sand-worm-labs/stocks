@@ -40,6 +40,23 @@ const connectOverHttp: Connect = async ({ url, token }) => {
 // A Sandworm tool that has the name of one of ours is told apart by this in front of it
 export const SANDWORM_PREFIX = "sandworm_";
 
+// Sandworm's server is somebody else's: when it hangs, the Stocks tools are still listed. Under the 60 seconds a client waits for the
+// list, and well over the few seconds it normally takes.
+export const SANDWORM_LIST_WAIT_MS = 30_000;
+
+async function within<T>(waitMs: number, work: Promise<T>) {
+  let timer: NodeJS.Timeout | undefined;
+  const tooLong = new Promise<never>((_resolve, reject) => {
+    const giveUp = () => reject(new Error(`No answer in ${waitMs}ms`));
+    timer = setTimeout(giveUp, waitMs);
+  });
+  try {
+    return await Promise.race([work, tooLong]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 type Handler = (request: never, extra: never) => Promise<unknown>;
 type Handlers = Map<string, Handler>;
 
@@ -110,15 +127,21 @@ export function addSandwormTools(
   const ownNames = async (extra: unknown) =>
     new Set((await ownList(extra)).tools.map(({ name }) => name));
 
+  const listTheirs = async () => {
+    const tools = await sandworm();
+    return tools?.listTools();
+  };
+
   server.server.setRequestHandler(
     ListToolsRequestSchema,
     async (_request, extra) => {
       const own = await ownList(extra);
-      const theirs = await (
-        await sandworm()
-      )
-        ?.listTools()
-        .catch(error => (console.error(error), undefined));
+      const theirs = await within(SANDWORM_LIST_WAIT_MS, listTheirs()).catch(
+        error => {
+          console.error("Sandworm's tools could not be listed", error);
+          return undefined;
+        }
+      );
       if (!theirs) return own;
 
       const taken = new Set(own.tools.map(({ name }) => name));

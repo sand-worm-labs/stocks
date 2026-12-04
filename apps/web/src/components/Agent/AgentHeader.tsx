@@ -22,6 +22,9 @@ export function AgentHeader({
 }: Pick<AgentScript, "activityHref">) {
   const { close } = useAgentPanel();
   const frame = useAgentWindow();
+  // With nothing to press, the conversation needs no bar over it
+  if (!activityHref && !frame && !close) return null;
+
   const FrameIcon = frame?.isFloating ? PiSidebarSimple : PiArrowSquareOut;
   const frameAction = frame?.isFloating
     ? "Dock the agent to the side"
@@ -31,7 +34,7 @@ export function AgentHeader({
     <header
       onPointerDown={frame?.startDrag}
       className={cn(
-        "flex items-center gap-2 px-4 py-3",
+        "border-border-secondary dark:border-border-tertiary flex h-11 flex-none items-center gap-2 border-b px-4",
         frame && "lg:cursor-grab lg:touch-none lg:active:cursor-grabbing"
       )}
     >

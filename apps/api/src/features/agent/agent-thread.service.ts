@@ -123,6 +123,12 @@ export class AgentThread {
     return { ...answered, messages: [...answered.messages, toMessage(kept)] };
   }
 
+  /// Stops what the agent is working on in this chat, if it is working on anything
+  async stop(ownerId: string, strategyId: string) {
+    await this.strategyOf(ownerId, strategyId);
+    return { stopped: this.modelChat.stop(strategyId) };
+  }
+
   private async answerTo(
     ownerId: string,
     strategyId: string,
@@ -145,8 +151,10 @@ export class AgentThread {
         const record = await this.strategyOf(ownerId, strategyId);
         return stageOf(record);
       };
+      const { research } = await this.strategyOf(ownerId, strategyId);
       return this.modelChat.say(
         {
+          backtest: research,
           agentUrl,
           ownerId,
           sandwormToken,

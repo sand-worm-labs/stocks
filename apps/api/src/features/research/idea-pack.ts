@@ -11,9 +11,3 @@ export function packForIdea(brief: string, market: Market): MarketPack {
 }
 
 // Where the research gets it from: the market as it stands, when it is asked for
-export type PackFor = (brief: string) => Promise<MarketPack>;
-
-export const createPackFor =
-  (market: () => Promise<Market>): PackFor =>
-  async brief =>
-    packForIdea(brief, await market());

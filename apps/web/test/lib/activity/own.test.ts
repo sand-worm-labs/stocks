@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 
 import { tradeTotals } from "@/lib/activity/filter";
 import { activityOf } from "@/lib/activity/own";
-import { notificationsOf } from "@/lib/notifications/notifications";
 import { openingLedger } from "@/lib/money/ledger";
+import { notificationsOf } from "@/lib/notifications/notifications";
 import type { StrategyRecord } from "@/types/store";
 
 const record = {

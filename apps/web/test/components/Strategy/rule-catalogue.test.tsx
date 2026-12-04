@@ -9,8 +9,8 @@ import {
   checkRules,
   describeRule,
   explainRule,
-  rulesSchema,
   type RuleSpec,
+  rulesSchema,
 } from "@/lib/rules/spec";
 import { strategySchema } from "@/lib/strategy/schema";
 import type { Portfolio } from "@/types/portfolios";

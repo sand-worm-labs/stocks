@@ -16,6 +16,10 @@ vi.mock("@/components/Notebook/NotebookPanel", () => ({
   ),
 }));
 
+vi.mock("next/font/local", () => ({
+  default: () => ({ className: "font" }),
+}));
+
 // `as never` below: the component reads only the messages of a thread
 const link = (documentId: string) => ({ workspaceId: "ws", documentId });
 
@@ -41,5 +45,18 @@ describe("StrategyNotebook", () => {
     const { container } = render(<StrategyNotebook strategyId="s1" />);
 
     expect(container).toBeEmptyDOMElement();
+  });
+});
+
+describe("StrategyNotebook while it is being written", () => {
+  it("holds room for what is coming, even before there is a notebook", async () => {
+    vi.mocked(loadThread).mockResolvedValue({ messages: [] } as never);
+    vi.mocked(notebooksByMessage).mockReturnValue(new Map());
+
+    render(<StrategyNotebook strategyId="s1" isResearching isWriting />);
+
+    expect(
+      await screen.findByRole("status", { name: "Research on its way" })
+    ).toBeInTheDocument();
   });
 });

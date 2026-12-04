@@ -6,15 +6,15 @@ import {
   windowFor,
 } from "@/lib/markets/history";
 import { getBaseTokens } from "@/lib/markets/tokens";
-import { getOwnStrategies } from "@/lib/strategies/source";
-import type { Benchmark } from "@/types/benchmarks";
-
-import type { Portfolio } from "@/types/portfolios";
 import {
   valueHistory,
   type ValuePoint,
   walletHistory,
 } from "@/lib/money/history";
+import { getOwnStrategies } from "@/lib/strategies/source";
+import type { Benchmark } from "@/types/benchmarks";
+
+import type { Portfolio } from "@/types/portfolios";
 import { isLive } from "./portfolio";
 
 export type ChartEvent = { time: number; label: string };

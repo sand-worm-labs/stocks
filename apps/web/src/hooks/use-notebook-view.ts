@@ -13,14 +13,15 @@ import {
 const LIVE_MS = 5000;
 const QUIET_MS = 30_000;
 
-export function useNotebookView(
-  { workspaceId, documentId }: NotebookRef,
-  isLive: boolean
-) {
+// Without a notebook there is nothing to read
+export function useNotebookView(ref: NotebookRef | undefined, isLive: boolean) {
+  const workspaceId = ref?.workspaceId;
+  const documentId = ref?.documentId;
   const [view, setView] = useState<NotebookView>();
   const [hasFailed, setHasFailed] = useState(false);
 
   useEffect(() => {
+    if (!workspaceId || !documentId) return;
     let isGone = false;
     const read = async () => {
       if (document.visibilityState !== "visible") return;

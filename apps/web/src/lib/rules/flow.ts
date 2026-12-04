@@ -1,15 +1,15 @@
-import { BLOCK_WIDTH, INDENT } from "@/lib/strategy/flow/layout";
-
-import { isExit, type RuleReading } from "./readings";
-import { fieldOf } from "./edit";
-import { explainRule, type RuleSpec, specOf } from "./spec";
-import type { TradingDays } from "./trading-days";
 import {
   CONDITION_MODE,
   RULE_KIND,
   RULE_STATE,
   RULE_TYPE,
 } from "@/constants/rules";
+import { BLOCK_WIDTH, INDENT } from "@/lib/strategy/flow/layout";
+
+import { fieldOf } from "./edit";
+import { isExit, type RuleReading } from "./readings";
+import { explainRule, type RuleSpec, specOf } from "./spec";
+import type { TradingDays } from "./trading-days";
 
 type CheckKind = "checks" | "rule" | "orders";
 // Close to a rule's line but not over it

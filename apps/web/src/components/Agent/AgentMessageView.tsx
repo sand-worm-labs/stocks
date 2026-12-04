@@ -25,7 +25,7 @@ export function AgentMessageView({
           block.type === "text" ? (
             <p
               key={i}
-              className="bg-hover-bg border-hover-border dark:border-border-tertiary w-fit max-w-full rounded-2xl rounded-br-sm border px-4 py-2.5 text-[13px] leading-relaxed break-words whitespace-pre-wrap max-lg:text-[15px] dark:bg-white/5"
+              className="bg-hover-bg w-fit max-w-full rounded-3xl px-4 py-2.5 text-sm leading-6 break-words whitespace-pre-wrap max-lg:text-[15px] dark:bg-white/5"
             >
               {block.text}
             </p>

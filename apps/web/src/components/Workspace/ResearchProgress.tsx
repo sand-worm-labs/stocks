@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { PiCheckCircle, PiCircleNotch } from "react-icons/pi";
+import { PiCircleNotch } from "react-icons/pi";
 
 import { useNow } from "@/hooks/use-now";
 
@@ -39,21 +39,16 @@ export function ResearchProgress({
     void onDone();
   }, [isOver, onDone]);
 
-  const isFinished = !running || isOver;
+  // Once over, the results speak for themselves and the chat keeps the room
+  if (!running || isOver) return null;
 
   return (
     <div className="bg-hover-bg flex items-center gap-3 rounded-2xl px-3.5 py-2.5 dark:bg-white/5">
-      {isFinished ? (
-        <PiCheckCircle size={20} className="text-mark flex-none" />
-      ) : (
-        <PiCircleNotch
-          size={20}
-          className="text-ink-400 flex-none animate-spin"
-        />
-      )}
-      <h2 className="text-xs font-medium">
-        {isFinished ? "Research done" : "Researching…"}
-      </h2>
+      <PiCircleNotch
+        size={20}
+        className="text-ink-400 flex-none animate-spin"
+      />
+      <h2 className="text-xs font-medium">Researching…</h2>
     </div>
   );
 }

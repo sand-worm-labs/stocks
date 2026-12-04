@@ -11,6 +11,7 @@ import { CallerRequest } from "@/core/decorators/asking.decorator";
 import {
   agentOwner,
   hasAgentToken,
+  isAppAgent as isFromAppAgent,
 } from "@/features/auth/mcp-oauth/agent-token";
 import {
   authRequired,
@@ -51,7 +52,8 @@ export class PersonGuard implements CanActivate {
       : await signedIn(request);
     if (!ownerId) throw new UnauthorizedException("Sign in first");
 
-    request.caller = { ownerId, isAgent };
+    const isAppAgent = isAgent && (await isFromAppAgent(request.headers));
+    request.caller = { ownerId, isAgent, isAppAgent };
     return true;
   }
 }

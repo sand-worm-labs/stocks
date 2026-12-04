@@ -212,7 +212,7 @@ export function moreOfReply(
       : TEXT.proposals.moreOf.thatStock;
     return reply(
       say(TEXT.proposals.moreOf.notInStrategy(word)),
-      links(link(LINK.changeRules, "adapt", record.id))
+      links(link(LINK.changeRules, "rules", record.id))
     );
   }
 
@@ -230,7 +230,7 @@ export function moreOfReply(
         TEXT.proposals.moreOf.refused(formatPercent(target), position.name),
         "negative"
       ),
-      links(link(LINK.changeRules, "adapt", record.id))
+      links(link(LINK.changeRules, "rules", record.id))
     );
   }
 
@@ -262,5 +262,5 @@ export function lockedReply(
   }
   const text =
     what === "rules" ? TEXT.rules.lockedRules : TEXT.rules.lockedStocks;
-  return reply(say(text), links(link(LINK.changeRules, "adapt", record.id)));
+  return reply(say(text), links(link(LINK.changeRules, "rules", record.id)));
 }

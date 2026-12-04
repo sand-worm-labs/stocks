@@ -2,8 +2,6 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 
 import { AgentWorkspace } from "@/components/Agent/AgentWorkspace";
-import { AppLink } from "@/components/AppLink/AppLink";
-import { buttonVariants } from "@/components/Button/Button";
 import { ReviewAndBuy } from "@/components/Buy/ReviewAndBuy";
 import { FlowLayout } from "@/components/Flow/FlowLayout";
 import { PortfolioBreadcrumb } from "@/components/Flow/PortfolioBreadcrumb";
@@ -96,13 +94,6 @@ export default async function ReportPage({
         plan={report.plan}
         verdict={result?.verdict ? verdictOf(result.verdict) : report.verdict}
       >
-        <AppLink
-          route="adapt"
-          slug={portfolio.id}
-          className={buttonVariants({ intent: "outline", size: "compact" })}
-        >
-          Refine
-        </AppLink>
         {portfolio.status !== "live" && portfolio.status !== "closed" && (
           <ReviewAndBuy
             orders={orders}
@@ -121,7 +112,7 @@ export default async function ReportPage({
             eyebrow={`Strategy results · ${portfolio.name}`}
           />
           <MetricTiles metrics={report.metrics} />
-          <ReportColumn report={report} portfolioId={portfolio.id} />
+          <ReportColumn report={report} />
         </>
       )}
     </FlowLayout>

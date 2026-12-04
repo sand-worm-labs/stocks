@@ -13,7 +13,7 @@ import {
   ReactFlow,
 } from "@xyflow/react";
 import { useTheme } from "next-themes";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useId, useMemo, useState } from "react";
 
 type Size = { width: number; height: number };
 
@@ -33,7 +33,7 @@ function withMeasured(
   return next;
 }
 
-type FlowCanvasProps = {
+export type FlowCanvasProps = {
   nodes: Node[];
   edges: Edge[];
   nodeTypes: NodeTypes;
@@ -49,6 +49,8 @@ export function FlowCanvas({
   onHover,
 }: FlowCanvasProps) {
   const { resolvedTheme } = useTheme();
+  // The same diagram can be on the page twice, and each needs its own names for what it draws
+  const id = useId();
   // The nodes are made by the caller and made again as the rules change. React Flow hides a new node object, and drops its lines,
   // until it knows its size, which flickers the diagram. So each size it measures is kept here and handed back with the node.
   const [sizes, setSizes] = useState<Record<string, Size>>({});
@@ -71,6 +73,7 @@ export function FlowCanvas({
       className="border-border-secondary dark:border-border-tertiary overflow-hidden rounded-2xl border"
     >
       <ReactFlow
+        id={id}
         nodes={sized}
         onNodesChange={onNodesChange}
         edges={edges}

@@ -1,11 +1,13 @@
 "use client";
 
 import { type ComponentType, type ReactNode, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { PiCaretLeft } from "react-icons/pi";
 
 import { cn } from "@/lib/utils";
 
-import { useStudioRoom } from "./NotebookLayout";
+import { useStudio } from "./NotebookLayout";
+import { RAIL_BUTTON, useRail } from "./RailContext";
 
 export type StudioSection = {
   id: string;
@@ -79,6 +81,34 @@ function MadeList({ sections, onChange }: Omit<StudioTabsProps, "current">) {
   );
 }
 
+// The tiles as a column of icons, for when the studio is shut
+function RailIcons({ sections, onChange }: Omit<StudioTabsProps, "current">) {
+  const { slot, show } = useRail();
+  if (!slot) return null;
+
+  const open = (id: string) => {
+    show();
+    onChange(id);
+  };
+
+  return createPortal(
+    sections.map(({ id, label, icon: Icon, tint, isLocked }) => (
+      <button
+        key={id}
+        type="button"
+        aria-label={`Open ${label}`}
+        title={label}
+        disabled={isLocked}
+        onClick={() => open(id)}
+        className={RAIL_BUTTON}
+      >
+        <Icon size={20} className={tint} />
+      </button>
+    )),
+    slot
+  );
+}
+
 // The studio's tiles and what has been made, or the one thing opened from them. A section is drawn when it is first opened (a chart
 // can't be drawn out of sight) and then kept, so coming back to it finds it as it was left.
 export function StudioTabs({ sections, current, onChange }: StudioTabsProps) {
@@ -86,22 +116,29 @@ export function StudioTabs({ sections, current, onChange }: StudioTabsProps) {
   if (current && !opened.includes(current)) setOpened([...opened, current]);
   const open = sections.find(({ id }) => id === current);
 
-  const setNeedsRoom = useStudioRoom();
+  const { setNeedsRoom, headerSlot } = useStudio();
   useEffect(() => setNeedsRoom(Boolean(current)), [current, setNeedsRoom]);
 
   return (
     <div className="flex flex-col gap-4">
-      {open ? (
-        <button
-          type="button"
-          onClick={() => onChange(null)}
-          aria-label="Back to the studio"
-          className="text-ink-400 hover:text-ink-100 flex items-center gap-1.5 self-start text-[13px] print:hidden"
-        >
-          <PiCaretLeft aria-hidden="true" />
-          Studio / <span className="text-ink-100">{open.label}</span>
-        </button>
-      ) : (
+      <RailIcons sections={sections} onChange={onChange} />
+      {open &&
+        headerSlot &&
+        createPortal(
+          <button
+            type="button"
+            onClick={() => onChange(null)}
+            aria-label="Back to the studio"
+            className="text-ink-400 hover:text-ink-100 flex max-w-full items-center gap-1.5"
+          >
+            <PiCaretLeft aria-hidden="true" className="flex-none" />
+            <span className="truncate">
+              Studio / <span className="text-ink-100">{open.label}</span>
+            </span>
+          </button>,
+          headerSlot
+        )}
+      {!open && (
         <div className="flex flex-col gap-4 print:hidden">
           <Tiles sections={sections} onChange={onChange} />
           <MadeList sections={sections} onChange={onChange} />

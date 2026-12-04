@@ -10,6 +10,7 @@ const REPEATABLE: RuleSpec["type"][] = [
   RULE_TYPE.limitSell,
   RULE_TYPE.buyWhen,
   RULE_TYPE.sellWhen,
+  RULE_TYPE.sellOnFall,
 ];
 
 const keyOf = (spec: RuleSpec) =>

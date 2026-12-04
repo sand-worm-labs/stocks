@@ -53,3 +53,16 @@ export const isBeingResearched = (
         Boolean(block.notebookUrl?.includes(documentId))
     )
   );
+
+/// How many things have been done in this notebook, which going up says it has changed
+export const stepsIn = (
+  messages: AgentMessage[],
+  { documentId }: NotebookRef
+) =>
+  messages
+    .flatMap(({ blocks }) => blocks)
+    .reduce((count, block) => {
+      if (block.type !== "tool-run") return count;
+      if (!block.notebookUrl?.includes(documentId)) return count;
+      return count + block.steps.length;
+    }, 0);

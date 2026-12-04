@@ -13,7 +13,7 @@ const controller = new SandwormController(
   {} as NotebookViewService
 );
 
-const ME = { ownerId: "user-1", isAgent: false };
+const ME = { ownerId: "user-1", isAgent: false, isAppAgent: false };
 const asked = (method: string, url: string) =>
   ({ method, url }) as FastifyRequest;
 const answerWith = () => {

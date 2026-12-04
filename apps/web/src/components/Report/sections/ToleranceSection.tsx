@@ -1,5 +1,3 @@
-import { AppLink } from "@/components/AppLink/AppLink";
-import { buttonVariants } from "@/components/Button/Button";
 import { formatPercent } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { Report } from "@/types/report";
@@ -8,12 +6,11 @@ import { ReportSection, SectionIntro } from "../ReportSection";
 
 const HEADROOM = 1.17;
 
-type ToleranceSectionProps = { report: Report; portfolioId: string };
-
 export function ToleranceSection({
-  report: { tolerance, version },
-  portfolioId,
-}: ToleranceSectionProps) {
+  report: { tolerance },
+}: {
+  report: Report;
+}) {
   const { panic, worst, fits, text } = tolerance;
   const scale = Math.max(Math.abs(worst), Math.abs(panic), 0.05) * HEADROOM;
   const worstAt = `${(Math.abs(worst) / scale) * 100}%`;
@@ -63,17 +60,6 @@ export function ToleranceSection({
           </span>
         </div>
       </div>
-      {!fits && version === 1 && (
-        <div>
-          <AppLink
-            route="adapt"
-            slug={portfolioId}
-            className={buttonVariants({ intent: "outline", size: "compact" })}
-          >
-            Show me a version that fits
-          </AppLink>
-        </div>
-      )}
     </ReportSection>
   );
 }

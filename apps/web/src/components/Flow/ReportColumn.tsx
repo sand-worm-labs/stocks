@@ -10,13 +10,7 @@ import { SummarySection } from "../Report/sections/SummarySection";
 import { ToleranceSection } from "../Report/sections/ToleranceSection";
 import { VsBenchmarkSection } from "../Report/sections/VsBenchmarkSection";
 
-export function ReportColumn({
-  report,
-  portfolioId,
-}: {
-  report: Report;
-  portfolioId: string;
-}) {
+export function ReportColumn({ report }: { report: Report }) {
   const {
     checks,
     concentration,
@@ -25,18 +19,13 @@ export function ReportColumn({
     researchNote,
     sources,
     summary,
-    tolerance,
     venue,
     verdict,
   } = report;
 
   return (
     <>
-      <SummarySection
-        summary={summary}
-        portfolioId={portfolioId}
-        suggestAdapt={!tolerance.fits}
-      />
+      <SummarySection summary={summary} />
       <ChecksSection
         title="Edge or gambling?"
         checks={checks.honesty}
@@ -44,7 +33,7 @@ export function ReportColumn({
       />
       <VsBenchmarkSection report={report} />
       <DrawdownSection report={report} />
-      <ToleranceSection report={report} portfolioId={portfolioId} />
+      <ToleranceSection report={report} />
       <ConcentrationSection concentration={concentration} />
       <ChecksSection
         title="Robustness"

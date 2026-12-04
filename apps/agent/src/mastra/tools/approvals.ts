@@ -3,6 +3,7 @@ import {
   MAX_CARD_ROWS,
   MESSAGES,
   SECRET_SETTING_TOOL,
+  STOCKS_ASKS_FIRST,
   TOOL_PREFIX,
 } from "../../constants";
 import { logger } from "../../lib/log";
@@ -51,10 +52,12 @@ const shownArgs = (tool: string, args: Record<string, unknown>) =>
 /// never from what the model says about it, so the card can't differ from what
 /// would be done
 export function summarize(tool: string, args: Record<string, unknown>) {
-  const rows = Object.entries(shownArgs(tool, args))
+  const given = Object.entries(shownArgs(tool, args))
     .filter(([, value]) => value !== undefined && value !== null)
-    .slice(0, MAX_CARD_ROWS)
     .map(([label, value]) => ({ label: humanize(label), value: shown(value) }));
+  const effect = STOCKS_ASKS_FIRST.get(tool);
+  const said = effect ? [{ label: "What happens", value: effect }] : [];
+  const rows = [...said, ...given].slice(0, MAX_CARD_ROWS);
   return { title: humanize(tool), rows };
 }
 
@@ -74,8 +77,11 @@ export function gateDestructive<Tool extends object>(
     if (!waitsForConfirm(key, tool)) return [key, tool] as const;
 
     const propose = async (input: Record<string, unknown>) => {
+      // `request` is the model's retelling of what the person said, which is no part of the step
+      const asked = { ...input };
+      delete asked.request;
       // Only a Stocks tool is about a strategy
-      const args = isSandwormRisk(key) ? input : { strategyId, ...input };
+      const args = isSandwormRisk(key) ? input : { strategyId, ...asked };
       const proposal: Proposal = {
         tool: nameOf(key),
         args,

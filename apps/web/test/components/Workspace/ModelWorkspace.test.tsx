@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { ModelWorkspace } from "@/components/Workspace/ModelWorkspace";
+import { useResearchInStudio } from "@/components/Workspace/OpenResearchContext";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: vi.fn() }),
@@ -95,5 +96,67 @@ describe("the rules after they are confirmed", () => {
     fireEvent.click(screen.getByRole("button", { name: "Rules" }));
     expect(screen.getByText("The confirmed rules")).toBeInTheDocument();
     expect(screen.queryByText("The rules")).not.toBeInTheDocument();
+  });
+});
+
+describe("the backtest tile with nothing in it yet", () => {
+  it("says it is being waited for while the run goes, not that there is none", () => {
+    show({ stage: "researching", hasResult: false });
+    fireEvent.click(screen.getByRole("button", { name: "Backtest" }));
+    expect(screen.getByText(/Waiting for the backtest/)).toBeInTheDocument();
+    expect(screen.queryByText(/No backtest yet/)).not.toBeInTheDocument();
+  });
+});
+
+// Stands in for the chat, which tells the studio what the agent has just worked on
+function AgentAddsResearch() {
+  const research = useResearchInStudio();
+  return (
+    <button type="button" onClick={() => research?.follow?.("research")}>
+      Agent adds research
+    </button>
+  );
+}
+
+describe("the studio while the person is in the rules", () => {
+  const agent = <AgentAddsResearch />;
+  const open = () =>
+    render(
+      <ModelWorkspace
+        id="s1"
+        real={false}
+        hasResult={false}
+        stage="rules"
+        agents={{ rules: agent, researching: agent, ready: agent }}
+        name="Steady leaders"
+        brief="Big steady companies"
+        rules={<button type="button">A rule</button>}
+        confirmedRules={null}
+        plan="Spend 1,000 USDC"
+        verdict={null}
+        report={null}
+        buy={null}
+      />
+    );
+  const addResearch = () =>
+    fireEvent.click(
+      screen.getByRole("button", { name: "Agent adds research" })
+    );
+  it("turns to the research when they haven't touched them", () => {
+    open();
+
+    addResearch();
+
+    expect(screen.getByRole("region", { name: "Research" })).toBeVisible();
+  });
+
+  it("stays on the rules once they have", () => {
+    open();
+    fireEvent.pointerDown(screen.getByRole("button", { name: "A rule" }));
+
+    addResearch();
+
+    expect(screen.getByRole("button", { name: "A rule" })).toBeVisible();
+    expect(screen.queryByRole("region", { name: "Research" })).toBeNull();
   });
 });

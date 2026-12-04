@@ -7,6 +7,7 @@ import {
 import type { RuleSpec } from "@/features/strategies/rules/spec";
 import {
   repeatedKinds,
+  repeatedReason,
   withRules,
 } from "@/features/strategies/rules/rules-edit";
 import type { Market } from "@/features/strategies/design/pipeline.types";
@@ -119,10 +120,7 @@ export function reviseOf(
   const rules = change.rules ?? base.rules;
   if (change.rules) {
     const repeated = repeatedKinds(change.rules);
-    if (repeated.length)
-      throw new ReviseError(
-        `A strategy has one ${repeated.join(" and one ")} rule, not several`
-      );
+    if (repeated.length) throw new ReviseError(repeatedReason(repeated));
   }
 
   const before = universeOf(base.strategy);

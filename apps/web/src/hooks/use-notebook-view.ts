@@ -17,6 +17,7 @@ const QUIET_MS = 30_000;
 export function useNotebookView(ref: NotebookRef | undefined, isLive: boolean) {
   const workspaceId = ref?.workspaceId;
   const documentId = ref?.documentId;
+  const revision = ref?.revision;
   const [view, setView] = useState<NotebookView>();
   const [hasFailed, setHasFailed] = useState(false);
 
@@ -41,7 +42,7 @@ export function useNotebookView(ref: NotebookRef | undefined, isLive: boolean) {
       isGone = true;
       clearInterval(timer);
     };
-  }, [workspaceId, documentId, isLive]);
+  }, [workspaceId, documentId, isLive, revision]);
 
   return { view, hasFailed };
 }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  chatTools,
   toolsFrom,
   ToolsUnavailable,
 } from "../../../src/mastra/mcp/stocks-mcp";
@@ -23,5 +24,22 @@ describe("the Stocks tools a message gets", () => {
     expect(() => toolsFrom({ tools: {}, errors: {} })).toThrow(
       ToolsUnavailable
     );
+  });
+});
+
+describe("the tools the app's own chat agent is given", () => {
+  it("can start a backtest but not hand one back", () => {
+    const tools = { stocks_confirm_rules: sell, stocks_submit_research: sell };
+    expect(Object.keys(chatTools(tools))).toEqual(["stocks_confirm_rules"]);
+  });
+
+  it("can't copy the chat into itself or make a second strategy", () => {
+    const tools = {
+      stocks_get_rules: sell,
+      stocks_save_reply: sell,
+      stocks_log_research: sell,
+      stocks_create_strategy: sell,
+    };
+    expect(Object.keys(chatTools(tools))).toEqual(["stocks_get_rules"]);
   });
 });

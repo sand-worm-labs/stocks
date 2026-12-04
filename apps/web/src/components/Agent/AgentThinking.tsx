@@ -2,13 +2,12 @@
 
 import { useEffect, useState } from "react";
 
+import { BriefOrb } from "@/components/Brief/BriefOrb";
 import { pickNextVerb } from "@/constants/agent-verbs";
-
-import { RotatingGradientRing } from "./RotatingGradientRing";
 
 const VERB_INTERVAL_MS = 2200;
 
-// Sandworm's in-progress line: the turning ring and a verb that changes. What the agent really does is told in the chat as its
+// The in-progress line: the orb and a verb that changes. What the agent really does is told in the chat as its
 // own steps.
 export function AgentThinking() {
   const [verb, setVerb] = useState(() => pickNextVerb(""));
@@ -26,15 +25,12 @@ export function AgentThinking() {
     <div
       role="status"
       aria-label="Thinking"
-      className="flex min-h-8 items-center gap-2"
+      className="flex min-h-10 items-center gap-3"
     >
-      <RotatingGradientRing />
-      <span
-        key={verb}
-        aria-hidden="true"
-        className="animate-fade-up text-ink-400 min-w-0 text-[13px]"
-      >
-        {verb}…
+      <BriefOrb className="block size-8 flex-none" />
+      {/* The fade and the shimmer are each an animation, so each has an element of its own */}
+      <span key={verb} aria-hidden="true" className="animate-fade-up min-w-0">
+        <span className="text-shimmer text-[13px] font-medium">{verb}…</span>
       </span>
     </div>
   );

@@ -54,3 +54,27 @@ export const hasWaitingStep = (messages: AgentMessage[]) =>
       block => block.type === "proposal" && block.status === "pending"
     )
   );
+
+// The steps of a message that did nothing but keep something in the research, or none
+function keepingSteps({ from, blocks }: AgentMessage) {
+  const [block, ...others] = blocks;
+  if (from !== "agent" || others.length || block?.type !== "tool-run") return;
+  const isOnlyKeeping = block.steps.every(
+    step => step.tool === "add_to_research" && !step.isError
+  );
+  return isOnlyKeeping ? { block, steps: block.steps } : undefined;
+}
+
+/// Each thing kept in the research is a message of its own, so a run of them is drawn as one, under the first one's id
+export function withKeptTogether(messages: AgentMessage[]) {
+  return messages.reduce<AgentMessage[]>((shown, message) => {
+    const last = shown.at(-1);
+    const before = last && keepingSteps(last);
+    const next = keepingSteps(message);
+    if (!last || !before || !next) return [...shown, message];
+
+    const steps = [...before.steps, ...next.steps];
+    const together = { ...last, blocks: [{ ...next.block, steps }] };
+    return [...shown.slice(0, -1), together];
+  }, []);
+}

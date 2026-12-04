@@ -1,7 +1,6 @@
 import { ResearchFailure } from "@/lib/research/failure";
 import { SANDWORM_WEB_URL } from "@/lib/research/result";
 
-
 export class SandwormError extends ResearchFailure {}
 
 export type NotebookCell = {

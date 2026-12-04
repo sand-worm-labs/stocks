@@ -7,8 +7,7 @@ import type { Tone } from "@/features/research/types/tone.types";
 import { RULE_STATE } from "@/features/strategies/rules/rules.constants";
 
 // Where a link in a message leads, by the name of the page. The web app knows the addresses.
-export type AgentRoute =
-  "rules" | "research" | "report" | "adapt" | "buy" | "activity";
+export type AgentRoute = "portfolio" | "rules" | "report" | "activity";
 
 export type AgentAction = {
   label: string;

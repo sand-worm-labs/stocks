@@ -27,10 +27,21 @@ export const answeredText = (answers: Answers) =>
 export function filledReply(answers: Answers, record: StrategyRecord): Reply {
   const stocks = answers.include ? symbolsOf(record.strategy.root) : [];
   const set = described(answers, stocks);
-  const said = set.length
-    ? TEXT.filled.set(set.join(", "))
-    : TEXT.filled.alreadySet;
+  const refused = refusedOf(answers.include ?? [], stocks);
   const missing = missingFields(record).map(field => FIELD_LABEL[field]);
-  if (!missing.length) return reply(say(said));
-  return reply(say(said), say(TEXT.filled.stillToChoose(missing.join(", "))));
+  const said = [
+    set.length ? TEXT.filled.set(set.join(", ")) : "",
+    refused.length ? TEXT.filled.notAdded(refused.join(", ")) : "",
+    missing.length ? TEXT.filled.stillToChoose(missing.join(", ")) : "",
+  ].filter(Boolean);
+  if (!set.length && !refused.length) said.unshift(TEXT.filled.alreadySet);
+  return reply(...said.map(say));
+}
+
+const SYMBOL = /^[A-Z0-9.]+c$/;
+
+// What was asked for that it doesn't hold: all of it when it holds nothing, and otherwise the tickers it can be sure of
+function refusedOf(named: string[], held: string[]) {
+  if (!held.length) return named;
+  return named.filter(item => SYMBOL.test(item) && !held.includes(item));
 }

@@ -1,8 +1,10 @@
 import { DataSource } from "typeorm";
 
+import { Profile } from "@/features/accounts/entities/profile.entity";
 import { AgentMessageRow } from "@/features/agent/entities/agent-message.entity";
 import { ResearchNotes } from "@/features/agent/research-notes.service";
 import type { SandwormApi } from "@/features/auth/sandworm/sandworm-api.service";
+import { Strategy } from "@/features/strategies/entities/strategy.entity";
 import type { StrategyEngine } from "@/features/strategies/strategy-engine.service";
 import { dataSourceOptions } from "@/infrastructure/database/data-source";
 
@@ -37,6 +39,17 @@ const url = process.env.TEST_DATABASE_URL;
       ...dataSourceOptions,
       url: await ownDatabase(url!, "stocks_researchnotes_test"),
     }).initialize();
+    // A message belongs to a strategy and a strategy to a person, so both have to be there
+    await dataSource.getRepository(Profile).save({ userId: ME });
+    await dataSource.getRepository(Strategy).save({
+      id: "a",
+      ownerId: ME,
+      name: "Robotics",
+      brief: "Robotics stocks",
+      status: "draft",
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
   });
   afterAll(() => dataSource.destroy());
   beforeEach(async () => {

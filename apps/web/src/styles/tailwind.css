@@ -328,6 +328,37 @@
   }
 }
 
+/* Words with the orb's colours passing through them, for the line that says the agent is at work */
+@utility text-shimmer {
+  background: linear-gradient(
+    100deg,
+    var(--color-ink-400) 35%,
+    #4f6bff 45%,
+    #9b5cff 50%,
+    #ff6fb1 55%,
+    var(--color-ink-400) 65%
+  );
+  background-size: 300% 100%;
+  background-clip: text;
+  color: transparent;
+  animation: text-shimmer 2.2s linear infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    background: none;
+    color: var(--color-ink-400);
+    animation: none;
+  }
+}
+
+@keyframes text-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+
 /* Content that settles into place. --index staggers a list: each item starts a little after the one before. */
 @keyframes fade-up {
   from {

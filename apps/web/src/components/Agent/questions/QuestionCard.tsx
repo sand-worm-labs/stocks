@@ -18,11 +18,13 @@ import {
   readDraft,
 } from "@/lib/agent/questions";
 import { errorMessage } from "@/lib/strategies/client";
+import { cn } from "@/lib/utils";
 import type { Answer, Question } from "@/types/agent";
 
 import { QuestionBody } from "./QuestionBody";
 import { QuestionHeader } from "./QuestionHeader";
 import { ReviewStep } from "./ReviewStep";
+import { BRAND_FILL } from "./styles";
 
 export type QuestionCardProps = {
   questions: Question[];
@@ -124,6 +126,7 @@ export function QuestionCard({
       hidden={!isOpen}
       className="border-border-secondary bg-block-surface dark:border-border-tertiary flex-none overflow-hidden rounded-3xl border"
     >
+      <div aria-hidden="true" className={cn("h-1", BRAND_FILL)} />
       <form
         ref={form}
         tabIndex={-1}
@@ -131,7 +134,8 @@ export function QuestionCard({
         noValidate
         onSubmit={submit}
         onKeyDown={onKeyDown}
-        className="flex flex-col outline-none"
+        // A wash of the same colours behind who is asking, fading out before the answers
+        className="flex flex-col bg-linear-to-b from-[#9b5cff]/10 to-transparent to-35% outline-none"
       >
         <QuestionHeader
           index={index}
@@ -215,7 +219,11 @@ export function QuestionCard({
             className={buttonVariants({
               intent: "dark",
               size: "compact",
-              className: "group font-medium disabled:opacity-40",
+              className: cn(
+                // The dark intent says black text on dark pages, which these colours need white on
+                "group font-medium text-white enabled:hover:opacity-90 disabled:opacity-40 dark:text-white",
+                BRAND_FILL
+              ),
             })}
           >
             {submitLabel()}

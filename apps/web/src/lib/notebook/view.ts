@@ -29,7 +29,12 @@ export type NotebookView = {
   dashboard: NotebookTile[];
 };
 
-export type NotebookRef = { workspaceId: string; documentId: string };
+export type NotebookRef = {
+  workspaceId: string;
+  documentId: string;
+  // Goes up when something is done in it, which has it read again at once
+  revision?: number;
+};
 
 export async function loadNotebookView({
   workspaceId,

@@ -22,7 +22,14 @@ export type TradeRule =
   | { type: typeof RULE_TYPE.limitSell; symbol: string; price: number }
   | { type: typeof RULE_TYPE.minHold; days: number }
   | { type: typeof RULE_TYPE.sellBy; date: string }
-  | { type: typeof RULE_TYPE.sellWhen; condition: Condition };
+  | { type: typeof RULE_TYPE.sellWhen; condition: Condition }
+  // Sell a stock whose price is this far below what it was `days` trading days ago. `share` is how much of it to sell, all when left out.
+  | {
+      type: typeof RULE_TYPE.sellOnFall;
+      fall: number;
+      days: number;
+      share?: number;
+    };
 
 const amount = z.number().positive();
 const fraction = z.number().gt(0).max(1);
@@ -63,6 +70,14 @@ export const tradeRuleSchemas = [
       condition: conditionSchema,
     })
     .strict(),
+  z
+    .object({
+      type: z.literal(RULE_TYPE.sellOnFall),
+      fall: fraction,
+      days,
+      share: fraction.optional(),
+    })
+    .strict(),
 ] as const;
 
 const TRADE_RULE_TYPES: string[] = tradeRuleSchemas.map(
@@ -74,6 +89,13 @@ export const isTradeRule = (spec: { type: string }): spec is TradeRule =>
 
 const usdc = (value: number) =>
   `${value.toLocaleString("en-US", { maximumFractionDigits: 2 })} USDC`;
+
+// How much of a stock a sale is for, in words
+export const shareToSell = (share = 1) =>
+  share === 1 ? "all" : formatPercent(share);
+
+export const tradingDays = (count: number) =>
+  `${count} trading ${count === 1 ? "day" : "days"}`;
 
 export function describeTradeRule(spec: TradeRule) {
   switch (spec.type) {
@@ -97,5 +119,7 @@ export function describeTradeRule(spec: TradeRule) {
       return `Sell by ${spec.date}`;
     case RULE_TYPE.sellWhen:
       return `Sell when ${describeCondition(spec.condition)}`;
+    case RULE_TYPE.sellOnFall:
+      return `Sell ${shareToSell(spec.share)} of a stock that falls ${formatPercent(spec.fall)} in ${tradingDays(spec.days)}`;
   }
 }

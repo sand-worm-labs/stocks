@@ -1,12 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { PiArrowUp } from "react-icons/pi";
+import { PiPaperPlaneTilt } from "react-icons/pi";
 
 import { AgentModelSelect } from "@/components/Agent/AgentModelSelect";
 import { StopButton } from "@/components/Agent/StopButton";
-import { PromptBox } from "@/components/PromptBox/PromptBox";
+import { hasTouchKeyboard } from "@/components/PromptBox/PromptBox";
 import { pluralize } from "@/lib/format";
+import { cn } from "@/lib/utils";
 
 type AgentComposerProps = {
   onSend?: (message: string) => void;
@@ -18,12 +19,13 @@ type AgentComposerProps = {
   sourceCount?: number;
 };
 
+// Sandworm's chat box (sandworm-web, components/Chats/MiniChatInput.tsx): the words on top, then the model and the send button
 export function AgentComposer({
   onSend,
   isDisabled = false,
   onStop,
   className,
-  sourceCount,
+  sourceCount = 0,
 }: AgentComposerProps) {
   const [message, setMessage] = useState("");
   const canSend = !isDisabled && message.trim().length > 0;
@@ -35,22 +37,36 @@ export function AgentComposer({
   }
 
   return (
-    <PromptBox
-      id="agent-message"
-      label="Message"
-      value={message}
-      onChange={setMessage}
-      onSubmit={send}
-      className={className}
-      isChat
-      lead={<AgentModelSelect isIconOnly />}
-      controls={
-        <>
-          {sourceCount !== undefined && (
-            <span className="text-ink-400 text-[13px] whitespace-nowrap max-sm:hidden">
-              {pluralize(sourceCount, "source")}
-            </span>
-          )}
+    <div
+      className={cn(
+        "bg-block-surface border-border-secondary dark:border-border-tertiary focus-within:border-primary w-full rounded-2xl border shadow-sm transition-colors",
+        className
+      )}
+    >
+      <label className="sr-only" htmlFor="agent-message">
+        Message
+      </label>
+      <textarea
+        id="agent-message"
+        rows={2}
+        value={message}
+        placeholder="Ask a question or research a stock..."
+        onChange={event => setMessage(event.target.value)}
+        onKeyDown={event => {
+          if (event.key !== "Enter" || event.shiftKey) return;
+          // Enter that picks a word from an input method's list is not the person sending
+          if (event.nativeEvent.isComposing || hasTouchKeyboard()) return;
+          event.preventDefault();
+          send();
+        }}
+        className="placeholder:text-ink-300 block field-sizing-content max-h-48 min-h-12 w-full resize-none bg-transparent px-4 pt-3 pb-1 text-base outline-none md:text-sm"
+      />
+      <div className="flex items-center justify-between gap-2 px-3 pb-2.5">
+        <span className="text-ink-400 text-[11px] whitespace-nowrap">
+          {sourceCount > 0 && pluralize(sourceCount, "source")}
+        </span>
+        <div className="flex min-w-0 items-center gap-2">
+          <AgentModelSelect />
           {onStop ? (
             <StopButton onStop={onStop} />
           ) : (
@@ -61,13 +77,13 @@ export function AgentComposer({
               // The box keeps the cursor, so a phone's keyboard doesn't drop and rise again around each message
               onPointerDown={event => event.preventDefault()}
               onClick={send}
-              className="bg-ink-100 text-block-surface disabled:bg-hover-bg disabled:text-ink-400 flex size-10 flex-none items-center justify-center rounded-full transition-colors disabled:cursor-not-allowed dark:disabled:bg-white/10"
+              className="bg-primary text-primary-foreground disabled:border-border-secondary disabled:text-ink-400 dark:disabled:border-border-tertiary flex size-7 flex-none items-center justify-center rounded-full border border-transparent transition-colors disabled:cursor-not-allowed disabled:bg-transparent max-lg:size-9"
             >
-              <PiArrowUp aria-hidden="true" size={19} />
+              <PiPaperPlaneTilt aria-hidden="true" size={13} />
             </button>
           )}
-        </>
-      }
-    />
+        </div>
+      </div>
+    </div>
   );
 }

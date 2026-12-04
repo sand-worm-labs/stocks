@@ -315,6 +315,32 @@ const url = process.env.TEST_DATABASE_URL;
       });
     });
 
+    it("never shows as the person's what the app's own agent says they asked", async () => {
+      await thread.tell(
+        ME,
+        "a",
+        SESSION,
+        step("share_report", "Made a link", {
+          request: "I confirm to share the report",
+          isAppAgent: true,
+        })
+      );
+      expect((await messages()).map(({ from }) => from)).toEqual(["agent"]);
+    });
+
+    it("adds no card beside the words of the app's own agent", async () => {
+      await thread.tell(
+        ME,
+        "a",
+        SESSION,
+        step("get_status", "Read the status", {
+          kind: "read",
+          isAppAgent: true,
+        })
+      );
+      expect(await messages()).toHaveLength(1);
+    });
+
     it("keeps just the reply when the person asked nothing it was given", async () => {
       await thread.keepReply(ME, "a", { message: "Nothing to change." });
       expect((await messages()).map(({ from }) => from)).toEqual(["agent"]);

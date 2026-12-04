@@ -67,7 +67,7 @@ export const activityMockData: Activity[] = [
     at: "2026-11-19T18:40:00",
     rule: "Rule 2 · max 20% per stock",
     request: "Put 40% in Tesla.",
-    action: { label: "Change rules", route: "adapt", slug: PORTFOLIO },
+    action: { label: "Change rules", route: "rules", slug: PORTFOLIO },
   },
   {
     id: "weekend-gap",

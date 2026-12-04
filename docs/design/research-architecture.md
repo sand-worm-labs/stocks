@@ -1,96 +1,83 @@
-# Research on Sandworm: how a strategy gets its results
+# Research and backtests: how a strategy gets its results
 
-Written 2026-11-25. Built and tested this session unless marked **not tested**.
+Updated 2026-12-04. Paths are in `apps/api/src` unless they say otherwise.
 
-## The idea in one picture
+## Two different things
+
+- **Research** is looking things up. Our agent (`apps/agent`) does it in the strategy's chat when asked: it searches the web, and runs SQL
+  or Python where the web isn't enough. What was asked for as research is kept in the strategy's Sandworm notebook; any other answer
+  stays in the chat unless the person presses *Add to research*.
+- **The backtest** is one standard test that fills the Backtest and Report panels. It runs only when the person asks: *Run backtest* at
+  the top of the workspace, or the same asked for in the chat (`confirm_rules`). It locks the rules.
+
+Once there are results, the person can ask the agent to test further in Python. That work goes in the research notebook and leaves the
+report as it was.
+
+## The picture
 
 ```
-run backtest  ─▶ research run (strategy is "researching", mode "waiting")
-                    │ one producer fills it (RESEARCH_PRODUCER):
-                    ├─ (unset)    stand-in: timed run, template report            lib/pipeline
-                    ├─ template   our server → Sandworm API as the person         lib/sandworm
-                    └─ agent      Claude → Stocks MCP, builds notebooks with
-                                  Sandworm's MCP, then submits                    lib/mcp
+Run backtest ─▶ POST /strategies/:id/confirm ─▶ rules locked, strategy "researching"
+                    │ one producer fills it (RESEARCH_PRODUCER, features/research/producer.factory.ts):
+                    ├─ template   the API builds and runs a notebook on Sandworm, as the person     features/research/sandworm
+                    ├─ agent      an outside agent reads the request, builds the notebook, submits  apps/mcp
+                    └─ standin    a timed run and a template report, with nothing connected
                     ▼
-        service.completeResearch(strategy, ResearchResult)     lib/strategies/service.ts
+        completeResearch(ResearchResult)                       features/strategies/lifecycle
           (owner-checked, only while waiting, once, validated, notebook links must lead to Sandworm)
                     ▼
-        Results tab: headline, summary, metrics, one chart, links to the full notebooks   components/Report/ResearchResultView.tsx
+        Backtest and Report panels, and the report as a document   apps/web/src/components/Report
 ```
 
-Producers differ only in how they get a `ResearchResult` (`lib/research/result.ts`). Everything after that is shared, so a better
-researcher replaces a producer and nothing else.
+Producers differ only in how they get a `ResearchResult` (`features/research/research-result.ts`). Everything after that is shared, so a
+better researcher replaces a producer and nothing else. `template` is the default when `SANDWORM_API_URL` is set, `standin` when it isn't.
+
+**Who confirmed matters.** The person and the app's own chat agent start the configured producer. An outside agent connected through the
+MCP does the work itself, so nothing is started for it and the strategy waits for its `submit_research`. The app's chat agent is not given
+that tool.
 
 ## The result is small on purpose
 
-`ResearchResult`: headline, summary, up to 8 metrics, one chart, up to 8 notes, 1 to 8 notebook links, and `isExample` (made-up data, which
-the page says). The full work is in the Sandworm notebooks; Stocks shows the answer and the way in. Every field is bounded because some of it
-is written by a model.
+A headline, a summary, a verdict, a few metrics, up to three charts, checks, holdings, tradability, why each stock, sources and the one
+notebook where the work can be opened. Every field is bounded because some of it is written by a model.
 
-## The three producers
+## The template producer
 
-**template** (`lib/sandworm/`), the default whenever `SANDWORM_API_URL` is set. No model is involved, and it runs only when the person
-asks for a backtest. Web research is separate: our agent (`apps/agent`) does it in the chat. When asked, it:
-1. gets real daily prices for the plan's stocks and the S&P 500 (SPY) from Yahoo (`lib/research/prices.ts`, 3 years, the same days for all);
-2. builds two notebooks in the signed-in person's own Sandworm workspace (`notebooks.ts`): **Backtest** (growth vs the S&P 500, return a year,
-   Sharpe, beta, alpha, last 12 months) and **Risk** (worst fall, worst month, share of the risk by stock, the portfolio stop). The test is plain
-   python in the notebook, readable and re-runnable: the plan's weights, looked at again every 21 trading days, 0.4% on every trade, and the
-   portfolio stop from the rules;
-3. runs them, and reads back the lines they print (`STOCKS_RESULT {json}`; each under the 4,000 characters Sandworm keeps of a cell's output);
-4. writes the result (`producer.ts`, `toResult`): every number comes from a notebook, the sentences are written from those numbers and from what
-   the person asked for (their panic level, their max per stock). A notebook that prints nothing, or a cell that errors, fails the run.
+No model is involved. It:
 
-The run reports each step as it goes (`research.progress`), with the notebook's link as soon as the notebook exists, so the sidebar and the
-waiting card show the real run. The client (`client.ts`) is Sandworm's API as one person and makes the same calls as Sandworm's MCP.
-The person's Sandworm login comes from the cookies its Dynamic login sets, which Stocks used to throw away. Both tokens are kept sealed
-(AES-GCM, key from `AUTH_SECRET`) in the `sw_sandworm` cookie, and an access token that has run out is renewed from the refresh token
-(`getSandwormToken`). With no login (signed in before this existed) confirming is refused with "sign out and in again", before the rules lock.
+1. gets daily prices for the plan's stocks and the S&P 500 (SPY), the same days for all;
+2. builds one notebook in the person's Sandworm workspace (`notebooks.ts`), a part for each section of the report;
+3. runs it and reads back the lines it prints (`STOCKS_RESULT {json}`);
+4. writes the result (`report.ts`): every number comes from the notebook, and the sentences are written from those numbers and from what
+   the person asked for. A notebook that prints nothing, or a cell that errors, fails the run.
 
-**The report is shaped by the brief** (`lib/research/report-spec.ts`). The person's words (and their rules) are read for what they care about:
-growth, protection, a steady ride, beating the market, spreading the money. That ranks nine candidate numbers and the top four lead the report,
-each with an (i) saying what it means; a person who "would panic at −20%" sees the worst drop first, one who wants to beat the market sees how far
-ahead. The same spec is handed to agents as `report.instructions` in the Stocks MCP (`get_strategy`), which is the prompt extension that makes a
-researcher's notebooks print what the report needs. The page (`ResearchResultView`) shows: answer, four numbers, a calculator ("try it with your
-own money": a sum and a start date, scaled from the backtest's own line, plus a bad/typical/good year), what the numbers say, growth and fall
-charts, where the risk sits, whether it can be bought, why each stock, sources with icons, and links to the notebooks.
+Each step is reported as it goes (`research.progress`). A run that stops can be tried again, and one with no result after 30 minutes is
+stopped. The person's Sandworm login is kept sealed and renewed when it runs out (`features/auth/sandworm`); without it, confirming is
+refused before the rules are locked.
 
-**The report as a document** (`ReportDocument`): a cover (name, the person's own words, date, period tested, money, report id), numbered sections,
-and a footer with the small print. A live strategy's Results tab shows it inside the strategy's own frame (header, tabs) like its other pages; before
-trading it sits in the flow with the step bar. *Download PDF* is the browser's save-as-PDF with print styles that keep only the report (screen-only
-parts, such as the calculator, are left out and replaced by a static line). *Share* makes a signed link, `/share/<token>`, that opens the report with no
-sign-in, read-only, for 30 days (stateless: it can't be revoked before it ends). Both are in `components/Report` and `app/share`.
+**What it tests:** the plan's weights, looked at again every 21 trading days, the cost of each trade (swap fee and slippage), and the
+portfolio stop.
 
-**Money moves are real on testnet** (`lib/trade/ledger.ts`): Add funds, Remove funds and Sell on a testnet-trading strategy write ledger lines (the ledger is
-only ever added to; holdings and cash are what it comes to) at the server's own prices, with the swap fee. The API keeps the lines (`ledger` on the record;
-lines past those kept are appended). Activity's trades, bought and fees come from the ledger. A strategy trading from a wallet refuses these until
-on-chain trades exist.
+**What it doesn't:** any other rule (buy on dips, trailing stop and the rest), the strategy tree, a token drifting from its share, or a
+pool's depth. Stocks that aren't listed yet are left out and said so.
 
-What the test does not do: model a token drifting from its share or a pool's depth; use anything but the plan's static weights (it does not
-re-run the strategy tree); say anything about the future. The summary says so.
+## The report
 
-**agent** (`lib/mcp/`, `POST /api/mcp`). A Stocks MCP server with three tools: `list_research_requests`, `get_strategy`, `submit_research`.
-An agent reads what is waiting, builds notebooks with Sandworm's MCP, and submits what they show. It cannot trade, move money or change
-rules. This is how research is tested with Claude's own credit instead of the Sandworm workspace's. Auth today: one token for one person
-(`STOCKS_AGENT_TOKEN` / `STOCKS_AGENT_OWNER_ID`), enough for your own strategies. Letting anyone connect their own agent needs a token per
-person, made when they connect (the way Sandworm's MCP does it with OAuth): `lib/mcp/auth.ts` is the one place to change.
+The words and rules of the brief are read for what the person cares about, which picks the numbers that lead the report
+(`features/research/report-spec.ts`). The same is handed to agents as `report.instructions` with a strategy.
 
-**stand-in**. Unchanged: a timed run and a template report, so the app works with nothing connected.
+In the workspace, the Backtest panel has how it did on past prices and the Report panel has the verdict, checks, tradability, stock choices
+and sources. `/strategies/[id]/report` is all of it as one document: *Download PDF* is the browser's save-as-PDF, and *Share* makes a
+signed link, `/share/<token>`, that opens it read-only with no sign-in for 30 days. The link can't be revoked before it ends.
 
 ## How to try each
 
-- **Agent (Claude):** set `RESEARCH_PRODUCER=agent`, `STOCKS_AGENT_TOKEN`, `STOCKS_AGENT_OWNER_ID`; restart. Add the MCP to Claude Code:
-  `claude mcp add --transport http stocks http://localhost:3001/api/mcp --header "Authorization: Bearer <token>"`. Run a strategy's
-  backtest in the app, then ask Claude: "research the waiting strategy in Stocks". Verified here with the same calls by hand: list, notebooks
-  built and run with Sandworm's MCP, submit, results page renders with both notebook links.
-- **Template producer:** sign out and in once (so the Sandworm login is kept), create a strategy, press Run backtest.
-  Tested: the notebook python runs for real in the unit tests on synthetic prices, and the same engine and chart cells ran in Sandworm
-  (a validation notebook: success, result line returned); the client and producer against a fake that follows the real calls; the result
-  built from real three-year prices renders on the Results page. **Not tested end to end**: the app calling Sandworm with a real login.
+- **Template:** connect Sandworm, create a strategy, press *Run backtest*.
+- **Outside agent:** set `RESEARCH_PRODUCER=agent` and restart (`scripts/mcp-test.sh` sets what is needed locally), connect the agent to
+  the Stocks MCP, press *Run backtest*, then ask the agent to do the waiting research.
+- **Stand-in:** leave `SANDWORM_API_URL` unset.
+
+The template producer has not been tested end to end here with a real Sandworm login.
 
 ## Known gaps
 
-- A failed run can't be retried from the page yet (confirm is once only); a new strategy is the way round it.
-- The research page (`/strategies/[id]/research`) is still the static mock; the strategy page itself polls and moves on when ready.
-- The agent token is one fixed token for one person.
-- The sidebar chat box is still scripted: it shows the real run and findings, but typing to it doesn't reach a model. Next: send the message to Sandworm's chat (or a model) with the result and the notebooks as context.
-- The backtest holds the plan's weights; it does not evaluate the strategy tree (momentum picks, rebalance on drift) day by day.
+- The backtest does not re-run the strategy day by day (see *What it doesn't* above).

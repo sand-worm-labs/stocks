@@ -6,12 +6,17 @@ import {
   type ReactNode,
   useContext,
   useEffect,
+  useMemo,
   useState,
 } from "react";
 import { PiSidebarSimple } from "react-icons/pi";
 
+import { useStoredNumber } from "@/hooks/use-stored-number";
 import { ASK_AGENT_EVENT } from "@/lib/agent/ask";
 import { cn } from "@/lib/utils";
+
+import { RailContext } from "./RailContext";
+import { ResizeHandle } from "./ResizeHandle";
 
 type PanelId = "sources" | "chat" | "studio";
 
@@ -22,25 +27,44 @@ const LABEL: Record<PanelId, string> = {
 };
 
 const PANEL = "flex min-h-0 min-w-0 flex-col print:overflow-visible";
-// The sides are cards; the conversation sits on the page itself
+// All three panels are cards, so the conversation has edges of its own
 const CARD = "bg-block-surface overflow-hidden rounded-3xl";
 const HEADER =
   "flex h-14 flex-none items-center justify-between gap-2 px-5 text-base print:hidden";
 const HEADER_BUTTON =
   "text-ink-200 hover:text-ink-100 hover:bg-hover-bg -mr-2 flex size-9 flex-none items-center justify-center rounded-full transition-colors max-lg:hidden";
 
+// The narrowest a side can be dragged, in pixels
+const SIDE_MIN = 224;
 // In shares, so the conversation stays the widest at every width
 const SIDE = "minmax(14rem,1fr)";
 const SHUT = "3.5rem";
-const MIDDLE = "minmax(0,1.85fr)";
+const MIDDLE = "minmax(22rem,1.85fr)";
 // The studio when something is open in it and needs the width to be read
 const ROOMY = "minmax(0,1.6fr)";
+// The gap between two panels, which is also where they are dragged from
+const GAP = "1rem";
+const RAIL =
+  "flex min-h-0 flex-1 flex-col items-center gap-1 overflow-y-auto pb-3 max-lg:hidden print:hidden";
 
-// Told by what is in the studio whether it needs room: a list of tiles doesn't, a report does
-export const StudioRoomContext = createContext<(needsRoom: boolean) => void>(
-  () => {}
-);
-export const useStudioRoom = () => useContext(StudioRoomContext);
+// A width the person dragged to. It gives way, down to the minimum, when the window can't fit it.
+const dragged = (width: number) => `minmax(14rem,${width}px)`;
+
+type Studio = {
+  // Told by what is in the studio whether it needs room: a list of tiles doesn't, a report does
+  setNeedsRoom: (needsRoom: boolean) => void;
+  // The place in the panel's header for what is open, which stays put while it is scrolled
+  headerSlot: HTMLElement | null;
+};
+
+// Sent on the window when something outside the studio has opened one of its sections
+export const SHOW_STUDIO_EVENT = "stocks:show-studio";
+
+const StudioContext = createContext<Studio>({
+  setNeedsRoom: () => {},
+  headerSlot: null,
+});
+export const useStudio = () => useContext(StudioContext);
 
 type NotebookLayoutProps = {
   // The row under the app's header: what is open, and the one thing to do next
@@ -56,16 +80,32 @@ function PanelHeader({
   id,
   isShut,
   onToggle,
+  onSlot,
 }: {
   id: PanelId;
   isShut: boolean;
   onToggle: () => void;
+  // Takes the name's place once something is put in it
+  onSlot?: (slot: HTMLElement | null) => void;
 }) {
   const name = LABEL[id].toLowerCase();
 
   return (
     <div className={cn(HEADER, isShut && "lg:justify-center lg:px-0")}>
-      <h2 className={cn(isShut && "lg:hidden")}>{LABEL[id]}</h2>
+      {id === "studio" && (
+        <div
+          ref={onSlot}
+          className={cn("peer min-w-0 empty:hidden", isShut && "lg:hidden")}
+        />
+      )}
+      <h2
+        className={cn(
+          id === "studio" && "hidden peer-empty:block",
+          isShut && "lg:!hidden"
+        )}
+      >
+        {LABEL[id]}
+      </h2>
       <button
         type="button"
         aria-label={isShut ? `Show ${name}` : `Hide ${name}`}
@@ -95,6 +135,25 @@ export function NotebookLayout({
   const [isSourcesShut, setSourcesShut] = useState(false);
   const [isStudioShut, setStudioShut] = useState(false);
   const [needsRoom, setNeedsRoom] = useState(true);
+  const [headerSlot, setHeaderSlot] = useState<HTMLElement | null>(null);
+  const [sourcesRail, setSourcesRail] = useState<HTMLElement | null>(null);
+  const [studioRail, setStudioRail] = useState<HTMLElement | null>(null);
+  const [sourcesWidth, setSourcesWidth] = useStoredNumber(
+    "stocks:sources-width"
+  );
+  const [studioWidth, setStudioWidth] = useStoredNumber("stocks:studio-width");
+  const sourcesRailContext = useMemo(
+    () => ({ slot: sourcesRail, show: () => setSourcesShut(false) }),
+    [sourcesRail]
+  );
+  const studioRailContext = useMemo(
+    () => ({ slot: studioRail, show: () => setStudioShut(false) }),
+    [studioRail]
+  );
+  const studioContext = useMemo(
+    () => ({ setNeedsRoom, headerSlot }),
+    [headerSlot]
+  );
   const hasSources = Boolean(sources);
   const tabs: PanelId[] = hasSources
     ? ["sources", "chat", "studio"]
@@ -107,14 +166,27 @@ export function NotebookLayout({
     return () => window.removeEventListener(ASK_AGENT_EVENT, showChat);
   }, []);
 
+  // The same for the studio: its tab on a phone, and open again if it was shut
+  useEffect(() => {
+    const showStudio = () => {
+      setTab("studio");
+      setStudioShut(false);
+    };
+    window.addEventListener(SHOW_STUDIO_EVENT, showStudio);
+    return () => window.removeEventListener(SHOW_STUDIO_EVENT, showStudio);
+  }, []);
+
   const studioColumn = () => {
     if (isStudioShut) return SHUT;
+    if (studioWidth) return dragged(studioWidth);
     return needsRoom ? ROOMY : SIDE;
   };
-  const sourcesColumn = isSourcesShut ? SHUT : SIDE;
-  const columns = [hasSources && sourcesColumn, MIDDLE, studioColumn()]
-    .filter(Boolean)
-    .join(" ");
+  const sourcesColumn = () => {
+    if (isSourcesShut) return SHUT;
+    return sourcesWidth ? dragged(sourcesWidth) : SIDE;
+  };
+  const left = hasSources ? [sourcesColumn(), GAP] : [];
+  const columns = [...left, MIDDLE, GAP, studioColumn()].join(" ");
   // On a phone the tab says which panel is there
   const shown = (id: PanelId) => cn(PANEL, tab !== id && "max-lg:hidden");
 
@@ -150,7 +222,7 @@ export function NotebookLayout({
 
       <div
         style={{ "--columns": columns } as CSSProperties}
-        className="grid min-h-0 flex-1 grid-cols-1 grid-rows-1 gap-4 lg:grid-cols-[var(--columns)] print:block"
+        className="grid min-h-0 flex-1 grid-cols-1 grid-rows-1 gap-4 lg:grid-cols-[var(--columns)] lg:gap-0 print:block"
       >
         {hasSources && (
           <section
@@ -162,23 +234,41 @@ export function NotebookLayout({
               isShut={isSourcesShut}
               onToggle={() => setSourcesShut(shut => !shut)}
             />
+            {isSourcesShut && <div ref={setSourcesRail} className={RAIL} />}
             <div
               className={cn(
                 "min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-3",
                 isSourcesShut && "lg:hidden"
               )}
             >
-              {sources}
+              <RailContext value={sourcesRailContext}>{sources}</RailContext>
             </div>
           </section>
+        )}
+        {hasSources && (
+          <ResizeHandle
+            side="left"
+            label="Resize sources"
+            min={SIDE_MIN}
+            isDisabled={isSourcesShut}
+            onResize={setSourcesWidth}
+          />
         )}
 
         <section
           aria-label="Chat"
-          className={cn(shown("chat"), "print:hidden")}
+          className={cn(shown("chat"), CARD, "print:hidden")}
         >
           {chat}
         </section>
+
+        <ResizeHandle
+          side="right"
+          label="Resize studio"
+          min={SIDE_MIN}
+          isDisabled={isStudioShut}
+          onResize={setStudioWidth}
+        />
 
         <section
           aria-label="Studio"
@@ -188,7 +278,9 @@ export function NotebookLayout({
             id="studio"
             isShut={isStudioShut}
             onToggle={() => setStudioShut(shut => !shut)}
+            onSlot={setHeaderSlot}
           />
+          {isStudioShut && <div ref={setStudioRail} className={RAIL} />}
           {/* Nothing in here sits under the app's header, so what sticks, sticks to the top of the panel */}
           <div
             className={cn(
@@ -196,7 +288,9 @@ export function NotebookLayout({
               isStudioShut && "lg:hidden"
             )}
           >
-            <StudioRoomContext value={setNeedsRoom}>{studio}</StudioRoomContext>
+            <RailContext value={studioRailContext}>
+              <StudioContext value={studioContext}>{studio}</StudioContext>
+            </RailContext>
           </div>
         </section>
       </div>

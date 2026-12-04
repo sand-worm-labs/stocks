@@ -13,7 +13,11 @@ import { RulesList } from "@/components/Rules/RulesList";
 import { RulesWatcher } from "@/components/Rules/RulesWatcher";
 import { RevisionNotice } from "@/components/Strategy/RevisionNotice";
 import { Card } from "@/components/ui/card";
-import { RESEARCH_ACTIONS, RULES_ACTIONS } from "@/constants/research";
+import {
+  REPORT_ACTIONS,
+  RESEARCH_ACTIONS,
+  RULES_ACTIONS,
+} from "@/constants/research";
 import {
   getLiveResearchScript,
   getReportScript,
@@ -69,6 +73,19 @@ export async function DraftWorkspace({ portfolio }: { portfolio: Portfolio }) {
     result ? getResultScript(portfolio, result) : getReportScript(portfolio),
   ]);
 
+  // A strategy of the person's own that hasn't traded can have its rules changed at any step, backtested or not
+  const editor = own && (
+    <div>
+      <RulesWatcher id={portfolio.id} rules={own.rules} summary={own.summary} />
+      <RuleEditor
+        id={portfolio.id}
+        portfolio={portfolio}
+        strategy={own.strategy}
+        initial={own.rules}
+      />
+    </div>
+  );
+
   return (
     <SavedSources sources={savedSourcesOf(result?.sources ?? [])}>
       <ModelWorkspace
@@ -94,7 +111,11 @@ export async function DraftWorkspace({ portfolio }: { portfolio: Portfolio }) {
             />
           ),
           ready: (
-            <AgentWorkspace script={reportScript} strategyId={strategyId} />
+            <AgentWorkspace
+              script={reportScript}
+              strategyId={strategyId}
+              actions={result && REPORT_ACTIONS}
+            />
           ),
         }}
         notice={own?.basedOn && <RevisionNotice basedOn={own.basedOn} />}
@@ -108,28 +129,24 @@ export async function DraftWorkspace({ portfolio }: { portfolio: Portfolio }) {
         }
         stocks={own ? symbolsIn(own.strategy) : []}
         rules={
-          own && portfolio.stage === "rules" ? (
-            <div>
-              <RulesWatcher
-                id={portfolio.id}
-                rules={own.rules}
-                summary={own.summary}
-              />
-              <RuleEditor
-                id={portfolio.id}
-                portfolio={portfolio}
-                strategy={own.strategy}
-                initial={own.rules}
-              />
-            </div>
-          ) : (
+          editor ?? (
             <Card>
               <RulesList rules={rules} />
             </Card>
           )
         }
         confirmedRules={
-          <ConfirmedRules strategy={strategy} readings={readings} />
+          editor ? (
+            <div className="flex flex-col gap-3">
+              <p className="text-ink-400 text-xs">
+                Changing a rule discards the backtest, so you&rsquo;ll need to
+                run it again.
+              </p>
+              {editor}
+            </div>
+          ) : (
+            <ConfirmedRules strategy={strategy} readings={readings} />
+          )
         }
         plan={report.plan}
         verdict={
@@ -160,7 +177,7 @@ export async function DraftWorkspace({ portfolio }: { portfolio: Portfolio }) {
                 eyebrow={`Strategy results · ${portfolio.name}`}
               />
               <MetricTiles metrics={report.metrics} />
-              <ReportColumn report={report} portfolioId={portfolio.id} />
+              <ReportColumn report={report} />
             </div>
           )
         }

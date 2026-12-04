@@ -4,7 +4,11 @@ import { SandwormConnectController } from "@/features/auth/sandworm/sandworm-con
 import type { SandwormSession } from "@/features/auth/sandworm/sandworm-session.service";
 import { stubEnv, unstubAllEnvs } from "../../../support/env";
 
-const ME = { ownerId: "11111111-1111-4111-8111-111111111111", isAgent: false };
+const ME = {
+  ownerId: "11111111-1111-4111-8111-111111111111",
+  isAgent: false,
+  isAppAgent: false,
+};
 
 jest.mock("@/features/auth/sandworm/sandworm-connect", () => ({
   ...jest.requireActual("@/features/auth/sandworm/sandworm-connect"),

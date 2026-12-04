@@ -19,6 +19,23 @@ const titleOf = (tool: string) => {
   return words.charAt(0).toUpperCase() + words.slice(1);
 };
 
+// A tool may answer with data meant for a program, which is no use to read in a chat
+const isData = (result: string) => /^\s*[[{]/.test(result);
+
+function toolReply(tool: string, result: string): Reply {
+  if (tool === "confirm_rules") {
+    return reply(say(TEXT.done.backtestStarted), offer(CHIP.howIsItDoing));
+  }
+  const shown =
+    result.length > RESULT_CHARS ? `${result.slice(0, RESULT_CHARS)}…` : result;
+  const isReadable = Boolean(shown) && !isData(shown);
+  const blocks = [
+    say(TEXT.done.tool(titleOf(tool))),
+    ...(isReadable ? [note(LABEL.result, shown)] : []),
+  ];
+  return reply(...blocks, offer(CHIP.howIsItDoing));
+}
+
 /// A step the person confirmed, done the way the app's own buttons do it, so the chat and the page can't disagree about
 /// what is allowed
 export async function carryOut(
@@ -30,15 +47,7 @@ export async function carryOut(
 ): Promise<Reply> {
   if (step.kind === "tool") {
     const result = await runTool(step.tool, step.args);
-    const shown =
-      result.length > RESULT_CHARS
-        ? `${result.slice(0, RESULT_CHARS)}…`
-        : result;
-    const blocks = [
-      say(TEXT.done.tool(titleOf(step.tool))),
-      ...(shown ? [note(LABEL.result, shown)] : []),
-    ];
-    return reply(...blocks, offer(CHIP.howIsItDoing));
+    return toolReply(step.tool, result);
   }
   if (step.kind === "add-funds") {
     const { cash, bought } = await changeFunds(steps, ownerId, strategyId, {

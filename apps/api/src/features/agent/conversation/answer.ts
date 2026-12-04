@@ -26,7 +26,7 @@ function notTradingReply({ record }: Context): Reply {
   if (record.status === "unbuildable") {
     return reply(
       say(TEXT.notTrading.unbuildable),
-      links(link(LINK.changeIt, "adapt", record.id))
+      links(link(LINK.changeIt, "rules", record.id))
     );
   }
   if (record.stage === "rules") {
@@ -38,13 +38,13 @@ function notTradingReply({ record }: Context): Reply {
   if (record.stage === "researching") {
     return reply(
       say(TEXT.notTrading.researching),
-      links(link(LINK.watchTheResearch, "research", record.id))
+      links(link(LINK.watchTheResearch, "portfolio", record.id))
     );
   }
   return reply(
     say(TEXT.notTrading.researched),
     links(
-      link(LINK.reviewAndTrade, "buy", record.id, "dark"),
+      link(LINK.reviewAndTrade, "portfolio", record.id, "dark"),
       link(LINK.results, "report", record.id)
     )
   );

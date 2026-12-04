@@ -1,3 +1,4 @@
+import { focusReport } from "@/features/strategies/design/left-out";
 import {
   Body,
   Controller,
@@ -144,6 +145,8 @@ const focusSchema = z.object({
   horizon: z.string().trim().min(1).max(60).optional(),
   include: words.optional(),
   avoid: words.optional(),
+  add: words.optional(),
+  remove: words.optional(),
 });
 
 // Everything a person, or their agent, does with their strategies. Each step checks that the strategy is theirs and is at the point the step
@@ -419,9 +422,11 @@ export class StrategiesController {
     @Param("id") id: string,
     @Body(new ZodPipe(focusSchema)) body: z.infer<typeof focusSchema>
   ) {
+    const before = await this.engine.steps.owned(ownerId, id);
     const record = await this.engine.steps.setFocus(ownerId, id, body);
-    const { summary, strategy } = record;
-    return { id: record.id, summary, stocks: symbolsOf(strategy.root) };
+    const market = await this.stocks.market();
+    const report = focusReport(before, record, body, market);
+    return { id: record.id, summary: record.summary, ...report };
   }
 
   // Adds one rule to a strategy that hasn't traded, the others left as they are
@@ -605,11 +610,12 @@ export class StrategiesController {
 
   private async beginResearch(
     step: "confirmRules" | "retryResearch",
-    { ownerId, isAgent }: Caller,
+    { ownerId, isAgent, isAppAgent }: Caller,
     id: string
   ) {
-    // An agent does the research itself and hands it back, so there is no Sandworm login of the person's to use and nothing to start here
-    if (isAgent) {
+    // An outside agent does the research itself and hands it back, so there is no Sandworm login of the person's to use and nothing to start here
+    const isOutsideAgent = isAgent && !isAppAgent;
+    if (isOutsideAgent) {
       const { stage } = await this.engine.steps[step](ownerId, id, {
         submittedByAgent: true,
       });

@@ -31,6 +31,21 @@ describe("what the agent writes in the chat", () => {
     );
   });
 
+  it("shows a comparison as a table, without the row of dashes", () => {
+    render(
+      <TextBlock
+        text={"| Stock | Industry |\n| --- | :---: |\n| **XOMc** | Oil |"}
+      />
+    );
+    expect(
+      screen.getAllByRole("columnheader").map(cell => cell.textContent)
+    ).toEqual(["Stock", "Industry"]);
+    expect(screen.getAllByRole("cell").map(cell => cell.textContent)).toEqual([
+      "XOMc",
+      "Oil",
+    ]);
+  });
+
   it("makes a bare web address a link, without its closing full stop", () => {
     render(
       <TextBlock text="Open http://localhost:3002/strategies/food-kpuh." />

@@ -131,3 +131,25 @@ describe("Sandworm's tools", () => {
     expect(JSON.stringify(proposals[0]!.rows)).not.toContain("very-secret");
   });
 });
+
+describe("locking the rules", () => {
+  it("waits for the person, on a card that says what it does", async () => {
+    const proposals: Proposal[] = [];
+    let didRun = false;
+    const tools = {
+      stocks_confirm_rules: {
+        execute: async (_input?: Record<string, unknown>) => (didRun = true),
+      },
+    };
+
+    const given = gateDestructive(tools, "s1", proposals);
+    await given.stocks_confirm_rules!.execute({ request: "Confirm them now" });
+
+    expect(didRun).toBe(false);
+    expect(proposals[0]!.args).toEqual({ strategyId: "s1" });
+    expect(proposals[0]!.rows[0]).toEqual({
+      label: "What happens",
+      value: "Locks the rules and runs the backtest",
+    });
+  });
+});

@@ -54,6 +54,8 @@ export type Thread = { messages: AgentMessage[]; suggestions: string[] };
 // A step an agent from outside took, as the MCP server tells it: what to say of it, what kind of step it was, and, when they came with it, what
 // the person asked and which agent it is
 export type ToolTold = ToolStep & {
+  // The agent in the app's own chat, whose conversation is already kept as it happens
+  isAppAgent?: boolean;
   request?: string;
   client?: string;
   notebookUrl?: string;
@@ -258,8 +260,9 @@ export class AgentThread {
     told: ToolTold
   ) {
     await this.strategyOf(ownerId, strategyId);
-    const { request, client, notebookUrl, ...step } = told;
-    if (request)
+    const { request, client, notebookUrl, isAppAgent, ...step } = told;
+    // The person's own words are in the app's chat already. What its agent passes as theirs is its own retelling, never to be shown as them.
+    if (request && !isAppAgent)
       await this.keepAsked(
         ownerId,
         strategyId,
@@ -274,6 +277,8 @@ export class AgentThread {
       notebookUrl: notebook,
     });
 
+    // The app's own agent answers in its own words, so a card beside them would answer twice
+    if (isAppAgent) return;
     const intent = INTENT_OF_TOOL[step.tool];
     if (intent && !step.isError)
       await this.keepOnce(

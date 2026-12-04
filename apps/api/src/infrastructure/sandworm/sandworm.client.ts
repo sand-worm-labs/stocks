@@ -1,7 +1,6 @@
 import { ResearchFailure } from "@/features/research/research-failure";
 import { SANDWORM_WEB_URL } from "@/features/research/sandworm-link";
 
-
 export class SandwormError extends ResearchFailure {
   constructor(
     message: string,

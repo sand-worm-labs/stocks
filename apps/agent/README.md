@@ -40,7 +40,7 @@ A research request runs as fixed steps (`src/mastra/workflows`, the loop of Mast
 | `STOCKS_API_URL` | The API, asked who a token is for | `http://localhost:4000` |
 | `SANDWORM_API_URL` | Sandworm's API, which the model is run through (its `/model-proxy`). It holds each person's OpenRouter key, spending limit and model, so this app holds no key | none, required |
 | `MODEL_URL` | Where the model is reached instead, for a test | Sandworm's proxy |
-| `AGENT_MAX_STEPS` / `AGENT_MAX_SECONDS` | Limits on one message | 24 / 180 |
+| `AGENT_MAX_STEPS` / `AGENT_MAX_SECONDS` | Limits on one message | 40 / 270 |
 | `LOG_LEVEL` | `debug`, `info`, `warn` or `error` | `info` |
 | `EXA_API_KEY` | Web search and page reading, through Exa | none: Decodo |
 | `DECODO_API_KEY` | Web search and page reading, through Decodo, when there is no Exa key | none: no search |

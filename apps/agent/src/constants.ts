@@ -149,8 +149,12 @@ export const MESSAGES = {
 export const MAX_RESEARCH_ROUNDS = 3;
 export const MAX_RESEARCH_GAPS = 3;
 export const MAX_QUERIES = 4;
-// What of the pages read is put before the judge, in all and from any one of them
-export const MAX_CHECKED_CHARS = 30_000;
-export const MAX_CHECKED_PAGE_CHARS = 6_000;
+// What of the pages found is put before the judge and the agent, and in all of how much text
+export const MAX_RESEARCH_PAGES = 30;
+export const MAX_CHECKED_CHARS = 48_000;
+// The most times one message is researched
+export const MAX_RESEARCH_CALLS = 2;
+// After this share of a message's time the model may call no more tools, and writes its answer
+export const WRITE_UP_SHARE = 0.75;
 // The share of a message's time that may go on searching. The rest is for writing the answer.
-export const SEARCH_TIME_SHARE = 0.5;
+export const SEARCH_TIME_SHARE = 0.4;

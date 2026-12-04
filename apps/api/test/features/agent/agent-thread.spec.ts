@@ -13,6 +13,7 @@ import { ModelChat } from "@/features/agent/model-chat.service";
 import type { StocksService } from "@/features/market/stocks.service";
 import type { Answers } from "@/features/strategies/brief/follow-up";
 import { StrategyError } from "@/features/strategies/lifecycle/strategy-lifecycle";
+import { StrategyNotebook } from "@/features/strategies/entities/strategy-notebook.entity";
 import { StrategiesService } from "@/features/strategies/strategies.service";
 import type { StrategyEngine } from "@/features/strategies/strategy-engine.service";
 import { StrategyRecord } from "@/features/strategies/types/kept-record";
@@ -42,6 +43,8 @@ const strategy: StrategyRecord = {
   createdAt: "2026-11-30T09:00:00.000Z",
   updatedAt: "2026-11-30T09:00:00.000Z",
 };
+
+const NOTEBOOK_ID = "0f8fad5b-d9cb-469f-a165-70867728950e";
 
 const url = process.env.TEST_DATABASE_URL;
 (url ? describe : describe.skip)(
@@ -130,6 +133,23 @@ const url = process.env.TEST_DATABASE_URL;
     ): ToolTold => ({ tool, kind: "write", text, isError: false, ...more });
     const isRulesCard = ({ blocks }: { blocks: { type: string }[] }) =>
       blocks.some(({ type }) => type === "rules");
+
+    it("says which of the strategy's notebooks are not its research", async () => {
+      const at = (id: string) =>
+        `https://sandworm.test/workspace/${NOTEBOOK_ID}/documents/${id}/notebook/edit`;
+      const ids = {
+        research: "00000000-0000-4000-8000-000000000001",
+        report: "00000000-0000-4000-8000-000000000002",
+      };
+      await dataSource.getRepository(StrategyNotebook).save([
+        { strategyId: "a", kind: "research", url: at(ids.research) },
+        { strategyId: "a", kind: "report", url: at(ids.report) },
+      ]);
+
+      const { otherNotebooks } = await thread.open(ME, "a");
+
+      expect(otherNotebooks).toEqual([ids.report]);
+    });
 
     it("is one message for a session, drawn as the agent at work, and it grows with each step", async () => {
       await thread.tell(

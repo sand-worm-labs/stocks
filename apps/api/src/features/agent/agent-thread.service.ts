@@ -1,7 +1,7 @@
 import { isSandwormLink } from "@/features/research/sandworm-link";
 import { Injectable } from "@nestjs/common";
 import { isDeepStrictEqual } from "node:util";
-import { DataSource } from "typeorm";
+import { DataSource, Not } from "typeorm";
 
 import { settings } from "@/config/settings";
 import { StocksService } from "@/features/market/stocks.service";
@@ -12,6 +12,8 @@ import {
 } from "@/features/strategies/brief/follow-up";
 import { coverageOf } from "@/features/strategies/brief/idea-coverage";
 import { symbolsOf } from "@/features/strategies/language/evaluate";
+import { StrategyNotebook } from "@/features/strategies/entities/strategy-notebook.entity";
+import { notebookAt } from "@/features/strategies/notebooks/notebook-at";
 import { StrategyEngine } from "@/features/strategies/strategy-engine.service";
 import { StrategyError } from "@/features/strategies/lifecycle/strategy-lifecycle";
 import { rulesView } from "@/features/strategies/rules/rules-view";
@@ -50,7 +52,12 @@ import type {
   ToolStep,
 } from "./types/agent-message.types";
 
-export type Thread = { messages: AgentMessage[]; suggestions: string[] };
+export type Thread = {
+  messages: AgentMessage[];
+  suggestions: string[];
+  // Notebooks of the strategy that are not its research, which the page must not show as if they were
+  otherNotebooks: string[];
+};
 
 // A step an agent from outside took, as the MCP server tells it: what to say of it, what kind of step it was, and, when they came with it, what
 // the person asked and which agent it is
@@ -90,10 +97,19 @@ export class AgentThread {
     const [last] = rows;
     const suggestions = suggestionsOf(record, last?.suggestions);
     const oldestFirst = rows.toReversed();
+    const otherNotebooks = await this.otherNotebooks(strategyId);
     return {
       messages: oldestFirst.map(row => asNow(toMessage(row), record)),
       suggestions,
+      otherNotebooks,
     };
+  }
+
+  // The ids of the strategy's folder, backtest and report notebooks
+  private async otherNotebooks(strategyId: string) {
+    const repository = this.dataSource.getRepository(StrategyNotebook);
+    const kept = await repository.findBy({ strategyId, kind: Not("research") });
+    return kept.flatMap(({ url }) => notebookAt(url)?.id ?? []);
   }
 
   /// One thing the person says, and the agent's answer to it. The model chosen for this message answers everything, and asks for a step

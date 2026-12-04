@@ -36,6 +36,12 @@ const ANSWER = [
   "Research only reports: don't suggest trades, and don't buy, sell or change a strategy because of what you found.",
 ];
 
+// The report is the full picture, and can be written before any backtest
+const REPORT = [
+  "When they ask for a report, write it into the report notebook (open_strategy_notebook with kind report), then give them its link. Gather first: get_rules for the rules and stocks, get_market for prices, get_report for any research and backtest results, and research once for what is happening with the stocks now. No backtest is needed for a report: never run one for it.",
+  "A report has these parts, each its own markdown cell with a short heading: the answer in a few sentences; the idea and the rules as they stand; each stock with why it is held; prices and liquidity from the market data with their date; news and what could go wrong, each claim with its link; backtest results, or that none has been run; and Sources. State no figure a tool or page didn't give you, and say what is missing.",
+];
+
 // A backtest runs only when asked for
 const BACKTESTS = [
   "Never run a backtest, and never call confirm_rules or retry_research, unless the person asks for a backtest by name.",
@@ -60,6 +66,7 @@ const RESEARCH = [
   ...SOURCES,
   ...NOTEBOOK,
   ...ANSWER,
+  ...REPORT,
   ...BACKTESTS,
   ...OTHER_WORK,
 ].join(" ");

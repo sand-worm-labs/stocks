@@ -1,3 +1,6 @@
+import { AgentNotebooks } from "@/features/agent/agent-notebooks.service";
+import { StrategyNotebooks } from "@/features/strategies/notebooks/strategy-notebooks.service";
+import type { SandwormApi } from "@/features/auth/sandworm/sandworm-api.service";
 import { DataSource } from "typeorm";
 
 import { AgentThread } from "@/features/agent/agent-thread.service";
@@ -78,11 +81,18 @@ const url = process.env.TEST_DATABASE_URL;
     };
     const engine = { steps } as unknown as StrategyEngine;
     questions = new AgentQuestions(dataSource, engine);
+    const notebooks = new AgentNotebooks(
+      dataSource,
+      engine,
+      // Nothing here makes a notebook
+      {} as SandwormApi,
+      new StrategyNotebooks(dataSource)
+    );
     thread = new AgentThread(
       dataSource,
       engine,
       {} as StocksService,
-      new ModelChat(dataSource)
+      new ModelChat(dataSource, notebooks)
     );
     await thread.keepDesign(ME, "q", {
       said: "Done.",

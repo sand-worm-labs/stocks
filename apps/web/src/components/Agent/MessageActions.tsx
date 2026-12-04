@@ -14,7 +14,9 @@ const BUTTON =
 
 type Rating = "up" | "down" | null;
 
-export function MessageActions({ text }: { text: string }) {
+type MessageActionsProps = { text: string; isKept?: boolean };
+
+export function MessageActions({ text, isKept }: MessageActionsProps) {
   const [copied, setCopied] = useState(false);
   const [rating, setRating] = useState<Rating>(null);
   const { addToResearch } = useAgent();
@@ -33,7 +35,10 @@ export function MessageActions({ text }: { text: string }) {
     setRating(current => (current === value ? null : value));
 
   return (
-    <div data-block className="-mt-1.5 flex flex-wrap items-center gap-0.5">
+    <div data-block className="flex flex-wrap items-center gap-1">
+      {addToResearch && (
+        <AddToResearch note={text} onAdd={addToResearch} isKept={isKept} />
+      )}
       <Tooltip title={copied ? "Copied" : "Copy"} side="top">
         <button
           type="button"
@@ -70,7 +75,6 @@ export function MessageActions({ text }: { text: string }) {
           </Tooltip>
         );
       })}
-      {addToResearch && <AddToResearch note={text} onAdd={addToResearch} />}
     </div>
   );
 }

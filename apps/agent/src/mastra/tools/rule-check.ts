@@ -29,6 +29,12 @@ const FIELDS: Record<RuleInput["type"], Field[]> = {
   [RULE_TYPE.minHold]: ["days"],
   [RULE_TYPE.sellBy]: ["date"],
   [RULE_TYPE.sellWhen]: ["condition"],
+  [RULE_TYPE.sellOnFall]: ["fall", "days"],
+};
+
+// What a type uses when it is there, and does without when it isn't
+const OPTIONAL: Partial<Record<RuleInput["type"], Field[]>> = {
+  [RULE_TYPE.sellOnFall]: ["share"],
 };
 
 // What a schedule is missing for how often it says it buys
@@ -58,20 +64,23 @@ function problemWithSchedule({
 }
 
 // A fraction written as a percent. Every one is at most 100%, except a take profit, which can be a rise of several times.
-function problemWithFraction({ type, limit, fall }: RuleInput) {
+function problemWithFraction({ type, limit, fall, share }: RuleInput) {
   const most = type === RULE_TYPE.takeProfit ? 10 : 1;
-  const fraction = limit ?? fall;
-  if (fraction === undefined || fraction <= most) return undefined;
+  const isOver = [limit, fall, share].some(
+    fraction => fraction !== undefined && fraction > most
+  );
+  if (!isOver) return undefined;
   return `A ${type} is a fraction: 0.2 is 20%, and it can't be over ${most}.`;
 }
 
-// A limit price is about one stock, and conditions can say different things, so those may come more than once. The API keeps rules the
-// same way (its design/design-steps.ts).
+// A limit price is about one stock, and conditions and falls can say different things, so those may come more than once. The API keeps
+// rules the same way (its design/design-steps.ts).
 function saysAgain(kept: RuleInput, added: RuleInput) {
   if (kept.type !== added.type) return false;
   if (added.symbol)
     return kept.symbol?.toLowerCase() === added.symbol.toLowerCase();
-  if (added.condition) return isDeepStrictEqual(kept, added);
+  if (added.condition || added.type === RULE_TYPE.sellOnFall)
+    return isDeepStrictEqual(kept, added);
   return true;
 }
 
@@ -115,6 +124,9 @@ function cleanedSchedule({
 /** Only what the type uses, so a stray amount on a limit rule never reaches the API */
 export function cleaned(rule: RuleInput): RuleInput {
   if (rule.type === RULE_TYPE.schedule) return cleanedSchedule(rule);
-  const used = FIELDS[rule.type].map(field => [field, rule[field]] as const);
+  const optional = OPTIONAL[rule.type] ?? [];
+  const given = optional.filter(field => rule[field] !== undefined);
+  const fields = [...FIELDS[rule.type], ...given];
+  const used = fields.map(field => [field, rule[field]] as const);
   return { type: rule.type, ...Object.fromEntries(used) };
 }

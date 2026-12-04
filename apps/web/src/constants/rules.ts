@@ -22,6 +22,7 @@ export const RULE_TYPE = {
   minHold: "min-hold",
   sellBy: "sell-by",
   sellWhen: "sell-when",
+  sellOnFall: "sell-on-fall",
 } as const;
 
 // A kept rule goes by the same names, except the one about how much a stock's pool holds
@@ -45,6 +46,7 @@ export const RULE_KIND = {
   minHold: RULE_TYPE.minHold,
   sellBy: RULE_TYPE.sellBy,
   sellWhen: RULE_TYPE.sellWhen,
+  sellOnFall: RULE_TYPE.sellOnFall,
 } as const;
 
 // Whether a condition stops trading while it is true, or is the only time trading is allowed

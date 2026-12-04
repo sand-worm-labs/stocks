@@ -141,3 +141,32 @@ describe("the workspace work is done in", () => {
     expect(send).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("making a notebook", () => {
+  // What Sandworm was asked to make
+  async function asked(parentId?: string) {
+    const send = jest
+      .fn()
+      .mockResolvedValueOnce(json({ data: { createDocument: { id: "doc" } } }))
+      .mockResolvedValueOnce(json({}));
+    await clientWith(send).createNotebook("ws", "Research", parentId);
+    const [, { body }] = send.mock.calls[0] as [string, { body: string }];
+    const { variables } = JSON.parse(body) as {
+      variables: { input: Record<string, unknown> };
+    };
+    return variables.input;
+  }
+
+  it("puts one with no parent first in the sidebar", async () => {
+    const input = await asked();
+
+    expect(input.orderIndex).toBe(0);
+    expect(input).not.toHaveProperty("parentId");
+  });
+
+  it("nests one under its parent, after its siblings", async () => {
+    const input = await asked("overview");
+
+    expect(input).toMatchObject({ parentId: "overview", orderIndex: -1 });
+  });
+});

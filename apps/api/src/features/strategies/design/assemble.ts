@@ -104,6 +104,29 @@ const limitOf = <Type extends RuleSpec["type"]>(
     (rule): rule is Extract<RuleSpec, { type: Type }> => rule.type === type
   );
 
+// The stocks the idea asks for, when no model chose them. A company named outright is taken however thin its pool, unless their own rule says
+// otherwise; only what is found by theme is held to a floor they never set.
+function readFrom(brief: string, draft: DesignDraft, market: Market) {
+  const { rules } = draft;
+  const maxShare = limitOf(rules, RULE_TYPE.maxWeight)?.limit ?? PICKING_SHARE;
+  const minLiquidity = limitOf(rules, RULE_TYPE.minLiquidity)?.amount;
+  const out = new Set(named(draft.avoid, market));
+  const outright = buyableNamed(
+    mentionedStocks(brief, market),
+    market,
+    minLiquidity ?? 0
+  ).filter(({ symbol }) => !out.has(symbol));
+  const byTheme = pickStocks(
+    draft.include,
+    draft.avoid,
+    market,
+    maxShare,
+    minLiquidity ?? PICKING_LIQUIDITY
+  );
+  const both = new Set([...outright, ...byTheme]);
+  return [...both].slice(0, MOST_STOCKS);
+}
+
 /// A whole design from its draft, whoever wrote the draft. The stocks are always chosen here, from what can really be bought on Base and
 /// inside the draft's own rules, so a model can name what it likes and never put a stock in that doesn't exist.
 export function assembleDesign(
@@ -119,16 +142,7 @@ export function assembleDesign(
   const maxShare = maxWeight ?? PICKING_SHARE;
 
   const chosen = chosenStocks(draft.symbols ?? [], market, minLiquidity ?? 0);
-  const wanted = [...draft.include, ...mentionedStocks(brief, market)];
-  const picked = chosen.length
-    ? chosen
-    : pickStocks(
-        wanted,
-        draft.avoid,
-        market,
-        maxShare,
-        minLiquidity ?? PICKING_LIQUIDITY
-      );
+  const picked = chosen.length ? chosen : readFrom(brief, draft, market);
   const symbols = picked.map(({ symbol }) => symbol);
   const focus: DesignFocus = {
     by: draft.by,
@@ -261,11 +275,12 @@ export function withFocus(
   market: Market
 ) {
   const described = { ...record, summary: withPurpose(record.summary, change) };
-  const isReplacing = Boolean(change.include?.length || change.avoid?.length);
-  const isChanging = Boolean(change.add?.length || change.remove?.length);
-  const replaced = isReplacing
+  const { include = [], avoid = [], add = [], remove = [] } = change;
+  const replaced = include.length
     ? withStocks(described, change, market)
     : described;
-  if (!isChanging || !replaced) return replaced;
-  return withChangedStocks(replaced, change, market);
+  // Keeping something out takes out what is held of it, and leaves the other stocks as they were
+  const taken = include.length ? remove : [...remove, ...avoid];
+  if (!replaced || (!add.length && !taken.length)) return replaced;
+  return withChangedStocks(replaced, { add, remove: taken }, market);
 }

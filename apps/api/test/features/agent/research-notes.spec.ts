@@ -2,9 +2,12 @@ import { DataSource } from "typeorm";
 
 import { Profile } from "@/features/accounts/entities/profile.entity";
 import { AgentMessageRow } from "@/features/agent/entities/agent-message.entity";
+import { AgentNotebooks } from "@/features/agent/agent-notebooks.service";
 import { ResearchNotes } from "@/features/agent/research-notes.service";
 import type { SandwormApi } from "@/features/auth/sandworm/sandworm-api.service";
+import { StrategyNotebook } from "@/features/strategies/entities/strategy-notebook.entity";
 import { Strategy } from "@/features/strategies/entities/strategy.entity";
+import { StrategyNotebooks } from "@/features/strategies/notebooks/strategy-notebooks.service";
 import type { StrategyEngine } from "@/features/strategies/strategy-engine.service";
 import { dataSourceOptions } from "@/infrastructure/database/data-source";
 
@@ -24,15 +27,18 @@ const url = process.env.TEST_DATABASE_URL;
     addCells: jest.fn().mockResolvedValue([]),
   };
   const engine = {
-    steps: { owned: jest.fn().mockResolvedValue({ name: "Robotics" }) },
+    steps: {
+      owned: jest.fn().mockResolvedValue({ id: "a", name: "Robotics" }),
+    },
   };
-  const notes = () =>
-    new ResearchNotes(
-      dataSource,
-      // Only what it asks of them is stood in for
-      engine as unknown as StrategyEngine,
-      { as: async () => sandworm } as unknown as SandwormApi
-    );
+  const notes = () => {
+    // Only what they ask of these is stood in for
+    const steps = engine as unknown as StrategyEngine;
+    const signedIn = { as: async () => sandworm } as unknown as SandwormApi;
+    const folders = new StrategyNotebooks(dataSource);
+    const found = new AgentNotebooks(dataSource, steps, signedIn, folders);
+    return new ResearchNotes(dataSource, steps, signedIn, folders, found);
+  };
 
   beforeAll(async () => {
     dataSource = await new DataSource({
@@ -54,6 +60,7 @@ const url = process.env.TEST_DATABASE_URL;
   afterAll(() => dataSource.destroy());
   beforeEach(async () => {
     await dataSource.getRepository(AgentMessageRow).clear();
+    await dataSource.getRepository(StrategyNotebook).clear();
     jest.clearAllMocks();
   });
 
@@ -64,7 +71,11 @@ const url = process.env.TEST_DATABASE_URL;
 
     expect(first).toEqual({ notebookUrl: URL_OF_MADE, isAlreadyAdded: false });
     expect(again.isAlreadyAdded).toBe(true);
-    expect(sandworm.createNotebook).toHaveBeenCalledTimes(1);
+    // The strategy's folder, and the research notebook in it
+    expect(sandworm.createNotebook.mock.calls).toEqual([
+      [ID, "Robotics"],
+      [ID, "Research", ID],
+    ]);
     expect(sandworm.addCells).toHaveBeenCalledTimes(2);
     expect(sandworm.addCells.mock.calls[0]?.[2]).toEqual([
       { type: "markdown", title: "Saved from the chat", content: NOTE },

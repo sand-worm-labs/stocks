@@ -1,3 +1,6 @@
+import { AgentNotebooks } from "@/features/agent/agent-notebooks.service";
+import { StrategyNotebooks } from "@/features/strategies/notebooks/strategy-notebooks.service";
+import type { SandwormApi } from "@/features/auth/sandworm/sandworm-api.service";
 import { DataSource } from "typeorm";
 
 import {
@@ -94,12 +97,23 @@ const url = process.env.TEST_DATABASE_URL;
       const stocks = {
         market: async () => ({ stocks: [], categories: [] }),
       } as unknown as StocksService;
+      const engine = {
+        steps,
+        poolPrices: async () => ({}),
+      } as unknown as StrategyEngine;
+      const notebooks = new AgentNotebooks(
+        dataSource,
+        engine,
+        // Nothing here makes a notebook
+        {} as SandwormApi,
+        new StrategyNotebooks(dataSource)
+      );
       // No management key is set, so no key is made: these specs are not about the model
       thread = new AgentThread(
         dataSource,
-        { steps, poolPrices: async () => ({}) } as unknown as StrategyEngine,
+        engine,
         stocks,
-        new ModelChat(dataSource)
+        new ModelChat(dataSource, notebooks)
       );
     });
 

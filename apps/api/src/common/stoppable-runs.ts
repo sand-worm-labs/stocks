@@ -16,6 +16,10 @@ export class StoppableRuns {
     return { signal: run.signal, end };
   }
 
+  isRunning(key: string) {
+    return this.runs.has(key);
+  }
+
   // Whether there was anything to stop
   stop(key: string) {
     const ofKey = this.runs.get(key);

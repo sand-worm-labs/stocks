@@ -16,10 +16,20 @@ type Said = Pick<AgentMessageRow, "author" | "blocks"> & {
   questions?: AgentMessageRow["questions"];
 };
 
+// What a step did to the strategy, so "what did you just change" can be answered. What was only read is left out: its figures go stale.
+const changesIn = (block: Said["blocks"][number]) => {
+  if (block.type !== "tool-run") return "";
+  const done = block.steps.filter(step => step.kind !== "read" || step.isError);
+  if (!done.length) return "";
+  return `(Steps taken: ${done.map(({ text }) => text).join("; ")})`;
+};
+
 // The words of a message, with what was asked on its card, so a reply typed to a question reads as one
 const textOf = ({ blocks, questions }: Said) =>
   [
-    ...blocks.map(block => (block.type === "text" ? block.text : "")),
+    ...blocks.map(block =>
+      block.type === "text" ? block.text : changesIn(block)
+    ),
     ...(questions?.items ?? []).map(({ prompt }) => prompt),
   ]
     .filter(Boolean)
@@ -41,6 +51,7 @@ export function earlierTurns(rows: Said[]): Turn[] {
 // What the model needs to answer one message in the chat of one strategy
 export type ModelAsk = {
   notebookUrl?: string;
+  standing?: string;
   ownerId: string;
   sandwormToken: string;
   strategyId: string;
@@ -89,6 +100,7 @@ export async function modelReply(
     message: ask.text,
     earlier: ask.earlier,
     notebookUrl: ask.notebookUrl,
+    standing: ask.standing,
     stop: ask.stop,
   };
   const { text, proposals, suggestions } = await askAgentApp(agentUrl, asked);

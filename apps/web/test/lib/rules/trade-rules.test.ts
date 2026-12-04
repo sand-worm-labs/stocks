@@ -27,6 +27,7 @@ const RULES: RuleSpec[] = [
   { type: "min-hold", days: 30 },
   { type: "sell-by", date: "2027-03-31" },
   { type: "sell-when", condition: isAbove100 },
+  { type: "sell-on-fall", fall: 0.1, days: 15, share: 0.5 },
 ];
 
 describe("rules about buying and selling", () => {
@@ -46,7 +47,19 @@ describe("rules about buying and selling", () => {
       "min-hold",
       "sell-by",
       "sell-when",
+      "sell-on-fall",
     ]);
+  });
+
+  // The same words as the API's label, so a rule reads one way everywhere
+  it("say how much to sell after a fall", () => {
+    const all: RuleSpec = { type: "sell-on-fall", fall: 0.15, days: 21 };
+    expect(describeRule(all)).toBe(
+      "Sell all of a stock that falls 15% in 21 trading days"
+    );
+    expect(explainRule(all).text).toBe(
+      "tell you to sell all of a stock that falls 15% in 21 trading days."
+    );
   });
 
   it("stand as the API says they do", () => {

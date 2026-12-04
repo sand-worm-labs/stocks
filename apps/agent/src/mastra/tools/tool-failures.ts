@@ -1,11 +1,10 @@
-import { MAX_LOGGED_ERROR_CHARS } from "../../constants";
+import { MAX_LOGGED_ERROR_CHARS, MAX_TOOL_FAILURES } from "../../constants";
 import { describeError, logger } from "../../lib/log";
+import { type Executable, withExecute } from "./with-execute";
 
 const log = logger("tools");
 
-type Executable = {
-  execute?: (input: never, context: never) => Promise<unknown>;
-};
+const GIVEN_UP = `Not run: this has failed ${MAX_TOOL_FAILURES} times in this turn. Don't call it again. Tell the person what you tried, the reason it gave, and what they can do.`;
 
 /// The tools as they were, but one that fails says why in the log: the
 /// framework's own line names only the kind of error. The failure still goes
@@ -18,10 +17,13 @@ export function reportFailures<Tool extends object>(
     const { execute } = tool as Executable;
     if (!execute) return [key, tool] as const;
 
+    let failures = 0;
     const reported = async (input: never, context: never) => {
+      if (failures >= MAX_TOOL_FAILURES) return GIVEN_UP;
       try {
         return await execute(input, context);
       } catch (error) {
+        failures += 1;
         const { error: reason, name } = describeError(error);
         log.warn("A tool failed", {
           requestId,
@@ -33,12 +35,7 @@ export function reportFailures<Tool extends object>(
       }
     };
 
-    // The same tool, with only what it does changed
-    const watched = Object.assign(
-      Object.create(Object.getPrototypeOf(tool) as object | null) as object,
-      tool,
-      { execute: reported }
-    );
+    const watched = withExecute(tool, reported);
     return [key, watched] as const;
   });
   return Object.fromEntries(entries);

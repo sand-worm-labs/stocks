@@ -241,6 +241,13 @@ function contextOf(
   };
 }
 
+// A notebook that is in no folder, for a run that wasn't told where to put it
+async function ownNotebook(sandworm: TemplateClient, title: string) {
+  const workspaceId = await sandworm.workspaceId();
+  const { id, url } = await sandworm.createNotebook(workspaceId, title);
+  return { workspaceId, id, url };
+}
+
 // Does the research on Sandworm, as the person: real prices for the stocks, a backtest notebook and a risk notebook built and run in their
 // workspace, and what those printed written up as the result. What goes in the notebooks is `plan`; it is the one thing to swap for
 // notebooks that Sandworm's own agent writes, as long as they end by printing their result lines.
@@ -254,7 +261,9 @@ export function createSandwormProducer({
   return {
     runner: "sandworm",
     needsSandworm: true,
-    async run(record, { sandwormToken, progress = async () => {} }) {
+    async run(record, context) {
+      const { sandwormToken, newNotebook } = context;
+      const progress = context.progress ?? (async () => {});
       if (!sandwormToken)
         throw new SandwormError(
           "Sandworm has signed you out. Connect Sandworm again"
@@ -264,13 +273,15 @@ export function createSandwormProducer({
         await inputsFor(record, getPrices, await market());
       await progress(progressOf(2));
       const sandworm = client(sandwormToken);
-      const workspaceId = await sandworm.workspaceId();
 
       const { title, cells, sections } = plan(
         inputs,
         contextOf(record, { inputs, panic, maxShare, asOf, skipped, stocks })
       );
-      const { id, url } = await sandworm.createNotebook(workspaceId, title);
+      const made = newNotebook
+        ? await newNotebook(sandworm, record)
+        : await ownNotebook(sandworm, title);
+      const { workspaceId, id, url } = made;
       // Both parts are linked from their steps as soon as the notebook exists, while it is still being filled and run
       const urls = { [STEPS[2]]: url, [STEPS[3]]: url };
       await progress(progressOf(2, urls));

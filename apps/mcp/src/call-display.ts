@@ -72,6 +72,8 @@ function ruleText(rule: Args): string {
       return `hold at least ${num(rule.days)} days`;
     case RULE_TYPE.sellBy:
       return `sell by ${str(rule.date)}`;
+    case RULE_TYPE.sellOnFall:
+      return `flag a sale of ${percent(num(rule.share) || 1)} after a ${percent(num(rule.fall))} fall in ${num(rule.days)} trading days`;
     case RULE_TYPE.schedule:
       return `buy only on set days (every ${str(rule.every)})`;
     default:
@@ -144,12 +146,17 @@ const SAYS: Record<string, (args: Args, result: Result) => string> = {
   create_strategy: (args, result) =>
     `Made a strategy${str(result.name) ? ` called ${quoted(str(result.name))}` : ""} from the idea ${quoted(str(args.brief))}`,
   rename_strategy: args => `Renamed it to ${quoted(str(args.name))}`,
-  add_rule: args => `Added a rule: ${ruleText((args.rule ?? {}) as Args)}`,
+  add_rule: (args, result) =>
+    list(result.changes).length
+      ? changesText(result)
+      : `Added a rule: ${ruleText((args.rule ?? {}) as Args)}`,
+  remove_rule: (_, result) => changesText(result),
   edit_rules: (_, result) => changesText(result),
   set_focus: (args, result) => focusText(args, result),
   confirm_rules: () => "Locked the rules and started the backtest",
   buy_without_research: () => "Made it ready to buy, with no research",
   retry_research: () => "Started the research again",
+  open_strategy_notebook: input => `Opened the ${str(input.kind)} notebook`,
   add_to_research: () => "Added to the research notebook",
   submit_research: (_, result) =>
     `Handed back the research${str(result.stage) ? ` (now ${str(result.stage)})` : ""}`,

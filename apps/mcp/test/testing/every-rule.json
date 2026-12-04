@@ -1,0 +1,59 @@
+[
+  { "type": "budget", "amount": 500 },
+  { "type": "max-weight", "limit": 0.25 },
+  { "type": "min-liquidity", "amount": 100000 },
+  { "type": "approval" },
+  { "type": "stop-loss", "limit": 0.1 },
+  { "type": "take-profit", "limit": 2 },
+  { "type": "portfolio-stop", "limit": 0.2, "pause": 10 },
+  {
+    "type": "condition",
+    "mode": "never",
+    "condition": {
+      "left": { "symbol": "AAPLc", "indicator": { "kind": "rsi", "days": 14 } },
+      "op": ">",
+      "right": { "value": 70 }
+    }
+  },
+  { "type": "schedule", "every": "week", "weekdays": [1] },
+  { "type": "max-per-buy", "amount": 50 },
+  { "type": "max-invested", "amount": 200 },
+  { "type": "limit-buy", "symbol": "AAPLc", "price": 90 },
+  { "type": "buy-dip", "fall": 0.1, "days": 5 },
+  {
+    "type": "buy-when",
+    "condition": {
+      "left": { "symbol": "AAPLc", "indicator": { "kind": "price" } },
+      "op": ">",
+      "right": { "symbol": "AAPLc", "indicator": { "kind": "sma", "days": 50 } }
+    }
+  },
+  { "type": "trailing-stop", "limit": 0.15 },
+  { "type": "limit-sell", "symbol": "AAPLc", "price": 120 },
+  { "type": "min-hold", "days": 30 },
+  { "type": "sell-by", "date": "2027-03-31" },
+  {
+    "type": "sell-when",
+    "condition": {
+      "any": [
+        {
+          "left": {
+            "symbol": "AAPLc",
+            "indicator": { "kind": "return", "days": 21 }
+          },
+          "op": "<",
+          "right": { "value": -0.15 }
+        },
+        {
+          "left": {
+            "symbol": "NVDAc",
+            "indicator": { "kind": "drawdown", "days": 63 }
+          },
+          "op": "<",
+          "right": { "value": -0.3 }
+        }
+      ]
+    }
+  },
+  { "type": "sell-on-fall", "fall": 0.1, "days": 15, "share": 0.5 }
+]

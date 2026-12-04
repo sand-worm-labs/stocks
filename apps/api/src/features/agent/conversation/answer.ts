@@ -36,8 +36,11 @@ function notTradingReply({ record }: Context): Reply {
     );
   }
   if (record.stage === "researching") {
+    const said = record.research?.error
+      ? TEXT.notTrading.researchFailed
+      : TEXT.notTrading.researching;
     return reply(
-      say(TEXT.notTrading.researching),
+      say(said),
       links(link(LINK.watchTheResearch, "portfolio", record.id))
     );
   }

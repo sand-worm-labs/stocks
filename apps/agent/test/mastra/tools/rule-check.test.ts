@@ -31,6 +31,7 @@ const RULES: RuleInput[] = [
   { type: "min-hold", days: 30 },
   { type: "sell-by", date: "2027-03-31" },
   { type: "sell-when", condition: isAbove("AAPLc", 100) },
+  { type: "sell-on-fall", fall: 0.1, days: 15, share: 0.5 },
 ];
 
 describe("what is wrong with a rule the model writes", () => {
@@ -58,6 +59,20 @@ describe("what is wrong with a rule the model writes", () => {
     expect(problemWith({ type: "buy-dip", fall: 10, days: 5 }, [])).toMatch(
       /fraction/
     );
+  });
+
+  it("is not a fall rule that leaves out how much to sell", () => {
+    const rule = { type: "sell-on-fall" as const, fall: 0.15, days: 21 };
+    expect(problemWith(rule, [])).toBeUndefined();
+    expect(cleaned(rule)).toStrictEqual(rule);
+    expect(problemWith({ ...rule, share: 50 }, [])).toMatch(/fraction/);
+  });
+
+  it("allows a second fall rule that says something else", () => {
+    const all = { type: "sell-on-fall" as const, fall: 0.15, days: 21 };
+    const half = { ...all, fall: 0.1, days: 15, share: 0.5 };
+    expect(problemWith(half, [all])).toBeUndefined();
+    expect(problemWith(all, [all])).toMatch(/already/);
   });
 
   it("is a condition in the wrong shape", () => {

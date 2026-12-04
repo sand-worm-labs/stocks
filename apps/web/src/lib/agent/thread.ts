@@ -78,3 +78,31 @@ export function withKeptTogether(messages: AgentMessage[]) {
     return [...shown.slice(0, -1), together];
   }, []);
 }
+
+// The steps that put something in the research: an answer or finding kept there, or a cell written in its notebook
+const KEEPING_TOOLS = ["add_to_research", "add_cell"];
+
+const hasKept = ({ blocks }: AgentMessage) =>
+  blocks.some(
+    block =>
+      block.type === "tool-run" &&
+      block.steps.some(
+        step => KEEPING_TOOLS.includes(step.tool) && !step.isError
+      )
+  );
+
+/// The agent's answers that are in the research already: those it put something there for, since the person last spoke
+export function answersKept(messages: AgentMessage[]) {
+  const kept = new Set<string>();
+  let isKeptThisTurn = false;
+  for (const message of messages) {
+    if (message.from === "user") {
+      isKeptThisTurn = false;
+      continue;
+    }
+    isKeptThisTurn ||= hasKept(message);
+    const isAnswer = message.blocks.some(block => block.type === "text");
+    if (isAnswer && isKeptThisTurn) kept.add(message.id);
+  }
+  return kept;
+}

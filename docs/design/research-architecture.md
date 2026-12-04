@@ -5,13 +5,24 @@ Updated 2026-12-04. Paths are in `apps/api/src` unless they say otherwise.
 ## Two different things
 
 - **Research** is looking things up. Our agent (`apps/agent`) does it in the strategy's chat when asked: it searches the web, and runs SQL
-  or Python where the web isn't enough. What was asked for as research is kept in the strategy's Sandworm notebook; any other answer
-  stays in the chat unless the person presses *Add to research*.
+  or Python where the web isn't enough. Research, company news included, is kept in the strategy's *Research* notebook, one for all
+  its stocks.
 - **The backtest** is one standard test that fills the Backtest and Report panels. It runs only when the person asks: *Run backtest* at
   the top of the workspace, or the same asked for in the chat (`confirm_rules`). It locks the rules.
 
-Once there are results, the person can ask the agent to test further in Python. That work goes in the research notebook and leaves the
+Once there are results, the person can ask the agent to test further in Python. That work goes in the backtest notebook and leaves the
 report as it was.
+
+## The folder
+
+Each strategy has a folder in Sandworm, named after it, holding up to three notebooks: *Research*, *Backtest* and *Report*. Sandworm has
+no folders as such: it is a notebook that holds others, one level deep. Each is made the first time it is needed, and where it is is kept
+in `strategy_notebooks` (`features/strategies/notebooks`). An agent asks for one with `open_strategy_notebook` and never makes its own.
+
+- A backtest run gets a new notebook, so it starts on an empty page. Earlier runs stay in the folder, the later ones with their date.
+- A strategy from before folders keeps the notebooks it already has.
+- If the folder is deleted on Sandworm, a new one is made the next time a notebook is needed in it.
+- Nothing fills *Report* yet, beyond what an agent is asked to write there. The report the app shows is still the backtest's.
 
 ## The picture
 
@@ -45,7 +56,7 @@ notebook where the work can be opened. Every field is bounded because some of it
 No model is involved. It:
 
 1. gets daily prices for the plan's stocks and the S&P 500 (SPY), the same days for all;
-2. builds one notebook in the person's Sandworm workspace (`notebooks.ts`), a part for each section of the report;
+2. builds one notebook in the strategy's folder (`notebooks.ts`), a part for each section of the report;
 3. runs it and reads back the lines it prints (`STOCKS_RESULT {json}`);
 4. writes the result (`report.ts`): every number comes from the notebook, and the sentences are written from those numbers and from what
    the person asked for. A notebook that prints nothing, or a cell that errors, fails the run.

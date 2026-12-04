@@ -161,8 +161,14 @@ export function createSandwormClient({
       }
     },
 
-    // A cloud notebook, the kind that can be run from here
-    async createNotebook(workspaceId: string, title: string) {
+    // A cloud notebook, the kind that can be run from here. With `parentId` it is a sub-notebook of that one.
+    async createNotebook(
+      workspaceId: string,
+      title: string,
+      parentId?: string
+    ) {
+      // Sandworm puts a new top notebook first in its sidebar, and -1 puts a nested one after its siblings
+      const place = parentId ? { orderIndex: -1, parentId } : { orderIndex: 0 };
       const { createDocument } = await graphql<{
         createDocument: { id: string };
       }>(
@@ -175,7 +181,7 @@ export function createSandwormClient({
         `,
         {
           workspaceId,
-          input: { title, version: 2, orderIndex: 0, runtime: "CLOUD" },
+          input: { title, version: 2, runtime: "CLOUD", ...place },
         }
       );
       // The editor shows the title from the collaborative document, not the database row

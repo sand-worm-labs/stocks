@@ -103,7 +103,7 @@ export function reportInstructions(priorities: Priority[], kpis: KpiId[]) {
   return [
     "Report structure. Test the plan on real daily prices against the S&P 500 (SPY), after trading costs and with the rules' stop.",
     `The person cares about: ${cares}. Lead with these four numbers: ${kpis.join(", ")}.`,
-    "One notebook for this strategy, and only one: if it already has a notebook, add to it, never make a second. The notebook is the report with its working shown, so lay it out as the report is.",
+    "One notebook for the test, and only one: get it with `open_strategy_notebook` (kind backtest), which puts it in the strategy's folder, and never make one yourself. The notebook is the report with its working shown, so lay it out as the report is.",
     `Start with a cell titled "Start here": the person's idea, their rules, what is tested and what couldn't be (see \`coverage\`). Then the parts below, in this order. Each part is a markdown cell whose title is exactly the one given and whose text says what it shows, followed by the cells for it. Say in words, in a printed line, what each cell found.\n${outline()}`,
     "Have the notebook print lines of `STOCKS_RESULT {json}` for what it found, each under 3,000 characters, next to the words a person reads. The report is made from those lines.",
     'Give the strategy a name. Read the person\'s idea and choose a short, specific name that says what the strategy is, in plain words, such as "Steady dividend payers" or "Four growth stocks aiming for 20%": under 60 characters, no quotes, no "strategy" or "portfolio" in it. Pass it as `name` when you submit. A name the person already chose is never replaced.',

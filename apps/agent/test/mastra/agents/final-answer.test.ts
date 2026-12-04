@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { CUT_SHORT } from "../../../src/constants";
 import { finalAnswer } from "../../../src/mastra/agents/final-answer";
 
 const step = (text: string, ...tools: string[]) => ({
@@ -31,12 +32,12 @@ describe("what the person reads of a turn", () => {
     );
   });
 
-  it("keeps the last thing said when nothing followed the last step", () => {
-    const steps = [step("Adding it.", "stocks_add_rule"), step("")];
-    expect(finalAnswer(steps)).toBe("Adding it.");
+  it("says it didn't finish, never the line before a step, when nothing followed it", () => {
+    const steps = [step("I'll add it.", "stocks_add_rule"), step("")];
+    expect(finalAnswer(steps)).toBe(CUT_SHORT);
   });
 
   it("is empty when nothing was said", () => {
-    expect(finalAnswer([step("", "stocks_get_rules")])).toBe("");
+    expect(finalAnswer([step("")])).toBe("");
   });
 });

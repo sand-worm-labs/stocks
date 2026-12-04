@@ -62,13 +62,13 @@ function inline(text: string): ReactNode[] {
 type Piece =
   | { kind: "paragraph"; lines: string[] }
   | { kind: "bullets"; items: string[] }
-  | { kind: "numbers"; items: string[] }
+  | { kind: "numbers"; start: number; items: string[] }
   | { kind: "heading"; level: number; text: string }
   | { kind: "table"; rows: string[][] }
   | { kind: "rule" };
 
 const BULLET = /^\s*[-*•]\s+(.*)$/;
-const NUMBER = /^\s*\d+[.)]\s+(.*)$/;
+const NUMBER = /^\s*(\d+)[.)]\s+(.*)$/;
 const HEADING = /^(#{1,6})\s+(.*)$/;
 const RULE = /^\s*(-{3,}|\*{3,}|_{3,})\s*$/;
 const ROW = /^\s*\|(.*)\|\s*$/;
@@ -107,8 +107,14 @@ function pieces(text: string): Piece[] {
       );
     else if (bullet && last?.kind === "bullets") last.items.push(bullet[1]!);
     else if (bullet) result.push({ kind: "bullets", items: [bullet[1]!] });
-    else if (number && last?.kind === "numbers") last.items.push(number[1]!);
-    else if (number) result.push({ kind: "numbers", items: [number[1]!] });
+    else if (number && last?.kind === "numbers") last.items.push(number[2]!);
+    // Points with a blank line between them are separate lists, so each keeps the number it was written with
+    else if (number)
+      result.push({
+        kind: "numbers",
+        start: Number(number[1]),
+        items: [number[2]!],
+      });
     else if (last?.kind === "paragraph") last.lines.push(line);
     else result.push({ kind: "paragraph", lines: [line] });
   }
@@ -142,8 +148,11 @@ export function Markdown({
         )
       : "font-semibold";
 
+  // A message's points get room between them, so each is read on its own
+  const listSpacing = isDocument ? "ml-4 space-y-0.5" : "ml-5 space-y-2";
+
   return (
-    <div className={cn("flex flex-col", isDocument ? "gap-4" : "gap-2")}>
+    <div className={cn("flex flex-col", isDocument ? "gap-4" : "gap-3")}>
       {pieces(text).map((piece, index) => {
         if (piece.kind === "rule")
           return <hr key={index} className="border-border-secondary my-1" />;
@@ -190,7 +199,7 @@ export function Markdown({
         }
         if (piece.kind === "bullets")
           return (
-            <ul key={index} className="ml-4 list-disc space-y-0.5">
+            <ul key={index} className={cn("list-disc", listSpacing)}>
               {piece.items.map((item, at) => (
                 <li key={at}>{inline(item)}</li>
               ))}
@@ -198,7 +207,11 @@ export function Markdown({
           );
         if (piece.kind === "numbers")
           return (
-            <ol key={index} className="ml-4 list-decimal space-y-0.5">
+            <ol
+              key={index}
+              start={piece.start}
+              className={cn("list-decimal", listSpacing)}
+            >
               {piece.items.map((item, at) => (
                 <li key={at}>{inline(item)}</li>
               ))}

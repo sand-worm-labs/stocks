@@ -32,9 +32,10 @@ import {
   MOST_THINKING,
 } from "@/features/research/types/research-chat.types";
 import type { RulesSetBy } from "@/features/strategies/rules/rules-edit";
-import { ruleChanges } from "@/features/strategies/rules/rule-changes";
+import { ruleAnswer } from "@/features/strategies/rules/rule-changes";
 import { ruleSchema, rulesSchema } from "@/features/strategies/rules/spec";
 import { rulesView } from "@/features/strategies/rules/rules-view";
+import { RULE_TYPE } from "@/features/strategies/rules/rules.constants";
 import { checkPrices } from "@/features/money/price-checks";
 import {
   isWalletStrategy,
@@ -96,6 +97,10 @@ const setBy = (isAgent: boolean): RulesSetBy => (isAgent ? "agent" : "person");
 
 const editSchema = z.object({ rules: rulesSchema });
 const addSchema = z.object({ rule: ruleSchema });
+// The kind of rule, and whatever else of it picks one out
+const removeSchema = z.object({
+  rule: z.object({ type: z.nativeEnum(RULE_TYPE) }).passthrough(),
+});
 const reviseSchema = z.object({
   remove: z.array(z.string().min(1).max(32)).max(20).optional(),
   add: z.array(z.string().min(1).max(32)).max(20).optional(),
@@ -404,15 +409,14 @@ export class StrategiesController {
     @Param("id") id: string,
     @Body(new ZodPipe(editSchema)) body: z.infer<typeof editSchema>
   ) {
-    const { rules: before } = await this.engine.steps.owned(ownerId, id);
+    const before = await this.engine.steps.owned(ownerId, id);
     const record = await this.engine.steps.editRules(
       ownerId,
       id,
       body.rules,
       setBy(isAgent)
     );
-    const changes = ruleChanges(before, record.rules);
-    return { ...rulesView(record, []), changes };
+    return ruleAnswer(before, record);
   }
 
   // What a draft is for and what it invests in, said after the idea
@@ -429,7 +433,7 @@ export class StrategiesController {
     return { id: record.id, summary: record.summary, ...report };
   }
 
-  // Adds one rule to a strategy that hasn't traded, the others left as they are
+  // Sets one rule of a strategy that hasn't traded, the others left as they are
   @Post(":id/rules")
   @HttpCode(200)
   async addRule(
@@ -437,13 +441,32 @@ export class StrategiesController {
     @Param("id") id: string,
     @Body(new ZodPipe(addSchema)) body: z.infer<typeof addSchema>
   ) {
+    const before = await this.engine.steps.owned(ownerId, id);
     const record = await this.engine.steps.addRule(
       ownerId,
       id,
       body.rule,
       setBy(isAgent)
     );
-    return rulesView(record, []);
+    return ruleAnswer(before, record);
+  }
+
+  // Takes out the rules named, and no others
+  @Post(":id/rules/remove")
+  @HttpCode(200)
+  async removeRule(
+    @Asking() { ownerId, isAgent }: Caller,
+    @Param("id") id: string,
+    @Body(new ZodPipe(removeSchema)) body: z.infer<typeof removeSchema>
+  ) {
+    const before = await this.engine.steps.owned(ownerId, id);
+    const record = await this.engine.steps.removeRule(
+      ownerId,
+      id,
+      body.rule,
+      setBy(isAgent)
+    );
+    return ruleAnswer(before, record);
   }
 
   @Post(":id/confirm")

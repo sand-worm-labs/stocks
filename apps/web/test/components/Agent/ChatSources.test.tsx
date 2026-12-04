@@ -22,7 +22,7 @@ describe("the sources card in the chat", () => {
       />
     );
 
-    const card = screen.getByRole("button", { name: /Outside sources \(4\)/ });
+    const card = screen.getByRole("button", { name: /Sources \(4\)/ });
     expect(card).toHaveTextContent("a.com, b.com, c.com, +1");
   });
 

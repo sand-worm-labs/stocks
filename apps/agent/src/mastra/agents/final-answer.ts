@@ -1,3 +1,4 @@
+import { CUT_SHORT } from "../../constants";
 import { SUGGEST_TOOL } from "../tools/suggest-replies-tool";
 
 type Step = {
@@ -21,7 +22,7 @@ export function finalAnswer(steps: Step[]) {
   const answer = longest(closingTexts);
   if (answer) return answer;
 
-  // Nothing was said after the last step (it ran out of steps), so the last thing it did say stands
-  const said = steps.map(({ text }) => text.trim()).filter(Boolean);
-  return said.at(-1) ?? "";
+  // Nothing was said after the last step. A line from before it ("I'll change the budget") would read as done when it may not be.
+  const hasWorked = lastWork >= 0;
+  return hasWorked ? CUT_SHORT : "";
 }

@@ -8,7 +8,6 @@ import { createLocalPipeline } from "@/features/strategies/design/local-pipeline
 import type { RuleSpec } from "@/features/strategies/rules/spec";
 import { MemoryStore as FileStore } from "../../../support/memory-store";
 import {
-  alreadyHasReason,
   fixedRulesReason,
   repeatedKinds,
   repeatedReason,
@@ -152,15 +151,47 @@ describe("adding one rule to a strategy's rules", () => {
     );
   });
 
-  it("refuses a kind the strategy has one of, and says to change it instead", async () => {
+  it("puts a kind the strategy has one of in place of the one it had", async () => {
+    const draft = await service.create("u1", BRIEF);
+    await service.editRules("u1", draft.id, newRules);
+
+    const set = await service.addRule("u1", draft.id, {
+      type: "budget",
+      amount: 900,
+    });
+
+    expect(set.rules).toEqual(
+      newRules.map(rule =>
+        rule.type === "budget" ? { type: "budget", amount: 900 } : rule
+      )
+    );
+    expect(set.budget).toBe(900);
+  });
+
+  it("doesn't keep the same rule twice", async () => {
+    const draft = await service.create("u1", BRIEF);
+    const rule = { type: "sell-on-fall", fall: 0.15, days: 21 } as const;
+    const first = await service.addRule("u1", draft.id, rule);
+    const again = await service.addRule("u1", draft.id, rule);
+
+    expect(again.rules).toEqual(first.rules);
+  });
+
+  // A model sends two changes at once, and neither may be lost or refused
+  it("keeps both of two rules set at the same moment", async () => {
     const draft = await service.create("u1", BRIEF);
     await service.editRules("u1", draft.id, [{ type: "budget", amount: 500 }]);
 
-    await expect(
-      service.addRule("u1", draft.id, { type: "budget", amount: 900 })
-    ).rejects.toMatchObject({ status: 409 });
-    expect((await service.owned("u1", draft.id)).rules).toEqual([
-      { type: "budget", amount: 500 },
+    await Promise.all([
+      service.addRule("u1", draft.id, { type: "stop-loss", limit: 0.1 }),
+      service.addRule("u1", draft.id, { type: "approval" }),
+    ]);
+
+    const { rules } = await service.owned("u1", draft.id);
+    expect(rules.map(rule => rule.type).sort()).toEqual([
+      "approval",
+      "budget",
+      "stop-loss",
     ]);
   });
 
@@ -180,6 +211,55 @@ describe("adding one rule to a strategy's rules", () => {
     const draft = await service.create("u1", BRIEF);
     await expect(
       service.addRule("someone-else", draft.id, { type: "approval" })
+    ).rejects.toMatchObject({ status: 404 });
+  });
+});
+
+describe("removing a rule", () => {
+  const FALLS: RuleSpec[] = [
+    { type: "budget", amount: 1_000 },
+    { type: "sell-on-fall", fall: 0.15, days: 21 },
+    { type: "sell-on-fall", fall: 0.1, days: 15, share: 0.5 },
+  ];
+
+  const withFalls = async () => {
+    const draft = await service.create("u1", BRIEF);
+    await service.editRules("u1", draft.id, FALLS);
+    return draft.id;
+  };
+
+  it("takes out the kind named and leaves the rest", async () => {
+    const id = await withFalls();
+    const left = await service.removeRule("u1", id, { type: "sell-on-fall" });
+
+    expect(left.rules).toEqual([FALLS[0]]);
+  });
+
+  it("takes out only the one its fields name", async () => {
+    const id = await withFalls();
+    const left = await service.removeRule("u1", id, {
+      type: "sell-on-fall",
+      days: 15,
+    });
+
+    expect(left.rules).toEqual([FALLS[0], FALLS[1]]);
+  });
+
+  it("refuses a rule the strategy doesn't have, and says what it has", async () => {
+    const id = await withFalls();
+    const removing = service.removeRule("u1", id, { type: "stop-loss" });
+
+    await expect(removing).rejects.toMatchObject({ status: 404 });
+    await expect(
+      service.removeRule("u1", id, { type: "stop-loss" })
+    ).rejects.toThrow(/nothing was removed/);
+    expect((await service.owned("u1", id)).rules).toEqual(FALLS);
+  });
+
+  it("is for the owner only", async () => {
+    const id = await withFalls();
+    await expect(
+      service.removeRule("someone-else", id, { type: "budget" })
     ).rejects.toMatchObject({ status: 404 });
   });
 });
@@ -253,18 +333,6 @@ describe("an AI that sets the rules from the idea", () => {
 });
 
 describe("refusing a rule change", () => {
-  it("says why a second rule of a kind isn't added, and what to do", async () => {
-    const draft = await service.create("u1", BRIEF);
-    await service.editRules("u1", draft.id, newRules);
-
-    const adding = service.addRule("u1", draft.id, {
-      type: "max-weight",
-      limit: 0.4,
-    });
-
-    await expect(adding).rejects.toThrow(alreadyHasReason("max-weight"));
-  });
-
   it("says why a list that repeats a kind is refused", async () => {
     const draft = await service.create("u1", BRIEF);
 

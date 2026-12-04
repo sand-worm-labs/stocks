@@ -23,15 +23,18 @@ const first = (pattern: RegExp, text: string) =>
 
 const toNumber = (digits: string, scale = "") => {
   const value = Number(digits.replace(/,/g, ""));
-  const factor = /^k$/i.test(scale)
+  const factor = /^(k|thousand)$/i.test(scale)
     ? 1_000
-    : /^m$/i.test(scale)
+    : /^(m|million)$/i.test(scale)
       ? 1_000_000
       : 1;
   return value * factor;
 };
 
 const NUMBER = String.raw`\d[\d,]*(?:\.\d+)?`;
+// A number said as money to put in is never a minus one, nor the tail of another number
+const AMOUNT = String.raw`(?<![-−\d.,])(${NUMBER})`;
+const PERCENT = String.raw`\d{1,3}\s?(?:%|percent\b|per cent\b)`;
 const SIGN = "[−–-]?";
 const WORD = String.raw`[\w&\-]+`;
 const LIST = String.raw`${WORD}(?:(?:\s*,\s*|\s+(?:and|&|or)\s+)${WORD})*`;
@@ -46,13 +49,29 @@ const splitList = (list: string) =>
 
 function readBudget(text: string): Found<number> | undefined {
   // "500 USDC", "500 dollars" and "500$", which is how many people write it
-  const withUnit = first(
-    new RegExp(
-      String.raw`(${NUMBER})\s?(k|m)?\s?(?:(?:usdc|usd|dollars|bucks)\b|\$)`,
-      FLAGS
-    ),
-    text
-  );
+  const withUnit =
+    first(
+      new RegExp(
+        String.raw`${AMOUNT}\s?(k|m|thousand|million)?\s?(?:(?:usdc|usd|dollars?|bucks)\b|\$)`,
+        FLAGS
+      ),
+      text
+    ) ??
+    first(
+      new RegExp(
+        String.raw`\b(?:usdc|usd)\s${AMOUNT}(?:\s?(k|m|thousand|million)\b)?`,
+        FLAGS
+      ),
+      text
+    ) ??
+    // "put 100k in": a scale says it is money only after words that put money in, as "100k liquidity" is not
+    first(
+      new RegExp(
+        String.raw`\b(?:put|invest|investing|with|grow)\s+${AMOUNT}\s?(k|thousand|million)\b(?!\s*\+|\s+(?:in\s+)?liquidity)`,
+        FLAGS
+      ),
+      text
+    );
   if (withUnit)
     return {
       value: toNumber(withUnit[1] ?? "", withUnit[2]),
@@ -99,6 +118,20 @@ function horizonFor(years: number, upTo?: number): Horizon {
   return "3+ years";
 }
 
+const NUMBER_WORDS: Record<string, number> = {
+  one: 1,
+  two: 2,
+  three: 3,
+  four: 4,
+  five: 5,
+  six: 6,
+  nine: 9,
+  ten: 10,
+  twelve: 12,
+};
+const COUNT = String.raw`\d+(?:\.\d+)?|${Object.keys(NUMBER_WORDS).join("|")}`;
+const countOf = (word = "") => NUMBER_WORDS[word.toLowerCase()] ?? Number(word);
+
 function readHorizon(text: string): Found<Horizon> | undefined {
   const range = first(
     new RegExp(
@@ -118,7 +151,7 @@ function readHorizon(text: string): Found<Horizon> | undefined {
 
   const single = first(
     new RegExp(
-      String.raw`(\d+(?:\.\d+)?)\s?(\+)?\s?(year|yr|month|week|day)s?\b`,
+      String.raw`\b(${COUNT})\s?(\+)?\s?(year|yr|month|week|day)s?\b(?!\s+(?:old|ago))`,
       FLAGS
     ),
     text
@@ -127,7 +160,7 @@ function readHorizon(text: string): Found<Horizon> | undefined {
     const unit =
       YEARS_PER[single[3]?.toLowerCase() as keyof typeof YEARS_PER] ?? 1;
     return {
-      value: horizonFor(Number(single[1]) * unit),
+      value: horizonFor(countOf(single[1]) * unit),
       span: spanOf(single),
     };
   }
@@ -142,20 +175,23 @@ function readHorizon(text: string): Found<Horizon> | undefined {
   return long ? { value: "3+ years", span: spanOf(long) } : undefined;
 }
 
+// A fall that is a reason to buy, or one stock's own, is not what the person could lose of it all
+const NOT_THEIR_LOSS =
+  /\b(?:buy\b[^.,;]{0,30}\b(?:when|if|after|on)|(?:a|any|each|one)\s+stock)\b[^.,;]*$/i;
+
+const LOSS_PATTERNS = [
+  String.raw`(?:panic|bail|sell|stomach|lose|drops?|falls?|drawdown|loss|down|stop(?:\s+at)?)\D{0,25}?(${SIGN}\s?${PERCENT})`,
+  String.raw`(${PERCENT})\s*(?:stop\b(?!-)|drawdown|max(?:imum)?\s+loss)`,
+];
+
 function readLoss(text: string): Found<number> | undefined {
-  const match = first(
-    new RegExp(
-      String.raw`(?:panic|bail|sell|stomach|lose|drop|fall|drawdown|loss|down)\D{0,25}?(${SIGN}\s?\d{1,3}\s?%)`,
-      FLAGS
-    ),
-    text
-  );
-  return match
-    ? {
-        value: Number((match[1] ?? "").replace(/\D/g, "")),
-        span: spanOf(match, 1),
-      }
-    : undefined;
+  const match = LOSS_PATTERNS.map(pattern =>
+    first(new RegExp(pattern, FLAGS), text)
+  ).find(found => found !== null && found !== undefined);
+  if (!match) return undefined;
+  const span = spanOf(match, 1);
+  if (NOT_THEIR_LOSS.test(text.slice(0, span.start))) return undefined;
+  return { value: Number((match[1] ?? "").replace(/\D/g, "")), span };
 }
 
 /// The fall they say they couldn't take ("I'd panic at −20%"), as a fraction. It is about all their money, never one stock.
@@ -184,22 +220,36 @@ const GOALS: { goal: Goal; pattern: RegExp }[] = [
   },
 ];
 
+const NEGATED =
+  /\b(?:no|not|dont|don't|do not|without|avoid)\s+(?:\w+\s+){0,2}$/i;
+
 function readGoal(text: string): Found<Goal> | undefined {
   const found = GOALS.flatMap(({ goal, pattern }) => {
-    const match = first(pattern, text);
-    return match ? [{ value: goal, span: spanOf(match, 1) }] : [];
+    const said = Array.from(text.matchAll(pattern)).find(
+      match => !NEGATED.test(text.slice(0, match.index))
+    );
+    return said ? [{ value: goal, span: spanOf(said, 1) }] : [];
   });
   return found.sort((a, b) => a.span.start - b.span.start)[0];
 }
 
+const SHARE = String.raw`(\d{1,3})\s?(?:%|percent\b|per cent\b)`;
+const ONE_STOCK = "(?:stock|company|position|name)";
+const MOST = String.raw`(?:max(?:imum)?|not? more than|at most|cap(?:ped)?(?: at)?|up to)`;
+
+// The ways people say the most one stock may be
+const MAX_PER_STOCK_PATTERNS = [
+  String.raw`${MOST}\s*${SHARE}\s*(?:in|per|of|on)?\s*(?:any\s+)?(?:one|single|each|a)?\s*${ONE_STOCK}`,
+  String.raw`${SHARE}\s*(?:max(?:imum)?|cap)\s*(?:per|in|on|for)?\s*(?:any\s+)?(?:one|single|each|a)?\s*${ONE_STOCK}`,
+  String.raw`${MOST}\s*${SHARE}\s*(?:in\s+)?each\b`,
+  String.raw`(?:cap|limit)\s+(?:each|every|any|a)\s+(?:single\s+)?${ONE_STOCK}\s+(?:at|to)\s*${SHARE}`,
+  String.raw`(?:each|every)\s+${ONE_STOCK}\s+(?:${MOST})\s*${SHARE}`,
+];
+
 function readMaxPerStock(text: string): Found<number> | undefined {
-  const match = first(
-    new RegExp(
-      String.raw`(?:max(?:imum)?|no more than|at most|cap(?:ped)?(?: at)?|up to)\s*(\d{1,3})\s?%\s*(?:in|per|of|on)?\s*(?:any\s+)?(?:one|single|each|a)?\s*(?:stock|company|position|name)`,
-      FLAGS
-    ),
-    text
-  );
+  const match = MAX_PER_STOCK_PATTERNS.map(pattern =>
+    first(new RegExp(pattern, FLAGS), text)
+  ).find(found => found !== null && found !== undefined);
   return match ? { value: Number(match[1]), span: spanOf(match) } : undefined;
 }
 
@@ -221,7 +271,7 @@ const AVOID_WORDS = ["no", "avoid", "without", "exclude"];
 
 function readAvoid(text: string): NamedList {
   const pattern = new RegExp(
-    String.raw`\b(?:avoid(?:ing)?|exclud(?:e|ing)|without|(?:do not|don't) want|not interested in|no)\s+(?:any\s+)?(?:exposure\s+to\s+)?(${AVOID_LIST})`,
+    String.raw`\b(?:avoid(?:ing)?|exclud(?:e|ing)|without|(?:do not|don't|dont) (?:want|buy)|not interested in|hate|no)\s+(?:any\s+)?(?:exposure\s+to\s+)?(${AVOID_LIST})`,
     FLAGS
   );
   const named: NamedList = { items: [], hits: [] };

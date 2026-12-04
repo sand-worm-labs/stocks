@@ -1,4 +1,6 @@
-import type { RuleSpec } from "./spec";
+import { isDeepStrictEqual } from "node:util";
+
+import { describeRule, type RuleSpec } from "./spec";
 import type { StrategyRow } from "@/features/strategies/types/rules.types";
 import type { PortfolioStatus } from "@/features/strategies/types/strategy-status";
 import type { StrategyRecord } from "@/features/strategies/types/strategy-record";
@@ -26,11 +28,45 @@ const ONE_ONLY: RuleSpec["type"][] = [
 export const repeatedKinds = (rules: RuleSpec[]) =>
   ONE_ONLY.filter(kind => rules.filter(rule => rule.type === kind).length > 1);
 
-// The kind of this rule if the list already has one and only one is allowed, so adding it would say the same limit twice
-export const alreadyHas = (rules: RuleSpec[], added: RuleSpec) =>
-  ONE_ONLY.includes(added.type) && rules.some(rule => rule.type === added.type)
-    ? added.type
-    : undefined;
+// A limit price is about one stock, so a second price for that stock is the same rule said again. Any rule said word for word again is too.
+function standsFor(kept: RuleSpec, added: RuleSpec) {
+  if (kept.type !== added.type) return false;
+  if (ONE_ONLY.includes(added.type)) return true;
+  if ("symbol" in kept && "symbol" in added)
+    return kept.symbol.toLowerCase() === added.symbol.toLowerCase();
+  return describeRule(kept) === describeRule(added);
+}
+
+/// The list with this rule in it: in place of the one it says again, or else at the end
+export function withRule(rules: RuleSpec[], added: RuleSpec) {
+  const at = rules.findIndex(kept => standsFor(kept, added));
+  if (at === -1) return [...rules, added];
+  return rules.with(at, added);
+}
+
+// Which rule to take out: its kind, and as much of what it says as tells it from the others of that kind
+export type RuleMatch = { type: RuleSpec["type"] } & Record<string, unknown>;
+
+function isNamedBy(rule: RuleSpec, match: RuleMatch) {
+  if (rule.type !== match.type) return false;
+  const said: Record<string, unknown> = rule;
+  return Object.entries(match).every(([field, value]) => {
+    // A field this kind of rule doesn't have can't tell two of them apart
+    if (!(field in said)) return true;
+    if (field === "symbol")
+      return String(said[field]).toLowerCase() === String(value).toLowerCase();
+    return isDeepStrictEqual(said[field], value);
+  });
+}
+
+/// The list without the rules that were named. Every other rule is left as it was.
+export const withoutRule = (rules: RuleSpec[], match: RuleMatch) =>
+  rules.filter(rule => !isNamedBy(rule, match));
+
+export const noSuchRuleReason = (rules: RuleSpec[], match: RuleMatch) => {
+  const held = rules.map(describeRule).join("; ") || "no rules";
+  return `This strategy has no ${match.type} rule like that, so nothing was removed. It has: ${held}`;
+};
 
 // A refusal says why as well as what, so a person or an agent reading it knows what to do next
 const ONE_EACH_REASON =
@@ -38,9 +74,6 @@ const ONE_EACH_REASON =
 
 export const repeatedReason = (kinds: RuleSpec["type"][]) =>
   `A strategy can have only one ${kinds.join(" and one ")} rule, because ${ONE_EACH_REASON}. Keep one and try again`;
-
-export const alreadyHasReason = (kind: RuleSpec["type"]) =>
-  `This strategy already has a ${kind} rule, so another wasn't added: ${ONE_EACH_REASON}. Change the rule it has instead`;
 
 export const STILL_DESIGNING_REASON =
   "This strategy is still being designed, and the design will write its rules over any change made now. Change them once it is done";

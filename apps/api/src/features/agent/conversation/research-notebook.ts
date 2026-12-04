@@ -18,15 +18,18 @@ function backtestDocuments(blocks: AgentBlock[], backtest?: ResearchRun) {
 }
 
 /// The latest research notebook the conversation has, so what is researched next is added to it and not to a new one.
-/// Never a backtest's: `backtest` is the strategy's run, whose notebook the chat may not have been told of.
+/// Never a backtest's: `backtest` is the strategy's run, whose notebook the chat may not have been told of. Nor any of `others`, which are
+/// known to be for something else.
 export function researchNotebookOf(
   blocks: AgentBlock[],
-  backtest?: ResearchRun
+  backtest?: ResearchRun,
+  others: string[] = []
 ) {
   const backtests = backtestDocuments(blocks, backtest);
+  const taken = new Set([...backtests, ...others.map(documentOf)]);
   const urls = blocks.flatMap(block => {
     if (block.type !== "tool-run" || !block.notebookUrl) return [];
-    if (backtests.has(documentOf(block.notebookUrl))) return [];
+    if (taken.has(documentOf(block.notebookUrl))) return [];
     return [block.notebookUrl];
   });
   return urls.at(-1);

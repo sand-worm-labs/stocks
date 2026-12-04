@@ -34,6 +34,7 @@ import { note, offer, reply, say } from "./conversation/replies";
 import { asNow } from "./questions/questions-now";
 import type { Question } from "./types/question.types";
 import { standingOf } from "@/features/money/standing";
+import { standingWords } from "./conversation/standing-words";
 import { stageOf, suggestionsOf } from "./conversation/suggestions";
 import { isReadyForResearch, summaryReply } from "./conversation/summary-reply";
 import { INTENT_OF_TOOL } from "./conversation/tool-intents";
@@ -153,10 +154,11 @@ export class AgentThread {
         const record = await this.strategyOf(ownerId, strategyId);
         return stageOf(record);
       };
-      const { research } = await this.strategyOf(ownerId, strategyId);
+      const record = await this.strategyOf(ownerId, strategyId);
       return this.modelChat.say(
         {
-          backtest: research,
+          backtest: record.research,
+          standing: standingWords(record),
           agentUrl,
           ownerId,
           sandwormToken,

@@ -1,7 +1,9 @@
 import { isDeepStrictEqual } from "node:util";
 
+import { rulesView } from "./rules-view";
 import { describeRule, type RuleSpec } from "./spec";
 import { RULE_TYPE } from "@/features/strategies/rules/rules.constants";
+import type { StrategyRecord } from "@/features/strategies/types/strategy-record";
 
 // Rules a strategy can have several of, told apart by what they say
 const REPEATABLE: RuleSpec["type"][] = [
@@ -35,4 +37,13 @@ export function ruleChanges(before: RuleSpec[], after: RuleSpec[]) {
     .map(spec => `removed ${describeRule(spec)}`);
 
   return [...set, ...removed];
+}
+
+/// What a change to the rules answers with: the rules as they are now, what changed, and whether the research no longer holds
+export function ruleAnswer(before: StrategyRecord, after: StrategyRecord) {
+  const view = rulesView(after, []);
+  const changes = ruleChanges(before.rules, after.rules);
+  const isResearchDiscarded =
+    before.stage !== "rules" && after.stage === "rules";
+  return { ...view, changes, isResearchDiscarded };
 }

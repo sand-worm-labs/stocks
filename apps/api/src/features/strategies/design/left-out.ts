@@ -49,9 +49,12 @@ export function whyUnchanged(
     market,
     minLiquidity: minLiquidityOf(record),
   });
+  const held = symbolsOf(record.strategy.root);
   const why = reasons.length
     ? reasons.join("; ")
-    : "the stocks are as you asked already, or it would be left with none";
+    : add.length || include.length
+      ? `it already holds what you named (${held.join(", ")})`
+      : `it holds ${held.join(", ") || "no stocks"}, and taking that out would leave it as it is or with none`;
   return `Nothing was changed: ${why}`;
 }
 

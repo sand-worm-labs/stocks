@@ -18,7 +18,11 @@ import { useRefreshWhenDone } from "@/hooks/use-refresh-when-done";
 import { ASK_AGENT_EVENT } from "@/lib/agent/ask";
 import { addResearchNote } from "@/lib/agent/client";
 import { openCard } from "@/lib/agent/questions";
-import { hasRunningWork, withKeptTogether } from "@/lib/agent/thread";
+import {
+  answersKept,
+  hasRunningWork,
+  withKeptTogether,
+} from "@/lib/agent/thread";
 import { threadChanged } from "@/lib/agent/watch-thread";
 import { pluralize } from "@/lib/format";
 import type {
@@ -33,7 +37,6 @@ import { AgentHeader } from "./AgentHeader";
 import { AgentMessageView } from "./AgentMessageView";
 import { AgentSuggestions } from "./AgentSuggestions";
 import { AgentThinking } from "./AgentThinking";
-import { ChatSources } from "./ChatSources";
 import { WalletQuestionCard } from "./questions/WalletQuestionCard";
 import { ThreadStatus } from "./ThreadStatus";
 
@@ -181,6 +184,7 @@ function AgentPanel({
     ? script.messages.find(({ from }) => from === "agent")?.id
     : undefined;
 
+  const inResearch = answersKept(messages);
   const messageIds = withKeptTogether(messages)
     .map(({ id }) => id)
     .join(" ");
@@ -279,9 +283,9 @@ function AgentPanel({
                 key={message.id}
                 message={message}
                 thinking={message.id === firstReply}
+                isKept={inResearch.has(message.id)}
               />
             ))}
-            <ChatSources findings={sources} />
             {thinking && (
               <div className="animate-fade-up">
                 <AgentThinking />

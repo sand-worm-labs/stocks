@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { savedSourcesOf, sourcesOf } from "@/lib/notebook/sources";
+import {
+  savedSourcesOf,
+  pagesOfAnswer,
+  sourcesOf,
+} from "@/lib/notebook/sources";
 import type { NotebookView } from "@/lib/notebook/view";
 import type { AgentBlock, AgentMessage } from "@/types/agent";
 
@@ -112,5 +116,23 @@ describe("the sources of a conversation", () => {
       { text: "Rates fell.", url: "https://example.com/a" },
       { text: "Report", url: "https://example.com/b" },
     ]);
+  });
+});
+
+describe("the pages one answer links to", () => {
+  it("leaves out the notebook and the app, and is empty for an ordinary answer", () => {
+    const answer = (text: string) =>
+      pagesOfAnswer({
+        id: "a",
+        from: "agent",
+        blocks: [{ type: "text", text }],
+      });
+
+    const linked = answer(
+      "Orders rose ([a.com](https://a.com/x)), see [the app](http://localhost:3001)."
+    );
+
+    expect(linked.map(({ url }) => url)).toEqual(["https://a.com/x"]);
+    expect(answer("Your budget is $500.")).toEqual([]);
   });
 });

@@ -8,6 +8,8 @@ import {
 } from "@/features/strategies/trading/trade.constants";
 import { generatedName } from "@/features/strategies/design/local-pipeline";
 import { analyzeBrief } from "@/features/strategies/brief/analyze";
+import { namedBy } from "@/features/strategies/brief/idea-coverage";
+import { mentionedStocks } from "@/features/strategies/brief/mentioned";
 import type { Answers } from "@/features/strategies/brief/follow-up";
 import {
   type FocusChange,
@@ -24,6 +26,7 @@ import {
 } from "@/features/research/research-result";
 import { isSandwormLink } from "@/features/research/sandworm-link";
 import type { RuleSpec } from "@/features/strategies/rules/spec";
+import { problemWithRules } from "@/features/strategies/rules/rule-problems";
 import { StoreConflict } from "./store-conflict";
 import { StrategyConflict, StrategyError } from "./strategy-error";
 import { withFee } from "@/features/money/fee";
@@ -68,15 +71,19 @@ import {
   rebalanceLines,
 } from "@/features/strategies/trading/rebalance";
 import { offScheduleReason } from "@/features/strategies/rules/off-schedule";
+import type { Notebook } from "@/features/strategies/notebooks/notebook-at";
+import type { NotebookMaker } from "@/features/strategies/notebooks/strategy-notebooks.service";
 import {
-  alreadyHas,
-  alreadyHasReason,
   fixedRulesReason,
   repeatedKinds,
   repeatedReason,
   STILL_DESIGNING_REASON,
   type RulesSetBy,
   withRules,
+  noSuchRuleReason,
+  withoutRule,
+  withRule,
+  type RuleMatch,
 } from "@/features/strategies/rules/rules-edit";
 import { settings } from "@/config/settings";
 import { RULE_TYPE } from "@/features/strategies/rules/rules.constants";
@@ -104,7 +111,8 @@ const doneCount = (steps?: AgentStep[]) =>
   steps?.filter(({ state }) => state === "done").length ?? 0;
 
 // Does `work` again, from a fresh read, when it was refused because the strategy changed under it. For steps that belong to the system and
-// not to a person's click (research finishing), which have nobody to tell to try again.
+// not to a person's click (research finishing), which have nobody to tell to try again, and for a change to one rule, which means the same
+// on the newer list.
 async function afresh<T>(work: () => Promise<T>): Promise<T> {
   for (let attempt = 1; ; attempt++) {
     try {
@@ -154,6 +162,11 @@ export type ProduceContext = {
   sandwormToken?: string;
   // An agent from outside is doing the research itself and will hand it back, so there is no Sandworm login of the person's to need
   submittedByAgent?: boolean;
+  // Makes the run's notebook in the strategy's folder. Without it, whoever does the work makes one on its own.
+  newNotebook?: (
+    sandworm: NotebookMaker,
+    strategy: StrategyRecord
+  ) => Promise<Notebook>;
   // Told by the producer as it goes, so the person can watch the run and open each notebook when it exists
   progress?: (steps: AgentStep[]) => Promise<void>;
 };
@@ -291,6 +304,9 @@ export function createStrategyService({
       throw new StrategyError(fixedRulesReason(record.status), 409);
     const repeated = repeatedKinds(rules);
     if (repeated.length) throw new StrategyError(repeatedReason(repeated), 400);
+    const today = now().toISOString().slice(0, 10);
+    const problem = problemWithRules(rules, record, today);
+    if (problem) throw new StrategyError(problem, 422);
     const changed = withRules(record, rules, setBy);
     if (isBeingLookedOver(record)) return save(changed);
     // Saving the same rules again must not cost the person their research
@@ -315,7 +331,7 @@ export function createStrategyService({
       );
     if (!isSandwormLink(parsed.data.notebook.url))
       throw new StrategyError("The notebook link has to lead to Sandworm", 422);
-    // A strategy is researched in one notebook: a step that points at another is a second notebook, which makes the report hard to follow
+    // A backtest is run in one notebook: a step that points at another is a second one, which makes the report hard to follow
     const { notebook, steps } = parsed.data;
     if (steps.some(({ url }) => url && url !== notebook.url))
       throw new StrategyError(
@@ -889,8 +905,11 @@ export function createStrategyService({
       const stocks = await market();
       const plainBuy = options.rules ? undefined : readPlainBuy(text, stocks);
       const { status, issues } = analyzeBrief(text);
-      // A model reads any idea and asks about what is missing; the fixed rules need words they can read
-      if (status === "unreadable" && !options.isDesignedLive && !plainBuy)
+      // A model reads any idea and asks about what is missing; the fixed rules need words they can read, or a company or kind of company named
+      const namesSomething =
+        mentionedStocks(text, stocks).length > 0 || namedBy(text).length > 0;
+      const isUnreadable = status === "unreadable" && !namesSomething;
+      if (isUnreadable && !options.isDesignedLive && !plainBuy)
         throw new StrategyError(
           "I couldn't find an investment idea in that. Say what to invest in",
           422
@@ -1011,18 +1030,33 @@ export function createStrategyService({
       return save(isSameResearch ? focused : withoutResearch(focused));
     },
 
-    // One more rule for a strategy that hasn't traded, the others left as they are. It is held to what editRules asks of the rules.
+    // One rule set for a strategy that hasn't traded: added, or put in place of the one it says again. The others are left as they are.
     async addRule(
       ownerId: string,
       id: string,
       rule: RuleSpec,
       setBy?: RulesSetBy
     ) {
-      const record = await owned(ownerId, id);
-      const kind = alreadyHas(record.rules, rule);
-      if (kind && canChangeRules(record))
-        throw new StrategyError(alreadyHasReason(kind), 409);
-      return replaceRules(record, [...record.rules, rule], setBy);
+      return afresh(async () => {
+        const record = await owned(ownerId, id);
+        return replaceRules(record, withRule(record.rules, rule), setBy);
+      });
+    },
+
+    // The rules a person names are taken out, and no others
+    async removeRule(
+      ownerId: string,
+      id: string,
+      match: RuleMatch,
+      setBy?: RulesSetBy
+    ) {
+      return afresh(async () => {
+        const record = await owned(ownerId, id);
+        const left = withoutRule(record.rules, match);
+        if (left.length === record.rules.length)
+          throw new StrategyError(noSuchRuleReason(record.rules, match), 404);
+        return replaceRules(record, left, setBy);
+      });
     },
 
     // Makes a strategy ready to buy with no research and no backtest: its stocks in equal parts. `amount` is its budget, when the person

@@ -38,25 +38,42 @@ function design(
 }
 
 describe("designing a strategy in front of the person", () => {
-  it("passes on the AI's words and steps in order, and keeps what it made", async () => {
-    const { run, steps, kept } = design(() =>
+  it("sets no rule with a number the idea never gave", async () => {
+    const { run, kept } = design(() =>
       agentSaying(
-        { type: "text", text: "Naming it. " },
-        { type: "name", name: "Food on the table" },
-        {
-          type: "focus",
-          focus: {
-            goal: "Growth",
-            horizon: "3+ years",
-            include: ["food"],
-            avoid: [],
-          },
-        },
-        { type: "rule", rule: { type: "budget", amount: 500 } },
-        { type: "rule", rule: { type: "max-weight", limit: 0.25 } },
-        { type: "note", text: "I added a 25% cap on one stock." },
+        { type: "focus", focus: { include: ["food"], avoid: [] } },
+        { type: "rule", rule: { type: "min-liquidity", amount: 40000 } },
         { type: "done" }
       )
+    );
+    await run();
+
+    const types = kept.design?.rules.map(({ type }) => type);
+    expect(types).not.toContain("min-liquidity");
+  });
+
+  it("passes on the AI's words and steps in order, and keeps what it made", async () => {
+    const { run, steps, kept } = design(
+      () =>
+        agentSaying(
+          { type: "text", text: "Naming it. " },
+          { type: "name", name: "Food on the table" },
+          {
+            type: "focus",
+            focus: {
+              goal: "Growth",
+              horizon: "3+ years",
+              include: ["food"],
+              avoid: [],
+            },
+          },
+          { type: "rule", rule: { type: "budget", amount: 500 } },
+          { type: "rule", rule: { type: "max-weight", limit: 0.25 } },
+          { type: "note", text: "I added a 25% cap on one stock." },
+          { type: "done" }
+        ),
+      undefined,
+      `${IDEA}, at most 25% in one stock`
     );
     await run();
 

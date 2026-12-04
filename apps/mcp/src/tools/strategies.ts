@@ -9,6 +9,18 @@ import { CONDITION_MODE, RULE_TYPE } from "../rules.constants";
 
 const strategyId = z.string();
 
+// Without this an agent has to guess how a condition is written, is refused, and asks the person about it
+const CONDITION_HELP = [
+  "Only for condition, buy-when and sell-when.",
+  'One comparison is {"left": {"symbol", "indicator"}, "op": ">" or "<", "right": {"symbol", "indicator"} or {"value"}}.',
+  'Join several with {"all": [conditions]} (each must be true) or {"any": [conditions]} (one is enough).',
+  'An indicator is {"kind": "price"}, or {"kind", "days"} with kind sma, ema, sma-return, rsi, return, volatility, drawdown or std-price.',
+  "days are trading days: 5 a week, 21 a month. return, drawdown, sma-return and volatility are fractions (-0.15 is down 15%), rsi is 0 to 100, the rest are USDC.",
+  "Write each symbol exactly as the strategy's stocks write it.",
+  'Example, below its 200-day average: {"left": {"symbol": "AAPLc", "indicator": {"kind": "price"}}, "op": "<", "right": {"symbol": "AAPLc", "indicator": {"kind": "sma", "days": 200}}}.',
+  "Work this out from the person's words yourself: never ask them how to write it.",
+].join(" ");
+
 // A rule as `get_rules` gives its setting. The app checks each one in full and says what is wrong with it, so this only says what to send.
 const ruleSetting = z.object({
   type: z.enum([
@@ -31,12 +43,13 @@ const ruleSetting = z.object({
     RULE_TYPE.minHold,
     RULE_TYPE.sellBy,
     RULE_TYPE.sellWhen,
+    RULE_TYPE.sellOnFall,
   ]),
   amount: z.number().optional(),
   limit: z.number().optional(),
   pause: z.number().optional(),
   mode: z.enum([CONDITION_MODE.never, CONDITION_MODE.only]).optional(),
-  condition: z.record(z.unknown()).optional(),
+  condition: z.record(z.unknown()).optional().describe(CONDITION_HELP),
   every: z.enum(["day", "week", "month", "quarter", "year"]).optional(),
   interval: z.number().optional(),
   weekdays: z.array(z.number()).optional(),
@@ -47,11 +60,12 @@ const ruleSetting = z.object({
   price: z.number().optional(),
   fall: z.number().optional(),
   days: z.number().optional(),
+  share: z.number().optional(),
   date: z.string().optional(),
 });
 
 const TRADE_RULES_HELP =
-  "Rules for one side of a trade: max-per-buy {amount}, max-invested {amount}, limit-buy {symbol, price}, buy-dip {fall: 0 to 1, days}, buy-when {condition}, trailing-stop {limit}, limit-sell {symbol, price}, min-hold {days}, sell-by {date: YYYY-MM-DD}, sell-when {condition}. A price is of one token in USDC. The buy rules refuse a buy. So do budget (and max-invested) once that much is in, min-liquidity for a thinner pool, and condition while it says not to; none of them refuses a sale. The sell rules, like stop-loss, take-profit and portfolio-stop, never sell by themselves: they say when to, and the person signs the sale. Tell the person that when you set one.";
+  "Rules for one side of a trade: max-per-buy {amount}, max-invested {amount}, limit-buy {symbol, price}, buy-dip {fall: 0 to 1, days}, buy-when {condition}, trailing-stop {limit}, limit-sell {symbol, price}, min-hold {days}, sell-by {date: YYYY-MM-DD}, sell-when {condition}, sell-on-fall {fall: 0 to 1, days, share?: 0 to 1}. sell-on-fall is the rule for 'sell if it falls 15% in a month', in preference to a condition: a stock's price against what it was `days` trading days ago (5 a week, 21 a month), and `share` is how much of it to sell, left out for all of it. A strategy can have several. A price is of one token in USDC. The buy rules refuse a buy. So do budget (and max-invested) once that much is in, min-liquidity for a thinner pool, and condition while it says not to; none of them refuses a sale. The sell rules, like stop-loss, take-profit and portfolio-stop, never sell by themselves: they say when to, and the person signs the sale. Tell the person that when you set one.";
 
 // What a person does with their strategies in the app, from making one to getting its research back and sharing the report. Each tool is one
 // of the app's own API calls (the same ones its pages make), so what is allowed and what is refused is the same in both.
@@ -130,7 +144,7 @@ export function addStrategyTools(server: McpServer, api: Api) {
     server,
     "edit_rules",
     [
-      "Replace the rules of a strategy that hasn't traded yet. Pass the whole list: start from get_rules, whose `setting` of each rule is what to send back, changed as needed.",
+      "Replace all the rules of a strategy that hasn't traded yet: a rule left out is deleted. To change or remove one rule, use add_rule or remove_rule instead. Pass the whole list: start from get_rules, whose `setting` of each rule is what to send back, changed as needed.",
       "A rule is {type, ...}: budget {amount}, max-weight {limit: 0 to 1}, min-liquidity {amount}, approval, stop-loss {limit}, take-profit {limit}, portfolio-stop {limit, pause?},  condition {mode: never|only, condition}, schedule {every: day|week|month|quarter|year, weekdays? (1 Monday to 7 Sunday, for week), day? (of the month, for month, quarter, year; 31 is the last), month? (for year), interval?, from? (YYYY-MM-DD, needed when interval is over 1)}: the days it may buy, New York time; buying is refused on other days, selling never is.",
       TRADE_RULES_HELP,
       "A strategy has one each of budget, max-weight, min-liquidity, approval, portfolio-stop, schedule, max-per-buy, max-invested, buy-dip, trailing-stop, min-hold and sell-by. If the rules were already confirmed, changing them discards the research and its results, and the rules have to be confirmed again with confirm_rules: tell the person this before you do it. A strategy that has traded can't be changed: use revise_strategy.",
@@ -197,14 +211,28 @@ export function addStrategyTools(server: McpServer, api: Api) {
     server,
     "add_rule",
     [
-      "Add one rule to a strategy that hasn't traded yet, the others left as they are.",
+      "Set one rule of a strategy that hasn't traded yet, the others left as they are: it is added, or it takes the place of the one of its kind. Use it to change a rule too: call it once for each rule, one call after another and not at once, with only that rule's own fields.",
       "A rule is {type, ...}: budget {amount}, max-weight {limit: 0 to 1}, min-liquidity {amount}, approval, stop-loss {limit}, take-profit {limit}, portfolio-stop {limit, pause?},  condition {mode: never|only, condition}, schedule {every: day|week|month|quarter|year, weekdays? (1 Monday to 7 Sunday, for week), day? (of the month, for month, quarter, year; 31 is the last), month? (for year), interval?, from? (YYYY-MM-DD, needed when interval is over 1)}: the days it may buy, New York time; buying is refused on other days, selling never is.",
       TRADE_RULES_HELP,
-      "A strategy has one each of budget, max-weight, min-liquidity, approval, portfolio-stop, schedule, max-per-buy, max-invested, buy-dip, trailing-stop, min-hold and sell-by: adding one it already has is refused, so change it with edit_rules. If the rules were already confirmed, this discards the research and its results, and they have to be confirmed again: tell the person this before you do it. A strategy that has traded can't be changed: use revise_strategy.",
+      "A strategy has one each of budget, max-weight, min-liquidity, approval, portfolio-stop, schedule, max-per-buy, max-invested, buy-dip, trailing-stop, min-hold and sell-by: adding one it already has changes it. A second stop-loss or take-profit is added beside the first, so to change one of those, remove_rule it first. The answer's `changes` says what changed: say that, and when `isResearchDiscarded` is true, that the rules have to be confirmed again. If the rules were already confirmed, this discards the research and its results, and they have to be confirmed again: tell the person this before you do it. A strategy that has traded can't be changed: use revise_strategy.",
     ].join(" "),
     { strategyId, rule: ruleSetting },
     ({ strategyId: id, rule }) =>
       api.post(`/strategies/${path(id)}/rules`, { rule })
+  );
+
+  addTool(
+    server,
+    "remove_rule",
+    [
+      "Take rules out of a strategy that hasn't traded yet, the others left as they are. Only the rules the person asked to be removed.",
+      "People often call the portfolio-stop 'the stop loss': when they ask for the stop loss to go and there is no stop-loss rule, remove the portfolio-stop without asking. To remove every rule, call this once for each type it has.",
+      "Always call get_rules first, and never work a rule out from the person's words or from an example: the wrong one would be removed. Pass `rule` as {type}, which removes every rule of that type. When it has several and they mean one, pick it from what get_rules answered and pass its `setting`. Days there are trading days: 1 week is 5, 3 weeks is 15, a month is 21.",
+      "The answer's `changes` says what was removed: say that, and when `isResearchDiscarded` is true, that the rules have to be confirmed again.",
+    ].join(" "),
+    { strategyId, rule: ruleSetting },
+    ({ strategyId: id, rule }) =>
+      api.post(`/strategies/${path(id)}/rules/remove`, { rule })
   );
 
   addTool(
@@ -286,7 +314,7 @@ export function addStrategyTools(server: McpServer, api: Api) {
   addTool(
     server,
     "list_research_requests",
-    "Strategies whose rules the person has confirmed and that are waiting for research. Each is something to research on Sandworm: build one notebook there, then call submit_research. Each has `coverage`: research the stocks in `tests`, and say plainly in the result that what is in `couldntMatch` was not tested.",
+    "Strategies whose rules the person has confirmed and that are waiting for research. Each is something to test on Sandworm: build it in the strategy's backtest notebook (open_strategy_notebook), then call submit_research. Each has `coverage`: research the stocks in `tests`, and say plainly in the result that what is in `couldntMatch` was not tested.",
     {},
     () => api.get("/strategies/waiting")
   );
@@ -296,7 +324,7 @@ export function addStrategyTools(server: McpServer, api: Api) {
     "submit_research",
     [
       "Hand back the research for a strategy that is waiting for it. Only works once per strategy, and only while it is waiting.",
-      "First read get_market for the strategy: the stocks the idea is about, found from real data, and what can and cannot be bought on Base. Build the work as ONE Sandworm notebook for this strategy next (the Sandworm tools: create_notebook, add_cell, run_notebook), laid out as get_strategy's `report.outline` says: a 'Start here' cell, then each numbered part with a heading cell titled exactly as given. Never make a second notebook; add to the first. Then pass what it shows here.",
+      "First read get_market for the strategy: the stocks the idea is about, found from real data, and what can and cannot be bought on Base. Build the work as ONE Sandworm notebook next: get it with open_strategy_notebook (kind backtest), then use the Sandworm tools add_cell and run_notebook on it, laid out as get_strategy's `report.outline` says: a 'Start here' cell, then each numbered part with a heading cell titled exactly as given. Never make a second notebook; add to the first. Then pass what it shows here.",
       "Pass `name` too: a short, specific name for the strategy that fits the person's idea (under 60 characters, plain words, no quotes). It replaces the made-up one unless the person chose their own.",
       "Pass `blocks` too: the id of each part's heading cell, by the part's id (answer, numbers, growth, checks, drawdown, risk, buyable, stocks, sources), so each part of the report links to its own place in the notebook. Every step's url must be the notebook's own.",
       "Keep it small: a one-line headline, a short summary, up to 8 metrics, a couple of charts and up to 8 notes. The full analysis stays in the notebook, and it must be linked with its Sandworm url.",
@@ -366,6 +394,15 @@ export function addStrategyTools(server: McpServer, api: Api) {
         session: endSession(server, id),
       });
     }
+  );
+
+  addTool(
+    server,
+    "open_strategy_notebook",
+    "The Sandworm notebook to work in for a strategy. Each strategy has a folder in Sandworm with three: research (technical analysis and company news, one for all its stocks), backtest and report. This gives the one you ask for, making it the first time. Call it instead of create_notebook, then pass its notebookId and workspaceId to the Sandworm tools.",
+    { strategyId, kind: z.enum(["research", "backtest", "report"]) },
+    ({ strategyId: id, kind }) =>
+      api.post(`/strategies/${path(id)}/agent/notebooks`, { kind })
   );
 
   addTool(

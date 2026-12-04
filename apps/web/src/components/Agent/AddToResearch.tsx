@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { PiCheck, PiCircleNotch, PiNotePencil } from "react-icons/pi";
+import { PiCheck, PiCircleNotch, PiPushPin } from "react-icons/pi";
 
 import { useResearchInStudio } from "@/components/Workspace/OpenResearchContext";
 import { errorMessage } from "@/lib/strategies/client";
@@ -9,19 +9,22 @@ import { errorMessage } from "@/lib/strategies/client";
 type AddToResearchProps = {
   note: string;
   onAdd: (note: string) => Promise<void>;
+  // The agent has put it there itself
+  isKept?: boolean;
 };
 
 type State = "idle" | "adding" | "added";
 
 const LOOK: Record<State, { label: string; icon: typeof PiCheck }> = {
-  idle: { label: "Add to research", icon: PiNotePencil },
+  idle: { label: "Add to research", icon: PiPushPin },
   adding: { label: "Adding…", icon: PiCircleNotch },
   added: { label: "Added to research", icon: PiCheck },
 };
 
 // Under an answer: keeps it, links and all, in the strategy's research notebook
-export function AddToResearch({ note, onAdd }: AddToResearchProps) {
-  const [state, setState] = useState<State>("idle");
+export function AddToResearch({ note, onAdd, isKept }: AddToResearchProps) {
+  const [pressed, setState] = useState<State>("idle");
+  const state = isKept ? "added" : pressed;
   const [problem, setProblem] = useState<string>();
   const { label, icon: Icon } = LOOK[state];
   const research = useResearchInStudio();
@@ -48,15 +51,14 @@ export function AddToResearch({ note, onAdd }: AddToResearchProps) {
         disabled={state !== "idle" && !canOpen}
         aria-label={label}
         title={canOpen ? "Open Studio / Research" : label}
-        className="text-ink-400 enabled:hover:text-ink-100 enabled:hover:bg-hover-bg flex h-6 min-w-6 items-center justify-center gap-1 rounded-md px-1 text-[11px] font-medium transition-colors max-lg:h-9 max-lg:min-w-9"
+        className="border-border-secondary dark:border-border-tertiary enabled:hover:bg-hover-bg mr-1 flex h-8 items-center gap-1.5 rounded-full border px-3 text-[12.5px] font-medium transition-colors max-lg:h-9"
       >
         <Icon
           aria-hidden="true"
-          size={13}
+          size={14}
           className={state === "adding" ? "animate-spin" : undefined}
         />
-        {/* An icon until it is in, so it doesn't compete with the answer above it */}
-        {state === "added" && label}
+        {label}
       </button>
       {problem && (
         <p role="alert" className="text-error text-xs">

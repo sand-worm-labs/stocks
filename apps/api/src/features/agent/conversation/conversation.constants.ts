@@ -79,7 +79,7 @@ export const TEXT = {
     stocks: (symbols: string) => `Stocks ${symbols}`,
     alreadySet: "That was already set, so nothing changed.",
     notAdded: (what: string) =>
-      `Not added: ${what}. It can't be bought on Base under your rules right now.`,
+      `Not added: ${what}. It can't be bought on Base right now.`,
     stillToChoose: (what: string) => `Still to choose: ${what}.`,
     ready:
       "That is everything I needed. Check it, then press Confirm rules at the top to start the research. The rules lock when you do.",
@@ -89,9 +89,11 @@ export const TEXT = {
     unbuildable:
       "This idea can't be built as it was written, so there is nothing to trade.",
     atRules:
-      "It isn't trading yet. Confirm the rules and I'll research the idea first.",
+      "It isn't trading yet, and I haven't changed anything. Until the rules are confirmed you can change them on the Rules page.",
     researching:
       "It isn't trading yet: the research is still running. I'll have the results here when they're in.",
+    researchFailed:
+      "It isn't trading: the research stopped before it finished. You can try it again.",
     researched:
       "It is not trading yet. The research is done, so you can review the results and start it.",
   },
@@ -153,7 +155,7 @@ export const TEXT = {
     notLockedYet: (what: "rules" | "stocks") =>
       `The ${what} aren't locked yet: you can change them on the Rules page, then confirm.`,
     lockedRules:
-      "The rules are locked while it trades, so a chat message can't change them. You can change the rules themselves.",
+      "The rules are locked once confirmed, so a chat message can't change them. You can change the rules themselves.",
     lockedStocks:
       "The stocks are fixed once the rules are locked. To try a different set, change the rules.",
   },

@@ -1,0 +1,119 @@
+import { Injectable } from "@nestjs/common";
+import { DataSource } from "typeorm";
+
+import {
+  SandwormError,
+  type SandwormClient,
+} from "@/infrastructure/sandworm/sandworm.client";
+
+import { StrategyNotebook } from "../entities/strategy-notebook.entity";
+import { notebookAt, type Notebook } from "./notebook-at";
+import {
+  FOLDER,
+  NOTEBOOK_TITLE,
+  type NotebookKind,
+} from "./notebook.constants";
+
+export type NotebookMaker = Pick<
+  SandwormClient,
+  "workspaceId" | "createNotebook"
+>;
+
+type Named = { id: string; name: string };
+
+// Sandworm said no to the request itself, not to the person or the connection, as when the folder has been deleted there
+const isRefusal = (error: unknown) =>
+  error instanceof SandwormError && error.status === undefined;
+
+// Each strategy's folder in Sandworm, holding its research, backtest and report notebooks. Each is made the first time it is needed.
+@Injectable()
+export class StrategyNotebooks {
+  private readonly turns = new Map<string, Promise<unknown>>();
+
+  constructor(private readonly dataSource: DataSource) {}
+
+  private get rows() {
+    return this.dataSource.getRepository(StrategyNotebook);
+  }
+
+  async find(strategyId: string, kind: NotebookKind | typeof FOLDER) {
+    const row = await this.rows.findOneBy({ strategyId, kind });
+    return row ? notebookAt(row.url) : undefined;
+  }
+
+  async urls(strategyId: string) {
+    return this.rows.findBy({ strategyId });
+  }
+
+  /// The strategy's notebook of this kind, made if it has none
+  open(sandworm: NotebookMaker, strategy: Named, kind: NotebookKind) {
+    return this.inTurn(strategy.id, async () => {
+      const kept = await this.find(strategy.id, kind);
+      return kept ?? this.make(sandworm, strategy, kind, NOTEBOOK_TITLE[kind]);
+    });
+  }
+
+  /// A new notebook that takes the kept one's place, so a run starts on an empty page. The old one stays in the folder.
+  renew(sandworm: NotebookMaker, strategy: Named, kind: NotebookKind) {
+    return this.inTurn(strategy.id, async () => {
+      const old = await this.find(strategy.id, kind);
+      const today = new Date().toISOString().slice(0, 10);
+      const title = NOTEBOOK_TITLE[kind];
+      const named = old ? `${title} · ${today}` : title;
+      return this.make(sandworm, strategy, kind, named);
+    });
+  }
+
+  private async make(
+    sandworm: NotebookMaker,
+    strategy: Named,
+    kind: NotebookKind,
+    title: string
+  ): Promise<Notebook> {
+    const folder = await this.find(strategy.id, FOLDER);
+    if (folder) {
+      try {
+        return await this.nest(sandworm, strategy.id, folder, kind, title);
+      } catch (error) {
+        if (!isRefusal(error)) throw error;
+        // What was in a deleted folder went with it, so all of it is forgotten
+        await this.rows.delete({ strategyId: strategy.id });
+      }
+    }
+
+    const workspaceId = await sandworm.workspaceId();
+    const made = await sandworm.createNotebook(workspaceId, strategy.name);
+    const fresh = await this.keep(strategy.id, FOLDER, made.url);
+    return this.nest(sandworm, strategy.id, fresh, kind, title);
+  }
+
+  private async nest(
+    sandworm: NotebookMaker,
+    strategyId: string,
+    folder: Notebook,
+    kind: NotebookKind,
+    title: string
+  ) {
+    const { workspaceId, id } = folder;
+    const made = await sandworm.createNotebook(workspaceId, title, id);
+    return this.keep(strategyId, kind, made.url);
+  }
+
+  private async keep(strategyId: string, kind: string, url: string) {
+    const notebook = notebookAt(url);
+    if (!notebook)
+      throw new SandwormError("Sandworm gave no link to the notebook it made");
+    await this.rows.upsert({ strategyId, kind, url }, ["strategyId", "kind"]);
+    return notebook;
+  }
+
+  // One at a time for each strategy: two asking at once would each make a folder
+  private inTurn<T>(strategyId: string, work: () => Promise<T>) {
+    const before = this.turns.get(strategyId) ?? Promise.resolve();
+    const turn = before.catch(() => undefined).then(work);
+    this.turns.set(strategyId, turn);
+    return turn.finally(() => {
+      if (this.turns.get(strategyId) === turn) this.turns.delete(strategyId);
+    });
+  }
+}

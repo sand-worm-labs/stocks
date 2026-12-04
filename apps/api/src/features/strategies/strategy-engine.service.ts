@@ -32,6 +32,7 @@ import type {
   StrategyStore,
 } from "@/features/strategies/types/strategy-record";
 
+import { StrategyNotebooks } from "./notebooks/strategy-notebooks.service";
 import { ResearchChatLogService } from "./research-chat-log.service";
 import { StrategiesService } from "./strategies.service";
 import type { StrategyRecord as KeptRecord } from "@/features/strategies/types/kept-record";
@@ -101,6 +102,7 @@ export class StrategyEngine
   constructor(
     private readonly strategies: StrategiesService,
     private readonly chatLog: ResearchChatLogService,
+    private readonly notebooks: StrategyNotebooks,
     stocks: StocksService,
     yahoo: YahooService
   ) {
@@ -179,8 +181,13 @@ export class StrategyEngine
 
   /// Starts a waiting run's work and returns at once: it takes minutes, and what goes wrong is kept on the run for the person to see
   startResearch(ownerId: string, id: string, context: ProduceContext) {
+    const inFolder: ProduceContext = {
+      ...context,
+      newNotebook: (sandworm, strategy) =>
+        this.notebooks.renew(sandworm, strategy, "backtest"),
+    };
     this.steps
-      .produce(ownerId, id, context)
+      .produce(ownerId, id, inFolder)
       .catch((error: unknown) => this.logger.error(error));
   }
 }

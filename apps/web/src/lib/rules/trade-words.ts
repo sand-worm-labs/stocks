@@ -16,7 +16,13 @@ export type TradeRule =
   | { type: typeof RULE_TYPE.limitSell; symbol: string; price: number }
   | { type: typeof RULE_TYPE.minHold; days: number }
   | { type: typeof RULE_TYPE.sellBy; date: string }
-  | { type: typeof RULE_TYPE.sellWhen; condition: Condition };
+  | { type: typeof RULE_TYPE.sellWhen; condition: Condition }
+  | {
+      type: typeof RULE_TYPE.sellOnFall;
+      fall: number;
+      days: number;
+      share?: number;
+    };
 
 const TRADE_TYPES: string[] = [
   RULE_TYPE.maxPerBuy,
@@ -29,6 +35,7 @@ const TRADE_TYPES: string[] = [
   RULE_TYPE.minHold,
   RULE_TYPE.sellBy,
   RULE_TYPE.sellWhen,
+  RULE_TYPE.sellOnFall,
 ];
 
 export const isTradeRule = (spec: { type: string }): spec is TradeRule =>
@@ -36,6 +43,17 @@ export const isTradeRule = (spec: { type: string }): spec is TradeRule =>
 
 const usdc = (value: number) =>
   `${value.toLocaleString("en-US", { maximumFractionDigits: 2 })} USDC`;
+
+// "all of a stock that falls 15% in 21 trading days"
+function saleOnFall({
+  fall,
+  days,
+  share = 1,
+}: Extract<TradeRule, { type: typeof RULE_TYPE.sellOnFall }>) {
+  const much = share === 1 ? "all" : formatPercent(share);
+  const over = `${days} trading ${days === 1 ? "day" : "days"}`;
+  return `${much} of a stock that falls ${formatPercent(fall)} in ${over}`;
+}
 
 export function describeTradeRule(spec: TradeRule) {
   switch (spec.type) {
@@ -59,6 +77,8 @@ export function describeTradeRule(spec: TradeRule) {
       return `Sell by ${spec.date}`;
     case RULE_TYPE.sellWhen:
       return `Sell when ${describeCondition(spec.condition)}`;
+    case RULE_TYPE.sellOnFall:
+      return `Sell ${saleOnFall(spec)}`;
   }
 }
 
@@ -114,6 +134,11 @@ export function explainTradeRule(spec: TradeRule): {
       return {
         lead: "Always",
         text: `tell you to sell when ${plainCondition(spec.condition)}.`,
+      };
+    case RULE_TYPE.sellOnFall:
+      return {
+        lead: "Always",
+        text: `tell you to sell ${saleOnFall(spec)}.`,
       };
   }
 }

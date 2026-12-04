@@ -14,6 +14,8 @@ export type Config = {
   modelUrl?: string;
   // This app's own OpenRouter key. With it the model is called on OpenRouter directly, as this app; without it, through Sandworm's proxy.
   openrouterApiKey?: string;
+  // Exa's API key, for searching and reading the web. Used before Decodo when both are there.
+  exaApiKey?: string;
   // Decodo's API key, for searching the web. Without it the agent has no web search, and says so.
   decodoApiKey?: string;
   // Browserbase's key and project, for reading a page in a real browser. Without both there is no browser.
@@ -56,6 +58,7 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): Config {
     sandwormApiUrl: (env.SANDWORM_API_URL ?? "").replace(/\/$/, ""),
     modelUrl: env.MODEL_URL || undefined,
     openrouterApiKey: env.OPENROUTER_API_KEY || undefined,
+    exaApiKey: env.EXA_API_KEY?.trim() || undefined,
     decodoApiKey: env.DECODO_API_KEY?.trim() || undefined,
     browser: browserKeysOf(env),
     maxSteps: number(env.AGENT_MAX_STEPS, 24),

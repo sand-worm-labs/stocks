@@ -26,7 +26,7 @@ With `SANDWORM_MCP_URL` set on the API (`https://mcp.sandwormlab.xyz/mcp`), the 
 
 ## Research
 
-It searches the web first, in rounds: `check_research` judges what the searches returned and names what is missing, at most three times (the loop of Mastra's Deep Search template). Then it runs SQL or Python for harder questions, answers as a short brief and lists every source. Findings go in a Sandworm notebook. Research only reports: it never trades because of what it found.
+A research request runs as fixed steps (`src/mastra/workflows`, the loop of Mastra's Deep Search template): plan the searches, search, judge what came back, and search again for what is missing, at most three rounds. With an Exa key the first round also runs Exa's Deep Search (about 1.2 cents). It answers with a summary and key points and lists every source. Python is only for a backtest, or when asked for. Findings go in a Sandworm notebook. Research only reports: it never trades because of what it found.
 
 - **Search and page reading** are Decodo's, and only those two of its tools are given to the model.
 - **`browser_read`** opens one page in a real browser, for a page plain reading gets nothing from. It never clicks or types, and each read has its own browser.
@@ -42,7 +42,8 @@ It searches the web first, in rounds: `check_research` judges what the searches 
 | `MODEL_URL` | Where the model is reached instead, for a test | Sandworm's proxy |
 | `AGENT_MAX_STEPS` / `AGENT_MAX_SECONDS` | Limits on one message | 24 / 180 |
 | `LOG_LEVEL` | `debug`, `info`, `warn` or `error` | `info` |
-| `DECODO_API_KEY` | Web search and page reading, through Decodo | none: no search |
+| `EXA_API_KEY` | Web search and page reading, through Exa | none: Decodo |
+| `DECODO_API_KEY` | Web search and page reading, through Decodo, when there is no Exa key | none: no search |
 | `BROWSERBASE_API_KEY` / `BROWSERBASE_PROJECT_ID` | `browser_read`: reads a page in a real browser, never clicks or types | none: no browser |
 | `PORT` | Port to listen on | `4200` |
 

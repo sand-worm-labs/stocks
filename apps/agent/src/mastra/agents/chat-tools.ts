@@ -1,17 +1,23 @@
 import type { Config } from "../../config";
 import { SEARCH_TIME_SHARE } from "../../constants";
-import type { connectWebSearch } from "../mcp/decodo-mcp";
 import { chatTools, type connectTools } from "../mcp/stocks-mcp";
 import { gateDestructive, type Proposal } from "../tools/approvals";
 import { browserTools } from "../tools/browser-tool";
-import { recordingReads, researchCheckTool } from "../tools/research-check";
+import {
+  RESEARCH_TOOL,
+  researchTool,
+  searchWith,
+} from "../tools/research-tool";
 import { SUGGEST_TOOL, suggestionsTool } from "../tools/suggest-replies-tool";
 import { reportFailures } from "../tools/tool-failures";
+import { deepSearchWith, SEARCH_TOOL } from "../tools/web-search";
 import { researchJudge } from "./research-judge";
+import { researchPlanner } from "./research-planner";
 import type { Run } from "./stocks-agent";
 
 type StocksTools = Awaited<ReturnType<typeof connectTools>>["tools"];
-type WebTools = Awaited<ReturnType<typeof connectWebSearch>>["tools"];
+// Web search's tools by name, none when there is no search
+type WebTools = Record<string, object>;
 
 type ToolInputs = {
   config: Config;
@@ -28,17 +34,26 @@ function stocksTools({ run, stocks }: ToolInputs, proposals: Proposal[]) {
   return gateDestructive(reported, run.strategyId, proposals);
 }
 
-// The check of what was searched and read, which there is only with web search
-function checkingTools(inputs: ToolInputs, reads: string[]) {
-  const { config, run, signal } = inputs;
+// Research as fixed steps, which there is only with web search
+function researchTools(
+  inputs: ToolInputs
+): Record<string, ReturnType<typeof researchTool>> {
+  const { config, run, signal, web } = inputs;
+  const searchTool = web[SEARCH_TOOL];
+  if (!searchTool) return {};
+
+  const asking = { config, run, signal };
+  const { exaApiKey } = config;
   const searchMs = config.maxSeconds * 1000 * SEARCH_TIME_SHARE;
-  const check = researchCheckTool({
-    reads,
-    judge: researchJudge(config, run, signal),
+  const research = researchTool({
+    plan: researchPlanner(asking),
+    search: searchWith(searchTool),
+    searchDeeply: exaApiKey ? deepSearchWith(exaApiKey) : undefined,
+    judge: researchJudge(asking),
     searchUntil: Date.now() + searchMs,
     requestId: run.requestId,
   });
-  return { check_research: check };
+  return { [RESEARCH_TOOL]: research };
 }
 
 /// Everything the agent can use for one message, with what it will have asked to be confirmed and offered by the end of it
@@ -49,14 +64,11 @@ export function toolsFor(inputs: ToolInputs) {
   const canSearch = Object.keys(inputs.web).length > 0;
   const browser = browserTools(inputs.config.browser);
   const canBrowse = Object.keys(browser).length > 0;
-  // What the web tools answered, for the research check to judge
-  const reads: string[] = [];
-  const readers = recordingReads({ ...inputs.web, ...browser }, reads);
-  const checking = canSearch ? checkingTools(inputs, reads) : {};
   const tools = {
     ...stocks,
-    ...readers,
-    ...checking,
+    ...inputs.web,
+    ...researchTools(inputs),
+    ...browser,
     [SUGGEST_TOOL]: suggestionsTool(suggestions),
   };
   return { tools, canSearch, canBrowse, proposals, suggestions };

@@ -5,7 +5,7 @@ import { logger } from "../../lib/log";
 import { modelFor, providerOptionsFor, type ModelChoice } from "../model";
 import type { Emit } from "../tools/design-events";
 import { designInstructions, ideaMessage } from "../instructions/design";
-import { connectWebSearch } from "../mcp/decodo-mcp";
+import { connectSearch } from "../tools/web-search";
 import { readMarket, type MarketStock } from "../../lib/market";
 import { designTools } from "../tools/design-tools";
 
@@ -46,7 +46,7 @@ export async function runDesign(
   const startedAt = Date.now();
   log.info("Designing", { requestId: run.requestId, model: run.model });
 
-  const web = await connectWebSearch(config.decodoApiKey, run.requestId);
+  const web = await connectSearch(config, run.requestId);
   try {
     const canSearch = Object.keys(web.tools).length > 0;
     const tools = designTools(emit, marketOnce(config, run.token));

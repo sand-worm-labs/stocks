@@ -93,6 +93,12 @@ export const MAX_CHOSEN_STOCKS = 12;
 // The most things a design shows from its research, so it stays something a person reads
 export const MAX_FINDINGS = 4;
 
+// Exa's search API, which searches and reads the web when it has a key. How many pages a search gives, and how much of each.
+export const EXA_URL = "https://api.exa.ai";
+export const EXA_RESULTS = 8;
+export const EXA_RESULT_CHARS = 1_500;
+export const EXA_PAGE_CHARS = 20_000;
+
 // Decodo's hosted MCP server, which searches the web. Only its tools that read are given to the model.
 export const WEB_SEARCH_URL = "https://mcp.decodo.com/mcp";
 export const WEB_SEARCH_SERVER_NAME = "web";
@@ -142,6 +148,7 @@ export const MESSAGES = {
 // Research is searched, judged and searched again at most this many times, so it can't run up a bill
 export const MAX_RESEARCH_ROUNDS = 3;
 export const MAX_RESEARCH_GAPS = 3;
+export const MAX_QUERIES = 4;
 // What of the pages read is put before the judge, in all and from any one of them
 export const MAX_CHECKED_CHARS = 30_000;
 export const MAX_CHECKED_PAGE_CHARS = 6_000;

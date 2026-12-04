@@ -9,7 +9,7 @@ import { instructionsFor } from "../instructions/chat";
 import { logger } from "../../lib/log";
 import { modelFor, providerOptionsFor, type ModelChoice } from "../model";
 import { connectTools } from "../mcp/stocks-mcp";
-import { connectWebSearch } from "../mcp/decodo-mcp";
+import { connectSearch } from "../tools/web-search";
 
 const log = logger("chat");
 
@@ -97,7 +97,7 @@ export async function answer(
   });
 
   const connected = await connectTools(config.mcpUrl, run.token, requestId);
-  const web = await connectWebSearch(config.decodoApiKey, requestId);
+  const web = await connectSearch(config, requestId);
   try {
     const given = toolsFor({
       config,

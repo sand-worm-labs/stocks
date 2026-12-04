@@ -15,9 +15,9 @@ describe("AgentSuggestions", () => {
       />
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Backtest in Python" }));
+    fireEvent.click(screen.getByRole("button", { name: "Search the web" }));
 
-    expect(onPick).toHaveBeenCalledWith(RESEARCH_ACTIONS[1].message);
+    expect(onPick).toHaveBeenCalledWith(RESEARCH_ACTIONS[0].message);
   });
 
   it("shows no more than three, and the suggested ones before the standing ones", () => {

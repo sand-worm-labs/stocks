@@ -13,11 +13,13 @@ import { useAgentConversation } from "@/hooks/use-agent-conversation";
 import { useAgentMotion } from "@/hooks/use-agent-motion";
 import { type ThreadState, useAgentThread } from "@/hooks/use-agent-thread";
 import { useConversationSources } from "@/hooks/use-conversation-sources";
+import { useFollowInStudio } from "@/hooks/use-follow-in-studio";
 import { useRefreshWhenDone } from "@/hooks/use-refresh-when-done";
 import { ASK_AGENT_EVENT } from "@/lib/agent/ask";
 import { addResearchNote } from "@/lib/agent/client";
 import { openCard } from "@/lib/agent/questions";
-import { hasRunningWork } from "@/lib/agent/thread";
+import { hasRunningWork, withKeptTogether } from "@/lib/agent/thread";
+import { threadChanged } from "@/lib/agent/watch-thread";
 import { pluralize } from "@/lib/format";
 import type {
   AgentMessage,
@@ -121,6 +123,8 @@ function StoredAgent({
   const addToResearch = useCallback(
     async (note: string) => {
       await addResearchNote(strategyId, note);
+      // The research panel reads it now too, not at its next look
+      threadChanged();
       await reload();
     },
     [strategyId, reload]
@@ -177,7 +181,11 @@ function AgentPanel({
     ? script.messages.find(({ from }) => from === "agent")?.id
     : undefined;
 
-  useAgentMotion(stream, messages.length);
+  const messageIds = withKeptTogether(messages)
+    .map(({ id }) => id)
+    .join(" ");
+  useAgentMotion(stream, messageIds);
+  useFollowInStudio(conversation.messages, state === "ready");
 
   // The questions still waiting open over the page, until the person would rather type
   const card = openCard(messages);
@@ -252,7 +260,7 @@ function AgentPanel({
             ref={stream}
             aria-live="polite"
             aria-busy={state === "loading"}
-            className="absolute inset-0 flex flex-col gap-5 overflow-y-auto overscroll-contain px-[max(1rem,calc((100%-46rem)/2))] py-4"
+            className="absolute inset-0 flex flex-col gap-3 overflow-y-auto overscroll-contain px-[max(1rem,calc((100%-52rem)/2))] py-4"
           >
             {cover && <WorkspaceCover {...cover} sourceCount={sourceCount} />}
             <ThreadStatus state={state} onRetry={retry} />
@@ -266,7 +274,7 @@ function AgentPanel({
                 </h3>
               </div>
             )}
-            {messages.map(message => (
+            {withKeptTogether(messages).map(message => (
               <AgentMessageView
                 key={message.id}
                 message={message}

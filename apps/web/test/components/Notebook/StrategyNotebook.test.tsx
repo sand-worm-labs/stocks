@@ -9,6 +9,7 @@ vi.mock("@/lib/agent/client", () => ({ loadThread: vi.fn() }));
 vi.mock("@/lib/notebook/links", () => ({
   notebooksByMessage: vi.fn(),
   isBeingResearched: () => false,
+  stepsIn: () => 0,
 }));
 vi.mock("@/components/Notebook/NotebookPanel", () => ({
   NotebookPanel: ({ link }: { link: { documentId: string } }) => (

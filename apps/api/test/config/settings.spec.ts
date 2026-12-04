@@ -30,10 +30,10 @@ describe("settings", () => {
     expect(settings().researchProducer).toBe("standin");
   });
 
-  it("has Sandworm do the research when there is a Sandworm to ask", () => {
+  it("runs a backtest on Sandworm when there is a Sandworm to ask", () => {
     stubEnv("RESEARCH_PRODUCER", "");
     stubEnv("SANDWORM_API_URL", "https://sandworm.test/api/");
-    expect(settings().researchProducer).toBe("sandworm");
+    expect(settings().researchProducer).toBe("template");
     expect(settings().sandworm.apiUrl).toBe("https://sandworm.test/api");
   });
 
@@ -47,7 +47,7 @@ describe("settings", () => {
     stubEnv("STOCKS_API_KEY", "key");
     stubEnv("AUTH_SECRET", "a-secret-that-is-long-enough-for-the-tests");
     stubEnv("SANDWORM_API_URL", "");
-    stubEnv("RESEARCH_PRODUCER", "sandworm");
+    stubEnv("RESEARCH_PRODUCER", "template");
     expect(checkSettings).toThrow(/needs SANDWORM_API_URL/);
   });
 

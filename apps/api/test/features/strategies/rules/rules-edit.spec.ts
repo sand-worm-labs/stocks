@@ -7,7 +7,12 @@ import { BRIEF, market } from "../../../support/pipeline-fixtures";
 import { createLocalPipeline } from "@/features/strategies/design/local-pipeline";
 import type { RuleSpec } from "@/features/strategies/rules/spec";
 import { MemoryStore as FileStore } from "../../../support/memory-store";
-import { repeatedKinds } from "@/features/strategies/rules/rules-edit";
+import {
+  alreadyHasReason,
+  fixedRulesReason,
+  repeatedKinds,
+  repeatedReason,
+} from "@/features/strategies/rules/rules-edit";
 import {
   createStrategyService,
   type StrategyService,
@@ -245,4 +250,41 @@ describe("an AI that sets the rules from the idea", () => {
       (await service.editRules("u1", draft.id, newRules)).assumption
     ).toMatch(/as you set them/);
   });
+});
+
+describe("refusing a rule change", () => {
+  it("says why a second rule of a kind isn't added, and what to do", async () => {
+    const draft = await service.create("u1", BRIEF);
+    await service.editRules("u1", draft.id, newRules);
+
+    const adding = service.addRule("u1", draft.id, {
+      type: "max-weight",
+      limit: 0.4,
+    });
+
+    await expect(adding).rejects.toThrow(alreadyHasReason("max-weight"));
+  });
+
+  it("says why a list that repeats a kind is refused", async () => {
+    const draft = await service.create("u1", BRIEF);
+
+    const editing = service.editRules("u1", draft.id, [
+      ...newRules,
+      { type: "budget", amount: 3_000 },
+    ]);
+
+    await expect(editing).rejects.toThrow(repeatedReason(["budget"]));
+  });
+
+  it.each([
+    ["live", "is trading"],
+    ["closed", "is closed"],
+    ["unbuildable", "couldn't be built"],
+  ] as const)(
+    "says what a %s strategy is, not that it traded",
+    (status, is) => {
+      expect(fixedRulesReason(status)).toContain(`This strategy ${is}`);
+      expect(fixedRulesReason(status)).toContain("make a revision");
+    }
+  );
 });

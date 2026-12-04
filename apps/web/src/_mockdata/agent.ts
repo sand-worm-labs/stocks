@@ -9,18 +9,7 @@ export const agentMockData = {
   },
   report: {
     status: "Results ready",
-    intro: "The verdict is in. Read it, refine it, or review and trade.",
-  },
-  adapt: {
-    status: "Refining",
-    intro:
-      "Rerunning only what changes: Design, Backtest, Bias check, Score and Honesty check. Research is reused.",
-    changes: [
-      "Less risk",
-      "Rebalance monthly",
-      "Swap Tesla for Apple",
-      "Add a 5th stock",
-    ],
+    intro: "The verdict is in. Read it, then review and trade.",
   },
   cantMeet: {
     status: "Can't build this",

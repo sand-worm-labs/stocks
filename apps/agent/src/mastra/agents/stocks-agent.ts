@@ -4,12 +4,13 @@ import { RequestContext } from "@mastra/core/request-context";
 import { gateDestructive, type Proposal } from "../tools/approvals";
 import { browserTools } from "../tools/browser-tool";
 import { reportFailures } from "../tools/tool-failures";
+import { finalAnswer } from "./final-answer";
 import type { Config } from "../../config";
 import { instructionsFor } from "../instructions/chat";
 import { logger } from "../../lib/log";
 import { modelFor, providerOptionsFor, type ModelChoice } from "../model";
 import { SUGGEST_TOOL, suggestionsTool } from "../tools/suggest-replies-tool";
-import { connectTools } from "../mcp/stocks-mcp";
+import { chatTools, connectTools } from "../mcp/stocks-mcp";
 import { connectWebSearch } from "../mcp/decodo-mcp";
 
 const log = logger("chat");
@@ -77,7 +78,8 @@ export async function answer(
   try {
     const proposals: Proposal[] = [];
     const suggestions: string[] = [];
-    const reported = reportFailures(connected.tools, requestId);
+    const tools = chatTools(connected.tools);
+    const reported = reportFailures(tools, requestId);
     const gated = gateDestructive(reported, strategyId, proposals);
     const canSearch = Object.keys(web.tools).length > 0;
     const browser = browserTools(config.browser);
@@ -117,7 +119,8 @@ export async function answer(
       proposals: proposals.length,
       suggestions: suggestions.length,
     });
-    return { text: result.text, proposals, suggestions };
+    const text = finalAnswer(result.steps);
+    return { text, proposals, suggestions };
   } finally {
     await web.close();
     await connected.close();

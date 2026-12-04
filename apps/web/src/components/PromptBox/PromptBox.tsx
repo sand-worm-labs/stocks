@@ -25,7 +25,7 @@ type PromptBoxProps = {
 const CHAT_HINT = "Ask a question or create something";
 
 // A finger's keyboard has no Shift+Enter, so there Enter starts a new line and the button sends
-const hasTouchKeyboard = () =>
+export const hasTouchKeyboard = () =>
   window.matchMedia?.("(pointer: coarse)").matches ?? false;
 
 export function PromptBox({
@@ -50,7 +50,7 @@ export function PromptBox({
       className={cn(
         "border-hover-border bg-block-surface dark:border-chat-input-border dark:bg-chat-input-bg focus-within:border-primary relative flex min-h-[120px] w-full flex-col rounded-3xl border-[1.5px] shadow-[0_3.5px_24px_rgba(120,147,208,0.09)] transition-all duration-300 dark:shadow-none",
         isChat &&
-          "border-border-secondary dark:border-border-tertiary min-h-0 flex-row items-end rounded-[32px] border shadow-[0_2px_14px_rgba(0,0,0,0.07)]",
+          "border-border-secondary dark:border-border-tertiary min-h-0 flex-row items-end rounded-2xl border shadow-[0_2px_14px_rgba(0,0,0,0.07)]",
         className
       )}
     >

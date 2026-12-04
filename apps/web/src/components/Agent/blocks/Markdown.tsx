@@ -1,8 +1,11 @@
 import type { ReactNode } from "react";
 
 import { InlineLogo } from "@/components/SourceLink/InlineLogo";
+import { isNotebookLink } from "@/lib/notebook/links";
 import { isOutsidePage } from "@/lib/notebook/sources";
 import { cn } from "@/lib/utils";
+
+import { NotebookAnchor } from "./NotebookAnchor";
 
 // The agent writes in markdown (an agent outside the app does it all the time), so the chat shows it as it reads: paragraphs, lists, bold,
 // code and links. It is built as elements, never as HTML, so nothing an agent writes can run, and only web links are links.
@@ -11,10 +14,17 @@ const INLINE =
   /(\*\*[^*\n]+\*\*|\*(?![\s*])[^*\n]*[^\s*]\*|`[^`\n]+`|\[[^\]\n]+\]\(https?:\/\/[^\s)]+\)|https?:\/\/[^\s<>)]+[^\s<>).,;:!?])/g;
 const LINK_STYLE = "text-link underline underline-offset-2";
 const CODE_STYLE =
-  "rounded bg-black/5 px-1 py-0.5 font-mono text-[12px] dark:bg-white/10";
+  "text-primary dark:text-ink-100 rounded-[4px] bg-[#F5E6FD] px-1 py-0.5 font-mono text-[0.9em] dark:bg-white/10";
 
 // A link out to the web shows where it leads by the site's logo
 function webLink(key: number, url: string, label: string) {
+  if (isNotebookLink(url))
+    return (
+      <NotebookAnchor key={key} url={url} className={LINK_STYLE}>
+        {label}
+      </NotebookAnchor>
+    );
+
   return (
     <a
       key={key}
@@ -54,12 +64,18 @@ type Piece =
   | { kind: "bullets"; items: string[] }
   | { kind: "numbers"; items: string[] }
   | { kind: "heading"; level: number; text: string }
+  | { kind: "table"; rows: string[][] }
   | { kind: "rule" };
 
 const BULLET = /^\s*[-*•]\s+(.*)$/;
 const NUMBER = /^\s*\d+[.)]\s+(.*)$/;
 const HEADING = /^(#{1,6})\s+(.*)$/;
 const RULE = /^\s*(-{3,}|\*{3,}|_{3,})\s*$/;
+const ROW = /^\s*\|(.*)\|\s*$/;
+// The row of dashes under a table's headings, which says it is one and is not shown
+const DIVIDER = /^[\s|:-]+$/;
+
+const cellsOf = (row: string) => row.split("|").map(cell => cell.trim());
 
 // A page's headings, as Sandworm sizes them. In the chat every heading is a line of bold.
 const PAGE_HEADINGS = [
@@ -76,8 +92,12 @@ function pieces(text: string): Piece[] {
     const bullet = BULLET.exec(line);
     const number = NUMBER.exec(line);
     const heading = HEADING.exec(line);
+    const row = ROW.exec(line);
 
-    if (!line.trim()) result.push({ kind: "paragraph", lines: [] });
+    if (row && last?.kind === "table") {
+      if (!DIVIDER.test(line)) last.rows.push(cellsOf(row[1]!));
+    } else if (row) result.push({ kind: "table", rows: [cellsOf(row[1]!)] });
+    else if (!line.trim()) result.push({ kind: "paragraph", lines: [] });
     else if (RULE.test(line))
       result.push({ kind: "rule" }, { kind: "paragraph", lines: [] });
     else if (heading)
@@ -133,6 +153,41 @@ export function Markdown({
               {inline(piece.text)}
             </p>
           );
+        if (piece.kind === "table") {
+          const [headings = [], ...rows] = piece.rows;
+          return (
+            <div
+              key={index}
+              className="border-border-secondary dark:border-border-tertiary max-w-full overflow-x-auto rounded-lg border"
+            >
+              <table className="w-full text-left text-[12.5px]">
+                <thead className="bg-hover-bg dark:bg-white/5">
+                  <tr>
+                    {headings.map((cell, at) => (
+                      <th key={at} className="px-3 py-1.5 font-semibold">
+                        {inline(cell)}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((cells, at) => (
+                    <tr
+                      key={at}
+                      className="border-border-secondary dark:border-border-tertiary border-t"
+                    >
+                      {cells.map((cell, column) => (
+                        <td key={column} className="px-3 py-1.5 align-top">
+                          {inline(cell)}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          );
+        }
         if (piece.kind === "bullets")
           return (
             <ul key={index} className="ml-4 list-disc space-y-0.5">

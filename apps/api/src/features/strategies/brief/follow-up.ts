@@ -1,3 +1,5 @@
+import { escapeRegExp } from "@/common/utils/regexp";
+import { underlyingTicker } from "@/features/market/stock";
 import type { RuleSpec } from "@/features/strategies/rules/spec";
 import { ruleSchema } from "@/features/strategies/rules/spec";
 import { STOP_PAUSE_DAYS } from "@/features/strategies/design/draft-from-idea";
@@ -7,7 +9,7 @@ import type { Market } from "@/features/strategies/design/pipeline.types";
 import type { Strategy } from "@/features/strategies/types/strategy.types";
 import type { SettingField } from "./brief.types";
 import { namedBy } from "./idea-coverage";
-import { mentionedStocks } from "./mentioned";
+import { mentionedStocks, shortName } from "./mentioned";
 import { parseBrief } from "./parse";
 import { RULE_TYPE } from "@/features/strategies/rules/rules.constants";
 
@@ -105,12 +107,30 @@ export function answersIn(
   const horizon = hasRow(settings.summary, HORIZON_ROW)
     ? undefined
     : fields.horizon?.value;
-  const mentioned = market ? mentionedStocks(text, market) : [];
-  const named = hasStocks(settings) ? [] : [...namedBy(text), ...mentioned];
+  const named = hasStocks(settings) ? [] : stocksIn(text, market);
   const include = named.length ? named : undefined;
   return rules.length || goal || horizon || include
     ? { rules, goal, horizon, include }
     : undefined;
+}
+
+// A company named outright is that company alone: "Bloom Energy" asks for one stock, not for everything in energy
+function stocksIn(text: string, market?: Market) {
+  if (!market) return namedBy(text);
+  const mentioned = mentionedStocks(text, market);
+  const companies = market.stocks.filter(({ symbol }) =>
+    mentioned.includes(symbol)
+  );
+  const rest = companies.reduce(withoutCompany, text);
+  return [...new Set([...namedBy(rest), ...mentioned])];
+}
+
+function withoutCompany(text: string, { symbol, name }: Market["stocks"][0]) {
+  const words = [shortName(name), symbol, underlyingTicker(symbol)];
+  return words.reduce((rest, word) => {
+    const whole = String.raw`(?<![\w])${escapeRegExp(word)}(?![\w])`;
+    return rest.replace(new RegExp(whole, "gi"), " ");
+  }, text);
 }
 
 export function withRow(

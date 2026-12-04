@@ -34,7 +34,7 @@ export const chatSchema = z.object({
     .regex(STRATEGY_ID_PATTERN, STRATEGY_ID_HINT),
   model: z.string().trim().regex(MODEL_PATTERN, MODEL_PATTERN_HINT),
   // The strategy's research notebook, when it has one
-  notebookUrl: z.string().url().max(500).optional(),
+  notebookUrl: z.url().max(500).optional(),
   earlier: z
     .array(
       z.object({

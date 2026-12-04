@@ -39,27 +39,10 @@ describe("the card for research that is waited on", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("says the research is finished once it is, and no longer that Sandworm is researching", () => {
-    show({
-      running: false,
-      progress: [
-        {
-          label: "Results",
-          state: "done",
-          url: "https://app.sandwormlab.xyz/n",
-        },
-      ],
-    });
-    expect(
-      screen.getByRole("heading", { name: "Research finished" })
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByText("Sandworm is researching")
-    ).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /notebook/ })).toHaveAttribute(
-      "href",
-      "https://app.sandwormlab.xyz/n"
-    );
+  it("takes no room once the research is finished", () => {
+    const { container } = show({ running: false });
+
+    expect(container).toBeEmptyDOMElement();
   });
 
   it("says why it stopped, and offers to try again when Sandworm was doing it", () => {

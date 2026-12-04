@@ -63,14 +63,6 @@ export const TOUR_STEPS: TourStep[] = [
     text: "This is Steady leaders, a strategy we made earlier. Limits are lines it can never cross, like the budget and the most in one stock. Above them, Rebalance keeps it on target and Exits say when it sells.",
   },
   {
-    id: "research",
-    chapter: 2,
-    route: `${EXAMPLE}/research`,
-    target: "research-progress",
-    title: "The agent does the middle",
-    text: "It reads your idea, designs the strategy, backtests it on real price history, checks it for bias and writes the verdict. You can leave while it works and come back.",
-  },
-  {
     id: "results",
     chapter: 3,
     route: `${EXAMPLE}/report`,
@@ -83,8 +75,8 @@ export const TOUR_STEPS: TourStep[] = [
     chapter: 3,
     route: `${EXAMPLE}/report`,
     target: "results-actions",
-    title: "Refine it, or trade it",
-    text: "Refine changes the idea or the rules and tests again. Review and trade lists the exact orders. You sign once, and then it runs by itself inside its rules.",
+    title: "Then trade it",
+    text: "Review and trade lists the exact orders. You sign once, and then it runs by itself inside its rules.",
   },
   {
     id: "holdings",

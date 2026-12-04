@@ -1,0 +1,42 @@
+import { describe, expect, it } from "vitest";
+
+import { finalAnswer } from "../../../src/mastra/agents/final-answer";
+
+const step = (text: string, ...tools: string[]) => ({
+  text,
+  toolCalls: tools.map(toolName => ({ payload: { toolName } })),
+});
+
+describe("what the person reads of a turn", () => {
+  it("leaves out the lines said before each step", () => {
+    const steps = [
+      step("Let me check the rules.", "stocks_get_rules"),
+      step("I will add it now.", "stocks_add_rule"),
+      step("I added the rule."),
+    ];
+    expect(finalAnswer(steps)).toBe("I added the rule.");
+  });
+
+  it("says an answer written twice once, the fuller one", () => {
+    const steps = [
+      step("Searching.", "web_search"),
+      step(
+        "Here are the five findings, each with its link.",
+        "suggest_replies"
+      ),
+      step("I added the findings."),
+    ];
+    expect(finalAnswer(steps)).toBe(
+      "Here are the five findings, each with its link."
+    );
+  });
+
+  it("keeps the last thing said when nothing followed the last step", () => {
+    const steps = [step("Adding it.", "stocks_add_rule"), step("")];
+    expect(finalAnswer(steps)).toBe("Adding it.");
+  });
+
+  it("is empty when nothing was said", () => {
+    expect(finalAnswer([step("", "stocks_get_rules")])).toBe("");
+  });
+});

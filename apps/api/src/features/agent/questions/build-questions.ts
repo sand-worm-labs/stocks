@@ -1,3 +1,4 @@
+import { isBuyable } from "@/features/market/stock";
 import {
   BRIEF_GOALS,
   BRIEF_HORIZONS,
@@ -59,8 +60,10 @@ function inputFor(
     case "max-weight":
       return percent(MAX_WEIGHT_SUGGESTIONS);
     case "stocks": {
-      if (!market.stocks.length) return undefined;
-      const options = market.stocks.map(({ symbol, name }) => ({
+      // Only what can be bought is offered: a pick that is then refused is a question asked for nothing
+      const buyable = market.stocks.filter(isBuyable);
+      if (!buyable.length) return undefined;
+      const options = buyable.map(({ symbol, name }) => ({
         value: symbol,
         label: symbol,
         hint: name,

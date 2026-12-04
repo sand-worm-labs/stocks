@@ -1,0 +1,27 @@
+import { SUGGEST_TOOL } from "../tools/suggest-replies-tool";
+
+type Step = {
+  text: string;
+  toolCalls: { payload: { toolName: string } }[];
+};
+
+// Offering replies is how a turn is closed, so words written beside it are the answer and not a note before a step
+const isWorking = ({ toolCalls }: Step) =>
+  toolCalls.some(({ payload }) => payload.toolName !== SUGGEST_TOOL);
+
+const longest = (texts: string[]) =>
+  texts.reduce((kept, text) => (text.length > kept.length ? text : kept), "");
+
+/// What the person reads: what was said once the work was done. A model writes a line before each step and often says its answer twice, and
+/// all of that run together is not an answer.
+export function finalAnswer(steps: Step[]) {
+  const lastWork = steps.findLastIndex(isWorking);
+  const closing = steps.slice(lastWork + 1);
+  const closingTexts = closing.map(({ text }) => text.trim());
+  const answer = longest(closingTexts);
+  if (answer) return answer;
+
+  // Nothing was said after the last step (it ran out of steps), so the last thing it did say stands
+  const said = steps.map(({ text }) => text.trim()).filter(Boolean);
+  return said.at(-1) ?? "";
+}

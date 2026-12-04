@@ -163,14 +163,21 @@ const isNewTo = (rules: RuleSpec[], added: RuleSpec) =>
 export type PartialDraft = Partial<Omit<DesignDraft, "rules" | "by">> & {
   rules: RuleSpec[];
   said: string;
+  // A step was taken since the last words, so the next ones start what is said afresh
+  hasActed?: boolean;
 };
 
 export const emptyDraft = (): PartialDraft => ({ rules: [], said: "" });
 
+// What is kept as the AI's words is its closing ones: the lines it says before each step are shown while it works, and read as noise after
 export function applyStep(draft: PartialDraft, step: DesignStep): PartialDraft {
+  if (step.type !== "text") return { ...withStep(draft, step), hasActed: true };
+  const said = draft.hasActed ? step.text : draft.said + step.text;
+  return { ...draft, said, hasActed: false };
+}
+
+function withStep(draft: PartialDraft, step: DesignStep): PartialDraft {
   switch (step.type) {
-    case "text":
-      return { ...draft, said: draft.said + step.text };
     case "name":
       return { ...draft, name: step.name };
     case "focus":

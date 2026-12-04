@@ -17,6 +17,7 @@ import {
   withMessage,
   withProposalStatus,
 } from "@/lib/agent/thread";
+import { watchThread } from "@/lib/agent/watch-thread";
 import { errorMessage } from "@/lib/strategies/client";
 import type { AgentMessage, Answer } from "@/types/agent";
 
@@ -65,6 +66,15 @@ export function useAgentThread(strategyId: string) {
     document.addEventListener("visibilitychange", lookAgain);
     return () => document.removeEventListener("visibilitychange", lookAgain);
   }, [load]);
+
+  // What an agent outside the app does is added to the conversation too, so it shows without the person leaving and coming back
+  useEffect(
+    () =>
+      watchThread(strategyId, kept => {
+        if (!isBusy.current) setMessages(shown => mergeThread(shown, kept));
+      }),
+    [strategyId]
+  );
 
   // While Sandworm's agent is at work its steps are kept in the conversation as it goes, so it is looked at again every few seconds to follow it
   const isAgentWorking = hasRunningWork(messages);

@@ -87,6 +87,30 @@ const changesText = (result: Result) => {
     : "Saved the rules, with nothing changed";
 };
 
+// What was set, then everything that happened to the stocks, so a stock dropped or refused is never something the person finds out later
+function focusText(args: Args, result: Result) {
+  const stocks = list(result.stocks);
+  const removed = list(result.removed);
+  const notAdded = list(result.notAdded);
+  const isAboutStocks = [args.include, args.avoid, args.add, args.remove].some(
+    value => list(value).length
+  );
+  const set = [
+    str(args.goal) ? `goal ${str(args.goal)}` : "",
+    str(args.horizon) ? `horizon ${str(args.horizon)}` : "",
+    isAboutStocks ? `stocks ${stocks.join(", ")}` : "",
+  ].filter(Boolean);
+  const said = [
+    `Set ${set.join("; ") || "nothing new"}`,
+    removed.length ? `Took out ${removed.join(", ")}` : "",
+    notAdded.length ? `Not added. ${notAdded.join("; ")}` : "",
+    result.isResearchDiscarded
+      ? "The research was discarded: confirm the rules again"
+      : "",
+  ];
+  return said.filter(Boolean).join(". ");
+}
+
 const SAYS: Record<string, (args: Args, result: Result) => string> = {
   create_notebook: () => "Started a research notebook",
   add_cell: args =>
@@ -122,18 +146,8 @@ const SAYS: Record<string, (args: Args, result: Result) => string> = {
   rename_strategy: args => `Renamed it to ${quoted(str(args.name))}`,
   add_rule: args => `Added a rule: ${ruleText((args.rule ?? {}) as Args)}`,
   edit_rules: (_, result) => changesText(result),
-  set_focus: (args, result) => {
-    const stocks = list(result.stocks);
-    const set = [
-      str(args.goal) ? `goal ${str(args.goal)}` : "",
-      str(args.horizon) ? `horizon ${str(args.horizon)}` : "",
-      list(args.include).length || list(args.avoid).length
-        ? `stocks ${stocks.join(", ")}`
-        : "",
-    ].filter(Boolean);
-    return `Set ${set.join("; ") || "nothing new"}`;
-  },
-  confirm_rules: () => "Locked the rules and started the research",
+  set_focus: (args, result) => focusText(args, result),
+  confirm_rules: () => "Locked the rules and started the backtest",
   buy_without_research: () => "Made it ready to buy, with no research",
   retry_research: () => "Started the research again",
   add_to_research: () => "Added to the research notebook",

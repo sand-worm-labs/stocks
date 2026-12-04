@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { PiCheckCircle, PiRobot, PiWarningCircle } from "react-icons/pi";
+import { PiRobot, PiWarningCircle } from "react-icons/pi";
 
 import { BriefOrb } from "@/components/Brief/BriefOrb";
 import { buttonVariants } from "@/components/Button/Button";
@@ -43,26 +43,19 @@ const elapsed = (ms: number) => {
 };
 
 // What the card says, for who is doing the research and where it has got to. It never says "Sandworm is researching" of research that an
-// agent is to do, or that has finished.
+// agent is to do.
 function words({
   runner,
   error,
-  isFinished,
 }: {
   runner: "sandworm" | "agent";
   error?: string;
-  isFinished: boolean;
 }) {
   // The title already says it stopped, so the reason doesn't say it again
   if (error)
     return {
       title: "The research stopped",
       text: error.replace(/^The research stopped: /, ""),
-    };
-  if (isFinished)
-    return {
-      title: "Research finished",
-      text: "The results are below. Open a notebook to read every number.",
     };
   if (runner === "agent") {
     return {
@@ -129,7 +122,7 @@ export function ResearchWaiting({
   }, [id, running, error, onDone]);
 
   const isFinished = !running && !error;
-  const { title, text } = words({ runner, error, isFinished });
+  const { title, text } = words({ runner, error });
   const isWatching = running && !error && steps.length > 0;
   // Only what is happening now and the notebook it is happening in: the notebook is the record of the research
   const current = steps.find(({ state }) => state === "running");
@@ -139,6 +132,9 @@ export function ResearchWaiting({
     now !== undefined && startedAt
       ? elapsed(now - Date.parse(startedAt))
       : undefined;
+
+  // Finished research is said by the status beside the name and shown in the studio, so the chat keeps the room
+  if (isFinished) return null;
 
   const canRetry = Boolean(error) && runner === "sandworm";
 
@@ -152,11 +148,6 @@ export function ResearchWaiting({
         <PiWarningCircle
           size={18}
           className="flex-none text-amber-600 dark:text-amber-400"
-        />
-      ) : isFinished ? (
-        <PiCheckCircle
-          size={18}
-          className="flex-none text-emerald-700 dark:text-emerald-400"
         />
       ) : (
         <PiRobot size={18} className="text-ink-400 flex-none" />

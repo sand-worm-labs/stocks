@@ -4,11 +4,14 @@ import { NotSignedIn } from "../../lib/identity";
 import {
   MCP_SERVER_NAME,
   MESSAGES,
+  OUTSIDE_ONLY_TOOLS,
   SANDWORM_ASKS_FIRST,
   SANDWORM_PREFIX,
+  STOCKS_ASKS_FIRST,
   TOOL_PREFIX,
 } from "../../constants";
 import { describeError, logger } from "../../lib/log";
+import { readToolAnswer } from "./tool-answer";
 
 const log = logger("tools");
 
@@ -31,8 +34,11 @@ export function isSandwormRisk(toolKey: string) {
   return SANDWORM_ASKS_FIRST.has(plain);
 }
 
+const isStocksAskFirst = (toolKey: string) =>
+  STOCKS_ASKS_FIRST.has(toolKey.slice(TOOL_PREFIX.length));
+
 export const waitsForConfirm = (toolKey: string, tool: Annotated) =>
-  isDestructive(tool) || isSandwormRisk(toolKey);
+  isDestructive(tool) || isSandwormRisk(toolKey) || isStocksAskFirst(toolKey);
 
 const isRefused = (error: unknown) => {
   const message = error instanceof Error ? error.message : String(error);
@@ -106,6 +112,15 @@ export async function connectTools(
   }
 }
 
+/// The tools the app's own chat agent is given: all but those that are only for an outside agent
+export function chatTools<Tool>(tools: Record<string, Tool>) {
+  const outsideOnly = new Set(
+    OUTSIDE_ONLY_TOOLS.map(name => `${TOOL_PREFIX}${name}`)
+  );
+  const kept = Object.entries(tools).filter(([key]) => !outsideOnly.has(key));
+  return Object.fromEntries(kept);
+}
+
 type Runnable = {
   execute?: (input: never, context: never) => Promise<unknown>;
 };
@@ -131,7 +146,10 @@ export async function runConfirmedTool(
 
     log.info("Running a confirmed step", { requestId, tool: name });
     const answer = await tool.execute(args as never, {} as never);
-    return typeof answer === "string" ? answer : JSON.stringify(answer);
+    const { text, isError } = readToolAnswer(answer);
+    // So a step the tool refused is never reported to the person as done
+    if (isError) throw new Error(text);
+    return text;
   } finally {
     await connected.close();
   }

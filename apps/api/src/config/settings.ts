@@ -3,11 +3,7 @@ import { z } from "zod";
 // Everything the API is set up with, from the environment, read here and nowhere else (a test fails on `process.env` anywhere else).
 // A value that is set but wrong stops the API with its name, instead of it quietly doing something else.
 
-const RESEARCH_PRODUCERS = [
-  "template",
-  "agent",
-  "standin",
-] as const;
+const RESEARCH_PRODUCERS = ["template", "agent", "standin"] as const;
 export type ResearchProducer = (typeof RESEARCH_PRODUCERS)[number];
 
 const url = z

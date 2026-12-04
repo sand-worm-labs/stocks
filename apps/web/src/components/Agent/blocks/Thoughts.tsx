@@ -1,7 +1,7 @@
 "use client";
 
 import { type ReactNode, useState } from "react";
-import { PiCaretDown, PiSparkle } from "react-icons/pi";
+import { PiBrain, PiCaretRight } from "react-icons/pi";
 
 import { cn } from "@/lib/utils";
 
@@ -26,29 +26,39 @@ export function Thoughts({
 }: ThoughtsProps) {
   const [isOpen, setOpen] = useState(isStartingOpen);
 
+  const hasBelow = isOpen || Boolean(whenShut);
+
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px]">
+    <div className="border-border-secondary dark:border-border-tertiary overflow-hidden rounded-lg border">
+      <div className="flex flex-wrap items-center gap-x-2 px-2.5 py-1.5 text-[12.5px]">
         <button
           type="button"
           aria-expanded={isOpen}
           onClick={() => setOpen(open => !open)}
-          className="hover:bg-hover-bg -ml-2 flex items-center gap-2 rounded-full px-2 py-1 font-medium transition-colors"
+          className="hover:text-ink-100 text-ink-400 flex items-center gap-2 font-semibold transition-colors"
         >
-          <PiSparkle aria-hidden="true" className="text-mark flex-none" />
-          {title}
-          <PiCaretDown
+          <PiBrain
             aria-hidden="true"
+            size={13}
+            className="flex-none text-[#7F77DD]"
+          />
+          {title}
+          <PiCaretRight
+            aria-hidden="true"
+            size={10}
             className={cn(
-              "text-ink-400 flex-none transition-transform",
-              isOpen && "rotate-180"
+              "flex-none transition-transform duration-200",
+              isOpen && "rotate-90"
             )}
           />
         </button>
         {aside}
       </div>
-      {isOpen && children}
-      {!isOpen && whenShut}
+      {hasBelow && (
+        <div className="border-border-secondary dark:border-border-tertiary flex flex-col gap-1.5 border-t px-2.5 py-2 empty:hidden">
+          {isOpen ? children : whenShut}
+        </div>
+      )}
     </div>
   );
 }

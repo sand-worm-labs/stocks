@@ -9,7 +9,9 @@ import {
   PiWarningCircle,
 } from "react-icons/pi";
 
+import { useResearchInStudio } from "@/components/Workspace/OpenResearchContext";
 import { pluralize } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import type { AgentBlock, ToolStep } from "@/types/agent";
 
 import { PILL } from "./SandwormRunBlock";
@@ -65,23 +67,45 @@ function StepRow({ step: { kind, text, isError }, isRunning }: StepRowProps) {
   return (
     <li
       data-item
-      className="bg-hover-bg flex items-center gap-2.5 rounded-2xl px-3 py-2 dark:bg-white/5"
+      className="bg-hover-bg flex items-center gap-3 rounded-xl px-3 py-1.5 dark:bg-white/5"
     >
-      {isRunning ? (
-        <PiCircleNotch
-          size={15}
-          role="img"
-          aria-label="Working"
-          className="text-mark flex-none animate-spin"
-        />
-      ) : (
-        <Icon size={15} aria-hidden className="text-mark flex-none" />
-      )}
+      <span className="bg-block-surface flex size-6 flex-none items-center justify-center rounded-lg border border-[#B1DDE8] dark:border-[#1A3A52]">
+        {isRunning ? (
+          <PiCircleNotch
+            size={15}
+            role="img"
+            aria-label="Working"
+            className="flex-none animate-spin"
+          />
+        ) : (
+          <Icon size={15} aria-hidden className="flex-none" />
+        )}
+      </span>
       <span className="min-w-0 flex-1 text-[12.5px] font-medium [overflow-wrap:anywhere]">
         {text}
       </span>
       <span className={PILL}>{label}</span>
     </li>
+  );
+}
+
+const KEPT_PILL =
+  "bg-mark-soft flex-none rounded-full px-2 py-0.5 text-[11px] font-medium";
+
+// A way into the research where there is a Studio, and otherwise only the word that it was kept
+function KeptInResearch() {
+  const research = useResearchInStudio();
+  if (!research) return <span className={KEPT_PILL}>Added to research</span>;
+
+  return (
+    <button
+      type="button"
+      onClick={research.open}
+      title="Open Studio / Research"
+      className={cn(KEPT_PILL, "hover:underline")}
+    >
+      Added to research
+    </button>
   );
 }
 
@@ -97,7 +121,14 @@ export function ToolRunBlock({
   const hasMovedMoney = steps.some(
     step => step.kind === "destructive" && !step.isError
   );
+  const isKept = steps.some(
+    step => step.tool === "add_to_research" && !step.isError
+  );
   const latest = isWorking ? steps.at(-1)?.text : undefined;
+  // What it last did, said while shut: a count of steps alone tells nothing. A refusal or money moved is said in its own place.
+  const lastDone = isWorking
+    ? undefined
+    : steps.findLast(step => !step.isError && step.kind !== "destructive");
 
   const title = (
     <span>
@@ -112,6 +143,7 @@ export function ToolRunBlock({
       <span className="text-ink-400 min-w-0 truncate">
         {latest ?? pluralize(steps.length, "step")}
       </span>
+      {isKept && <KeptInResearch />}
       {hasMovedMoney && (
         <span className="bg-mark-soft flex-none rounded-full px-2 py-0.5 text-[11px] font-medium">
           Moved money
@@ -126,9 +158,20 @@ export function ToolRunBlock({
         title={title}
         aside={progress}
         isStartingOpen={isStartingOpen}
-        whenShut={refused.map((step, index) => (
-          <Refusal key={index} text={step.text} />
-        ))}
+        whenShut={
+          (lastDone || refused.length > 0) && (
+            <>
+              {lastDone && (
+                <p className="text-ink-400 truncate text-[12.5px]">
+                  {lastDone.text}
+                </p>
+              )}
+              {refused.map((step, index) => (
+                <Refusal key={index} text={step.text} />
+              ))}
+            </>
+          )
+        }
       >
         <ol className="flex flex-col gap-1.5">
           {steps.map((step, index) => (

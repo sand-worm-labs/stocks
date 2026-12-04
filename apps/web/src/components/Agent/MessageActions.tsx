@@ -10,7 +10,7 @@ import { AddToResearch } from "./AddToResearch";
 import { useAgent } from "./AgentContext";
 
 const BUTTON =
-  "text-ink-400 hover:text-ink-100 hover:bg-hover-bg flex size-8 items-center justify-center rounded-full transition-colors max-lg:size-9";
+  "text-ink-300 hover:text-ink-400 hover:bg-hover-bg flex size-[21px] items-center justify-center rounded-md transition-all duration-150 max-lg:size-9";
 
 type Rating = "up" | "down" | null;
 
@@ -33,7 +33,7 @@ export function MessageActions({ text }: { text: string }) {
     setRating(current => (current === value ? null : value));
 
   return (
-    <div data-block className="-mt-1 -ml-2 flex flex-wrap items-center gap-0.5">
+    <div data-block className="-mt-1.5 flex flex-wrap items-center gap-0.5">
       <Tooltip title={copied ? "Copied" : "Copy"} side="top">
         <button
           type="button"
@@ -41,7 +41,7 @@ export function MessageActions({ text }: { text: string }) {
           onClick={copy}
           className={BUTTON}
         >
-          {copied ? <PiCheck size={15} /> : <PiCopy size={15} />}
+          {copied ? <PiCheck size={13} /> : <PiCopy size={13} />}
         </button>
       </Tooltip>
       {(["up", "down"] as const).map(value => {
@@ -60,10 +60,12 @@ export function MessageActions({ text }: { text: string }) {
               className={cn(
                 BUTTON,
                 rating === value &&
-                  "text-primary bg-primary/10 hover:text-primary"
+                  (value === "up"
+                    ? "bg-[#E6F1FB] text-[#185FA5] hover:text-[#185FA5] dark:bg-[#0C1824] dark:text-[#85B7EB]"
+                    : "bg-error/10 text-error hover:text-error")
               )}
             >
-              <Icon size={15} />
+              <Icon size={13} />
             </button>
           </Tooltip>
         );

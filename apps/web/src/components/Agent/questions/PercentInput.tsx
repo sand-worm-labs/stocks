@@ -5,6 +5,15 @@ import { cn } from "@/lib/utils";
 import { RecommendedTag } from "./RecommendedTag";
 import { CHIP, FIELD, TEXT_INPUT } from "./styles";
 
+// Every percentage asked for is a limit, so a bigger one risks more: green, then amber, then rose
+const RISK_TONES = [
+  "border-emerald-500/30 bg-emerald-500/5 text-emerald-700 hover:bg-emerald-500/10 aria-pressed:border-emerald-500 aria-pressed:bg-emerald-500/15 dark:text-emerald-300",
+  "border-amber-500/30 bg-amber-500/5 text-amber-700 hover:bg-amber-500/10 aria-pressed:border-amber-500 aria-pressed:bg-amber-500/15 dark:text-amber-300",
+  "border-rose-500/30 bg-rose-500/5 text-rose-700 hover:bg-rose-500/10 aria-pressed:border-rose-500 aria-pressed:bg-rose-500/15 dark:text-rose-300",
+];
+const toneOf = (index: number) =>
+  RISK_TONES[Math.min(index, RISK_TONES.length - 1)];
+
 type PercentInputProps = {
   label: string;
   suggestions: number[];
@@ -33,13 +42,17 @@ export function PercentInput({
   return (
     <div className="flex flex-col gap-3">
       <div className="grid grid-cols-3 gap-2">
-        {suggestions.map(suggestion => (
+        {suggestions.map((suggestion, index) => (
           <button
             key={suggestion}
             type="button"
             aria-pressed={text === asPercentText(suggestion)}
             onClick={() => onText(asPercentText(suggestion))}
-            className={cn(CHIP, "flex flex-col items-center gap-1 py-4")}
+            className={cn(
+              CHIP,
+              "flex flex-col items-center gap-1 py-4",
+              toneOf(index)
+            )}
           >
             <span className="text-2xl tracking-tight">
               {asPercentText(suggestion)}%

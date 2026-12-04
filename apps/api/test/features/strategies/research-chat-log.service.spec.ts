@@ -231,9 +231,7 @@ const url = process.env.TEST_DATABASE_URL;
 
     it("never stops the research when it cannot be kept: a strategy deleted for good while it runs", async () => {
       await strategies.purge("a");
-      await expect(
-        keep(ME, "a", log("running"))
-      ).resolves.toBeUndefined();
+      await expect(keep(ME, "a", log("running"))).resolves.toBeUndefined();
       expect(await rows()).toEqual([]);
     });
   }

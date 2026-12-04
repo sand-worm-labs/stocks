@@ -8,6 +8,8 @@ import { ResearchSources } from "@/components/Research/ResearchSources";
 import { useResearchThread } from "@/hooks/use-research-thread";
 import { askAgent } from "@/lib/agent/ask";
 
+import { SourcesRail } from "./SourcesRail";
+
 type SourcesPanelProps = {
   // Only a strategy the person made has research kept for it and an agent that takes a search
   strategyId?: string;
@@ -66,6 +68,7 @@ export function SourcesPanel({
         </form>
       )}
       <ResearchSources idea={idea} stocks={stocks} findings={sources} />
+      <SourcesRail stocks={stocks} findings={sources} />
     </div>
   );
 }

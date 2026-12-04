@@ -38,6 +38,21 @@ export const ANONYMOUS_ID_LENGTH = 24;
 export const MCP_SERVER_NAME = "stocks";
 export const TOOL_PREFIX = `${MCP_SERVER_NAME}_`;
 
+// What only an agent from outside is given: handing research back and telling of it (the app runs its own), copying the conversation into the
+// chat (the app keeps it), and making a strategy (the app's agent works in the chat of one that exists)
+export const OUTSIDE_ONLY_TOOLS = [
+  "submit_research",
+  "log_research",
+  "save_reply",
+  "create_strategy",
+];
+
+// Stocks tools that take nothing away but can't be taken lightly, so the person confirms them as they do money steps. Each says on its card
+// what it will do, as its name alone doesn't.
+export const STOCKS_ASKS_FIRST = new Map([
+  ["confirm_rules", "Locks the rules and runs the backtest"],
+]);
+
 // A Sandworm tool with the name of one of the Stocks tools is listed with this in front of it
 export const SANDWORM_PREFIX = "sandworm_";
 // Sandworm's own tools, which the Stocks MCP lists beside its own, don't say which of them can't be taken back, so they are named here:

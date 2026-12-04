@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import { backtest } from "@/lib/strategy/backtest";
-import { setAsset } from "@/lib/strategy/edit";
 import { evaluate } from "@/lib/strategy/evaluate";
 import { explainStrategy } from "@/lib/strategy/explain";
 import { strategySchema } from "@/lib/strategy/schema";
@@ -63,44 +62,5 @@ describe("shorting a stock", () => {
         strategyOf({ type: "asset", symbol: "AAA", side: "short", via: "spot" })
       ).success
     ).toBe(false);
-  });
-});
-
-describe("changing how a stock is held", () => {
-  const long = strategyOf({ type: "asset", symbol: "AAA" });
-  const rootOf = (strategy: Strategy) => strategy.root;
-
-  it("makes a short a perp, takes a long back to spot, and keeps only what is not the default", () => {
-    const shorted = setAsset(long, "root", { side: "short" });
-    expect(rootOf(shorted)).toEqual({
-      type: "asset",
-      symbol: "AAA",
-      side: "short",
-      via: "perp",
-    });
-    expect(rootOf(setAsset(shorted, "root", { side: "long" }))).toEqual({
-      type: "asset",
-      symbol: "AAA",
-      via: "perp",
-    });
-    expect(
-      rootOf(setAsset(shorted, "root", { side: "long", via: "spot" }))
-    ).toEqual({ type: "asset", symbol: "AAA" });
-    expect(rootOf(setAsset(long, "root", { via: "perp" }))).toEqual({
-      type: "asset",
-      symbol: "AAA",
-      via: "perp",
-    });
-    expect(strategySchema.safeParse(shorted).success).toBe(true);
-  });
-
-  it("keeps a short on a perp even when asked for spot, and leaves what is not a stock alone", () => {
-    const shorted = setAsset(long, "root", { side: "short" });
-    expect(rootOf(setAsset(shorted, "root", { via: "spot" }))).toMatchObject({
-      side: "short",
-      via: "perp",
-    });
-    const cash = strategyOf({ type: "cash" });
-    expect(setAsset(cash, "root", { side: "short" })).toEqual(cash);
   });
 });

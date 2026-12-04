@@ -1,5 +1,6 @@
 import type { RuleSpec } from "./spec";
 import type { StrategyRow } from "@/features/strategies/types/rules.types";
+import type { PortfolioStatus } from "@/features/strategies/types/strategy-status";
 import type { StrategyRecord } from "@/features/strategies/types/strategy-record";
 import { RULE_TYPE } from "@/features/strategies/rules/rules.constants";
 
@@ -30,6 +31,28 @@ export const alreadyHas = (rules: RuleSpec[], added: RuleSpec) =>
   ONE_ONLY.includes(added.type) && rules.some(rule => rule.type === added.type)
     ? added.type
     : undefined;
+
+// A refusal says why as well as what, so a person or an agent reading it knows what to do next
+const ONE_EACH_REASON =
+  "two could contradict each other, and it wouldn't be clear which one counted";
+
+export const repeatedReason = (kinds: RuleSpec["type"][]) =>
+  `A strategy can have only one ${kinds.join(" and one ")} rule, because ${ONE_EACH_REASON}. Keep one and try again`;
+
+export const alreadyHasReason = (kind: RuleSpec["type"]) =>
+  `This strategy already has a ${kind} rule, so another wasn't added: ${ONE_EACH_REASON}. Change the rule it has instead`;
+
+export const STILL_DESIGNING_REASON =
+  "This strategy is still being designed, and the design will write its rules over any change made now. Change them once it is done";
+
+const NO_LONGER_DRAFT: Record<Exclude<PortfolioStatus, "draft">, string> = {
+  live: "is trading",
+  closed: "is closed",
+  unbuildable: "couldn't be built",
+};
+
+export const fixedRulesReason = (status: Exclude<PortfolioStatus, "draft">) =>
+  `This strategy ${NO_LONGER_DRAFT[status]}, so its rules stay as they were and what it shows still matches them. To try other rules, make a revision: a new strategy, with this one left as it is`;
 
 // What the rows beside the rules say about the loss the person can live with is the portfolio stop, so they are kept the same
 function summaryFor(summary: StrategyRow[], rules: RuleSpec[]): StrategyRow[] {

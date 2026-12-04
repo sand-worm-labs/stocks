@@ -2,7 +2,10 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { PiListChecks } from "react-icons/pi";
 import { describe, expect, it, vi } from "vitest";
 
-import { NotebookLayout } from "@/components/Workspace/NotebookLayout";
+import {
+  NotebookLayout,
+  SHOW_STUDIO_EVENT,
+} from "@/components/Workspace/NotebookLayout";
 import { SourcesPanel } from "@/components/Workspace/SourcesPanel";
 import { StudioTabs } from "@/components/Workspace/StudioTabs";
 import { askAgent } from "@/lib/agent/ask";
@@ -21,6 +24,17 @@ describe("the workspace", () => {
     act(() => void askAgent("What could go wrong?"));
 
     expect(selected()).toBe("Chat");
+  });
+
+  it("goes to the studio when something outside it opens a section", () => {
+    render(<NotebookLayout chat={<p>Chat</p>} studio={<p>Studio</p>} />);
+    fireEvent.click(screen.getByRole("tab", { name: "Chat" }));
+    fireEvent.click(screen.getByRole("button", { name: "Hide studio" }));
+
+    act(() => void window.dispatchEvent(new Event(SHOW_STUDIO_EVENT)));
+
+    expect(selected()).toBe("Studio");
+    screen.getByRole("button", { name: "Hide studio" });
   });
 
   it("has no sources tab when there is nothing for it to hold", () => {
@@ -42,21 +56,27 @@ describe("the studio's tiles", () => {
   it("draws a section only once it is opened, and keeps it after", () => {
     const sections = [section("rules"), section("report")];
     const onChange = vi.fn();
-    const { rerender } = render(
-      <StudioTabs sections={sections} current="rules" onChange={onChange} />
+    const studio = (current: string | null) => (
+      <NotebookLayout
+        chat={null}
+        studio={
+          <StudioTabs
+            sections={sections}
+            current={current}
+            onChange={onChange}
+          />
+        }
+      />
     );
+    const { rerender } = render(studio("rules"));
     expect(screen.queryByText("content of report")).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Back to the studio" }));
     expect(onChange).toHaveBeenCalledWith(null);
-    rerender(
-      <StudioTabs sections={sections} current={null} onChange={onChange} />
-    );
+    rerender(studio(null));
     fireEvent.click(screen.getByRole("button", { name: "report" }));
     expect(onChange).toHaveBeenCalledWith("report");
-    rerender(
-      <StudioTabs sections={sections} current="report" onChange={onChange} />
-    );
+    rerender(studio("report"));
 
     expect(screen.getByText("content of report")).toBeVisible();
     expect(screen.getByText("content of rules")).not.toBeVisible();
@@ -88,6 +108,70 @@ describe("shutting a side of the workspace", () => {
     expect(
       screen.getByRole("button", { name: `Hide ${name}` })
     ).toBeInTheDocument();
+  });
+});
+
+describe("a shut side's icons", () => {
+  it("opens the studio on the section picked", () => {
+    const onChange = vi.fn();
+    const report = {
+      id: "report",
+      label: "Report",
+      icon: PiListChecks,
+      tint: "",
+      content: null,
+    };
+    render(
+      <NotebookLayout
+        chat={null}
+        studio={
+          <StudioTabs sections={[report]} current={null} onChange={onChange} />
+        }
+      />
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Hide studio" }));
+
+    fireEvent.click(screen.getByRole("button", { name: "Open Report" }));
+
+    expect(onChange).toHaveBeenCalledWith("report");
+    screen.getByRole("button", { name: "Hide studio" });
+  });
+
+  it("shows the stocks of shut sources, and opens them", () => {
+    render(
+      <NotebookLayout
+        sources={<SourcesPanel stocks={["SNDKc"]} />}
+        chat={null}
+        studio={null}
+      />
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Hide sources" }));
+
+    fireEvent.click(screen.getByRole("button", { name: "Open SNDKc" }));
+
+    screen.getByRole("button", { name: "Hide sources" });
+  });
+});
+
+describe("resizing the workspace", () => {
+  const columns = () => {
+    const grid = screen.getByRole("region", { name: "Chat" }).parentElement!;
+    return grid.style.getPropertyValue("--columns");
+  };
+
+  it("keeps the width a side is moved to, until it is reset", () => {
+    render(<NotebookLayout chat={null} studio={null} />);
+    const handle = screen.getByRole("separator", { name: "Resize studio" });
+
+    fireEvent.keyDown(handle, { key: "ArrowLeft" });
+
+    expect(columns()).toContain("minmax(14rem,224px)");
+    expect(localStorage.getItem("stocks:studio-width")).toBe("224");
+
+    fireEvent.doubleClick(handle);
+
+    expect(columns()).not.toContain("224px");
+    expect(localStorage.getItem("stocks:studio-width")).toBeNull();
   });
 });
 

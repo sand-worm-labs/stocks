@@ -83,26 +83,7 @@ export async function getReportScript(
       {
         id: `${portfolio.id}-report`,
         from: "agent",
-        blocks: [
-          { type: "text", text: intro },
-          {
-            type: "actions",
-            actions: [
-              {
-                label: "Review and trade",
-                route: "buy",
-                slug: portfolio.id,
-                intent: "dark",
-              },
-              {
-                label: "Refine",
-                route: "adapt",
-                slug: portfolio.id,
-                intent: "outline",
-              },
-            ],
-          },
-        ],
+        blocks: [{ type: "text", text: intro }],
       },
     ],
   };
@@ -178,44 +159,6 @@ export async function getResultScript(
             text,
             tone: tone === "bad" ? ("negative" as const) : ("warning" as const),
           })),
-          {
-            type: "actions",
-            actions: [
-              {
-                label: "Review and trade",
-                route: "buy",
-                slug: portfolio.id,
-                intent: "dark",
-              },
-              {
-                label: "Refine",
-                route: "adapt",
-                slug: portfolio.id,
-                intent: "outline",
-              },
-            ],
-          },
-        ],
-      },
-    ],
-  };
-}
-
-export async function getAdaptScript(
-  portfolio: Portfolio
-): Promise<AgentScript> {
-  const { status, intro, changes } = agentMockData.adapt;
-
-  return {
-    status: { label: status, tone: "info" },
-    messages: [
-      brief(portfolio),
-      {
-        id: `${portfolio.id}-adapt`,
-        from: "agent",
-        blocks: [
-          { type: "text", text: intro },
-          { type: "chips", label: "Try a change", chips: [...changes] },
         ],
       },
     ],

@@ -2,9 +2,7 @@ import type {
   Condition,
   Node,
   Schedule,
-  Side,
   Strategy,
-  Via,
   Weighting,
 } from "@/types/strategy";
 
@@ -127,30 +125,6 @@ export function setCondition(
     root: update(strategy.root, steps(path), node =>
       node.type === "if" ? { ...node, condition } : node
     ),
-  };
-}
-
-// How the stock at `path` is held: long or short, spot or through a perp. A short can only be through a perp, so shorting a stock
-// makes it one; a long held as the token itself says nothing, which is how it is by default.
-export function setAsset(
-  strategy: Strategy,
-  path: string,
-  change: { side?: Side; via?: Via }
-): Strategy {
-  return {
-    ...strategy,
-    root: update(strategy.root, steps(path), node => {
-      if (node.type !== "asset") return node;
-      const side = change.side ?? node.side ?? "long";
-      const via =
-        side === "short" ? "perp" : (change.via ?? node.via ?? "spot");
-      return {
-        type: "asset",
-        symbol: node.symbol,
-        ...(side === "short" && { side }),
-        ...(via === "perp" && { via }),
-      };
-    }),
   };
 }
 

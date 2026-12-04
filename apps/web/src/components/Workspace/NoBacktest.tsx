@@ -1,30 +1,32 @@
-"use client";
+import { PiCircleNotch } from "react-icons/pi";
 
-import { PiPlay } from "react-icons/pi";
+import type { WorkspacePhase } from "@/types/ui";
 
-import { buttonVariants } from "@/components/Button/Button";
-import { RESEARCH_ACTIONS } from "@/constants/research";
-import { askAgent } from "@/lib/agent/ask";
+type NoBacktestProps = { phase: WorkspacePhase; isStopped: boolean };
 
-const [, BACKTEST] = RESEARCH_ACTIONS;
+function words({ phase, isStopped }: NoBacktestProps) {
+  if (phase === "rules")
+    return "No backtest yet. Run backtest, at the top, locks your rules and tests them on past prices.";
+  if (isStopped) return "The backtest stopped. The chat says why.";
+  if (phase === "researching")
+    return "Waiting for the backtest. Its progress is shown in the chat.";
+  return "There is no backtest to show.";
+}
 
-// A backtest is never run unasked: this says there is none, and is the way to ask for one
-export function NoBacktest({ canAsk }: { canAsk: boolean }) {
+// What the Backtest tile says while it has no results. It has no button of its own: running one is the title bar's.
+export function NoBacktest({ phase, isStopped }: NoBacktestProps) {
+  const isRunning = phase === "researching" && !isStopped;
+
   return (
     <div className="flex flex-col items-center gap-3 py-10 text-center">
-      <p className="text-ink-400 text-sm">
-        No backtest yet. It runs only when you ask for one.
-      </p>
-      {canAsk && (
-        <button
-          type="button"
-          onClick={() => askAgent(BACKTEST.message)}
-          className={buttonVariants({ intent: "outline", size: "compact" })}
-        >
-          <PiPlay size={14} aria-hidden="true" />
-          {BACKTEST.label}
-        </button>
+      {isRunning && (
+        <PiCircleNotch
+          aria-hidden="true"
+          size={20}
+          className="text-ink-400 animate-spin"
+        />
       )}
+      <p className="text-ink-400 text-sm">{words({ phase, isStopped })}</p>
     </div>
   );
 }

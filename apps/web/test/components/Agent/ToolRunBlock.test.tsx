@@ -1,8 +1,9 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { BlockView } from "@/components/Agent/blocks/registry";
 import { ToolRunBlock } from "@/components/Agent/blocks/ToolRunBlock";
+import { OpenResearchContext } from "@/components/Workspace/OpenResearchContext";
 import type { AgentBlock, ToolStep } from "@/types/agent";
 
 const step = (
@@ -32,6 +33,17 @@ describe("an agent from outside at work, in the strategy's chat", () => {
     expect(screen.getByLabelText("Your agent at work")).toHaveTextContent(
       "Your agentthrough Claude Code"
     );
+  });
+
+  it("says on the shut line when something was kept in the research", () => {
+    render(
+      <ToolRunBlock
+        block={block([
+          { ...step("write", "Added an answer"), tool: "add_to_research" },
+        ])}
+      />
+    );
+    expect(screen.getByText("Added to research")).toBeInTheDocument();
   });
 
   it("shows each step in order, in plain words, with whether it looked, changed something or moved money", () => {
@@ -80,5 +92,32 @@ describe("an agent from outside at work, in the strategy's chat", () => {
     render(<BlockView block={block([step("read", "Read the rules")])} />);
     open();
     expect(screen.getByText("Read the rules")).toBeInTheDocument();
+  });
+});
+
+describe("something kept in the research", () => {
+  const kept = block([
+    { ...step("write", "Added an answer"), tool: "add_to_research" },
+  ]);
+
+  it("opens the research where there is a Studio", () => {
+    const open = vi.fn();
+    render(
+      <OpenResearchContext value={{ open }}>
+        <ToolRunBlock block={kept} />
+      </OpenResearchContext>
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Added to research" }));
+
+    expect(open).toHaveBeenCalled();
+  });
+
+  it("is only said where there is no Studio", () => {
+    render(<ToolRunBlock block={kept} />);
+
+    expect(
+      screen.queryByRole("button", { name: "Added to research" })
+    ).toBeNull();
   });
 });

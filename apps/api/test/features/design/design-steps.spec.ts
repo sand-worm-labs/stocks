@@ -70,6 +70,17 @@ describe("the draft the steps make", () => {
     expect(draft.said).toBe("Naming it. ");
   });
 
+  it("keeps what the AI said last, not each line before a step", () => {
+    const steps = [
+      { type: "text" as const, text: "Naming it." },
+      { type: "name" as const, name: "Robots" },
+      { type: "text" as const, text: "Read the rules " },
+      { type: "text" as const, text: "and confirm." },
+    ];
+    const draft = steps.reduce(applyStep, emptyDraft());
+    expect(draft.said).toBe("Read the rules and confirm.");
+  });
+
   it("keeps a limit price for each stock, and each different condition", () => {
     const isAbove = (value: number) => ({
       type: "buy-when",

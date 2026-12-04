@@ -78,6 +78,8 @@ export const TEXT = {
     goal: (value: string) => `Goal ${value}`,
     stocks: (symbols: string) => `Stocks ${symbols}`,
     alreadySet: "That was already set, so nothing changed.",
+    notAdded: (what: string) =>
+      `Not added: ${what}. It can't be bought on Base under your rules right now.`,
     stillToChoose: (what: string) => `Still to choose: ${what}.`,
     ready:
       "That is everything I needed. Check it, then press Confirm rules at the top to start the research. The rules lock when you do.",
@@ -209,6 +211,7 @@ export const TEXT = {
     sold: (received: string, cash: string) =>
       `Sold. You received ${received} after fees, and ${cash} is now in cash.`,
     tool: (title: string) => `Done: ${title}.`,
+    backtestStarted: "The rules are locked and the backtest is running.",
     stocks: (count: number) => `${count} stock${count === 1 ? "" : "s"}`,
   },
 

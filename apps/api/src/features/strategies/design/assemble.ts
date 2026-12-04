@@ -8,6 +8,7 @@ import {
 import { aiCoverage } from "@/features/strategies/brief/ai-coverage";
 import { ideaCoverage } from "@/features/strategies/brief/idea-coverage";
 import { mentionedStocks } from "@/features/strategies/brief/mentioned";
+import { symbolsOf } from "@/features/strategies/language/evaluate";
 import { isBuyable } from "@/features/market/stock";
 import { findStocks } from "@/features/market/matching/find-stocks";
 import type { RuleSpec } from "@/features/strategies/rules/spec";
@@ -25,7 +26,7 @@ import { RULE_TYPE } from "@/features/strategies/rules/rules.constants";
 // What the stock picks are chosen with when the rules say nothing. These are not rules: nothing is held to them.
 const PICKING_SHARE = 0.35;
 const PICKING_LIQUIDITY = 100_000;
-const MOST_STOCKS = 6;
+export const MOST_STOCKS = 6;
 const BENCHMARK = "S&P 500";
 
 function named(items: string[], market: Market) {
@@ -43,21 +44,21 @@ export function pickStocks(
   maxShare: number,
   minLiquidity = 0
 ) {
-  const buyable = market.stocks.filter(
-    stock => isBuyable(stock) && (stock.liquidity ?? 0) >= minLiquidity
-  );
-  const byLiquidity = (a: Stock, b: Stock) =>
-    (b.liquidity ?? 0) - (a.liquidity ?? 0);
   const out = new Set(named(avoid, market));
-  const asked = [...new Set(named(include, market))].filter(
-    symbol => !out.has(symbol)
-  );
   const want = Math.min(MOST_STOCKS, Math.max(2, Math.ceil(1 / maxShare)));
-  // Only what was asked for. When nothing was, or none of it can be bought, there are no stocks: the person never gets one they did not name
-  return buyable
-    .filter(({ symbol }) => asked.includes(symbol))
-    .toSorted(byLiquidity)
+  return buyableNamed(include, market, minLiquidity)
+    .filter(({ symbol }) => !out.has(symbol))
     .slice(0, want);
+}
+
+// Only what was asked for, deepest pool first. When nothing was, or none of it can be bought, there are no stocks: the person never gets one
+// they did not name.
+function buyableNamed(items: string[], market: Market, minLiquidity: number) {
+  const asked = new Set(named(items, market));
+  return market.stocks
+    .filter(stock => isBuyable(stock) && (stock.liquidity ?? 0) >= minLiquidity)
+    .filter(({ symbol }) => asked.has(symbol))
+    .toSorted((a, b) => (b.liquidity ?? 0) - (a.liquidity ?? 0));
 }
 
 // The stocks held in equal parts, which is what buying and testing do with them: nothing ranks them, swaps them or weighs them by how
@@ -167,8 +168,12 @@ export function assembleDesign(
 export type FocusChange = {
   goal?: string;
   horizon?: string;
+  // What it invests in, in place of what it held
   include?: string[];
   avoid?: string[];
+  // Stocks put in beside those it holds, or taken out of them
+  add?: string[];
+  remove?: string[];
 };
 
 // The summary with what it is for as the person said it. What they left out stays as it was.
@@ -189,25 +194,64 @@ export function withStocks(
 ): StrategyRecord | undefined {
   const wanted = include?.length ? include : (record.focus?.include ?? []);
   const unwanted = avoid ?? record.focus?.avoid ?? [];
-  const minLiquidity = limitOf(record.rules, RULE_TYPE.minLiquidity)?.amount;
-  // Every stock they named is taken, up to what a strategy holds, whatever the cap on one of them is
+  // Every stock they named is taken, up to what a strategy holds, whatever the cap on one of them is. Only their own rule says a pool is too
+  // thin: leaving out a stock they asked for by a floor they never set would be choosing for them.
   const picked = pickStocks(
     wanted,
     unwanted,
     market,
     1 / MOST_STOCKS,
-    minLiquidity ?? PICKING_LIQUIDITY
+    minLiquidityOf(record)
   );
   const symbols = picked.map(({ symbol }) => symbol);
   if (!symbols.length) return undefined;
 
+  return holding(record, symbols, wanted, unwanted);
+}
+
+export const minLiquidityOf = (record: StrategyRecord) =>
+  limitOf(record.rules, RULE_TYPE.minLiquidity)?.amount ?? 0;
+
+// A draft that holds these stocks, saying what was asked for
+function holding(
+  record: StrategyRecord,
+  symbols: string[],
+  include: string[],
+  avoid: string[]
+): StrategyRecord {
+  const asked = include.join(", ");
   return {
     ...record,
-    summary: withRow(record.summary, INCLUDE_ROW, wanted.join(", ")),
+    summary: withRow(record.summary, INCLUDE_ROW, asked || NOT_SET),
     strategy: strategyOf(record.name, symbols),
-    focus: { by: "ai", include: wanted, avoid: unwanted, symbols },
-    assumption: `You asked for ${wanted.join(", ")}. This tests ${symbols.join(", ")}.`,
+    focus: { by: "ai", include, avoid, symbols },
+    assumption: `You asked for ${asked || symbols.join(", ")}. This tests ${symbols.join(", ")}.`,
   };
+}
+
+/// A draft with stocks put in beside those it holds, or taken out. Nothing when that changes none of them, or would leave it with none.
+export function withChangedStocks(
+  record: StrategyRecord,
+  { add = [], remove = [] }: FocusChange,
+  market: Market
+): StrategyRecord | undefined {
+  const held = symbolsOf(record.strategy.root);
+  const removed = new Set(named(remove, market));
+  const kept = held.filter(symbol => !removed.has(symbol));
+  const found = buyableNamed(add, market, minLiquidityOf(record));
+  const added = found
+    .map(({ symbol }) => symbol)
+    .filter(symbol => !kept.includes(symbol));
+  const symbols = [...kept, ...added].slice(0, MOST_STOCKS);
+  const isSame = symbols.join() === held.join();
+  if (isSame || !symbols.length) return undefined;
+
+  const before = record.focus?.include ?? [];
+  const include = [...new Set([...before, ...add])].filter(
+    item => !remove.includes(item)
+  );
+  const avoid = (record.focus?.avoid ?? []).filter(item => !add.includes(item));
+  return holding(record, symbols, include, [...avoid, ...remove]);
 }
 
 /// A draft with what the person said afterwards of what it is for and what to invest in
@@ -217,6 +261,11 @@ export function withFocus(
   market: Market
 ) {
   const described = { ...record, summary: withPurpose(record.summary, change) };
-  const isAboutStocks = Boolean(change.include?.length || change.avoid?.length);
-  return isAboutStocks ? withStocks(described, change, market) : described;
+  const isReplacing = Boolean(change.include?.length || change.avoid?.length);
+  const isChanging = Boolean(change.add?.length || change.remove?.length);
+  const replaced = isReplacing
+    ? withStocks(described, change, market)
+    : described;
+  if (!isChanging || !replaced) return replaced;
+  return withChangedStocks(replaced, change, market);
 }

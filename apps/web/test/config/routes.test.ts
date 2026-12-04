@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { routeHref } from "@/config/routes";
+import { routeHref, type RouteId } from "@/config/routes";
 
 describe("routeHref", () => {
   it("links a page, with its slug and search", () => {
@@ -20,5 +20,13 @@ describe("routeHref", () => {
     expect(routeHref("report", undefined, "robotics-20")).toBe(
       "/strategies/robotics-20/report"
     );
+  });
+
+  it("sends a link to a page that is gone to where that is done now", () => {
+    // As kept in an old chat message
+    const old = (route: string) => routeHref(route as RouteId, undefined, "s1");
+    expect(old("adapt")).toBe("/strategies/s1/rules");
+    expect(old("buy")).toBe("/strategies/s1");
+    expect(old("research")).toBe("/strategies/s1");
   });
 });

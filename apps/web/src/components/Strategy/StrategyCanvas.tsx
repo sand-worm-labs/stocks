@@ -11,7 +11,6 @@ import {
   canRemove,
   type FilterChange,
   removeAt,
-  setAsset,
   setCondition,
   setFilter,
   setRebalance,
@@ -19,13 +18,7 @@ import {
   symbolsIn,
 } from "@/lib/strategy/edit";
 import { toGraph } from "@/lib/strategy/flow/graph";
-import type {
-  Condition,
-  Schedule,
-  Side,
-  Strategy,
-  Via,
-} from "@/types/strategy";
+import type { Condition, Schedule, Strategy } from "@/types/strategy";
 
 import { AddBlockMenu } from "./AddBlockMenu";
 import {
@@ -36,6 +29,7 @@ import {
 } from "./BlockNode";
 import { CheckNode } from "./CheckNode";
 import { ChecksNode } from "./ChecksNode";
+import { DiagramModal } from "./DiagramModal";
 import { FlowCanvas } from "./FlowCanvas";
 
 const MARGIN = 40;
@@ -184,11 +178,6 @@ export function StrategyCanvas({
                 change.current?.(setRebalance(strategy, node.data.path, patch)),
             }),
           ...(editable &&
-            node.data.block === "asset" && {
-              onAsset: (held: { side?: Side; via?: Via }) =>
-                change.current?.(setAsset(strategy, node.data.path, held)),
-            }),
-          ...(editable &&
             node.data.block === "if" && {
               onCondition: (condition: Condition) =>
                 change.current?.(
@@ -268,16 +257,19 @@ export function StrategyCanvas({
     };
   });
 
+  const flow = {
+    nodes,
+    edges,
+    nodeTypes: NODE_TYPES,
+    height: Math.min(orders.bottom + MARGIN, MAX_HEIGHT),
+    onHover: setHovered,
+  };
+
   return (
-    <div className="flex flex-col gap-3">
+    <div className="relative flex flex-col gap-3">
       <HoverContext value={hovered}>
-        <FlowCanvas
-          nodes={nodes}
-          edges={edges}
-          nodeTypes={NODE_TYPES}
-          height={Math.min(orders.bottom + MARGIN, MAX_HEIGHT)}
-          onHover={setHovered}
-        />
+        <FlowCanvas {...flow} />
+        <DiagramModal {...flow} />
       </HoverContext>
     </div>
   );

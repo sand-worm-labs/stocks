@@ -1,7 +1,14 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { Fragment, type ReactNode, useCallback, useState } from "react";
+import {
+  Fragment,
+  type ReactNode,
+  useCallback,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   PiChartLineUp,
   PiFileText,
@@ -30,7 +37,8 @@ import { CoverageNotice, CoverageStrip } from "./CoverageNotice";
 import { DraftFlowProvider } from "./DraftFlow";
 import { DraftHeader } from "./DraftHeader";
 import { NoBacktest } from "./NoBacktest";
-import { NotebookLayout } from "./NotebookLayout";
+import { NotebookLayout, SHOW_STUDIO_EVENT } from "./NotebookLayout";
+import { OpenResearchContext } from "./OpenResearchContext";
 import { ResearchProgress } from "./ResearchProgress";
 import { ResearchWaiting } from "./ResearchWaiting";
 import { SourcesPanel } from "./SourcesPanel";
@@ -204,6 +212,25 @@ export function ModelWorkspace({
     setSection(step);
   }
 
+  // Once the person has touched the rules, the agent doesn't turn the studio away from them: only they do
+  const isUsingRules = useRef(false);
+  const openSection = useCallback((next: string | null) => {
+    isUsingRules.current = false;
+    setSection(next);
+  }, []);
+  const followAgent = useCallback((panel: "research" | "rules") => {
+    if (panel !== "rules" && isUsingRules.current) return;
+    setSection(panel);
+  }, []);
+  const holdRules = () => {
+    isUsingRules.current = true;
+  };
+
+  const showResearch = useCallback(() => {
+    openSection("research");
+    window.dispatchEvent(new Event(SHOW_STUDIO_EVENT));
+  }, [openSection]);
+
   // What the research has left behind, for the studio's list
   const { sources, link } = useResearchThread(
     real ? id : undefined,
@@ -211,6 +238,11 @@ export function ModelWorkspace({
   );
   const pageCount = new Set(sources.map(({ url }) => url)).size;
   const hasResearch = Boolean(link) || pageCount > 0;
+  const documentId = link?.documentId;
+  const researchInStudio = useMemo(
+    () => ({ open: showResearch, follow: followAgent, documentId }),
+    [showResearch, followAgent, documentId]
+  );
 
   // Where the run has got to is said over the conversation, and is there whatever the studio shows, so it is always being watched
   const progress =
@@ -235,7 +267,11 @@ export function ModelWorkspace({
     );
 
   const rulesSection = (
-    <div className="flex flex-col gap-4">
+    <div
+      className="flex flex-col gap-4"
+      onPointerDownCapture={holdRules}
+      onKeyDownCapture={holdRules}
+    >
       {notice}
       {phase === "rules" && (
         <CoverageNotice coverage={coverage} brief={brief} />
@@ -336,7 +372,7 @@ export function ModelWorkspace({
         chat={
           <div className="flex h-full min-h-0 flex-col">
             {progress && (
-              <div className="max-h-[35%] flex-none overflow-y-auto p-2 pb-0">
+              <div className="max-h-[35%] flex-none overflow-y-auto p-2 pb-0 empty:hidden">
                 {progress}
               </div>
             )}
@@ -344,7 +380,9 @@ export function ModelWorkspace({
               <CoverContext
                 value={{ title: name, summary: brief, stocks: stocks ?? [] }}
               >
-                <Fragment key={phase}>{agents[phase]}</Fragment>
+                <OpenResearchContext value={researchInStudio}>
+                  <Fragment key={phase}>{agents[phase]}</Fragment>
+                </OpenResearchContext>
               </CoverContext>
             </div>
           </div>
@@ -352,7 +390,7 @@ export function ModelWorkspace({
         studio={
           <StudioTabs
             current={section}
-            onChange={setSection}
+            onChange={openSection}
             sections={[
               {
                 id: "rules",
@@ -387,7 +425,7 @@ export function ModelWorkspace({
                   isReportShown && backtest ? (
                     backtest
                   ) : (
-                    <NoBacktest canAsk={real} />
+                    <NoBacktest phase={phase} isStopped={isStopped} />
                   ),
               },
               {

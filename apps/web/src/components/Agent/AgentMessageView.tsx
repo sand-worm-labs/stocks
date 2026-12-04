@@ -25,7 +25,7 @@ export function AgentMessageView({
           block.type === "text" ? (
             <p
               key={i}
-              className="bg-hover-bg w-fit max-w-full rounded-3xl px-4 py-2.5 text-sm leading-6 break-words whitespace-pre-wrap max-lg:text-[15px] dark:bg-white/5"
+              className="text-ink-500 dark:text-ink-100 w-fit max-w-full rounded-2xl rounded-br-sm bg-[#eaedef] px-4 py-2.5 text-[13px] leading-relaxed break-words whitespace-pre-wrap max-lg:text-[15px] dark:bg-white/10"
             >
               {block.text}
             </p>
@@ -44,7 +44,7 @@ export function AgentMessageView({
       data-message
       data-id={id}
       data-from="agent"
-      className="flex flex-col gap-3"
+      className="flex flex-col gap-2"
     >
       {thinking && (
         <div data-thinking>

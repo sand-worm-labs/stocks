@@ -270,7 +270,7 @@ describe("a strategy that is trading on testnet", () => {
       expect(result.proposal).toBeUndefined();
       expect(textOf(result.blocks)).toMatch(/locked/);
       expect(blockOf(result.blocks, "actions")?.actions[0]).toMatchObject({
-        route: "adapt",
+        route: "rules",
         slug: record.id,
       });
     }

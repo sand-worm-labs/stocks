@@ -154,7 +154,7 @@ describe("the conversation about a strategy", () => {
     beforeEach(() => vi.useFakeTimers({ shouldAdvanceTime: true }));
     afterEach(() => vi.useRealTimers());
 
-    it("looks at the conversation again every few seconds, so what the agent does shows as it happens, and stops when it is done", async () => {
+    it("looks at the conversation again every few seconds, so what the agent does shows as it happens, and slows down when it is done", async () => {
       api.loadThread.mockResolvedValue({
         messages: [run("running")],
         suggestions: [],
@@ -178,20 +178,24 @@ describe("the conversation about a strategy", () => {
 
       const settled = api.loadThread.mock.calls.length;
       await act(async () => void (await vi.advanceTimersByTimeAsync(10_000)));
-      expect(api.loadThread.mock.calls.length).toBe(settled);
+      expect(api.loadThread.mock.calls.length).toBe(settled + 2);
     });
 
-    it("does not look again when nothing is at work", async () => {
+    it("still looks now and then when nothing is at work, so what an outside agent adds shows", async () => {
       api.loadThread.mockResolvedValue({
         messages: [run("done")],
         suggestions: [],
       });
       const { result } = renderHook(() => useAgentThread("strategy-1"));
       await waitFor(() => expect(result.current.state).toBe("ready"));
-      const calls = api.loadThread.mock.calls.length;
 
-      await act(async () => void (await vi.advanceTimersByTimeAsync(10_000)));
-      expect(api.loadThread.mock.calls.length).toBe(calls);
+      api.loadThread.mockResolvedValue({
+        messages: [run("done"), say("m9", "agent", "Added from outside")],
+        suggestions: [],
+      });
+      await act(async () => void (await vi.advanceTimersByTimeAsync(5100)));
+
+      await waitFor(() => expect(result.current.messages).toHaveLength(2));
     });
   });
 });

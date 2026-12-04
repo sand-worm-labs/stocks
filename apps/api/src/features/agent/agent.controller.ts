@@ -140,12 +140,12 @@ export class AgentController {
   @Post("log")
   @HttpCode(200)
   async tell(
-    @Asking() { ownerId }: Caller,
+    @Asking() { ownerId, isAppAgent }: Caller,
     @Param("id") id: string,
     @Body(new ZodPipe(tellingSchema)) body: z.infer<typeof tellingSchema>
   ) {
     const { session, ...told } = body;
-    await this.thread.tell(ownerId, id, session, told);
+    await this.thread.tell(ownerId, id, session, { ...told, isAppAgent });
     return { ok: true };
   }
 
@@ -153,10 +153,12 @@ export class AgentController {
   @Post("reply")
   @HttpCode(200)
   async keepReply(
-    @Asking() { ownerId }: Caller,
+    @Asking() { ownerId, isAppAgent }: Caller,
     @Param("id") id: string,
     @Body(new ZodPipe(replySchema)) body: z.infer<typeof replySchema>
   ) {
+    // The app keeps its own agent's conversation as it happens, so a copy handed back would say it twice
+    if (isAppAgent) return { ok: true };
     await this.thread.keepReply(ownerId, id, body);
     return { ok: true };
   }

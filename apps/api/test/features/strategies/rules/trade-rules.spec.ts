@@ -1,6 +1,10 @@
 import { buyRefusal } from "@/features/strategies/rules/buy-guards";
 import { ruleChanges } from "@/features/strategies/rules/rule-changes";
 import {
+  alreadyHas,
+  repeatedKinds,
+} from "@/features/strategies/rules/rules-edit";
+import {
   describeRule,
   ruleOf,
   ruleSchema,
@@ -28,6 +32,8 @@ const RULES: TradeRule[] = [
   { type: "min-hold", days: 30 },
   { type: "sell-by", date: "2026-12-31" },
   { type: "sell-when", condition: isAbove100 },
+  { type: "sell-on-fall", fall: 0.15, days: 21 },
+  { type: "sell-on-fall", fall: 0.1, days: 15, share: 0.5 },
 ];
 
 // A high of 120, now 90: a quarter below it
@@ -114,6 +120,88 @@ describe("rules about buying and selling", () => {
       false
     );
     expect(refused({ type: "sell-by", date: "2026-01-01" })).toBeUndefined();
+  });
+
+  it("says in plain words how much to sell, after what fall", () => {
+    expect(describeRule({ type: "sell-on-fall", fall: 0.15, days: 21 })).toBe(
+      "Sell all of a stock that falls 15% in 21 trading days"
+    );
+    const half: RuleSpec = {
+      type: "sell-on-fall",
+      fall: 0.1,
+      days: 1,
+      share: 0.5,
+    };
+    expect(describeRule(half)).toBe(
+      "Sell 50% of a stock that falls 10% in 1 trading day"
+    );
+  });
+
+  // Over the last 2 days AAPL went from 120 to 90: down a quarter
+  it("flags a sale once a stock has fallen that far over those days", () => {
+    const reached = standing({
+      type: "sell-on-fall",
+      fall: 0.2,
+      days: 2,
+      share: 0.5,
+    });
+    expect(reached.broken).toBe(true);
+    expect(reached.reading).toBe(
+      "AAPL is down 25% over 2 trading days: sell 50%"
+    );
+
+    const notYet = standing({ type: "sell-on-fall", fall: 0.5, days: 2 });
+    expect(notYet.broken).toBe(false);
+    expect(notYet.closeness).toBeCloseTo(0.5);
+    expect(notYet.reading).toBe("AAPL is down 25% over 2 trading days");
+  });
+
+  // Over all 3 days AAPL went from 100 to 90, though it was at 120 in between
+  it("measures a fall from the price those days ago, not from the high", () => {
+    const rule: TradeRule = { type: "sell-on-fall", fall: 0.2, days: 3 };
+    expect(standing(rule).broken).toBe(false);
+  });
+
+  it("names every stock held that has fallen that far, worst first", () => {
+    const both: Portfolio = {
+      ...portfolio,
+      holdings: [
+        ...portfolio.holdings,
+        { symbol: "NVDA", units: 1, entryPrice: 50, cost: 50, value: 30 },
+      ],
+    };
+    const listed = [...stocks, { symbol: "NVDA", series: [50, 50, 30] }];
+    const rule: TradeRule = { type: "sell-on-fall", fall: 0.2, days: 2 };
+    const { reading } = readTradeRule(rule, {
+      portfolio: both,
+      stocks: listed,
+      now: new Date("2026-12-03T00:00:00.000Z"),
+    });
+    expect(reading).toBe(
+      "NVDA is down 40%, AAPL is down 25% over 2 trading days: sell all"
+    );
+  });
+
+  it("says when there is too little history, and never refuses a buy", () => {
+    const rule: TradeRule = { type: "sell-on-fall", fall: 0.1, days: 21 };
+    expect(standing(rule).reading).toContain("no history yet");
+    expect(standing(rule).broken).toBeUndefined();
+    expect(refused({ ...rule, days: 2 })).toBeUndefined();
+  });
+
+  it("takes two falls with different answers on one strategy", () => {
+    const all: RuleSpec = { type: "sell-on-fall", fall: 0.15, days: 21 };
+    const half: RuleSpec = {
+      type: "sell-on-fall",
+      fall: 0.1,
+      days: 15,
+      share: 0.5,
+    };
+    expect(alreadyHas([all], half)).toBeUndefined();
+    expect(repeatedKinds([all, half])).toEqual([]);
+    expect(ruleChanges([all], [all, half])).toEqual([
+      "added Sell 50% of a stock that falls 10% in 15 trading days",
+    ]);
   });
 
   it("tells two limit prices apart when saying what changed", () => {

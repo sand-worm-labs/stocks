@@ -2,10 +2,15 @@ import { formatPercent } from "@/common/utils/format";
 import {
   conditionNow,
   fallFromHigh,
+  fallOver,
   type Series,
 } from "@/features/strategies/rules/price-series";
 import { RULE_TYPE } from "@/features/strategies/rules/rules.constants";
-import type { TradeRule } from "@/features/strategies/rules/trade-rules";
+import {
+  shareToSell,
+  tradingDays,
+  type TradeRule,
+} from "@/features/strategies/rules/trade-rules";
 import type { Portfolio } from "@/features/strategies/types/holding.types";
 
 const DAY_MS = 86_400_000;
@@ -46,6 +51,35 @@ function trailingStanding(limit: number, context: Context): TradeStanding {
     closeness: worst.fall / limit,
     broken: worst.fall >= limit,
   };
+}
+
+type SellOnFall = Extract<TradeRule, { type: typeof RULE_TYPE.sellOnFall }>;
+
+// Every stock held that has fallen far enough over the rule's days, or how near the worst of them is
+function fallStanding(rule: SellOnFall, context: Context): TradeStanding {
+  const { portfolio, stocks } = context;
+  const falls = portfolio.holdings.flatMap(({ symbol }) => {
+    const fall = fallOver(symbol, rule.days, stocks);
+    return fall === undefined ? [] : [{ symbol, fall }];
+  });
+  const worstFirst = falls.toSorted((a, b) => b.fall - a.fall);
+  const [worst] = worstFirst;
+  if (!worst)
+    return { reading: "There is no history yet to check this against" };
+
+  const over = `over ${tradingDays(rule.days)}`;
+  const down = ({ symbol, fall }: typeof worst) =>
+    `${symbol} is down ${formatPercent(fall)}`;
+  const closeness = Math.max(worst.fall, 0) / rule.fall;
+  const reached = worstFirst.filter(({ fall }) => fall >= rule.fall);
+  if (reached.length) {
+    const fallen = reached.map(down).join(", ");
+    const reading = `${fallen} ${over}: sell ${shareToSell(rule.share)}`;
+    return { reading, closeness, broken: true };
+  }
+  const reading =
+    worst.fall > 0 ? `${down(worst)} ${over}` : `No stock is down ${over}`;
+  return { reading, closeness, broken: false };
 }
 
 // The price of one token of a stock held, as the strategy is valued
@@ -112,5 +146,7 @@ export function readTradeRule(
         broken: isMet,
       };
     }
+    case RULE_TYPE.sellOnFall:
+      return fallStanding(rule, context);
   }
 }

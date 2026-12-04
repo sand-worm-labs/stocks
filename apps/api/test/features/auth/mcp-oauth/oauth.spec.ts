@@ -11,6 +11,8 @@ import {
   redirectWith,
   refreshTokens,
   registerClient,
+  isAppAgentAccess,
+  issueAppAgentToken,
 } from "@/features/auth/mcp-oauth/oauth";
 import { signFor } from "@/features/auth/core/token";
 
@@ -299,5 +301,13 @@ describe("the address the browser goes back to", () => {
     expect(
       redirectWith(REDIRECT, { error: "access_denied", state: undefined })
     ).toBe(`${REDIRECT}?error=access_denied`);
+  });
+});
+
+describe("telling the app's own agent apart", () => {
+  it("knows the token made for the chat from any other", async () => {
+    const own = await issueAppAgentToken("user-1");
+    expect(await isAppAgentAccess(own)).toBe(true);
+    expect(await isAppAgentAccess("not-a-token")).toBe(false);
   });
 });

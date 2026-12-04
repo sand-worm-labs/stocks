@@ -3,13 +3,12 @@ import { createContext, type ReactNode, use, useState } from "react";
 import { PiCaretDown, PiCaretRight, PiTrash } from "react-icons/pi";
 
 import { StockAvatar } from "@/components/StockAvatar/StockAvatar";
-import { FIELD } from "@/constants/components/strategy/filter-fields";
 import { HANDLE } from "@/constants/components/strategy/shared";
 import type { FilterChange } from "@/lib/strategy/edit";
 import { BLOCK_WIDTH } from "@/lib/strategy/flow/layout";
 import type { BlockData } from "@/lib/strategy/flow/types";
 import { cn } from "@/lib/utils";
-import type { Condition, Schedule, Side, Via } from "@/types/strategy";
+import type { Condition, Schedule } from "@/types/strategy";
 
 import { BLOCK_STYLE } from "./blocks";
 import { ConditionFields } from "./ConditionFields";
@@ -40,7 +39,6 @@ export type BlockNodeData = BlockData & {
   onFilter?: (change: FilterChange) => void;
   onRebalance?: (change: { drift?: number; every?: Schedule }) => void;
   onCondition?: (condition: Condition) => void;
-  onAsset?: (change: { side?: Side; via?: Via }) => void;
   choices?: string[];
 };
 
@@ -122,7 +120,6 @@ export function BlockNode({
     onFilter,
     onRebalance,
     onCondition,
-    onAsset,
     choices,
     spec,
   } = data;
@@ -206,43 +203,8 @@ export function BlockNode({
           ) : (
             <>
               <span className="text-sm font-medium">{title}</span>
-              {spec.type === "asset" && onAsset ? (
-                <span className="flex items-center gap-2">
-                  <select
-                    aria-label={`${title} long or short`}
-                    value={spec.side ?? "long"}
-                    onChange={event =>
-                      onAsset({
-                        side: event.target.value === "short" ? "short" : "long",
-                      })
-                    }
-                    className={cn(FIELD, "h-7 pr-1 pl-2")}
-                  >
-                    <option value="long">Long</option>
-                    <option value="short">Short</option>
-                  </select>
-                  <select
-                    aria-label={`${title} spot or perp`}
-                    value={
-                      spec.side === "short" ? "perp" : (spec.via ?? "spot")
-                    }
-                    disabled={spec.side === "short"}
-                    onChange={event =>
-                      onAsset({
-                        via: event.target.value === "perp" ? "perp" : "spot",
-                      })
-                    }
-                    className={cn(FIELD, "h-7 pr-1 pl-2 disabled:opacity-60")}
-                  >
-                    <option value="spot">Spot token</option>
-                    <option value="perp">Perp</option>
-                  </select>
-                </span>
-              ) : (
-                detail &&
-                !(spec.type === "if" && onCondition) && (
-                  <span className="text-ink-400 text-[13px]">{detail}</span>
-                )
+              {detail && !(spec.type === "if" && onCondition) && (
+                <span className="text-ink-400 text-[13px]">{detail}</span>
               )}
             </>
           )}

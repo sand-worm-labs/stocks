@@ -14,7 +14,8 @@ const all = <T extends Element>(root: ParentNode, selector: string) =>
 // comes in with motion; replaying the whole conversation on every load was slow, and the same each time.
 export function useAgentMotion(
   stream: RefObject<HTMLElement | null>,
-  messageCount: number
+  // Which messages there are, not how many: one swapped for another leaves the count as it was, and would never be shown
+  messageIds: string
 ) {
   const hasShownFirst = useRef(false);
 
@@ -190,5 +191,5 @@ export function useAgentMotion(
       context?.revert();
       streamed.forEach(([element, full]) => (element.textContent = full));
     };
-  }, [stream, messageCount]);
+  }, [stream, messageIds]);
 }

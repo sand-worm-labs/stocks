@@ -3,7 +3,11 @@
 import { createContext, useContext } from "react";
 
 import { useNotebookView } from "@/hooks/use-notebook-view";
-import { isBeingResearched, notebooksByMessage } from "@/lib/notebook/links";
+import {
+  isBeingResearched,
+  notebooksByMessage,
+  stepsIn,
+} from "@/lib/notebook/links";
 import { sourcesOf } from "@/lib/notebook/sources";
 import type { AgentMessage } from "@/types/agent";
 import type { Finding } from "@/types/design";
@@ -16,7 +20,8 @@ export function useConversationSources(
   messages: AgentMessage[],
   isResearching = false
 ) {
-  const link = [...notebooksByMessage(messages).values()].flat().at(-1);
+  const latest = [...notebooksByMessage(messages).values()].flat().at(-1);
+  const link = latest && { ...latest, revision: stepsIn(messages, latest) };
   const isLive = Boolean(link) && isBeingResearched(messages, link!);
   const { view } = useNotebookView(link, isResearching || isLive);
   const saved = useContext(SavedSourcesContext);

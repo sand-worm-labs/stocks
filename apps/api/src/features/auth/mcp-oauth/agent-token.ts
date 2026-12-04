@@ -1,15 +1,21 @@
 import { timingSafeEqual } from "node:crypto";
 import type { IncomingHttpHeaders } from "node:http";
 
-import { readAccessToken } from "./oauth";
+import { isAppAgentAccess, readAccessToken } from "./oauth";
 import { settings } from "@/config/settings";
+
+const bearerOf = (headers: IncomingHttpHeaders) =>
+  headers.authorization?.replace(/^Bearer /i, "") ?? "";
+
+export const isAppAgent = (headers: IncomingHttpHeaders) =>
+  isAppAgentAccess(bearerOf(headers));
 
 // Who an agent acts for when it calls the API with a token instead of a person's cookie (the Stocks MCP does, and passes the token on).
 // The token is one the person gave the agent when they connected it (lib/auth/oauth.ts), or the fixed one set in the environment.
 export async function agentOwner(
   headers: IncomingHttpHeaders
 ): Promise<string | undefined> {
-  const given = headers.authorization?.replace(/^Bearer /i, "") ?? "";
+  const given = bearerOf(headers);
   if (!given) return undefined;
 
   // An agent the person connected themselves, with a token of its own for them

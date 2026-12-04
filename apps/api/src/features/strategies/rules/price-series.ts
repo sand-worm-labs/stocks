@@ -1,5 +1,8 @@
 import { holds } from "@/features/strategies/language/evaluate";
-import { read } from "@/features/strategies/language/indicators";
+import {
+  cumulativeReturn,
+  read,
+} from "@/features/strategies/language/indicators";
 import type { Stock } from "@/features/market/types/market.types";
 import type {
   Condition,
@@ -41,6 +44,18 @@ export function conditionNow(
   );
   if (isUnread) return undefined;
   return holds(condition, history, latest);
+}
+
+// How far the latest price is below the close `days` trading days before it, as a fraction. Below zero when it has risen.
+export function fallOver(
+  symbol: string,
+  days: number,
+  stocks: Series[]
+): number | undefined {
+  const series = stocks.find(stock => stock.symbol === symbol)?.series;
+  if (!series) return undefined;
+  const change = cumulativeReturn(series, series.length - 1, days);
+  return change === undefined ? undefined : -change;
 }
 
 // How far the latest price is below the highest of the last `days` closes, as a fraction. Both come from one series, so two markets'

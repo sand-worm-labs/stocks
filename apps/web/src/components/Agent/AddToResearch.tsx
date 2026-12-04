@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { PiCheck, PiCircleNotch, PiNotePencil } from "react-icons/pi";
 
+import { useResearchInStudio } from "@/components/Workspace/OpenResearchContext";
 import { errorMessage } from "@/lib/strategies/client";
 
 type AddToResearchProps = {
@@ -23,6 +24,9 @@ export function AddToResearch({ note, onAdd }: AddToResearchProps) {
   const [state, setState] = useState<State>("idle");
   const [problem, setProblem] = useState<string>();
   const { label, icon: Icon } = LOOK[state];
+  const research = useResearchInStudio();
+  // Once it is in, the same button goes to where it went
+  const canOpen = state === "added" && Boolean(research);
 
   const add = async () => {
     setState("adding");
@@ -40,19 +44,22 @@ export function AddToResearch({ note, onAdd }: AddToResearchProps) {
     <>
       <button
         type="button"
-        onClick={add}
-        disabled={state !== "idle"}
-        className="border-border-secondary dark:border-border-tertiary enabled:hover:bg-hover-bg ml-2 flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors disabled:opacity-60 max-lg:h-9"
+        onClick={canOpen ? research?.open : add}
+        disabled={state !== "idle" && !canOpen}
+        aria-label={label}
+        title={canOpen ? "Open Studio / Research" : label}
+        className="text-ink-400 enabled:hover:text-ink-100 enabled:hover:bg-hover-bg flex h-6 min-w-6 items-center justify-center gap-1 rounded-md px-1 text-[11px] font-medium transition-colors max-lg:h-9 max-lg:min-w-9"
       >
         <Icon
           aria-hidden="true"
-          size={15}
+          size={13}
           className={state === "adding" ? "animate-spin" : undefined}
         />
-        {label}
+        {/* An icon until it is in, so it doesn't compete with the answer above it */}
+        {state === "added" && label}
       </button>
       {problem && (
-        <p role="alert" className="text-error ml-2 text-xs">
+        <p role="alert" className="text-error text-xs">
           {problem}
         </p>
       )}

@@ -15,6 +15,7 @@ import {
   withPurpose,
   withStocks,
 } from "@/features/strategies/design/assemble";
+import { whyUnchanged } from "@/features/strategies/design/left-out";
 import { splitDeposit } from "@/features/money/deposit";
 import { ResearchFailure } from "@/features/research/research-failure";
 import {
@@ -69,7 +70,11 @@ import {
 import { offScheduleReason } from "@/features/strategies/rules/off-schedule";
 import {
   alreadyHas,
+  alreadyHasReason,
+  fixedRulesReason,
   repeatedKinds,
+  repeatedReason,
+  STILL_DESIGNING_REASON,
   type RulesSetBy,
   withRules,
 } from "@/features/strategies/rules/rules-edit";
@@ -281,21 +286,11 @@ export function createStrategyService({
     setBy?: RulesSetBy
   ) {
     if (record.stage === "designing")
-      throw new StrategyError(
-        "It is still being designed. Change its rules once that is done",
-        409
-      );
-    if (!canChangeRules(record))
-      throw new StrategyError(
-        "It has traded, so its rules stay as they were. Make a revision to try other rules",
-        409
-      );
+      throw new StrategyError(STILL_DESIGNING_REASON, 409);
+    if (record.status !== "draft")
+      throw new StrategyError(fixedRulesReason(record.status), 409);
     const repeated = repeatedKinds(rules);
-    if (repeated.length)
-      throw new StrategyError(
-        `A strategy has one ${repeated.join(" and one ")} rule, not several`,
-        400
-      );
+    if (repeated.length) throw new StrategyError(repeatedReason(repeated), 400);
     const changed = withRules(record, rules, setBy);
     if (isBeingLookedOver(record)) return save(changed);
     // Saving the same rules again must not cost the person their research
@@ -908,10 +903,7 @@ export function createStrategyService({
 
       const repeated = repeatedKinds(options.rules ?? []);
       if (repeated.length)
-        throw new StrategyError(
-          `A strategy has one ${repeated.join(" and one ")} rule, not several`,
-          400
-        );
+        throw new StrategyError(repeatedReason(repeated), 400);
 
       const isDesignedLive = options.isDesignedLive && !plainBuy;
       const design = plainBuy
@@ -1007,12 +999,10 @@ export function createStrategyService({
           "What it invests in can be changed once it is designed and until it trades",
           409
         );
-      const focused = withFocus(record, change, await market());
+      const stocks = await market();
+      const focused = withFocus(record, change, stocks);
       if (!focused)
-        throw new StrategyError(
-          "None of that can be bought on Base, so nothing was changed",
-          422
-        );
+        throw new StrategyError(whyUnchanged(record, change, stocks), 422);
       if (isBeingLookedOver(record)) return save(focused);
       // A new goal in words leaves the research standing; other stocks or rules are not what was researched
       const isSameResearch =
@@ -1031,10 +1021,7 @@ export function createStrategyService({
       const record = await owned(ownerId, id);
       const kind = alreadyHas(record.rules, rule);
       if (kind && canChangeRules(record))
-        throw new StrategyError(
-          `It already has a ${kind} rule. A strategy has one: change it with edit_rules`,
-          409
-        );
+        throw new StrategyError(alreadyHasReason(kind), 409);
       return replaceRules(record, [...record.rules, rule], setBy);
     },
 

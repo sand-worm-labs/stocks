@@ -8,7 +8,7 @@ describe("how a call reads in the chat", () => {
   it.each([
     ["get_rules", {}, "", "Read the rules"],
     ["get_status", {}, "", "Checked how it is doing"],
-    ["confirm_rules", {}, "", "Locked the rules and started the research"],
+    ["confirm_rules", {}, "", "Locked the rules and started the backtest"],
     [
       "rename_strategy",
       { name: "Steady payers" },

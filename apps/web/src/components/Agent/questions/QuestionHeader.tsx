@@ -3,6 +3,8 @@ import { PiCaretLeft, PiCaretRight, PiX } from "react-icons/pi";
 import { BriefOrb } from "@/components/Brief/BriefOrb";
 import { cn } from "@/lib/utils";
 
+import { BRAND_FILL } from "./styles";
+
 type QuestionHeaderProps = {
   // Which question is shown; the same as `total` on the review
   index: number;
@@ -69,7 +71,12 @@ export function QuestionHeader({
             className="bg-border-secondary dark:bg-border-tertiary h-1 flex-1 overflow-hidden rounded-full"
           >
             {step <= index && (
-              <span className="animate-grow-x bg-mark block h-full rounded-full" />
+              <span
+                className={cn(
+                  "animate-grow-x block h-full rounded-full",
+                  BRAND_FILL
+                )}
+              />
             )}
           </span>
         ))}

@@ -145,7 +145,7 @@ export function addStrategyTools(server: McpServer, api: Api) {
     "set_focus",
     [
       "Set what a strategy that hasn't traded yet is for and what it invests in: goal, horizon, include, avoid. Only from the person's own words, never your own choice. Pass only what they said. If its rules were confirmed, changing its stocks discards the research: tell the person this before you do it.",
-      "include is companies, tickers or themes (big tech, food); it replaces the stocks with the ones on Base that match, and is refused when none do. The loss limit is a rule (portfolio-stop), set with add_rule or edit_rules.",
+      "To put stocks in beside the ones it holds, use `add`, and to take some out, `remove`. `include` REPLACES every stock it holds, so use it only when they say what the whole list should be. Each takes companies, tickers or themes (big tech, food). The answer's `stocks` is every stock it now holds: name exactly those. It also says what was added, removed and not added with why: tell the person all of it, and when `isResearchDiscarded` is true, that the rules have to be confirmed again. The loss limit is a rule (portfolio-stop), set with add_rule or edit_rules.",
     ].join(" "),
     {
       strategyId,
@@ -153,6 +153,8 @@ export function addStrategyTools(server: McpServer, api: Api) {
       horizon: z.string().max(60).optional(),
       include: z.array(z.string().max(40)).max(12).optional(),
       avoid: z.array(z.string().max(40)).max(12).optional(),
+      add: z.array(z.string().max(40)).max(12).optional(),
+      remove: z.array(z.string().max(40)).max(12).optional(),
     },
     ({ strategyId: id, ...focus }) =>
       api.put(`/strategies/${path(id)}/focus`, focus)
@@ -210,7 +212,7 @@ export function addStrategyTools(server: McpServer, api: Api) {
     "revise_strategy",
     [
       "Make a new strategy from one that has results, with some of its stocks taken out or put in, or its rules changed; with nothing changed it is the same strategy tested again on today's prices. The one it was made from is not touched, so its results stay as they were.",
-      "Use this, never a sale, to drop a stock that lost: the new strategy is a draft that the person reads and confirms like any other (confirm_rules), then it is researched. Names are the stocks' symbols (see get_market); a stock that can't be bought, or whose pool is thinner than the strategy's own rule, is refused with the reason.",
+      "It is refused for a strategy with no research results yet: change that one directly with set_focus or edit_rules. Use this, never a sale, to drop a stock that lost: the new strategy is a draft that the person reads and confirms like any other (confirm_rules), then it is researched. Names are the stocks' symbols (see get_market); a stock that can't be bought, or whose pool is thinner than the strategy's own rule, is refused with the reason.",
       "The new strategy says it was changed after seeing results. Tell the person that: a better number afterwards is partly hindsight.",
       "To trade it, compare_revision, then the person buys it in the app, where their wallet signs.",
     ].join(" "),
@@ -369,7 +371,7 @@ export function addStrategyTools(server: McpServer, api: Api) {
   addTool(
     server,
     "add_to_research",
-    "Keep something from the conversation in the strategy's research notebook: markdown, with a link for every source it names. For when the person asks you to keep or save an answer. It makes the notebook if there is none, says so in the strategy's chat, and does not add the same words twice.",
+    "Keep something from the conversation in the strategy's research notebook: markdown, with a link for every source it names. For an answer the person asks you to keep, or a finding they would want when deciding, from a page or data you read. Not for questions, changed settings or errors. It makes the notebook if there is none, says so in the strategy's chat, and does not add the same words twice.",
     { strategyId, note: z.string().min(1).max(20000) },
     ({ strategyId: id, note }) =>
       api.post(`/strategies/${path(id)}/agent/research-notes`, { note })

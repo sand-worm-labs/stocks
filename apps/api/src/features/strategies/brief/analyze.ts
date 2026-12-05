@@ -17,9 +17,14 @@ const HORIZON_YEARS = {
 } as const;
 const NUMBER = String.raw`\d[\d,]*(?:\.\d+)?`;
 
-const number = (digits = "", scale = "") =>
-  Number(digits.replace(/,/g, "")) *
-  (/^k$/i.test(scale) ? 1_000 : /^m$/i.test(scale) ? 1_000_000 : 1);
+function getScaleFactor(scale: string) {
+  if (/^k$/i.test(scale)) return 1_000;
+  if (/^m$/i.test(scale)) return 1_000_000;
+  return 1;
+}
+
+const toNumber = (digits = "", scale = "") =>
+  Number(digits.replace(/,/g, "")) * getScaleFactor(scale);
 
 const replaceAt = (
   text: string,
@@ -39,8 +44,8 @@ function returnTarget(
   const match = text.match(pattern);
   if (!match) return undefined;
 
-  const from = number(match[1], match[2]);
-  const to = number(match[3], match[4]);
+  const from = toNumber(match[1], match[2]);
+  const to = toNumber(match[3], match[4]);
   const multiple = to / from;
   if (!from || multiple <= 1) return undefined;
 

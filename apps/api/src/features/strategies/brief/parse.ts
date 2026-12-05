@@ -21,15 +21,15 @@ const getSpan = (match: RegExpMatchArray, group = 0): Span => {
 const findFirstMatch = (pattern: RegExp, text: string) =>
   text.match(new RegExp(pattern.source, pattern.flags.replace("g", "")));
 
-const toNumber = (digits: string, scale = "") => {
-  const value = Number(digits.replace(/,/g, ""));
-  const factor = /^(k|thousand)$/i.test(scale)
-    ? 1_000
-    : /^(m|million)$/i.test(scale)
-      ? 1_000_000
-      : 1;
-  return value * factor;
-};
+// "5k" and "5 thousand" are five thousand
+function getScaleFactor(scale: string) {
+  if (/^(k|thousand)$/i.test(scale)) return 1_000;
+  if (/^(m|million)$/i.test(scale)) return 1_000_000;
+  return 1;
+}
+
+const toNumber = (digits: string, scale = "") =>
+  Number(digits.replace(/,/g, "")) * getScaleFactor(scale);
 
 const NUMBER = String.raw`\d[\d,]*(?:\.\d+)?`;
 // A number said as money to put in is never a minus one, nor the tail of another number
@@ -230,7 +230,7 @@ function readGoal(text: string): Found<Goal> | undefined {
     );
     return said ? [{ value: goal, span: getSpan(said, 1) }] : [];
   });
-  return found.sort((a, b) => a.span.start - b.span.start)[0];
+  return found.sort((first, second) => first.span.start - second.span.start)[0];
 }
 
 const SHARE = String.raw`(\d{1,3})\s?(?:%|percent\b|per cent\b)`;

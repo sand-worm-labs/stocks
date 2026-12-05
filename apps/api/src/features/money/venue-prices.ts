@@ -15,7 +15,10 @@ export type Pools = Record<string, Pool>;
 
 export const toPoolPrices = (pools: Pools): PoolPrices =>
   Object.fromEntries(
-    Object.entries(pools).map(([symbol, pool]) => [symbol, computePoolPrice(pool)])
+    Object.entries(pools).map(([symbol, pool]) => [
+      symbol,
+      computePoolPrice(pool),
+    ])
   );
 
 type Priced = Pick<Stock, "symbol" | "name" | "price">;

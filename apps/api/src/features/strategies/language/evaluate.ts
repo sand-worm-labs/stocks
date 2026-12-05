@@ -32,14 +32,14 @@ export function isConditionTrue(
   if ("any" in condition)
     return condition.any.some(part => isConditionTrue(part, history, at));
   const { left, op, right } = condition;
-  const a = read(history[left.symbol], at, left.indicator);
-  const b =
+  const leftValue = read(history[left.symbol], at, left.indicator);
+  const rightValue =
     "value" in right
       ? right.value
       : read(history[right.symbol], at, right.indicator);
   // With no reading yet, a condition is not met, and its else-branch is taken
-  if (a === undefined || b === undefined) return false;
-  return op === ">" ? a > b : a < b;
+  if (leftValue === undefined || rightValue === undefined) return false;
+  return op === ">" ? leftValue > rightValue : leftValue < rightValue;
 }
 
 function computeShares(
@@ -110,8 +110,10 @@ export function evaluate(node: Node, history: History, at: number): Weights {
           (entry): entry is { symbol: string; value: number } =>
             entry.value !== undefined
         )
-        .sort((a, b) =>
-          node.pick === "top" ? b.value - a.value : a.value - b.value
+        .sort((first, second) =>
+          node.pick === "top"
+            ? second.value - first.value
+            : first.value - second.value
         )
         .slice(0, Math.max(node.count, 0));
       if (node.weighting === "inverse-volatility") {

@@ -227,7 +227,12 @@ export class StrategiesController {
     const records = await this.engine.steps.list(ownerId);
     const getIdeaMarket = await this.stocks.readMarket();
     const pools = await this.engine.readPoolPrices(records);
-    return findAttentionAcross(records, getIdeaMarket.stocks, new Date(), pools);
+    return findAttentionAcross(
+      records,
+      getIdeaMarket.stocks,
+      new Date(),
+      pools
+    );
   }
 
   @Get(":id")
@@ -252,7 +257,10 @@ export class StrategiesController {
     const record = await this.engine.steps.getOwned(ownerId, id);
     const getIdeaMarket = await this.stocks.readMarket();
     const pools = await this.engine.readPoolPrices([record]);
-    return summarizeStatus(record, priceStocks(record, getIdeaMarket.stocks, pools));
+    return summarizeStatus(
+      record,
+      priceStocks(record, getIdeaMarket.stocks, pools)
+    );
   }
 
   // What the market on Base holds for the strategy's idea, found by what each stock is: for whoever researches it
@@ -377,7 +385,7 @@ export class StrategiesController {
   async listActivity(@Asking() { ownerId }: Caller, @Param("id") id: string) {
     const record = await this.engine.steps.getOwned(ownerId, id);
     return listRecordActivity(record).sort(
-      (a, b) => Date.parse(b.at) - Date.parse(a.at)
+      (first, second) => Date.parse(second.at) - Date.parse(first.at)
     );
   }
 
@@ -386,7 +394,10 @@ export class StrategiesController {
   async getBrief(@Asking() { ownerId }: Caller, @Param("id") id: string) {
     const record = await this.engine.steps.getOwned(ownerId, id);
     const getIdeaMarket = await this.stocks.readMarket();
-    return { ...toBriefView(record), coverage: describeRecordCoverage(record, getIdeaMarket) };
+    return {
+      ...toBriefView(record),
+      coverage: describeRecordCoverage(record, getIdeaMarket),
+    };
   }
 
   @Get(":id/rules")
@@ -613,7 +624,7 @@ export class StrategiesController {
   // Puts money into a simulated strategy, or takes cash out of it
   @Post(":id/funds")
   @HttpCode(200)
-  funds(
+  adjustFunds(
     @Asking() { ownerId }: Caller,
     @Param("id") id: string,
     @Body(new ZodPipe(fundsSchema)) body: z.infer<typeof fundsSchema>

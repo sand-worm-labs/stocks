@@ -3,7 +3,7 @@ import "@/styles/tailwind.css";
 import type { Metadata } from "next";
 import { CookieBanner } from "@/components/CookieBanner/CookieBanner";
 import { Providers } from "@/components/Providers/Providers";
-import { DynamicProviders } from "@/components/Wallet/DynamicProviders";
+import { DynamicProviders } from "@/components/scaffold-eth/DynamicProviders";
 import { baseFont, preloadedFontPaths } from "@/config/fonts";
 
 export const metadata: Metadata = {

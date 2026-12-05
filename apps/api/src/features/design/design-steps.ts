@@ -225,7 +225,8 @@ function findLeftOutTolerance(kept: RuleSpec[], limit?: number) {
 }
 
 // The goal or horizon as said, or nothing when the AI marked it as not set
-const toStatedValue = (value?: string) => (value === NOT_SET ? undefined : value);
+const toStatedValue = (value?: string) =>
+  value === NOT_SET ? undefined : value;
 
 /// What the AI left out, from the draft read by fixed rules: the steps to tell for it, and the whole draft with them in
 export function fillFromFallback(

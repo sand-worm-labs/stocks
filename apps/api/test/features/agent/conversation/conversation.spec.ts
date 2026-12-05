@@ -498,7 +498,9 @@ describe("a strategy's story in the conversation", () => {
   });
 
   it("has nothing to say before the strategy trades", async () => {
-    expect(listMilestones(await draft()).map(({ key }) => key)).toEqual(["idea"]);
+    expect(listMilestones(await draft()).map(({ key }) => key)).toEqual([
+      "idea",
+    ]);
   });
 });
 

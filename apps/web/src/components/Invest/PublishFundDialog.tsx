@@ -12,8 +12,8 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { useWalletCalls } from "@/hooks/use-wallet-calls";
-import { tradeError } from "@/hooks/use-wallet-trade";
+import { useWalletCalls } from "@/hooks/scaffold-eth/use-wallet-calls";
+import { tradeError } from "@/hooks/scaffold-eth/use-wallet-trade";
 import { planFund, publishFund } from "@/lib/invest/client";
 import { headerIconButtonClassName } from "@/styles/interactive";
 import type { OwnStrategy, VaultPlan } from "@/types/invest";
@@ -61,7 +61,7 @@ export function PublishFundDialog({
         wallet => planFund({ wallet, strategyId, symbol }),
         (hash, wallet) => publishFund({ wallet, strategyId, symbol, hash })
       );
-      toast.success("Published. Others can invest in it now");
+      toast.success("Published. Others can invest in it in a minute or so");
       onPublished();
       onClose();
     } catch (error) {

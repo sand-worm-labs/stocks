@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { buttonVariants } from "@/components/Button/Button";
 import { DialogClose } from "@/components/ui/dialog";
 import { useTradeQuote } from "@/hooks/use-trade-quote";
-import { tradeError, useWalletTrade } from "@/hooks/use-wallet-trade";
+import { tradeError, useWalletTrade } from "@/hooks/scaffold-eth/use-wallet-trade";
 import type {
   WalletTradePlan,
   WalletTradeRequest,

@@ -183,9 +183,9 @@ const hashToBase64Url = (text: string) =>
 
 // Whether the agent holds the secret whose hash it sent when it started
 export function isProven(verifier: string, challenge: string) {
-  const a = Buffer.from(hashToBase64Url(verifier));
-  const b = Buffer.from(challenge);
-  return a.length === b.length && timingSafeEqual(a, b);
+  const sent = Buffer.from(hashToBase64Url(verifier));
+  const expected = Buffer.from(challenge);
+  return sent.length === expected.length && timingSafeEqual(sent, expected);
 }
 
 async function issueTokens(ownerId: string, clientId: string) {
@@ -227,7 +227,8 @@ export async function exchangeCode({
     claims.ru !== redirectUri
   )
     throw bad;
-  if (typeof claims.cc !== "string" || !isProven(verifier, claims.cc)) throw bad;
+  if (typeof claims.cc !== "string" || !isProven(verifier, claims.cc))
+    throw bad;
   return issueTokens(claims.sub, claims.cid as string);
 }
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useWalletUsdc } from "@/components/Wallet/useWalletUsdc";
+import { useWalletUsdc } from "@/hooks/scaffold-eth/useWalletUsdc";
 
 import { QuestionCard, type QuestionCardProps } from "./QuestionCard";
 

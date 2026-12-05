@@ -103,9 +103,9 @@ describe("revising a strategy that has results", () => {
       stage: "ready",
       research: base.research,
     });
-    expect(getUniverse((await service.getOwned("u1", base.id)).strategy)).toContain(
-      first
-    );
+    expect(
+      getUniverse((await service.getOwned("u1", base.id)).strategy)
+    ).toContain(first);
   });
 
   it("says a change made after seeing results was made with hindsight, in the words the person reads and in a field an agent can read", async () => {

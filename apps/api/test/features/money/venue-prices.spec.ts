@@ -54,7 +54,10 @@ const pools = { SNDKc: 85.33, TTWOc: 230.46, ORCLc: 107.26, MRVLc: 140.56 };
 
 describe("what a wallet's strategy is worth", () => {
   it("is what its pools would give, not the real token's price: no profit that nobody made", () => {
-    const standing = computeStanding(record, priceStocks(record, realMarket, pools));
+    const standing = computeStanding(
+      record,
+      priceStocks(record, realMarket, pools)
+    );
     expect(standing.value).toBeCloseTo(99.95, 0);
     expect(standing.change).toBeCloseTo(0, 2);
     expect(
@@ -67,7 +70,10 @@ describe("what a wallet's strategy is worth", () => {
 
   it("never borrows the real market's price when a pool can't be read: that stock stays at what was paid", () => {
     const { SNDKc: _unread, ...rest } = pools;
-    const standing = computeStanding(record, priceStocks(record, realMarket, rest));
+    const standing = computeStanding(
+      record,
+      priceStocks(record, realMarket, rest)
+    );
     expect(
       standing.positions.find(({ symbol }) => symbol === "SNDKc")!.value
     ).toBeCloseTo(25, 6);

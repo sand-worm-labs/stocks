@@ -35,7 +35,10 @@ export function findAttention(
 ): Attention[] {
   if (record.status === "draft") return draftAttention(record);
   if (record.status === "live")
-    return [...findLiveAttention(record, stocks), ...findStaleAttention(record, now)];
+    return [
+      ...findLiveAttention(record, stocks),
+      ...findStaleAttention(record, now),
+    ];
   return [];
 }
 
@@ -90,7 +93,10 @@ function draftAttention({
 
 // What has drifted from where the rules want it. Only a strategy that trades on testnet can be put right from here, so that is the only one that
 // is pointed at the tool that does it.
-function findLiveAttention(record: StrategyRecord, stocks: Priced[]): Attention[] {
+function findLiveAttention(
+  record: StrategyRecord,
+  stocks: Priced[]
+): Attention[] {
   const quote = priceOf(stocks);
   const plan = planRebalance(record, quote);
   const tool =

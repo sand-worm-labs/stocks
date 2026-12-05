@@ -40,7 +40,11 @@ export class AgentNotebooks {
   /// The strategy's notebook of this kind, made in its folder if it has none
   async open(ownerId: string, strategyId: string, kind: NotebookKind) {
     const record = await this.engine.steps.getOwned(ownerId, strategyId);
-    const current = await this.findCurrentUrl(strategyId, kind, record.research);
+    const current = await this.findCurrentUrl(
+      strategyId,
+      kind,
+      record.research
+    );
     const found = current ? findNotebookAt(current) : undefined;
     if (found) return answerOf(found);
 

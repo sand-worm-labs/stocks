@@ -5,7 +5,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { buttonVariants } from "@/components/Button/Button";
-import { GetTestUsdcButton } from "@/components/Faucet/GetTestUsdcButton";
+import { GetTestUsdcButton } from "@/components/scaffold-eth/GetTestUsdcButton";
 import { AmountField } from "@/components/Money/AmountField";
 import { Money } from "@/components/Money/Money";
 import { StockAvatar } from "@/components/StockAvatar/StockAvatar";
@@ -27,8 +27,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { UsdcMark } from "@/components/UsdcMark/UsdcMark";
-import { UsdcBalance } from "@/components/Wallet/UsdcBalance";
-import { useWalletUsdc } from "@/components/Wallet/useWalletUsdc";
+import { UsdcBalance } from "@/components/scaffold-eth/UsdcBalance";
+import { useWalletUsdc } from "@/hooks/scaffold-eth/useWalletUsdc";
 import {
   ADD_FUNDS_CHOICES,
   DEFAULT_ADD_FUNDS,

@@ -38,18 +38,22 @@ function describeIndicator(indicator: Indicator): string {
   }
 }
 
-function describeComparison({ left, op, right }: Comparison) {
+// What a reading is compared with: a number, or another reading of the same stock or of another
+function describeOtherSide({ left, right }: Comparison) {
+  if ("value" in right) {
+    if (!FRACTIONS.has(left.indicator.kind)) return String(right.value);
+    return `${formatShortNumber(right.value * 100)}%`;
+  }
+  const reading = describeIndicator(right.indicator);
+  if (right.symbol === left.symbol) return `its own ${reading}`;
+  return `${right.symbol}'s ${reading}`;
+}
+
+function describeComparison(comparison: Comparison) {
+  const { left, op } = comparison;
   const subject = `${left.symbol}'s ${describeIndicator(left.indicator)}`;
   const verb = op === ">" ? "is above" : "is below";
-  const object =
-    "value" in right
-      ? FRACTIONS.has(left.indicator.kind)
-        ? `${formatShortNumber(right.value * 100)}%`
-        : String(right.value)
-      : right.symbol === left.symbol
-        ? `its own ${describeIndicator(right.indicator)}`
-        : `${right.symbol}'s ${describeIndicator(right.indicator)}`;
-  return `${subject} ${verb} ${object}`;
+  return `${subject} ${verb} ${describeOtherSide(comparison)}`;
 }
 
 export function describeCondition(condition: Condition): string {
@@ -68,20 +72,20 @@ export function describeCondition(condition: Condition): string {
   return describeComparison(condition);
 }
 
-const listConditionIndicators = (condition: Condition): Indicator[] =>
-  "all" in condition
-    ? condition.all.flatMap(listConditionIndicators)
-    : "any" in condition
-      ? condition.any.flatMap(listConditionIndicators)
-      : [
-          condition.left.indicator,
-          ...("symbol" in condition.right ? [condition.right.indicator] : []),
-        ];
+function listConditionIndicators(condition: Condition): Indicator[] {
+  if ("all" in condition) return condition.all.flatMap(listConditionIndicators);
+  if ("any" in condition) return condition.any.flatMap(listConditionIndicators);
+  const { left, right } = condition;
+  const compared = "symbol" in right ? [right.indicator] : [];
+  return [left.indicator, ...compared];
+}
 
 const listNodeIndicators = (node: Node): Indicator[] => {
   switch (node.type) {
     case "group":
-      return node.children.flatMap(({ node: child }) => listNodeIndicators(child));
+      return node.children.flatMap(({ node: child }) =>
+        listNodeIndicators(child)
+      );
     case "if":
       return [
         ...listConditionIndicators(node.condition),

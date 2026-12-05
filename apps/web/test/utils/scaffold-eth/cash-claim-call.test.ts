@@ -1,8 +1,8 @@
 import { decodeFunctionData } from "viem";
 import { describe, expect, it } from "vitest";
 
-import { cashFaucetAbi } from "@/lib/faucet/cash-abi";
-import { cashClaimCall } from "@/lib/faucet/cash-claim-call";
+import { cashFaucetAbi } from "@/contracts/cash-abi";
+import { cashClaimCall } from "@/utils/scaffold-eth/cash-claim-call";
 
 const faucet = `0x${"f".repeat(40)}` as const;
 

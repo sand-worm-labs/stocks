@@ -4,9 +4,9 @@ import type { Address } from "viem";
 
 import { buttonVariants } from "@/components/Button/Button";
 import { UsdcMark } from "@/components/UsdcMark/UsdcMark";
-import { ConnectWalletButton } from "@/components/Wallet/ConnectWalletButton";
+import { ConnectWalletButton } from "@/components/scaffold-eth/ConnectWalletButton";
 import { FAUCET_CHAIN } from "@/constants/faucet";
-import { useCashFaucet } from "@/hooks/use-cash-faucet";
+import { useCashFaucet } from "@/hooks/scaffold-eth/use-cash-faucet";
 import { shortenAddress } from "@/lib/format";
 import { cn } from "@/lib/utils";
 

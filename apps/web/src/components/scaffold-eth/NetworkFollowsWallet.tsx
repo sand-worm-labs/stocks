@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { base } from "viem/chains";
 
-import { appChainById } from "@/constants/chains";
+import { appChainById } from "@/scaffold.config";
 import {
   readTradingMode,
   type TradingMode,

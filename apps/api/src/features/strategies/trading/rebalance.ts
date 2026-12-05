@@ -60,6 +60,13 @@ export type RebalancePlan = {
 const capOf = ({ rules }: StrategyRecord) =>
   rules.find(rule => rule.type === RULE_TYPE.maxWeight)?.limit;
 
+// What the trade of a stock does to its worth: a purchase adds to it, a sale takes from it
+function computeWorthChange(trades: Trade[], symbol: string) {
+  const traded = trades.find(trade => trade.symbol === symbol);
+  if (!traded) return 0;
+  return traded.side === TRADE_SIDE.buy ? traded.value : -traded.value;
+}
+
 const getDrift = ({ strategy }: StrategyRecord) =>
   strategy.root.type === "rebalance" ? strategy.root.drift : DEFAULT_DRIFT;
 
@@ -87,6 +94,159 @@ function getTargets(
   return targets;
 }
 
+// A held stock with today's price, and what it is worth at it (at what was paid, when there is no price)
+type PricedHolding = ReturnType<typeof priceHoldings>[number];
+
+function priceHoldings(
+  holdings: ReturnType<typeof positionsOf>["holdings"],
+  price: Price
+) {
+  return holdings.map(holding => {
+    const at = price(holding.symbol);
+    const worth = holding.units * (at ?? holding.entryPrice);
+    return { ...holding, at, worth };
+  });
+}
+
+// What every part of a plan is worked out from
+type Basis = {
+  value: number;
+  targets: Map<string, number>;
+  smallest: number;
+};
+
+function assessPositions(
+  priced: PricedHolding[],
+  { value, targets }: Basis,
+  { cap, drift }: { cap?: number; drift: number }
+) {
+  return priced.map(({ symbol, worth }): Position => {
+    const weight = value > 0 ? worth / value : 0;
+    const target = targets.get(symbol) ?? weight;
+    const isOverCap = cap !== undefined && weight > cap + OVER;
+    const isOutOfBand = isOverCap || Math.abs(weight - target) > drift;
+    return { symbol, weight, target, isOverCap, isOutOfBand };
+  });
+}
+
+// Only a stock outside its band, with a price and enough of it to be worth the fee, is sold back to its target
+function planSales(
+  priced: PricedHolding[],
+  positions: Position[],
+  { value, smallest }: Basis
+): Trade[] {
+  return priced.flatMap(({ symbol, units, at, worth }) => {
+    const position = positions.find(one => one.symbol === symbol);
+    if (!position?.isOutOfBand || !at) return [];
+    const excess = worth - position.target * value;
+    if (excess < smallest) return [];
+
+    const sold = Math.min(units, excess / at);
+    const gross = sold * at;
+    const sale = { symbol, side: TRADE_SIDE.sell, units: sold, price: at };
+    return [{ ...sale, value: gross, fee: gross * SWAP_FEE_RATE }];
+  });
+}
+
+// The cash the plan itself wants to keep: what the targets, and the stocks that have none, leave out
+function computeCashToKeep(
+  priced: PricedHolding[],
+  { value, targets }: Basis
+) {
+  const aside = priced
+    .filter(({ symbol }) => !targets.has(symbol))
+    .reduce((sum, { worth }) => sum + worth, 0);
+  const targeted = [...targets.values()].reduce(
+    (sum, target) => sum + target * value,
+    0
+  );
+  return Math.max(0, value - targeted - aside);
+}
+
+type Underweight = {
+  symbol: string;
+  at: number;
+  deficit: number;
+  isOutOfBand: boolean;
+};
+
+function findUnderweight(
+  priced: PricedHolding[],
+  positions: Position[],
+  { value, targets, smallest }: Basis
+): Underweight[] {
+  return priced.flatMap(({ symbol, at, worth }) => {
+    const target = targets.get(symbol);
+    if (!at || target === undefined) return [];
+    const deficit = target * value - worth;
+    if (deficit < smallest) return [];
+    const position = positions.find(one => one.symbol === symbol);
+    return [{ symbol, at, deficit, isOutOfBand: position?.isOutOfBand ?? false }];
+  });
+}
+
+function toBuy(symbol: string, at: number, spend: number): Trade {
+  return {
+    symbol,
+    side: TRADE_SIDE.buy,
+    units: spend / at,
+    price: at,
+    value: spend,
+    fee: spend * SWAP_FEE_RATE,
+  };
+}
+
+// What is bought, with its fee, can't be more than the cash there is to spend. Stocks that have drifted past the band come first.
+function planBuys(
+  under: Underweight[],
+  cashToSpend: number,
+  smallest: number
+): Trade[] {
+  let spendable = cashToSpend / (1 + SWAP_FEE_RATE);
+  const buys: Trade[] = [];
+  const driftedFirst = [
+    under.filter(({ isOutOfBand }) => isOutOfBand),
+    under.filter(({ isOutOfBand }) => !isOutOfBand),
+  ];
+  for (const group of driftedFirst) {
+    const wanted = group.reduce((sum, { deficit }) => sum + deficit, 0);
+    const scale = wanted > 0 ? Math.min(1, spendable / wanted) : 0;
+    for (const { symbol, at, deficit } of group) {
+      const spend = deficit * scale;
+      if (spend < smallest) continue;
+      buys.push(toBuy(symbol, at, spend));
+      spendable -= spend;
+    }
+  }
+  return buys;
+}
+
+// What each stock would weigh, and the cash there would be, once the trades are made
+function simulateTrades(
+  priced: PricedHolding[],
+  trades: Trade[],
+  cash: number
+) {
+  const cashAfter = trades.reduce(
+    (sum, { side, value, fee }) =>
+      sum + (side === TRADE_SIDE.sell ? value - fee : -(value + fee)),
+    cash
+  );
+  const worthAfter = priced.map(({ symbol, worth, at }) => {
+    const change = computeWorthChange(trades, symbol);
+    return { symbol, worth: worth + (at ? change : 0) };
+  });
+  const valueAfter = worthAfter.reduce(
+    (sum, { worth }) => sum + worth,
+    cashAfter
+  );
+  const after = worthAfter.map(({ symbol, worth }) => ({
+    symbol,
+    weight: valueAfter > 0 ? worth / valueAfter : 0,
+  }));
+  return { after, cashAfter };
+}
+
 // A strategy put back inside its own rules and its own band. Only a stock that has drifted past the band, or past the cap, is sold back to its
 // target: trading one that is within its band costs a fee to change nothing worth changing. What that frees, and any cash above what the plan
 // keeps, is spent on the stocks that are under their targets, those past the band first. Stocks that aren't held aren't bought: a person who
@@ -98,136 +258,25 @@ export function planRebalance(
   const { holdings, cash } = positionsOf(getLedger(record));
   const cap = capOf(record);
   const drift = getDrift(record);
-
-  const priced = holdings.map(holding => {
-    const at = price(holding.symbol);
-    return {
-      ...holding,
-      at,
-      worth: holding.units * (at ?? holding.entryPrice),
-    };
-  });
+  const priced = priceHoldings(holdings, price);
   const value = priced.reduce((sum, { worth }) => sum + worth, cash);
-  const unpriced = priced.filter(({ at }) => !at).map(({ symbol }) => symbol);
-  const targets = getTargets(
-    record,
-    holdings.map(({ symbol }) => symbol),
-    cap
-  );
-  const smallest = Math.max(MIN_BUY_AMOUNT, SMALLEST_TRADE_SHARE * value);
+  const held = holdings.map(({ symbol }) => symbol);
+  const basis = {
+    value,
+    targets: getTargets(record, held, cap),
+    smallest: Math.max(MIN_BUY_AMOUNT, SMALLEST_TRADE_SHARE * value),
+  };
+  const positions = assessPositions(priced, basis, { cap, drift });
 
-  const positions = priced.map(({ symbol, worth }): Position => {
-    const weight = value > 0 ? worth / value : 0;
-    const target = targets.get(symbol) ?? weight;
-    const isOverCap = cap !== undefined && weight > cap + OVER;
-    return {
-      symbol,
-      weight,
-      target,
-      isOverCap,
-      isOutOfBand: isOverCap || Math.abs(weight - target) > drift,
-    };
-  });
-
-  const changes = priced.flatMap(({ symbol, units, at, worth }) => {
-    const position = positions.find(one => one.symbol === symbol);
-    if (!position?.isOutOfBand || !at) return [];
-    return [{ symbol, units, at, delta: position.target * value - worth }];
-  });
-
-  const sells: Trade[] = changes
-    .filter(({ delta }) => -delta >= smallest)
-    .map(({ symbol, units, at, delta }) => {
-      const sold = Math.min(units, -delta / at);
-      const gross = sold * at;
-      return {
-        symbol,
-        side: TRADE_SIDE.sell,
-        units: sold,
-        price: at,
-        value: gross,
-        fee: gross * SWAP_FEE_RATE,
-      };
-    });
-
-  const available =
-    cash + sells.reduce((sum, { value: gross, fee }) => sum + gross - fee, 0);
-
-  // The cash the plan itself wants to keep: what the targets, and the stocks that have none, leave out. Anything above it was freed by a sale or
-  // is idle, and belongs in the stocks that are under their targets, whether or not they have drifted past the band.
-  const aside = priced
-    .filter(({ symbol }) => !targets.has(symbol))
-    .reduce((sum, { worth }) => sum + worth, 0);
-  const keep = Math.max(
-    0,
-    value -
-      [...targets.values()].reduce((sum, target) => sum + target * value, 0) -
-      aside
-  );
-  const under = priced
-    .flatMap(({ symbol, at, worth }) => {
-      const target = targets.get(symbol);
-      return at && target !== undefined
-        ? [
-            {
-              symbol,
-              at,
-              deficit: target * value - worth,
-              isOutOfBand:
-                positions.find(one => one.symbol === symbol)?.isOutOfBand ??
-                false,
-            },
-          ]
-        : [];
-    })
-    .filter(({ deficit }) => deficit >= smallest);
-
-  // What is bought, with its fee, can't be more than the cash there is above what is kept. Stocks that have drifted past the band come first.
-  let spendable = Math.max(0, available - keep) / (1 + SWAP_FEE_RATE);
-  const buys: Trade[] = [];
-  for (const group of [
-    under.filter(({ isOutOfBand }) => isOutOfBand),
-    under.filter(({ isOutOfBand }) => !isOutOfBand),
-  ]) {
-    const wanted = group.reduce((sum, { deficit }) => sum + deficit, 0);
-    const scale = wanted > 0 ? Math.min(1, spendable / wanted) : 0;
-    for (const { symbol, at, deficit } of group) {
-      const spend = deficit * scale;
-      if (spend < smallest) continue;
-      buys.push({
-        symbol,
-        side: TRADE_SIDE.buy,
-        units: spend / at,
-        price: at,
-        value: spend,
-        fee: spend * SWAP_FEE_RATE,
-      });
-      spendable -= spend;
-    }
-  }
+  const sells = planSales(priced, positions, basis);
+  const raised = sells.reduce((sum, trade) => sum + trade.value - trade.fee, 0);
+  // Anything above what is kept was freed by a sale or is idle, and belongs in the stocks under their targets, past the band or not
+  const cashToSpend = cash + raised - computeCashToKeep(priced, basis);
+  const under = findUnderweight(priced, positions, basis);
+  const buys = planBuys(under, Math.max(0, cashToSpend), basis.smallest);
 
   const trades = [...sells, ...buys];
-  const fees = trades.reduce((sum, { fee }) => sum + fee, 0);
-  const cashAfter = trades.reduce(
-    (sum, { side, value: traded, fee }) =>
-      sum + (side === TRADE_SIDE.sell ? traded - fee : -(traded + fee)),
-    cash
-  );
-
-  const worthAfter = priced.map(({ symbol, worth, at }) => {
-    const traded = trades.find(trade => trade.symbol === symbol);
-    const change = traded
-      ? traded.side === TRADE_SIDE.buy
-        ? traded.value
-        : -traded.value
-      : 0;
-    return { symbol, worth: worth + (at ? change : 0) };
-  });
-  const valueAfter = worthAfter.reduce(
-    (sum, { worth }) => sum + worth,
-    cashAfter
-  );
-
+  const unpriced = priced.filter(({ at }) => !at).map(({ symbol }) => symbol);
   return {
     isNeeded: trades.length > 0,
     value,
@@ -235,12 +284,8 @@ export function planRebalance(
     cap,
     positions,
     trades,
-    fees,
-    after: worthAfter.map(({ symbol, worth }) => ({
-      symbol,
-      weight: valueAfter > 0 ? worth / valueAfter : 0,
-    })),
-    cashAfter,
+    fees: trades.reduce((sum, { fee }) => sum + fee, 0),
+    ...simulateTrades(priced, trades, cash),
     unpriced,
   };
 }

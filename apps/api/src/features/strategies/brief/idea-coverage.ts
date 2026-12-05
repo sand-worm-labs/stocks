@@ -252,6 +252,16 @@ export function describeRecordCoverage(
   const symbols = listSymbols(record.strategy.root);
   // A strategy the person's AI designed is judged on the stocks it chose; one read by fixed rules, on what its idea's words named
   if (record.focus?.by === "ai")
-    return describeDesignCoverage({ focus: record.focus, symbols, market, maxShare });
-  return describeIdeaCoverage({ brief: record.brief, symbols, market, maxShare });
+    return describeDesignCoverage({
+      focus: record.focus,
+      symbols,
+      market,
+      maxShare,
+    });
+  return describeIdeaCoverage({
+    brief: record.brief,
+    symbols,
+    market,
+    maxShare,
+  });
 }

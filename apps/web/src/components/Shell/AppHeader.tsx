@@ -1,11 +1,11 @@
 import { PiGearSix } from "react-icons/pi";
 
 import { AppLink } from "@/components/AppLink/AppLink";
-import { FaucetDialog } from "@/components/Faucet/FaucetDialog";
+import { FaucetDialog } from "@/components/scaffold-eth/FaucetDialog";
 import { NotificationsMenu } from "@/components/Notifications/NotificationsMenu";
 import { SandwormLogo } from "@/components/SandwormLogo/SandwormLogo";
 import { Tooltip } from "@/components/Tooltip/Tooltip";
-import { WalletMenu } from "@/components/Wallet/WalletMenu";
+import { WalletMenu } from "@/components/scaffold-eth/WalletMenu";
 import { headerIconButtonClassName } from "@/styles/interactive";
 import type { Session } from "@/types/session";
 

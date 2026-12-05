@@ -71,9 +71,9 @@ function listCellIdsOnDashboard(doc: Y.Doc) {
   const items = [...doc.getMap<Y.XmlElement>("dashboard").values()];
   return items
     .toSorted(
-      (a, b) =>
-        numberOf(a, "y") - numberOf(b, "y") ||
-        numberOf(a, "x") - numberOf(b, "x")
+      (first, second) =>
+        numberOf(first, "y") - numberOf(second, "y") ||
+        numberOf(first, "x") - numberOf(second, "x")
     )
     .map(item => String(item.getAttribute("blockId")));
 }

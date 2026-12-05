@@ -303,7 +303,8 @@ export function createStrategyService({
     if (record.status !== "draft")
       throw new StrategyError(explainFixedRules(record.status), 409);
     const repeated = findRepeatedKinds(rules);
-    if (repeated.length) throw new StrategyError(explainRepeatedKinds(repeated), 400);
+    if (repeated.length)
+      throw new StrategyError(explainRepeatedKinds(repeated), 400);
     const today = now().toISOString().slice(0, 10);
     const problem = findRulesProblem(rules, record, today);
     if (problem) throw new StrategyError(problem, 422);
@@ -907,7 +908,8 @@ export function createStrategyService({
       const { status, issues } = analyzeBrief(text);
       // A model reads any idea and asks about what is missing; the fixed rules need words they can read, or a company or kind of company named
       const namesSomething =
-        findMentionedStocks(text, stocks).length > 0 || findNamedItems(text).length > 0;
+        findMentionedStocks(text, stocks).length > 0 ||
+        findNamedItems(text).length > 0;
       const isUnreadable = status === "unreadable" && !namesSomething;
       if (isUnreadable && !options.isDesignedLive && !plainBuy)
         throw new StrategyError(

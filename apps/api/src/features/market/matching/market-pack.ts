@@ -44,8 +44,8 @@ export type MarketPack = {
   notes: string[];
 };
 
-const compareLiquidity = (a: Stock, b: Stock) =>
-  (b.liquidity ?? 0) - (a.liquidity ?? 0);
+const compareLiquidity = (first: Stock, second: Stock) =>
+  (second.liquidity ?? 0) - (first.liquidity ?? 0);
 
 function packStock(stock: Stock, why: string): PackStock {
   return {
@@ -72,8 +72,8 @@ export function spreadAcrossSectors(stocks: Stock[], count: number): Stock[] {
     queues.set(sector, [...(queues.get(sector) ?? []), stock]);
   }
   // The sector with the deepest pool goes first
-  const order = [...queues.values()].toSorted((a, b) =>
-    compareLiquidity(a[0]!, b[0]!)
+  const order = [...queues.values()].toSorted((first, second) =>
+    compareLiquidity(first[0]!, second[0]!)
   );
   const taken: Stock[] = [];
   for (let round = 0; taken.length < count; round++) {
@@ -98,7 +98,10 @@ function countSectors(stocks: Stock[]) {
   }
   return [...counts]
     .map(([sector, count]) => ({ sector, ...count }))
-    .toSorted((a, b) => b.buyable - a.buyable || b.listed - a.listed);
+    .toSorted(
+      (first, second) =>
+        second.buyable - first.buyable || second.listed - first.listed
+    );
 }
 
 export function buildMarketPack(
@@ -120,8 +123,9 @@ export function buildMarketPack(
     // What can be bought comes first, and the deepest pool before a thin one; what cannot be bought is still said, so the research knows it exists
     const first = matches
       .toSorted(
-        (a, b) =>
-          Number(isBuyable(b)) - Number(isBuyable(a)) || compareLiquidity(a, b)
+        (first, second) =>
+          Number(isBuyable(second)) - Number(isBuyable(first)) ||
+          compareLiquidity(first, second)
       )
       .slice(0, MOST_PER_TOPIC);
     for (const stock of first) {

@@ -1,6 +1,6 @@
 import { type Address, encodeFunctionData } from "viem";
 
-import { cashFaucetAbi } from "./cash-abi";
+import { cashFaucetAbi } from "@/contracts/cash-abi";
 
 // What to send the cash faucet to claim
 export function cashClaimCall(faucet: Address): {

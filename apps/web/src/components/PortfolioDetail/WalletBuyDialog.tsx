@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { GetTestUsdcButton } from "@/components/Faucet/GetTestUsdcButton";
+import { GetTestUsdcButton } from "@/components/scaffold-eth/GetTestUsdcButton";
 import { AmountField } from "@/components/Money/AmountField";
 import { StockAvatar } from "@/components/StockAvatar/StockAvatar";
 import { WalletTradeFooter } from "@/components/Trading/WalletTradeFooter";
@@ -13,8 +13,8 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { UsdcBalance } from "@/components/Wallet/UsdcBalance";
-import { useWalletUsdc } from "@/components/Wallet/useWalletUsdc";
+import { UsdcBalance } from "@/components/scaffold-eth/UsdcBalance";
+import { useWalletUsdc } from "@/hooks/scaffold-eth/useWalletUsdc";
 import { TRIGGER_CLASSNAME } from "@/constants/components/portfolio-detail/shared";
 import {
   MIN_BUY_AMOUNT,

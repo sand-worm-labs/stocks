@@ -6,7 +6,7 @@ import { ResearchWatcher } from "@/components/Research/ResearchWatcher";
 import { AppShell } from "@/components/Shell/AppShell";
 import { ProductTour } from "@/components/Tour/ProductTour";
 import { Toaster } from "@/components/ui/sonner";
-import { NetworkFollowsWallet } from "@/components/Wallet/NetworkFollowsWallet";
+import { NetworkFollowsWallet } from "@/components/scaffold-eth/NetworkFollowsWallet";
 import { TICKER_TOKENS } from "@/constants/markets";
 import { getActivity } from "@/lib/activity/source";
 import { getAllPoolQuotes } from "@/lib/markets/pools";

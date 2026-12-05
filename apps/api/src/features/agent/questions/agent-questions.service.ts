@@ -6,7 +6,10 @@ import { StrategyError } from "@/features/strategies/lifecycle/strategy-lifecycl
 import { StrategyEngine } from "@/features/strategies/strategy-engine.service";
 import type { StrategyRecord } from "@/features/strategies/types/strategy-record";
 
-import { describeAnswered, buildFilledReply } from "../conversation/filled-reply";
+import {
+  describeAnswered,
+  buildFilledReply,
+} from "../conversation/filled-reply";
 import {
   moveCards,
   toRow,
@@ -70,7 +73,8 @@ export class AgentQuestions {
     if (!row?.questions)
       throw new StrategyError("That is no longer in the conversation", 404);
     // A second tab or a double click finds it settled, and is shown how it stands
-    if (row.questions.status !== "open") return this.showMessage(row.id, record);
+    if (row.questions.status !== "open")
+      return this.showMessage(row.id, record);
     if (record.status !== "draft" || record.stage !== "rules")
       throw new StrategyError(
         "Its rules are confirmed, so they stay as they are",
@@ -122,9 +126,12 @@ export class AgentQuestions {
     if (!isReadyForResearch(filled))
       return { messages: [...card.messages, toMessage(asked), said] };
 
-    const summary = await this.keep(ownerId, strategyId, buildSummaryReply(filled), [
-      said,
-    ]);
+    const summary = await this.keep(
+      ownerId,
+      strategyId,
+      buildSummaryReply(filled),
+      [said]
+    );
     return { messages: [...card.messages, toMessage(asked), said, summary] };
   }
 

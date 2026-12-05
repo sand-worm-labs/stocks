@@ -47,7 +47,9 @@ describe("DexScreener pools", () => {
         pair("0xABC", "2", 100),
       ])
     );
-    const [quote] = await new DexScreenerService(send).fetchPoolQuotes(["0xabc"]);
+    const [quote] = await new DexScreenerService(send).fetchPoolQuotes([
+      "0xabc",
+    ]);
     expect(quote?.pair).toBe("0xpair2");
   });
 
@@ -76,7 +78,9 @@ describe("DexScreener pools", () => {
         ? new Response("", { status: 429 })
         : json([pair("0xABC", "1", 10)])
     );
-    const quotes = await new DexScreenerService(send).fetchPoolQuotes(["0xabc"]);
+    const quotes = await new DexScreenerService(send).fetchPoolQuotes([
+      "0xabc",
+    ]);
     expect(quotes).toHaveLength(1);
     expect(asked).toBe(2);
   });
@@ -89,7 +93,9 @@ describe("DexScreener pools", () => {
       ).fetchPoolQuotes(["0xabc"])
     ).toEqual([]);
     expect(
-      await new DexScreenerService(fakeFetch(() => json([])).send).fetchPoolQuotes([])
+      await new DexScreenerService(
+        fakeFetch(() => json([])).send
+      ).fetchPoolQuotes([])
     ).toEqual([]);
   });
 });

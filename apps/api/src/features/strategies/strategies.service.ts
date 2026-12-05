@@ -102,7 +102,9 @@ export class StrategiesService {
 
   /// The strategies whose research Sandworm is doing from this server and has not finished or failed. Such a run lives in this process, so
   /// when the server starts, whatever is listed was left behind by the one before it.
-  async findSandwormRunsInProgress(): Promise<{ id: string; ownerId: string }[]> {
+  async findSandwormRunsInProgress(): Promise<
+    { id: string; ownerId: string }[]
+  > {
     const unfinished = await this.dataSource.manager.find(ResearchRun, {
       where: {
         mode: "waiting",
@@ -172,7 +174,9 @@ export class StrategiesService {
 
     return rows.map(row => {
       const version = versions.find(
-        v => v.strategyId === row.id && v.version === row.currentVersion
+        version =>
+          version.strategyId === row.id &&
+          version.version === row.currentVersion
       );
       if (!version)
         throw new Error(
@@ -181,8 +185,10 @@ export class StrategiesService {
 
       const run = runsOf
         .get(row.id)
-        ?.find(r => r.version === row.currentVersion);
-      const approval = approvals.find(a => a.strategyId === row.id);
+        ?.find(run => run.version === row.currentVersion);
+      const approval = approvals.find(
+        approval => approval.strategyId === row.id
+      );
       const entries = (linesOf.get(row.id) ?? []).map(
         ({
           kind,
@@ -231,7 +237,10 @@ export class StrategiesService {
         orders: run?.orders ?? undefined,
         holdings,
         cash,
-        ledger: entries.map(({ at, ...line }) => ({ ...line, at: toIsoText(at) })),
+        ledger: entries.map(({ at, ...line }) => ({
+          ...line,
+          at: toIsoText(at),
+        })),
         funding: row.mode
           ? {
               mode: row.mode === "wallet" ? "live" : "testnet",
@@ -444,7 +453,9 @@ async function saveEvents(tx: EntityManager, record: StrategyRecord) {
   });
   const known = new Set(done.map(({ kind }) => kind));
 
-  const fresh = listEventActivity(record).filter(({ kind }) => !known.has(kind));
+  const fresh = listEventActivity(record).filter(
+    ({ kind }) => !known.has(kind)
+  );
   if (fresh.length === 0) return;
 
   await tx.insert(

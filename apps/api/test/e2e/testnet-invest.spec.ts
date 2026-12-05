@@ -26,9 +26,9 @@ import type { InvestRequest } from "@/features/invest/invest.schema";
 import { planInvestment } from "@/features/invest/plan-investment";
 import { planVault } from "@/features/invest/private-vault";
 import { planFund } from "@/features/invest/publish-fund";
+import { confirmMade } from "@/features/invest/make-through-maker";
 import { needsSignals } from "@/features/invest/vault-signals";
 import {
-  confirmCreation,
   setupsOf,
   vaultMoreRules,
   vaultRules,
@@ -110,6 +110,7 @@ const USDC = (amount: number) => BigInt(Math.round(amount * 1e6));
 
   const record = (rules: RuleSpec[], budget = 100) =>
     ({
+      id: "e2e-strategy",
       name: "E2E",
       status: "draft",
       budget,
@@ -126,15 +127,18 @@ const USDC = (amount: number) => BigInt(Math.round(amount * 1e6));
     [{ type: "budget", amount: 200 }, ...list] as RuleSpec[];
 
   async function makeVault(rules: RuleSpec[], label: string) {
-    const plan = await planVault(client, chain, INVEST_MARKET, record(rules));
-    expect(plan.notCarried).toEqual([]);
-    const { hash } = await send(person, { data: plan.calls[0]!.data }, label);
-    const { address, block } = await confirmCreation(
+    const plan = await planVault(
       client,
-      plan.calls[0]!.data,
-      person.address,
-      hash
+      chain,
+      INVEST_MARKET,
+      record(rules),
+      person.address
     );
+    expect(plan.notCarried).toEqual([]);
+    const planned = plan.calls[0]!;
+    const { hash, receipt } = await send(person, planned, label);
+    const address = await confirmMade(client, planned, person.address, hash);
+    const block = Number(receipt.blockNumber);
     api.vaults.push({ address, block, stocks: STOCKS, rules });
     note(`vault ${label}: ${address}`);
     await waitForCode(address);
@@ -420,6 +424,7 @@ const USDC = (amount: number) => BigInt(Math.round(amount * 1e6));
       abi: strategyVaultAbi,
       bytecode: STRATEGY_VAULT_BYTECODE,
       args: [
+        person.address,
         INVEST_MARKET.callbackProxy,
         TEST_MARKET.usdc,
         INVEST_MARKET.keeper,
@@ -428,13 +433,9 @@ const USDC = (amount: number) => BigInt(Math.round(amount * 1e6));
         more,
       ],
     });
-    const { hash } = await send(person, { data }, "sell-by");
-    const { address, block } = await confirmCreation(
-      client,
-      data,
-      person.address,
-      hash
-    );
+    const { receipt } = await send(person, { data }, "sell-by");
+    const address = receipt.contractAddress!;
+    const block = Number(receipt.blockNumber);
     api.vaults.push({ address, block, stocks: STOCKS, rules });
     note(`vault sell-by: ${address}`);
     await invest(address, 20);
@@ -536,19 +537,13 @@ const USDC = (amount: number) => BigInt(Math.round(amount * 1e6));
     ]);
     const plan = await planFund(client, chain, INVEST_MARKET, record(rules), {
       symbol: "E2EF",
+      wallet: person.address,
     });
     expect(plan.notCarried).toEqual(["approval"]);
-    const { hash } = await send(
-      person,
-      { data: plan.calls[0]!.data },
-      "publish fund"
-    );
-    const { address, block } = await confirmCreation(
-      client,
-      plan.calls[0]!.data,
-      person.address,
-      hash
-    );
+    const planned = plan.calls[0]!;
+    const { hash, receipt } = await send(person, planned, "publish fund");
+    const address = await confirmMade(client, planned, person.address, hash);
+    const block = Number(receipt.blockNumber);
     note(`fund: ${address}`);
     api.funds.push({ address, block, stocks: STOCKS, rules });
 
@@ -579,6 +574,7 @@ const USDC = (amount: number) => BigInt(Math.round(amount * 1e6));
     weights?: number[]
   ) {
     const basket = {
+      id: name,
       name,
       symbol: name.slice(0, 8).toUpperCase(),
       visibility,
@@ -705,6 +701,7 @@ const USDC = (amount: number) => BigInt(Math.round(amount * 1e6));
       abi: strategyVaultAbi,
       bytecode: STRATEGY_VAULT_BYTECODE,
       args: [
+        person.address,
         INVEST_MARKET.callbackProxy,
         TEST_MARKET.usdc,
         INVEST_MARKET.keeper,
@@ -713,13 +710,9 @@ const USDC = (amount: number) => BigInt(Math.round(amount * 1e6));
         vaultMoreRules(rules, ["BASKET", A_STOCK]),
       ],
     });
-    const { hash } = await send(person, { data }, "vault holding a basket");
-    const { address, block } = await confirmCreation(
-      client,
-      data,
-      person.address,
-      hash
-    );
+    const { receipt } = await send(person, { data }, "vault holding a basket");
+    const address = receipt.contractAddress!;
+    const block = Number(receipt.blockNumber);
     note(`vault holding a basket: ${address}`);
     api.vaults.push({ address, block, stocks: ["BASKET", A_STOCK], rules });
     await invest(address, 8);
@@ -772,15 +765,17 @@ const USDC = (amount: number) => BigInt(Math.round(amount * 1e6));
     ]);
     const plan = await planFund(client, chain, INVEST_MARKET, record(rules), {
       symbol: "E2ES",
+      wallet: person.address,
     });
-    const { data } = plan.calls[0]!;
-    const { hash } = await send(person, { data }, "publish signal fund");
-    const { address, block } = await confirmCreation(
+    const planned = plan.calls[0]!;
+    const sent = await send(person, planned, "publish signal fund");
+    const address = await confirmMade(
       client,
-      data,
+      planned,
       person.address,
-      hash
+      sent.hash
     );
+    const block = Number(sent.receipt.blockNumber);
     note(`signal fund: ${address}`);
     await waitForCode(address);
     api.funds.push({ address, block, stocks: STOCKS, rules });

@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { useTradeQuote } from "@/hooks/use-trade-quote";
 import { ApiError, planWalletTrade } from "@/lib/strategies/client";
 
-vi.mock("@/components/Wallet/WalletContext", () => ({
+vi.mock("@/components/scaffold-eth/WalletContext", () => ({
   useWallet: () => ({ address: "0xabc" }),
 }));
 

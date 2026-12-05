@@ -31,7 +31,9 @@ describe("what company a ticker is", () => {
   });
 
   it("is not listed when nothing is found, and unknown when Yahoo could not be asked", () => {
-    expect(toCompanyProfile("SPCX", "Space Exploration Technologies", [])).toEqual({
+    expect(
+      toCompanyProfile("SPCX", "Space Exploration Technologies", [])
+    ).toEqual({
       isListed: false,
     });
     expect(

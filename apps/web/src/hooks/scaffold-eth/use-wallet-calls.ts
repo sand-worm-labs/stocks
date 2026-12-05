@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 
-import { useWallet } from "@/components/Wallet/WalletContext";
-import { testnetClient } from "@/lib/chain/testnet-client";
-import { announceUsdcChanged } from "@/lib/wallet/usdc-changed";
+import { useWallet } from "@/components/scaffold-eth/WalletContext";
+import { testnetClient } from "@/services/web3/testnet-client";
+import { announceUsdcChanged } from "@/utils/scaffold-eth/usdc-changed";
 import type { WalletPlan } from "@/types/invest";
 
 // Blocks to wait past a transaction another one follows, so the node the wallet asks next has seen it

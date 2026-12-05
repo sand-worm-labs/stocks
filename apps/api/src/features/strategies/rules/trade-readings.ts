@@ -38,12 +38,13 @@ function readTrailingStanding(limit: number, context: Context): TradeStanding {
   const { portfolio, stocks, now } = context;
   if (!portfolio.startedAt) return { reading: "Nothing is held yet" };
   const closes =
-    Math.ceil(countDaysSince(portfolio.startedAt, now) * TRADING_DAYS_A_WEEK) + 1;
+    Math.ceil(countDaysSince(portfolio.startedAt, now) * TRADING_DAYS_A_WEEK) +
+    1;
   const falls = portfolio.holdings.flatMap(({ symbol }) => {
     const fall = computeFallFromHigh(symbol, closes, stocks);
     return fall === undefined ? [] : [{ symbol, fall }];
   });
-  const [worst] = falls.toSorted((a, b) => b.fall - a.fall);
+  const [worst] = falls.toSorted((first, second) => second.fall - first.fall);
   if (!worst)
     return { reading: "There is no history yet to check this against" };
   return {
@@ -62,7 +63,9 @@ function readFallStanding(rule: SellOnFall, context: Context): TradeStanding {
     const fall = computeFallOver(symbol, rule.days, stocks);
     return fall === undefined ? [] : [{ symbol, fall }];
   });
-  const worstFirst = falls.toSorted((a, b) => b.fall - a.fall);
+  const worstFirst = falls.toSorted(
+    (first, second) => second.fall - first.fall
+  );
   const [worst] = worstFirst;
   if (!worst)
     return { reading: "There is no history yet to check this against" };

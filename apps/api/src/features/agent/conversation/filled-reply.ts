@@ -11,7 +11,10 @@ import type { StrategyRecord } from "@/features/strategies/types/strategy-record
 import { TEXT } from "./conversation.constants";
 import { reply, say } from "./replies";
 
-const describeAnswers = ({ rules, goal, horizon }: Answers, stocks: string[]) => [
+const describeAnswers = (
+  { rules, goal, horizon }: Answers,
+  stocks: string[]
+) => [
   ...(stocks.length ? [TEXT.filled.stocks(stocks.join(", "))] : []),
   ...rules.map(describeRule),
   ...(goal ? [TEXT.filled.goal(goal)] : []),
@@ -24,7 +27,10 @@ export const describeAnswered = (answers: Answers) =>
   TEXT.filled.alreadySet;
 
 // What was just set, then what is still to choose. The questions themselves stay on their card.
-export function buildFilledReply(answers: Answers, record: StrategyRecord): Reply {
+export function buildFilledReply(
+  answers: Answers,
+  record: StrategyRecord
+): Reply {
   const stocks = answers.include ? listSymbols(record.strategy.root) : [];
   const set = describeAnswers(answers, stocks);
   const refused = findRefused(answers.include ?? [], stocks);

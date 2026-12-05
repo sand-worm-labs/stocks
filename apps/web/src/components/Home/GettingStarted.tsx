@@ -2,7 +2,7 @@
 
 import { StatusMark } from "@/components/Check/CheckRow";
 import { Card } from "@/components/ui/card";
-import { useWallet } from "@/components/Wallet/WalletContext";
+import { useWallet } from "@/components/scaffold-eth/WalletContext";
 import { buildGettingStarted } from "@/lib/home/gettingStarted";
 import { cn } from "@/lib/utils";
 

@@ -106,7 +106,9 @@ describe("what an idea names, against what can be bought on Base", () => {
     expect(
       findNamedItems("Grow 500 USDC (max 25% in one stock) and keep USDC safe")
     ).toEqual([]);
-    expect(findNamedItems("Low gas fees and a retail investor mindset")).toEqual([]);
+    expect(
+      findNamedItems("Low gas fees and a retail investor mindset")
+    ).toEqual([]);
   });
 
   it("doesn't look for what the person said to avoid", () => {
@@ -138,14 +140,17 @@ describe("a kind of company described in words", () => {
     expect(
       findCompanyKinds("Food tech companies: plant-based food, delivery apps")
     ).toEqual(["Food tech"]);
-    expect(findCompanyKinds("Random stocks that can give 20% a year")).toEqual([]);
+    expect(findCompanyKinds("Random stocks that can give 20% a year")).toEqual(
+      []
+    );
     expect(
-      findCompanyKinds("Only stocks with $100K+ liquidity, and good dividend stocks")
+      findCompanyKinds(
+        "Only stocks with $100K+ liquidity, and good dividend stocks"
+      )
     ).toEqual([]);
-    expect(findCompanyKinds("Pet care companies and EV charging stocks")).toEqual([
-      "Pet care",
-      "EV charging",
-    ]);
+    expect(
+      findCompanyKinds("Pet care companies and EV charging stocks")
+    ).toEqual(["Pet care", "EV charging"]);
   });
 });
 

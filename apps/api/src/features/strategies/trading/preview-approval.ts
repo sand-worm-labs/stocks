@@ -9,8 +9,12 @@ function toCanonicalText(value: unknown): string {
   if (value && typeof value === "object") {
     const entries = Object.entries(value as Record<string, unknown>)
       .filter(([, inner]) => inner !== undefined)
-      .sort(([a], [b]) => a.localeCompare(b));
-    return `{${entries.map(([key, inner]) => `${JSON.stringify(key)}:${toCanonicalText(inner)}`).join(",")}}`;
+      .sort(([firstKey], [secondKey]) => firstKey.localeCompare(secondKey));
+    const fields = entries.map(([key, inner]) => {
+      const name = JSON.stringify(key);
+      return `${name}:${toCanonicalText(inner)}`;
+    });
+    return `{${fields.join(",")}}`;
   }
   return JSON.stringify(value);
 }

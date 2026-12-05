@@ -19,6 +19,6 @@ export class ActivityController {
     const strategies = await this.engine.steps.list(ownerId);
     return strategies
       .flatMap(listRecordActivity)
-      .sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+      .sort((first, second) => Date.parse(second.at) - Date.parse(first.at));
   }
 }

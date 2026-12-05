@@ -102,7 +102,11 @@ export async function produceDesign(
 
   const fallback = draftFromIdea(deps.brief);
   const tolerance = readTolerance(deps.brief);
-  const { missing, draft } = fillFromFallback(fromAi.draft, fallback, tolerance);
+  const { missing, draft } = fillFromFallback(
+    fromAi.draft,
+    fallback,
+    tolerance
+  );
   // The person is told the AI didn't write it all only when part of what they see came from the fixed rules
   if (missing.length && (fromAi.fallback || isIncomplete(fromAi.draft))) {
     publish({

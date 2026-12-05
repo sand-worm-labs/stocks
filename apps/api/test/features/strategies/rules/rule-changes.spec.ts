@@ -28,7 +28,9 @@ describe("what saving the rules changed", () => {
     const was: RuleSpec[] = [{ type: "portfolio-stop", limit: 0.2, pause: 63 }];
 
     expect(
-      describeRuleChanges(was, [{ type: "portfolio-stop", limit: 0.2, pause: 21 }])
+      describeRuleChanges(was, [
+        { type: "portfolio-stop", limit: 0.2, pause: 21 },
+      ])
     ).toEqual(["changed Portfolio stop 20%"]);
   });
 });

@@ -3,7 +3,7 @@
 import { PiCircleNotch } from "react-icons/pi";
 import type { Address } from "viem";
 
-import { useCashFaucet } from "@/hooks/use-cash-faucet";
+import { useCashFaucet } from "@/hooks/scaffold-eth/use-cash-faucet";
 import { env } from "env.mjs";
 
 import { CashClaimButton } from "./CashClaimButton";

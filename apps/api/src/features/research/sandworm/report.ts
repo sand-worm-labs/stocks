@@ -89,7 +89,10 @@ type Metric = ResearchResult["metrics"][number];
 
 // Each number a report can lead with, as the tile and the words behind its (i). A number the notebooks didn't print isn't offered, so a
 // report never shows a tile with nothing in it.
-function buildTiles({ backtest, risk }: Findings): Partial<Record<KpiId, Metric>> {
+function buildTiles({
+  backtest,
+  risk,
+}: Findings): Partial<Record<KpiId, Metric>> {
   const {
     cagr,
     benchCagr,
@@ -190,7 +193,9 @@ export function toResult(
   const ahead = margin >= MATERIAL_GAP;
   const matched = Math.abs(margin) < MATERIAL_GAP;
   const withinPanic = Math.abs(risk.maxDrawdown) <= panic;
-  const byRisk = risk.risk.toSorted((a, b) => b.riskShare - a.riskShare);
+  const byRisk = risk.risk.toSorted(
+    (first, second) => second.riskShare - first.riskShare
+  );
   const top = byRisk.slice(0, 2);
   const topRisk = top.reduce((sum, { riskShare }) => sum + riskShare, 0);
   const topWeight = top.reduce((sum, { weight }) => sum + weight, 0);
@@ -254,7 +259,9 @@ export function toResult(
     .flatMap(id => (available[id] ? [available[id]] : []))
     .slice(0, 4);
 
-  const thinnest = stocks.toSorted((a, b) => a.liquidity - b.liquidity)[0];
+  const thinnest = stocks.toSorted(
+    (first, second) => first.liquidity - second.liquidity
+  )[0];
   const biggestMove = Math.max(0, ...stocks.map(({ impact }) => impact));
   const tradability: ResearchResult["tradability"] = thinnest
     ? {

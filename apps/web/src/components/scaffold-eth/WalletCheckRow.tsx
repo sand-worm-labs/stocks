@@ -1,7 +1,7 @@
 "use client";
 
 import { CheckRow } from "@/components/Check/CheckRow";
-import { appChainById } from "@/constants/chains";
+import { appChainById } from "@/scaffold.config";
 import { ACTION } from "@/constants/components/wallet/wallet-check-row";
 import { shortenAddress } from "@/lib/format";
 

@@ -5,15 +5,15 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { buttonVariants } from "@/components/Button/Button";
-import { GetTestUsdcButton } from "@/components/Faucet/GetTestUsdcButton";
+import { GetTestUsdcButton } from "@/components/scaffold-eth/GetTestUsdcButton";
 import { AmountField } from "@/components/Money/AmountField";
 import { ThinPoolAsk } from "@/components/Trading/ThinPoolAsk";
 import { WalletTradeButton } from "@/components/Trading/WalletTradeButton";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ChoiceChips } from "@/components/ui/choice-chips";
 import { DialogClose, DialogTitle } from "@/components/ui/dialog";
-import { UsdcBalance } from "@/components/Wallet/UsdcBalance";
-import { useWalletUsdc } from "@/components/Wallet/useWalletUsdc";
+import { UsdcBalance } from "@/components/scaffold-eth/UsdcBalance";
+import { useWalletUsdc } from "@/hooks/scaffold-eth/useWalletUsdc";
 import { routeHref } from "@/config/routes";
 import {
   DEFAULT_SLIPPAGE,
@@ -23,7 +23,7 @@ import {
   TRADE_CHAIN,
 } from "@/constants/trade";
 import { useTradeQuote } from "@/hooks/use-trade-quote";
-import { tradeError, useWalletTrade } from "@/hooks/use-wallet-trade";
+import { tradeError, useWalletTrade } from "@/hooks/scaffold-eth/use-wallet-trade";
 import { formatAmount, formatPercent, pluralize } from "@/lib/format";
 import { withFee } from "@/lib/money/fee";
 import { costLines, reviewOrders } from "@/lib/money/review";

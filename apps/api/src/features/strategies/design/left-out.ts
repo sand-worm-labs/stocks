@@ -50,12 +50,18 @@ export function explainNoChange(
     minLiquidity: getMinLiquidity(record),
   });
   const held = listSymbols(record.strategy.root);
+  const hasAskedToAdd = add.length > 0 || include.length > 0;
   const why = reasons.length
     ? reasons.join("; ")
-    : add.length || include.length
-      ? `it already holds what you named (${held.join(", ")})`
-      : `it holds ${held.join(", ") || "no stocks"}, and taking that out would leave it as it is or with none`;
+    : explainHeld(held, hasAskedToAdd);
   return `Nothing was changed: ${why}`;
+}
+
+// Why nothing changed when everything asked for could have been held
+function explainHeld(held: string[], hasAskedToAdd: boolean) {
+  const names = held.join(", ");
+  if (hasAskedToAdd) return `it already holds what you named (${names})`;
+  return `it holds ${names || "no stocks"}, and taking that out would leave it as it is or with none`;
 }
 
 /// What a change to the stocks did, for whoever asked: what came out, what couldn't go in, and whether its research no longer holds

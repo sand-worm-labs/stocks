@@ -14,7 +14,11 @@ import {
   TITLE,
 } from "./conversation.constants";
 import { link, toLinks, note, offer, reply, say } from "./replies";
-import { priceOf, type Position, computeStanding } from "@/features/money/standing";
+import {
+  priceOf,
+  type Position,
+  computeStanding,
+} from "@/features/money/standing";
 import { capOf, formatUsdc } from "./strategy-facts";
 import { RULE_TYPE } from "@/features/strategies/rules/rules.constants";
 

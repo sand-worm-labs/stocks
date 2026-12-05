@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { isReady, readyAt, waitText } from "@/lib/faucet/claim-status";
+import { isReady, readyAt, waitText } from "@/utils/scaffold-eth/claim-status";
 
 const DAY = 86_400n;
 

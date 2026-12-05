@@ -11,6 +11,8 @@ describe("stocks a person names outright", () => {
 
   it("finds nothing where none is named", () => {
     expect(findMentionedStocks("200 usdc", market)).toEqual([]);
-    expect(findMentionedStocks("mondays. no fridays. no BOTH", market)).toEqual([]);
+    expect(findMentionedStocks("mondays. no fridays. no BOTH", market)).toEqual(
+      []
+    );
   });
 });

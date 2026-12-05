@@ -50,7 +50,8 @@ export function findStocks(
     const ticker = normalizeText(underlyingTicker(stock.symbol));
     if (ticker === wanted || normalizeText(stock.symbol) === wanted)
       found.add(stock.symbol);
-    else if (hasWord(normalizeText(stock.name), wanted)) found.add(stock.symbol);
+    else if (hasWord(normalizeText(stock.name), wanted))
+      found.add(stock.symbol);
   }
 
   for (const category of categories) {

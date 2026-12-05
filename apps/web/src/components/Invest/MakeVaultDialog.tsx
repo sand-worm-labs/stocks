@@ -12,8 +12,8 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { useWalletCalls } from "@/hooks/use-wallet-calls";
-import { tradeError } from "@/hooks/use-wallet-trade";
+import { useWalletCalls } from "@/hooks/scaffold-eth/use-wallet-calls";
+import { tradeError } from "@/hooks/scaffold-eth/use-wallet-trade";
 import { createVault, planVault } from "@/lib/invest/client";
 import { headerIconButtonClassName } from "@/styles/interactive";
 import type { OwnStrategy, VaultPlan } from "@/types/invest";
@@ -61,7 +61,7 @@ export function MakeVaultDialog({
         wallet => planVault({ wallet, strategyId }),
         (hash, wallet) => createVault({ wallet, strategyId, hash })
       );
-      toast.success("Your vault is made. Money can go into it now");
+      toast.success("Your vault is made. It shows here in a minute or so");
       onMade();
       onClose();
     } catch (error) {

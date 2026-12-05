@@ -27,7 +27,8 @@ const NEVER_CONNECTED = new Set([
 const getErrorCode = (error: unknown) =>
   (error as { cause?: { code?: string } } | undefined)?.cause?.code ?? "";
 
-const isNeverSent = (error: unknown) => NEVER_CONNECTED.has(getErrorCode(error));
+const isNeverSent = (error: unknown) =>
+  NEVER_CONNECTED.has(getErrorCode(error));
 
 async function retryIfNeverSent(attempt: () => Promise<Response>) {
   try {

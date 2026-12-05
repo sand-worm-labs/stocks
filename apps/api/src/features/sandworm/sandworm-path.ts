@@ -13,7 +13,8 @@ export function toSandwormPath(url: string) {
 
   const segments = pathname.slice(SANDWORM_API_PREFIX.length).split("/");
   const isSafe = segments.every(
-    segment => SEGMENT.test(segment) && !isDots(segment) && !isHidingSlash(segment)
+    segment =>
+      SEGMENT.test(segment) && !isDots(segment) && !isHidingSlash(segment)
   );
   return isSafe ? `/${segments.join("/")}${search}` : undefined;
 }

@@ -29,7 +29,11 @@ const focus = (symbols: string[], include = ["social media"]): DesignFocus => ({
 describe("the coverage of a strategy the AI designed", () => {
   it("says nothing when the stocks it chose can be bought", () => {
     expect(
-      describeDesignCoverage({ focus: focus(["METAc"]), symbols: ["METAc"], market })
+      describeDesignCoverage({
+        focus: focus(["METAc"]),
+        symbols: ["METAc"],
+        market,
+      })
     ).toMatchObject({ basis: "named" });
   });
 

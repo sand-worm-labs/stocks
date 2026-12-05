@@ -75,15 +75,10 @@ export type MarketConfig = {
   activityMaxTicks: number;
 };
 
-export function readMarketConfig(
-  env: NodeJS.ProcessEnv,
-  { isSimulating = false } = {}
-): MarketConfig {
-  const parsed = configSchema.parse(env);
-  const isLive = !parsed.DRY_RUN;
-  if (isLive && !isSimulating && !parsed.MARKET_MAKER_PRIVATE_KEY)
-    throw new Error("MARKET_MAKER_PRIVATE_KEY is needed when DRY_RUN is false");
+type Env = z.infer<typeof configSchema>;
 
+// The contracts the market is made of. A simulation deploys its own, so it needs none.
+function readContracts(parsed: Env, isSimulating: boolean) {
   const contracts = {
     FAUCET_ADDRESS: parsed.FAUCET_ADDRESS,
     TEST_USDC_ADDRESS: parsed.TEST_USDC_ADDRESS,
@@ -93,42 +88,70 @@ export function readMarketConfig(
   const missing = Object.entries(contracts).flatMap(([name, address]) =>
     address ? [] : [name]
   );
-  if (missing.length > 0 && !isSimulating)
-    throw new Error(
-      `${missing.join(", ")} ${missing.length === 1 ? "is" : "are"} needed`
-    );
+  if (missing.length > 0 && !isSimulating) {
+    const verb = missing.length === 1 ? "is" : "are";
+    throw new Error(`${missing.join(", ")} ${verb} needed`);
+  }
+  return {
+    faucet: parsed.FAUCET_ADDRESS ?? zeroAddress,
+    usdc: parsed.TEST_USDC_ADDRESS ?? zeroAddress,
+    poolFactory: parsed.STOCK_POOL_FACTORY_ADDRESS ?? zeroAddress,
+    router: parsed.STOCK_ROUTER_ADDRESS ?? zeroAddress,
+  };
+}
+
+// How the pools are made
+const readPoolSettings = (parsed: Env) => ({
+  contractsOut: parsed.CONTRACTS_OUT,
+  marketFile: parsed.MARKET_FILE,
+  overridesFile: parsed.PRICE_OVERRIDES_FILE,
+  mostStocks: parsed.MAX_STOCKS,
+  depthMinUsd: Math.min(parsed.DEPTH_MIN_USD, parsed.DEPTH_MAX_USD),
+  depthMaxUsd: Math.max(parsed.DEPTH_MIN_USD, parsed.DEPTH_MAX_USD),
+  batchSize: parsed.CREATE_BATCH_SIZE,
+  tickSpacing: parsed.TICK_SPACING,
+  feeBps: parsed.FEE_BPS,
+});
+
+// How their prices are kept
+const readKeeperSettings = (parsed: Env) => ({
+  pollSeconds: parsed.KEEP_POLL_SECONDS,
+  minTickMove: parsed.KEEP_MIN_TICK_MOVE,
+  minTrades: Math.min(parsed.KEEP_MIN_TRADES, parsed.KEEP_MAX_TRADES),
+  maxTrades: parsed.KEEP_MAX_TRADES,
+  settleTicks: parsed.KEEP_SETTLE_TICKS,
+});
+
+// How often it reports, and how much it trades just to look alive
+const readRunSettings = (parsed: Env) => ({
+  checkTolerancePercent: parsed.CHECK_TOLERANCE_PERCENT,
+  reportSeconds: parsed.REPORT_SECONDS,
+  reportFile: parsed.REPORT_FILE,
+  createAgainSeconds: parsed.CREATE_AGAIN_SECONDS,
+  activitySeconds: parsed.ACTIVITY_SECONDS,
+  activityPools: parsed.ACTIVITY_POOLS,
+  activityMaxTicks: Math.max(
+    1,
+    Math.min(parsed.ACTIVITY_MAX_TICKS, parsed.KEEP_MIN_TICK_MOVE - 1)
+  ),
+});
+
+export function readMarketConfig(
+  env: NodeJS.ProcessEnv,
+  { isSimulating = false } = {}
+): MarketConfig {
+  const parsed = configSchema.parse(env);
+  const isLive = !parsed.DRY_RUN;
+  if (isLive && !isSimulating && !parsed.MARKET_MAKER_PRIVATE_KEY)
+    throw new Error("MARKET_MAKER_PRIVATE_KEY is needed when DRY_RUN is false");
 
   return {
     testnetRpcUrl: parsed.TESTNET_RPC_URL,
     privateKey: parsed.MARKET_MAKER_PRIVATE_KEY,
     isDryRun: parsed.DRY_RUN,
-    faucet: parsed.FAUCET_ADDRESS ?? zeroAddress,
-    usdc: parsed.TEST_USDC_ADDRESS ?? zeroAddress,
-    poolFactory: parsed.STOCK_POOL_FACTORY_ADDRESS ?? zeroAddress,
-    router: parsed.STOCK_ROUTER_ADDRESS ?? zeroAddress,
-    contractsOut: parsed.CONTRACTS_OUT,
-    marketFile: parsed.MARKET_FILE,
-    overridesFile: parsed.PRICE_OVERRIDES_FILE,
-    mostStocks: parsed.MAX_STOCKS,
-    depthMinUsd: Math.min(parsed.DEPTH_MIN_USD, parsed.DEPTH_MAX_USD),
-    depthMaxUsd: Math.max(parsed.DEPTH_MIN_USD, parsed.DEPTH_MAX_USD),
-    batchSize: parsed.CREATE_BATCH_SIZE,
-    tickSpacing: parsed.TICK_SPACING,
-    feeBps: parsed.FEE_BPS,
-    pollSeconds: parsed.KEEP_POLL_SECONDS,
-    minTickMove: parsed.KEEP_MIN_TICK_MOVE,
-    minTrades: Math.min(parsed.KEEP_MIN_TRADES, parsed.KEEP_MAX_TRADES),
-    maxTrades: parsed.KEEP_MAX_TRADES,
-    settleTicks: parsed.KEEP_SETTLE_TICKS,
-    checkTolerancePercent: parsed.CHECK_TOLERANCE_PERCENT,
-    reportSeconds: parsed.REPORT_SECONDS,
-    reportFile: parsed.REPORT_FILE,
-    createAgainSeconds: parsed.CREATE_AGAIN_SECONDS,
-    activitySeconds: parsed.ACTIVITY_SECONDS,
-    activityPools: parsed.ACTIVITY_POOLS,
-    activityMaxTicks: Math.max(
-      1,
-      Math.min(parsed.ACTIVITY_MAX_TICKS, parsed.KEEP_MIN_TICK_MOVE - 1)
-    ),
+    ...readContracts(parsed, isSimulating),
+    ...readPoolSettings(parsed),
+    ...readKeeperSettings(parsed),
+    ...readRunSettings(parsed),
   };
 }

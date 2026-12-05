@@ -18,7 +18,7 @@ export function cleanSuggestions(written: string[]) {
 }
 
 /// The tool one answer is given, filling `offered`. Called again, the later list replaces the earlier.
-export function suggestionsTool(offered: string[]) {
+export function createSuggestionsTool(offered: string[]) {
   return createTool({
     id: SUGGEST_TOOL,
     description:

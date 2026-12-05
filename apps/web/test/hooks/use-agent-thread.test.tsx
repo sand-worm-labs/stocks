@@ -58,6 +58,23 @@ describe("the conversation about a strategy", () => {
     expect(result.current.messages).toHaveLength(2);
   });
 
+  it("says when the AI credit is used up, until the person has read it", async () => {
+    api.sendMessage.mockResolvedValue({
+      messages: [],
+      superseded: [],
+      isOutOfCredit: true,
+    });
+    const { result } = renderHook(() => useAgentThread("strategy-1"));
+    await waitFor(() => expect(result.current.state).toBe("ready"));
+    expect(result.current.isOutOfCredit).toBe(false);
+
+    await act(() => result.current.send("Add 50"));
+    expect(result.current.isOutOfCredit).toBe(true);
+
+    act(() => result.current.closeOutOfCredit());
+    expect(result.current.isOutOfCredit).toBe(false);
+  });
+
   it("tells the person when the agent could not answer, and keeps what they said", async () => {
     api.sendMessage.mockRejectedValue(new Error("It broke"));
     const { result } = renderHook(() => useAgentThread("strategy-1"));

@@ -55,11 +55,16 @@ const url = process.env.TEST_DATABASE_URL;
     // Read after the environment is set, as the database's settings are taken when its module is loaded
     const { AppModule } = await import("../src/app.module");
     const { createAdapter, setUp } = await import("@/core/setup");
+    const { TEST_MARKET_READER } =
+      await import("@/features/market/universe/universe.types");
     const { MARKET_FETCH } =
       await import("@/infrastructure/datasource/datasource.constants");
     tokens = await import("@/features/auth/core/token");
 
     const module = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(TEST_MARKET_READER)
+      // No chain in a test: nothing is on the test market
+      .useValue(async () => () => false)
       .overrideProvider(MARKET_FETCH)
       .useValue(marketFetch())
       .compile();

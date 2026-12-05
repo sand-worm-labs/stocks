@@ -3,6 +3,7 @@ import { Injectable, Logger } from "@nestjs/common";
 import { settings } from "@/config/settings";
 import { issueAppAgentToken } from "@/features/auth/mcp-oauth/oauth";
 import { SandwormSession } from "@/features/auth/sandworm/sandworm-session.service";
+import { ModelKeys } from "@/features/credits/model-keys.service";
 import { DEFAULT_DESIGN_MODEL } from "@/features/design/design.constants";
 import { isBuyable } from "@/features/market/stock";
 import { StocksService } from "@/features/market/stocks.service";
@@ -21,7 +22,8 @@ export class SuggestBasket {
 
   constructor(
     private readonly sandworm: SandwormSession,
-    private readonly stocks: StocksService
+    private readonly stocks: StocksService,
+    private readonly modelKeys: ModelKeys
   ) {}
 
   async suggest(ownerId: string, { request, model, current }: SuggestInput) {
@@ -38,10 +40,14 @@ export class SuggestBasket {
     if (!sandwormToken)
       throw new StrategyError("Connect Sandworm to ask the agent", 401);
 
+    const modelKey = await this.modelKeys
+      .keyFor(ownerId)
+      .catch(() => this.refuse());
     const token = await issueAppAgentToken(ownerId);
     const ask = {
       token,
       sandwormToken,
+      modelKey,
       request,
       model: model || DEFAULT_DESIGN_MODEL,
       current,
@@ -49,14 +55,18 @@ export class SuggestBasket {
     const answer = await askAgentBasket(agentUrl, ask).catch(
       (error: unknown) => {
         this.log.warn(error instanceof Error ? error.message : String(error));
-        throw new StrategyError(
-          `The agent couldn't do that just now. ${PICK_YOURSELF}`,
-          503
-        );
+        return this.refuse();
       }
     );
 
     const market = await this.stocks.source.getStocks();
     return tidyDraft(answer, market.filter(isBuyable));
+  }
+
+  private refuse(): never {
+    throw new StrategyError(
+      `The agent couldn't do that just now. ${PICK_YOURSELF}`,
+      503
+    );
   }
 }

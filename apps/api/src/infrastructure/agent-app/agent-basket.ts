@@ -1,13 +1,14 @@
 import { z } from "zod";
 
 import { AgentAppError, waitSignal } from "./agent-app";
-import { SANDWORM_TOKEN_HEADER } from "./agent-app.constants";
+import { modelKeyHeader, SANDWORM_TOKEN_HEADER } from "./agent-app.constants";
 
 // What choosing a basket's stocks needs: a token to act as the person with, their login on Sandworm, what they asked, the
 // model, and the stocks the basket holds now
 export type AgentBasketAsk = {
   token: string;
   sandwormToken: string;
+  modelKey?: string;
   request: string;
   model: string;
   current?: string[];
@@ -29,13 +30,14 @@ export async function askAgentBasket(
   ask: AgentBasketAsk,
   send: typeof fetch = fetch
 ): Promise<AgentBasket> {
-  const { token, sandwormToken, ...body } = ask;
+  const { token, sandwormToken, modelKey, ...body } = ask;
   const response = await send(`${baseUrl}/basket`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       Authorization: `Bearer ${token}`,
       [SANDWORM_TOKEN_HEADER]: sandwormToken,
+      ...modelKeyHeader(modelKey),
     },
     body: JSON.stringify(body),
     signal: waitSignal(),

@@ -54,6 +54,7 @@ export type ModelAsk = {
   standing?: string;
   ownerId: string;
   sandwormToken: string;
+  modelKey?: string;
   strategyId: string;
   text: string;
   model: string;
@@ -95,6 +96,7 @@ export async function modelReply(
   const asked = {
     token,
     sandwormToken: ask.sandwormToken,
+    modelKey: ask.modelKey,
     strategyId: ask.strategyId,
     model: ask.model,
     message: ask.text,

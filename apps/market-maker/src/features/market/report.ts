@@ -12,9 +12,10 @@ export type Snapshot = {
 
 const WEI_PER_ETH = 10n ** 18n;
 
-const eth = (wei: bigint) => (Number(wei) / Number(WEI_PER_ETH)).toFixed(6);
+const formatEth = (wei: bigint) =>
+  (Number(wei) / Number(WEI_PER_ETH)).toFixed(6);
 
-export function tradesLeft({
+export function estimateTradesLeft({
   balanceAtStart,
   balanceNow,
   trades,
@@ -33,7 +34,7 @@ export function formatDuration(seconds: number): string {
 }
 
 export function formatReport(snapshot: Snapshot): string {
-  const left = tradesLeft(snapshot);
+  const left = estimateTradesLeft(snapshot);
   const runway =
     left === undefined
       ? ""
@@ -42,7 +43,7 @@ export function formatReport(snapshot: Snapshot): string {
     `report: up ${formatDuration(snapshot.uptimeSeconds)}`,
     `${snapshot.pools} pools, ${snapshot.apart} off their price`,
     `${snapshot.rounds} rounds, ${snapshot.drifted} pools traded back in ${snapshot.trades} trades`,
-    `${eth(snapshot.balanceNow)} ETH left (${eth(snapshot.balanceAtStart - snapshot.balanceNow)} spent)${runway}`,
+    `${formatEth(snapshot.balanceNow)} ETH left (${formatEth(snapshot.balanceAtStart - snapshot.balanceNow)} spent)${runway}`,
   ].join("  |  ");
 }
 
@@ -56,9 +57,9 @@ export function reportAsJson(snapshot: Snapshot): string {
       rounds: snapshot.rounds,
       drifted: snapshot.drifted,
       trades: snapshot.trades,
-      balanceEth: eth(snapshot.balanceNow),
-      spentEth: eth(snapshot.balanceAtStart - snapshot.balanceNow),
-      tradesLeft: tradesLeft(snapshot) ?? null,
+      balanceEth: formatEth(snapshot.balanceNow),
+      spentEth: formatEth(snapshot.balanceAtStart - snapshot.balanceNow),
+      tradesLeft: estimateTradesLeft(snapshot) ?? null,
     },
     null,
     2

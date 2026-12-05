@@ -27,22 +27,40 @@ export type Config = {
   logLevel: Level;
 };
 
-const number = (value: string | undefined, fallback: number) => {
+const parsePositiveNumber = (value: string | undefined, fallback: number) => {
   const parsed = Number(value);
   return value && Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
 };
 
 const LEVELS: Level[] = ["debug", "info", "warn", "error"];
-const levelOf = (value: string | undefined): Level =>
+const parseLogLevel = (value: string | undefined): Level =>
   LEVELS.find(level => level === value) ?? "info";
 
-function browserKeysOf(env: NodeJS.ProcessEnv): BrowserKeys | undefined {
+function readBrowserKeys(env: NodeJS.ProcessEnv): BrowserKeys | undefined {
   const apiKey = env.BROWSERBASE_API_KEY?.trim();
   const projectId = env.BROWSERBASE_PROJECT_ID?.trim();
   if (!apiKey || !projectId) return undefined;
 
   return { apiKey, projectId };
 }
+
+const trimSlash = (url: string) => url.replace(/\/$/, "");
+
+// Where everything this app calls is
+const readAddresses = (env: NodeJS.ProcessEnv) => ({
+  apiUrl: trimSlash(env.STOCKS_API_URL ?? "http://localhost:4000"),
+  mcpUrl: env.STOCKS_MCP_URL ?? "http://localhost:4100/mcp",
+  sandwormApiUrl: trimSlash(env.SANDWORM_API_URL ?? ""),
+  modelUrl: env.MODEL_URL || undefined,
+});
+
+// Who pays for the model, the search and the browser
+const readKeys = (env: NodeJS.ProcessEnv) => ({
+  openrouterApiKey: env.OPENROUTER_API_KEY || undefined,
+  exaApiKey: env.EXA_API_KEY?.trim() || undefined,
+  decodoApiKey: env.DECODO_API_KEY?.trim() || undefined,
+  browser: readBrowserKeys(env),
+});
 
 export function readConfig(env: NodeJS.ProcessEnv = process.env): Config {
   if (!env.OPENROUTER_API_KEY && !env.SANDWORM_API_URL && !env.MODEL_URL) {
@@ -52,17 +70,11 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): Config {
   }
 
   return {
-    port: number(env.PORT, 4200),
-    apiUrl: (env.STOCKS_API_URL ?? "http://localhost:4000").replace(/\/$/, ""),
-    mcpUrl: env.STOCKS_MCP_URL ?? "http://localhost:4100/mcp",
-    sandwormApiUrl: (env.SANDWORM_API_URL ?? "").replace(/\/$/, ""),
-    modelUrl: env.MODEL_URL || undefined,
-    openrouterApiKey: env.OPENROUTER_API_KEY || undefined,
-    exaApiKey: env.EXA_API_KEY?.trim() || undefined,
-    decodoApiKey: env.DECODO_API_KEY?.trim() || undefined,
-    browser: browserKeysOf(env),
-    maxSteps: number(env.AGENT_MAX_STEPS, 40),
-    maxSeconds: number(env.AGENT_MAX_SECONDS, 270),
-    logLevel: levelOf(env.LOG_LEVEL),
+    port: parsePositiveNumber(env.PORT, 4200),
+    ...readAddresses(env),
+    ...readKeys(env),
+    maxSteps: parsePositiveNumber(env.AGENT_MAX_STEPS, 40),
+    maxSeconds: parsePositiveNumber(env.AGENT_MAX_SECONDS, 270),
+    logLevel: parseLogLevel(env.LOG_LEVEL),
   };
 }

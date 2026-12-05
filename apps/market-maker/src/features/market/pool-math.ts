@@ -8,7 +8,7 @@ export type PriceSides = {
   quoteUnits: number;
 };
 
-export function pricePoint(
+export function getPricePoint(
   priceUsd: number,
   { isStockToken0, stockUnits, quoteUnits }: PriceSides
 ): { rawPrice: number; sqrtPrice: number } | undefined {
@@ -39,7 +39,7 @@ type Depth = {
   depthInQuote: number;
 };
 
-export function depthOf(
+export function getDepthUsd(
   { sqrtPriceX96, liquidity }: PoolReading,
   { isStockToken0, stockDecimals, quoteDecimals }: PoolSides
 ): Depth | undefined {

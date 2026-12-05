@@ -1,0 +1,51 @@
+# What has been deployed and what has happened to it. The app keeps drafts only; this is the list of everything on chain.
+
+"A basket (a public one is what the app calls an ETF)"
+type Basket @entity(immutable: false) {
+  id: Bytes!
+  curator: Bytes!
+  keeper: Bytes!
+  name: String!
+  symbol: String!
+  "The hash of the id of the draft it was made from"
+  ref: Bytes!
+  isPrivate: Boolean!
+  "The stocks it holds or is to hold: one that was dropped is not here"
+  stocks: [Bytes!]!
+  block: BigInt!
+  createdAt: BigInt!
+}
+
+"A strategy on chain: one person's private vault, or a fund others invest in"
+type Vault @entity(immutable: false) {
+  "The address money goes to: the vault itself, or the fund"
+  id: Bytes!
+  "vault or fund"
+  kind: String!
+  "The one it is for: a vault's owner, or a fund's manager"
+  owner: Bytes!
+  "The contract that holds the stocks and runs the rules"
+  vault: Bytes!
+  "Name and rules as the maker wrote them. Anyone can write anything here: read it as untrusted"
+  details: String!
+  stocks: [Bytes!]!
+  block: BigInt!
+  createdAt: BigInt!
+}
+
+"One thing that happened to a basket, vault or fund"
+type Action @entity(immutable: true) {
+  id: Bytes!
+  "The basket, vault or fund"
+  target: Bytes!
+  kind: String!
+  person: Bytes
+  token: Bytes
+  "What went in: USDC for a deposit or buy, stock for a sale, shares for leaving"
+  amount: BigInt
+  "What came out of it: stock for a buy, USDC for a sale, shares for an investment"
+  received: BigInt
+  block: BigInt!
+  timestamp: BigInt!
+  transaction: Bytes!
+}

@@ -3,8 +3,8 @@ import { RequestContext } from "@mastra/core/request-context";
 
 import type { Proposal } from "../tools/approvals";
 import { answerInTime } from "./answer-in-time";
-import { toolsFor } from "./chat-tools";
-import { finalAnswer } from "./final-answer";
+import { buildTools } from "./chat-tools";
+import { getFinalAnswer } from "./final-answer";
 import type { Config } from "../../config";
 import { instructionsFor } from "../instructions/chat";
 import { logger } from "../../lib/log";
@@ -37,13 +37,13 @@ const asMessage = (turn: Turn) =>
 
 /// The conversation as the framework takes it: what was said before, then the
 /// message to answer
-export const messagesOf = ({ earlier, message }: Run) => [
+export const buildMessages = ({ earlier, message }: Run) => [
   ...earlier.map(asMessage),
   { role: "user" as const, content: message },
 ];
 
 /// Kept with the run, so a tool, a trace or a later memory knows whose work it is and which chat it is in
-export function contextOf({ ownerId, strategyId }: Run) {
+export function buildRequestContext({ ownerId, strategyId }: Run) {
   const context = new RequestContext();
   context.set("ownerId", ownerId);
   context.set("strategyId", strategyId);
@@ -56,10 +56,10 @@ export type Answer = {
   suggestions: string[];
 };
 
-function stocksAgent(
+function createStocksAgent(
   config: Config,
   run: Run,
-  { tools, canSearch, canBrowse }: ReturnType<typeof toolsFor>
+  { tools, canSearch, canBrowse }: ReturnType<typeof buildTools>
 ) {
   const { strategyId, notebookUrl, standing } = run;
   return new Agent({
@@ -80,6 +80,39 @@ function stocksAgent(
   });
 }
 
+// The model's work on one message, with the tools made for it
+async function generateAnswer(
+  config: Config,
+  run: Run,
+  {
+    signal,
+    tools,
+  }: { signal: AbortSignal; tools: ReturnType<typeof buildTools> }
+) {
+  const startedAt = Date.now();
+  const agent = createStocksAgent(config, run, tools);
+  const result = await agent.generate(buildMessages(run), {
+    abortSignal: signal,
+    prepareStep: answerInTime(config, startedAt),
+    requestContext: buildRequestContext(run),
+    providerOptions: providerOptionsFor(run),
+  });
+
+  // A stopped run comes back as an empty answer, not an error, and would be sent as if it were one
+  signal.throwIfAborted();
+
+  log.info("Answered", {
+    requestId: run.requestId,
+    ms: Date.now() - startedAt,
+    steps: result.steps.length,
+    totalTokens: result.usage.totalTokens,
+    finishReason: result.finishReason,
+    proposals: tools.proposals.length,
+    suggestions: tools.suggestions.length,
+  });
+  return getFinalAnswer(result.steps);
+}
+
 /// One message from the person, answered. It acts through the Stocks MCP as them, with tools made for their token and closed
 /// afterwards; a step that moves money or removes something is not taken but returned, for the person to confirm. What it does on
 /// the way is told to the strategy's chat by the MCP server itself.
@@ -89,7 +122,6 @@ export async function answer(
   signal: AbortSignal
 ): Promise<Answer> {
   const { requestId, strategyId, model } = run;
-  const startedAt = Date.now();
   log.info("Answering", {
     requestId,
     strategyId,
@@ -100,35 +132,15 @@ export async function answer(
   const connected = await connectTools(config.mcpUrl, run.token, requestId);
   const web = await connectSearch(config, requestId);
   try {
-    const given = toolsFor({
+    const tools = buildTools({
       config,
       run,
       signal,
       stocks: connected.tools,
       web: web.tools,
     });
-    const agent = stocksAgent(config, run, given);
-    const result = await agent.generate(messagesOf(run), {
-      abortSignal: signal,
-      prepareStep: answerInTime(config, startedAt),
-      requestContext: contextOf(run),
-      providerOptions: providerOptionsFor(run),
-    });
-
-    // A stopped run comes back as an empty answer, not an error, and would be sent as if it were one
-    signal.throwIfAborted();
-
-    log.info("Answered", {
-      requestId,
-      ms: Date.now() - startedAt,
-      steps: result.steps.length,
-      totalTokens: result.usage.totalTokens,
-      finishReason: result.finishReason,
-      proposals: given.proposals.length,
-      suggestions: given.suggestions.length,
-    });
-    const text = finalAnswer(result.steps);
-    const { proposals, suggestions } = given;
+    const text = await generateAnswer(config, run, { signal, tools });
+    const { proposals, suggestions } = tools;
     return { text, proposals, suggestions };
   } finally {
     await web.close();

@@ -12,11 +12,11 @@ export type BasketPicks = {
   mostLiquid?: number | null;
 };
 
-const plain = (word: string) => word.trim().toLowerCase();
+const normalizeWord = (word: string) => word.trim().toLowerCase();
 
 // Whether a stock is named by a word: its token, its ticker, or a group it belongs to
 function isNamedBy(stock: MarketStock, words: Set<string>) {
-  const symbol = plain(stock.symbol);
+  const symbol = normalizeWord(stock.symbol);
   const ticker = symbol.replace(/c$/, "");
   const names = [
     symbol,
@@ -25,11 +25,11 @@ function isNamedBy(stock: MarketStock, words: Set<string>) {
     stock.industry,
     ...stock.categories,
   ];
-  return names.some(name => name && words.has(plain(name)));
+  return names.some(name => name && words.has(normalizeWord(name)));
 }
 
-const byLiquidity = (a: MarketStock, b: MarketStock) =>
-  (b.liquidity ?? 0) - (a.liquidity ?? 0);
+const compareByLiquidity = (first: MarketStock, second: MarketStock) =>
+  (second.liquidity ?? 0) - (first.liquidity ?? 0);
 
 /// The symbols a basket gets from what the model chose, and whether some had to be left out to fit
 export function pickStocks(
@@ -37,8 +37,10 @@ export function pickStocks(
   picks: BasketPicks,
   current: string[] = []
 ) {
-  const wanted = new Set([...picks.groups, ...picks.symbols].map(plain));
-  const unwanted = new Set(picks.without.map(plain));
+  const wanted = new Set(
+    [...picks.groups, ...picks.symbols].map(normalizeWord)
+  );
+  const unwanted = new Set(picks.without.map(normalizeWord));
   const kept = new Set(picks.keepCurrent ? current : []);
 
   const chosen = market.filter(
@@ -54,7 +56,9 @@ export function pickStocks(
     MAX_BASKET_STOCKS
   );
   const isTooMany = chosen.length > most;
-  const fitting = isTooMany ? chosen.sort(byLiquidity).slice(0, most) : chosen;
+  const fitting = isTooMany
+    ? chosen.sort(compareByLiquidity).slice(0, most)
+    : chosen;
   const wasCapped = isTooMany && most === MAX_BASKET_STOCKS;
   return { symbols: fitting.map(({ symbol }) => symbol), wasCapped };
 }

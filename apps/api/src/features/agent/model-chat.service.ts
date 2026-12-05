@@ -4,12 +4,14 @@ import { DataSource } from "typeorm";
 import { StoppableRuns } from "@/common/stoppable-runs";
 import { settings } from "@/config/settings";
 import { issueAppAgentToken } from "@/features/auth/mcp-oauth/oauth";
+import { ModelKeys } from "@/features/credits/model-keys.service";
 import { StrategyError } from "@/features/strategies/lifecycle/strategy-lifecycle";
 import type { ResearchRun } from "@/features/strategies/types/strategy-record";
 import {
   AgentAppError,
   runAgentTool,
 } from "@/infrastructure/agent-app/agent-app";
+import { OUT_OF_CREDIT_STATUS } from "@/infrastructure/agent-app/agent-app.constants";
 
 import { HISTORY_ROWS_READ } from "./agent.constants";
 import { TEXT } from "./conversation/conversation.constants";
@@ -58,7 +60,8 @@ export class ModelChat {
 
   constructor(
     private readonly dataSource: DataSource,
-    private readonly notebooks: AgentNotebooks
+    private readonly notebooks: AgentNotebooks,
+    private readonly modelKeys: ModelKeys
   ) {}
 
   private get messages() {
@@ -70,7 +73,7 @@ export class ModelChat {
   /// what it did may have moved the strategy on.
   async say(
     request: ModelChatRequest,
-    fallback: () => Promise<Reply>,
+    fallback: (isOutOfCredit: boolean) => Promise<Reply>,
     stageNow: () => Promise<string>
   ) {
     // Two answers at once work on one strategy and one notebook, each unaware of what the other changed
@@ -94,7 +97,7 @@ export class ModelChat {
 
   private async turn(
     request: ModelChatRequest,
-    fallback: () => Promise<Reply>,
+    fallback: (isOutOfCredit: boolean) => Promise<Reply>,
     stageNow: () => Promise<string>,
     stop: AbortSignal
   ) {
@@ -105,7 +108,7 @@ export class ModelChat {
     const asked = request.isAlreadyKept
       ? undefined
       : await this.keepPersonsWords(ownerId, strategyId, text);
-    const { replies, offered } = await this.answer(
+    const { replies, offered, isOutOfCredit } = await this.answer(
       request,
       earlier,
       fallback,
@@ -115,7 +118,14 @@ export class ModelChat {
       items: offered,
       stage: await stageNow(),
     };
-    return this.keepReplies(ownerId, strategyId, asked, replies, suggestions);
+    const kept = await this.keepReplies(
+      ownerId,
+      strategyId,
+      asked,
+      replies,
+      suggestions
+    );
+    return { ...kept, isOutOfCredit };
   }
 
   /// A step the person confirmed, run through the agent as them. What the tool refuses with is for the person to read.
@@ -196,9 +206,13 @@ export class ModelChat {
   private async answer(
     request: ModelChatRequest,
     earlier: ReturnType<typeof earlierTurns>,
-    fallback: () => Promise<Reply>,
+    fallback: (isOutOfCredit: boolean) => Promise<Reply>,
     stop: AbortSignal
-  ): Promise<{ replies: Reply[]; offered?: string[] }> {
+  ): Promise<{
+    replies: Reply[];
+    offered?: string[];
+    isOutOfCredit?: boolean;
+  }> {
     const { agentUrl, ownerId, sandwormToken, strategyId, text, model } =
       request;
     const { backtest, standing } = request;
@@ -213,7 +227,9 @@ export class ModelChat {
         strategyId,
         backtest
       );
+      const modelKey = await this.modelKeys.keyFor(ownerId);
       const ask = {
+        modelKey,
         notebookUrl,
         standing,
         ownerId,
@@ -249,7 +265,9 @@ export class ModelChat {
       this.log.warn(
         `The agent could not answer (${where}) after ${Date.now() - startedAt}ms: ${error.message} [${status}]`
       );
-      return { replies: [await fallback()] };
+      const isOutOfCredit = error.status === OUT_OF_CREDIT_STATUS;
+      const said = await fallback(isOutOfCredit);
+      return { replies: [said], isOutOfCredit };
     }
   }
 }

@@ -48,26 +48,29 @@ export const conditionSchema: z.ZodType<Condition> = z.lazy(() =>
   ])
 );
 
-export function symbolsIn(condition: Condition): string[] {
-  if ("all" in condition) return condition.all.flatMap(symbolsIn);
-  if ("any" in condition) return condition.any.flatMap(symbolsIn);
+export function listSymbols(condition: Condition): string[] {
+  if ("all" in condition) return condition.all.flatMap(listSymbols);
+  if ("any" in condition) return condition.any.flatMap(listSymbols);
   const { left, right } = condition;
   return "symbol" in right ? [left.symbol, right.symbol] : [left.symbol];
 }
 
 /** The condition with each ticker written as `spell` writes it */
-export function respelled(
+export function respellSymbols(
   condition: Condition,
   spell: (symbol: string) => string
 ): Condition {
-  const again = (part: Condition) => respelled(part, spell);
-  if ("all" in condition) return { all: condition.all.map(again) };
-  if ("any" in condition) return { any: condition.any.map(again) };
+  const respellPart = (part: Condition) => respellSymbols(part, spell);
+  if ("all" in condition) return { all: condition.all.map(respellPart) };
+  if ("any" in condition) return { any: condition.any.map(respellPart) };
   const { left, op, right } = condition;
-  const renamed = (one: Reading) => ({ ...one, symbol: spell(one.symbol) });
+  const respellReading = (one: Reading) => ({
+    ...one,
+    symbol: spell(one.symbol),
+  });
   return {
-    left: renamed(left),
+    left: respellReading(left),
     op,
-    right: "symbol" in right ? renamed(right) : right,
+    right: "symbol" in right ? respellReading(right) : right,
   };
 }

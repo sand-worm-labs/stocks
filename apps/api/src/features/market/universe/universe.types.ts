@@ -36,3 +36,6 @@ export type CompanyProfile = {
   // Whether a public listing of this company was found. False for one that is not on an exchange yet.
   isListed: boolean;
 };
+
+// Says which stocks our test market has (see ../test-market)
+export const TEST_MARKET_READER = Symbol("TEST_MARKET_READER");

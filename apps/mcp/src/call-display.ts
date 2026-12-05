@@ -7,24 +7,32 @@ type Result = Record<string, unknown>;
 
 const MAX_ERROR = 300;
 
-const str = (value: unknown) => (typeof value === "string" ? value : "");
-const num = (value: unknown) => (typeof value === "number" ? value : undefined);
-const list = (value: unknown) =>
+const readString = (value: unknown) => (typeof value === "string" ? value : "");
+const readNumber = (value: unknown) =>
+  typeof value === "number" ? value : undefined;
+const readStrings = (value: unknown) =>
   Array.isArray(value)
     ? value.filter((item): item is string => typeof item === "string")
     : [];
-const usd = (amount?: number) =>
+const formatUsd = (amount?: number) =>
   amount === undefined ? "" : `$${amount.toLocaleString("en-US")}`;
-const percent = (share?: number) =>
+const formatPercent = (share?: number) =>
   share === undefined ? "" : `${Math.round(share * 100)}%`;
-const firstLine = (text: string) =>
+const getFirstLine = (text: string) =>
   text
     .split("\n")
     .find(line => line.trim())
     ?.trim() ?? "";
-const quoted = (text: string, longest = 60) =>
-  `"${text.length > longest ? `${text.slice(0, longest).trimEnd()}…` : text}"`;
-const words = (tool: string) => tool.replaceAll("_", " ");
+const quoteText = (text: string, longest = 60) => {
+  const isTooLong = text.length > longest;
+  const shown = isTooLong ? `${text.slice(0, longest).trimEnd()}…` : text;
+  return `"${shown}"`;
+};
+const humanizeToolName = (tool: string) => tool.replaceAll("_", " ");
+
+// What a sentence starts with, then the detail only when there is one
+const appendIfSet = (sentence: string, detail: string, lead = " ") =>
+  detail ? `${sentence}${lead}${detail}` : sentence;
 
 function parseResult(text: string): Result {
   try {
@@ -39,70 +47,77 @@ function parseResult(text: string): Result {
   }
 }
 
+const readUsd = (value: unknown) => formatUsd(readNumber(value));
+const readPercent = (value: unknown) => formatPercent(readNumber(value));
+
+function describeSellOnFall(rule: Args) {
+  const share = formatPercent(readNumber(rule.share) || 1);
+  const fall = readPercent(rule.fall);
+  return `flag a sale of ${share} after a ${fall} fall in ${readNumber(rule.days)} trading days`;
+}
+
+const RULE_SENTENCES: Record<string, (rule: Args) => string> = {
+  [RULE_TYPE.budget]: rule => `budget ${readUsd(rule.amount)}`,
+  [RULE_TYPE.maxWeight]: rule =>
+    `no more than ${readPercent(rule.limit)} in one stock`,
+  [RULE_TYPE.minLiquidity]: rule => `pools of at least ${readUsd(rule.amount)}`,
+  [RULE_TYPE.stopLoss]: rule =>
+    `sell a stock that falls ${readPercent(rule.limit)}`,
+  [RULE_TYPE.takeProfit]: rule =>
+    `sell a stock that gains ${readPercent(rule.limit)}`,
+  [RULE_TYPE.portfolioStop]: rule =>
+    `pause the whole strategy if it falls ${readPercent(rule.limit)}`,
+  [RULE_TYPE.approval]: () => "ask before trading",
+  [RULE_TYPE.maxPerBuy]: rule => `no more than ${readUsd(rule.amount)} a buy`,
+  [RULE_TYPE.maxInvested]: rule =>
+    `no more than ${readUsd(rule.amount)} invested`,
+  [RULE_TYPE.limitBuy]: rule =>
+    `buy ${readString(rule.symbol)} at ${readUsd(rule.price)} or less`,
+  [RULE_TYPE.buyDip]: rule =>
+    `buy only ${readPercent(rule.fall)} below the high`,
+  [RULE_TYPE.trailingStop]: rule =>
+    `flag a sale ${readPercent(rule.limit)} below the high`,
+  [RULE_TYPE.limitSell]: rule =>
+    `flag a sale of ${readString(rule.symbol)} at ${readUsd(rule.price)}`,
+  [RULE_TYPE.minHold]: rule => `hold at least ${readNumber(rule.days)} days`,
+  [RULE_TYPE.sellBy]: rule => `sell by ${readString(rule.date)}`,
+  [RULE_TYPE.sellOnFall]: describeSellOnFall,
+  [RULE_TYPE.schedule]: rule =>
+    `buy only on set days (every ${readString(rule.every)})`,
+};
+
 // A rule as the person reads it on the rules page
-function ruleText(rule: Args): string {
-  switch (rule.type) {
-    case RULE_TYPE.budget:
-      return `budget ${usd(num(rule.amount))}`;
-    case RULE_TYPE.maxWeight:
-      return `no more than ${percent(num(rule.limit))} in one stock`;
-    case RULE_TYPE.minLiquidity:
-      return `pools of at least ${usd(num(rule.amount))}`;
-    case RULE_TYPE.stopLoss:
-      return `sell a stock that falls ${percent(num(rule.limit))}`;
-    case RULE_TYPE.takeProfit:
-      return `sell a stock that gains ${percent(num(rule.limit))}`;
-    case RULE_TYPE.portfolioStop:
-      return `pause the whole strategy if it falls ${percent(num(rule.limit))}`;
-    case RULE_TYPE.approval:
-      return "ask before trading";
-    case RULE_TYPE.maxPerBuy:
-      return `no more than ${usd(num(rule.amount))} a buy`;
-    case RULE_TYPE.maxInvested:
-      return `no more than ${usd(num(rule.amount))} invested`;
-    case RULE_TYPE.limitBuy:
-      return `buy ${str(rule.symbol)} at ${usd(num(rule.price))} or less`;
-    case RULE_TYPE.buyDip:
-      return `buy only ${percent(num(rule.fall))} below the high`;
-    case RULE_TYPE.trailingStop:
-      return `flag a sale ${percent(num(rule.limit))} below the high`;
-    case RULE_TYPE.limitSell:
-      return `flag a sale of ${str(rule.symbol)} at ${usd(num(rule.price))}`;
-    case RULE_TYPE.minHold:
-      return `hold at least ${num(rule.days)} days`;
-    case RULE_TYPE.sellBy:
-      return `sell by ${str(rule.date)}`;
-    case RULE_TYPE.sellOnFall:
-      return `flag a sale of ${percent(num(rule.share) || 1)} after a ${percent(num(rule.fall))} fall in ${num(rule.days)} trading days`;
-    case RULE_TYPE.schedule:
-      return `buy only on set days (every ${str(rule.every)})`;
-    default:
-      return str(rule.type).replaceAll("-", " ") || "a rule";
-  }
+function describeRule(rule: Args): string {
+  const type = readString(rule.type);
+  const describeKnown = RULE_SENTENCES[type];
+  if (describeKnown) return describeKnown(rule);
+  return type.replaceAll("-", " ") || "a rule";
 }
 
 // Only what the app says changed, not the whole list: the person sees the rules themselves in the app
-const changesText = (result: Result) => {
-  const changes = list(result.changes);
+const describeChanges = (result: Result) => {
+  const changes = readStrings(result.changes);
   return changes.length
     ? `Changed the rules: ${changes.join("; ")}`
     : "Saved the rules, with nothing changed";
 };
 
 // What was set, then everything that happened to the stocks, so a stock dropped or refused is never something the person finds out later
-function focusText(args: Args, result: Result) {
-  const stocks = list(result.stocks);
-  const removed = list(result.removed);
-  const notAdded = list(result.notAdded);
+function describeFocus(args: Args, result: Result) {
+  const stocks = readStrings(result.stocks);
+  const removed = readStrings(result.removed);
+  const notAdded = readStrings(result.notAdded);
   const isAboutStocks = [args.include, args.avoid, args.add, args.remove].some(
-    value => list(value).length
+    value => readStrings(value).length
   );
+  const goal = readString(args.goal);
+  const horizon = readString(args.horizon);
   const set = [
-    str(args.goal) ? `goal ${str(args.goal)}` : "",
-    str(args.horizon) ? `horizon ${str(args.horizon)}` : "",
+    goal ? `goal ${goal}` : "",
+    horizon ? `horizon ${horizon}` : "",
     isAboutStocks ? `stocks ${stocks.join(", ")}` : "",
   ].filter(Boolean);
-  const said = [
+  const sentences = [
     `Set ${set.join("; ") || "nothing new"}`,
     removed.length ? `Took out ${removed.join(", ")}` : "",
     notAdded.length ? `Not added. ${notAdded.join("; ")}` : "",
@@ -110,13 +125,51 @@ function focusText(args: Args, result: Result) {
       ? "The research was discarded: confirm the rules again"
       : "",
   ];
-  return said.filter(Boolean).join(". ");
+  return sentences.filter(Boolean).join(". ");
 }
 
-const SAYS: Record<string, (args: Args, result: Result) => string> = {
+function describeCreation(args: Args, result: Result) {
+  const name = readString(result.name);
+  const made = appendIfSet(
+    "Made a strategy",
+    name ? quoteText(name) : "",
+    " called "
+  );
+  return `${made} from the idea ${quoteText(readString(args.brief))}`;
+}
+
+function describeRevision(args: Args) {
+  const removed = readStrings(args.remove);
+  const added = readStrings(args.add);
+  const changes = [
+    removed.length ? `without ${removed.join(", ")}` : "",
+    added.length ? `with ${added.join(", ")}` : "",
+    args.rules ? "with new rules" : "",
+  ].filter(Boolean);
+  const made = appendIfSet("Made a new version", changes.join(" and "));
+  return `${made}, and left the first as it was`;
+}
+
+function describeSale(args: Args) {
+  const symbols = readStrings(args.symbols);
+  const sold = `Sold ${symbols.join(", ") || "stocks"}`;
+  const share = readNumber(args.share);
+  return share ? `${sold} (${formatPercent(share)})` : sold;
+}
+
+function describeResearch(result: Result) {
+  const stage = readString(result.stage);
+  return stage
+    ? `Handed back the research (now ${stage})`
+    : "Handed back the research";
+}
+
+const SENTENCES: Record<string, (args: Args, result: Result) => string> = {
   create_notebook: () => "Started a research notebook",
-  add_cell: args =>
-    str(args.title) ? `Added ${quoted(str(args.title))}` : "Added a cell",
+  add_cell: args => {
+    const title = readString(args.title);
+    return title ? `Added ${quoteText(title)}` : "Added a cell";
+  },
   update_cell: () => "Changed a cell",
   delete_cell: () => "Removed a cell",
   run_notebook: () => "Ran the notebook",
@@ -137,48 +190,37 @@ const SAYS: Record<string, (args: Args, result: Result) => string> = {
   compare_revision: () => "Compared the new version with the first",
   preview_rebalance: () => "Previewed a rebalance",
   preview_switch: () => "Previewed switching to the new version",
-  list_stocks: args =>
-    str(args.theme)
-      ? `Listed the stocks for ${str(args.theme)}`
-      : "Listed the stocks",
-  get_stock: args => `Looked at ${str(args.symbol) || "a stock"}`,
+  list_stocks: args => {
+    const theme = readString(args.theme);
+    return theme ? `Listed the stocks for ${theme}` : "Listed the stocks";
+  },
+  get_stock: args => `Looked at ${readString(args.symbol) || "a stock"}`,
   get_market_summary: () => "Looked at what the market holds",
-  create_strategy: (args, result) =>
-    `Made a strategy${str(result.name) ? ` called ${quoted(str(result.name))}` : ""} from the idea ${quoted(str(args.brief))}`,
-  rename_strategy: args => `Renamed it to ${quoted(str(args.name))}`,
+  create_strategy: describeCreation,
+  rename_strategy: args => `Renamed it to ${quoteText(readString(args.name))}`,
   add_rule: (args, result) =>
-    list(result.changes).length
-      ? changesText(result)
-      : `Added a rule: ${ruleText((args.rule ?? {}) as Args)}`,
-  remove_rule: (_, result) => changesText(result),
-  edit_rules: (_, result) => changesText(result),
-  set_focus: (args, result) => focusText(args, result),
+    readStrings(result.changes).length
+      ? describeChanges(result)
+      : `Added a rule: ${describeRule((args.rule ?? {}) as Args)}`,
+  remove_rule: (_, result) => describeChanges(result),
+  edit_rules: (_, result) => describeChanges(result),
+  set_focus: describeFocus,
   confirm_rules: () => "Locked the rules and started the backtest",
   buy_without_research: () => "Made it ready to buy, with no research",
   retry_research: () => "Started the research again",
-  open_strategy_notebook: input => `Opened the ${str(input.kind)} notebook`,
+  open_strategy_notebook: args =>
+    `Opened the ${readString(args.kind)} notebook`,
   add_to_research: () => "Added to the research notebook",
-  submit_research: (_, result) =>
-    `Handed back the research${str(result.stage) ? ` (now ${str(result.stage)})` : ""}`,
+  submit_research: (_, result) => describeResearch(result),
   share_report: (_, result) =>
-    `Made a link to the report${str(result.url) ? `: ${str(result.url)}` : ""}`,
-  revise_strategy: args => {
-    const removed = list(args.remove);
-    const added = list(args.add);
-    const changes = [
-      removed.length ? `without ${removed.join(", ")}` : "",
-      added.length ? `with ${added.join(", ")}` : "",
-      args.rules ? "with new rules" : "",
-    ].filter(Boolean);
-    return `Made a new version${changes.length ? ` ${changes.join(" and ")}` : ""}, and left the first as it was`;
-  },
+    appendIfSet("Made a link to the report", readString(result.url), ": "),
+  revise_strategy: describeRevision,
   restore_strategy: () => "Restored it from the trash",
-  change_funds: args =>
-    `${args.direction === "add" ? "Added" : "Took out"} ${usd(num(args.amount))}`,
-  sell: args => {
-    const symbols = list(args.symbols);
-    return `Sold ${symbols.length ? symbols.join(", ") : "stocks"}${num(args.share) ? ` (${percent(num(args.share))})` : ""}`;
+  change_funds: args => {
+    const verb = args.direction === "add" ? "Added" : "Took out";
+    return `${verb} ${readUsd(args.amount)}`;
   },
+  sell: describeSale,
   rebalance: () => "Rebalanced it, as the preview showed",
   switch_to_revision: () =>
     "Switched to the new version, as the preview showed",
@@ -194,7 +236,12 @@ export function describeCall(
   resultText: string,
   isError: boolean
 ): string {
-  if (isError)
-    return `${words(tool)} failed: ${firstLine(resultText).slice(0, MAX_ERROR)}`;
-  return SAYS[tool]?.(args, parseResult(resultText)) ?? `Called ${words(tool)}`;
+  const name = humanizeToolName(tool);
+  if (isError) {
+    const reason = getFirstLine(resultText).slice(0, MAX_ERROR);
+    return `${name} failed: ${reason}`;
+  }
+  const describe = SENTENCES[tool];
+  if (!describe) return `Called ${name}`;
+  return describe(args, parseResult(resultText));
 }

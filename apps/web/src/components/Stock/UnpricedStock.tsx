@@ -10,13 +10,7 @@ import type { Stock } from "@/types/markets";
 import { WhereToBuy } from "./WhereToBuy";
 
 // The page of a stock we list that has no market price to draw: what it is, and where it can be bought
-export function UnpricedStock({
-  stock,
-  hasTestPool,
-}: {
-  stock: Stock;
-  hasTestPool?: boolean;
-}) {
+export function UnpricedStock({ stock }: { stock: Stock }) {
   const { symbol, name, description, sector, industry, address } = stock;
   const about = [
     ...(sector ? [{ label: "Sector", value: sector }] : []),
@@ -41,6 +35,9 @@ export function UnpricedStock({
             <h1 className="text-2xl font-medium">{name}</h1>
             <Tag>{symbol}</Tag>
           </div>
+          {stock.isTestOnly && (
+            <Badge tone="warning">Test money only: no pool on Base</Badge>
+          )}
           {!isBuyable(stock) && (
             <Badge tone="warning">Can&apos;t be bought yet: no pool</Badge>
           )}
@@ -50,7 +47,7 @@ export function UnpricedStock({
         There is no price history or trades to show for this token yet.
       </p>
       {description && <p className="text-sm leading-6">{description}</p>}
-      <WhereToBuy stock={stock} hasTestPool={hasTestPool} />
+      <WhereToBuy stock={stock} />
       {!!about.length && <FactList title="About" rows={about} />}
     </div>
   );

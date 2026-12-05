@@ -22,6 +22,9 @@ export const HISTORY_ROWS_READ = 40;
 export const HISTORY_TURNS = 12;
 export const HISTORY_TURN_CHARS = 4000;
 
+// By this many messages from the person, the chat has them ready to deploy their strategy, unless they said no
+export const MESSAGES_TO_DEPLOY = 6;
+
 // The most replies offered under one answer, and the longest one may be, whatever the agent app sends
 export const MOST_SUGGESTIONS = 4;
 export const SUGGESTION_MAX_LENGTH = 120;

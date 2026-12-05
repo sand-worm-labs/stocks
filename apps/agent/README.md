@@ -38,6 +38,7 @@ A research request runs as fixed steps (`src/mastra/workflows`, the loop of Mast
 |---|---|---|
 | `STOCKS_MCP_URL` | The MCP server | `http://localhost:4100/mcp` |
 | `STOCKS_API_URL` | The API, asked who a token is for | `http://localhost:4000` |
+| `OPENROUTER_API_KEY` | A shared key for the model. A person's own key, which the API sends when it has `OPENROUTER_MANAGEMENT_KEY`, is used instead | none |
 | `SANDWORM_API_URL` | Sandworm's API, which the model is run through (its `/model-proxy`). It holds each person's OpenRouter key, spending limit and model, so this app holds no key | none, required |
 | `MODEL_URL` | Where the model is reached instead, for a test | Sandworm's proxy |
 | `AGENT_MAX_STEPS` / `AGENT_MAX_SECONDS` | Limits on one message | 40 / 270 |

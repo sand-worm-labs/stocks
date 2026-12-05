@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  contextOf,
-  messagesOf,
+  buildRequestContext,
+  buildMessages,
   type Run,
 } from "../../../src/mastra/agents/stocks-agent";
 import { instructionsFor } from "../../../src/mastra/instructions/chat";
@@ -23,17 +23,17 @@ const run: Run = {
 
 describe("what the model reads", () => {
   it("is what was said before, in order, then the message to answer", () => {
-    expect(messagesOf(run).map(({ role, content }) => [role, content])).toEqual(
-      [
-        ["user", "hi"],
-        ["assistant", "hello"],
-        ["user", "And now?"],
-      ]
-    );
+    expect(
+      buildMessages(run).map(({ role, content }) => [role, content])
+    ).toEqual([
+      ["user", "hi"],
+      ["assistant", "hello"],
+      ["user", "And now?"],
+    ]);
   });
 
   it("is run for the person and the chat it belongs to", () => {
-    const context = contextOf(run);
+    const context = buildRequestContext(run);
     expect(context.get("ownerId")).toBe("owner-1");
     expect(context.get("strategyId")).toBe("s1");
   });

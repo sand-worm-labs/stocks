@@ -47,6 +47,43 @@ Things that are easy to get wrong:
 - Only the chain's Reactive callback proxy may call a callback contract (`authorizedSenderOnly`). Take its address as a constructor argument: it is different on every chain.
 - Both sides pay for what they do. A reactive contract needs a balance on the Network, and a callback contract needs a balance on the destination chain to cover its callbacks.
 
+The list above is the older (Legacy) Reactive API, which the Aerodrome stop-loss still uses. Lasna now runs the Omni API, where a callback's first argument is the reactive contract's own address and a contract is called by `requestCallbackV_1_0`. `reactive/VaultReactive` is written for Omni.
+
+## A strategy's vault
+
+`vault/StrategyVault` holds one strategy's money and holds to its rules. A private vault is one; a published fund (`fund/StrategyFund`) owns one. The app turns a strategy's rules into the constructor's `Rules` and `MoreRules` (`apps/api/src/features/invest/vault-terms.ts`), and every one of the app's 20 rule types has a place there.
+
+| Rule | How the vault holds to it |
+|---|---|
+| budget, max-per-buy, max-invested, max-weight, min-liquidity | refuses a deposit or a buy that breaks it (max-per-buy is checked on each deposit) |
+| approval | buys wait for `approveBuying(amount)` from the owner. A fund can't ask, so it leaves this one out and says so |
+| limit-buy, limit-sell | compares the pool's price with the stock's limit |
+| stop-loss, take-profit, trailing-stop, portfolio-stop | checks the condition itself from the pool's price, then sells |
+| min-hold | take-profit, limit sells and signalled sales wait; protective exits don't |
+| sell-by | from that moment everything is sold and nothing is bought |
+| schedule | `TradingCalendar` works out the day in New York from the block's time. No market holidays, as in the app |
+| condition, buy-dip, buy-when, sell-when, sell-on-fall | **need price history the chain doesn't have.** The app works them out and sends the answer as a signal through the owner's reactive contract (see below). It counts for one day. The vault enforces it but can't check it |
+
+For those last five the person trusts the app's signal key: it can open or close a buy of money already waiting, and it can start a sale only when the strategy has a sell rule, of the share fixed at deployment.
+
+**What a key of ours can do, if stolen.** Neither the executor nor the signal key can take money out, or trade at will. A buy only spends money the owner put in and that has not been bought with yet, so each dollar goes into the stocks at most once: after a sale it stays in cash. A sale needs its rule to say so. The signal key can claim a sell condition that is not true, which turns stock into cash inside the vault (at most one signalled sale a day for each stock and rule). The owner turns signals off with `setReactive(0)` on the vault or `setSender(0)` on the reactive contract.
+
+An exit too large for the pool's slippage limit is sold in pieces over several calls.
+
+`reactive/VaultReactive` watches one vault: its deposits, its stocks' pools' swaps and, optionally, a Reactive cron. On each it asks for `onReactiveCallback`, which records highs, sells what a rule says to and buys waiting money. Anyone's callback is refused unless the owner named that contract with `setReactive`. Constructor: `(chain id, vault, pools, cron topic or 0, signal sender or 0)`, deployed with a balance on the Network; the vault needs a balance on the destination chain's callback proxy (`depositTo(vault)`).
+
+**Signals** come in through the same contract, never straight to the vault. The app's signal key (`sender`) calls `sendSignal(stock, code, value, asOf)` on the Network; the reactive contract asks for `onReactiveSignal`, and the vault takes the answer in and runs its rules at once.
+
+| Code | What it asks | value |
+|---|---|---|
+| 1 | do the buy conditions hold? | 1 yes, 0 no |
+| 2 | is the sell condition met? | 1 yes, 0 no |
+| 3 | has the price fallen as far as the rule says? | 1 yes, 0 no |
+
+`asOf` is when the app worked the answer out. An answer counts for a day from then, and one that is not newer than the answer held is ignored. A vault with no reactive contract gets no signals, so those five rules do nothing for it: it neither buys on a condition nor sells on one.
+
+Not audited. Test money only.
+
 ## Aerodrome stop-loss
 
 `src/aerodrome/` holds a stop-loss for one stock token, watched from its Aerodrome pool. It is the contracts side of the app's `stop-loss` rule (sell a stock that has fallen a fraction below what was paid for it).

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cachedFor } from "../../../src/common/cached.js";
+import { cacheFor } from "../../../src/common/cached.js";
 import {
   readTokenizedStocks,
   readSharePrices,
@@ -75,7 +75,7 @@ describe("cachedFor", () => {
   it("answers from memory until the time is up, for each set of arguments", async () => {
     let calls = 0;
     let now = 0;
-    const double = cachedFor(
+    const double = cacheFor(
       1000,
       async (n: number) => {
         calls++;
@@ -96,7 +96,7 @@ describe("cachedFor", () => {
 
   it("does not remember a failure", async () => {
     let calls = 0;
-    const flaky = cachedFor(1000, async () => {
+    const flaky = cacheFor(1000, async () => {
       calls++;
       if (calls === 1) throw new Error("down");
       return "up";

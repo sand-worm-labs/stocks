@@ -4,9 +4,9 @@ import { log } from "../../common/log.js";
 import type { MarketConfig } from "../../core/config/market.config.js";
 import { stockPoolAbi } from "../../infrastructure/base-sepolia/testnet.abis.js";
 import { connectTestnetReader } from "../../infrastructure/base-sepolia/testnet-clients.js";
-import { STOCK_PLACES, USDC_PLACES, depthOf } from "./pool-math.js";
+import { STOCK_PLACES, USDC_PLACES, getDepthUsd } from "./pool-math.js";
 import { type Market, readOverrides, withOverride } from "./market-files.js";
-import { priceBySymbol, type PriceFeed } from "./prices.js";
+import { indexPricesBySymbol, type PriceFeed } from "./prices.js";
 
 export async function checkPrices(
   config: MarketConfig,
@@ -14,7 +14,7 @@ export async function checkPrices(
   readPrices: PriceFeed,
   say: (line: string) => void = log
 ): Promise<number> {
-  const prices = priceBySymbol(await readPrices());
+  const prices = indexPricesBySymbol(await readPrices());
   const overrides = await readOverrides(config.overridesFile);
   const reader = connectTestnetReader(config.testnetRpcUrl);
 
@@ -27,7 +27,7 @@ export async function checkPrices(
     }
 
     const expected = withOverride(shown, market.symbol, overrides);
-    const quoted = await quotedPrice(reader, market);
+    const quoted = await quotePrice(reader, market);
     if (quoted === undefined) {
       apart++;
       say(
@@ -45,7 +45,7 @@ export async function checkPrices(
   return apart;
 }
 
-async function quotedPrice(
+async function quotePrice(
   reader: PublicClient,
   market: Market
 ): Promise<number | undefined> {
@@ -73,7 +73,8 @@ async function quotedPrice(
       stockDecimals: STOCK_PLACES,
       quoteDecimals: USDC_PLACES,
     };
-    return depthOf({ sqrtPriceX96: slot0[0], liquidity }, sides)?.priceInQuote;
+    return getDepthUsd({ sqrtPriceX96: slot0[0], liquidity }, sides)
+      ?.priceInQuote;
   } catch {
     return undefined;
   }

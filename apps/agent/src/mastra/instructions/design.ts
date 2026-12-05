@@ -38,5 +38,5 @@ export const designInstructions = (canSearch: boolean) =>
   [...DESIGN, ...(canSearch ? RESEARCH_FIRST : NO_RESEARCH)].join(" ");
 
 /// The message that starts a design: the person's idea, marked as theirs
-export const ideaMessage = (idea: string) =>
+export const buildIdeaMessage = (idea: string) =>
   `Design a strategy from my idea:\n\n${idea}`;

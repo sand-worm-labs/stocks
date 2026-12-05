@@ -13,16 +13,16 @@ const HOW_TO_SEARCH = [
   "Never repeat a query already searched. Write them as a person would type them.",
 ].join(" ");
 
-const listed = (title: string, items: string[]) =>
+const formatList = (title: string, items: string[]) =>
   items.length ? `\n\n${title}:\n- ${items.join("\n- ")}` : "";
 
-export const researchPlanner =
+export const createResearchPlanner =
   (asking: Asking): Planner =>
   async (question, gaps, searched) => {
     const { queries } = await askForObject(asking, {
       name: "research-planner",
       instructions: HOW_TO_SEARCH,
-      prompt: `Question: ${question}${listed("Gaps", gaps)}${listed("Already searched", searched)}`,
+      prompt: `Question: ${question}${formatList("Gaps", gaps)}${formatList("Already searched", searched)}`,
       schema: queriesSchema,
     });
     return queries;

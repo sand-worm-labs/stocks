@@ -56,6 +56,7 @@ export function useAgentThread(strategyId: string) {
     clear: clearQueue,
   } = useSendQueue();
   const [model] = useAgentModel();
+  const [isOutOfCredit, setIsOutOfCredit] = useState(false);
   const count = useRef(0);
   const isBusy = useRef(false);
 
@@ -121,11 +122,9 @@ export function useAgentThread(strategyId: string) {
       setMessages(shown => [...shown, asked]);
       setSuggestions([]);
       try {
-        const { messages: kept, superseded } = await sendMessage(
-          strategyId,
-          text,
-          chosenModel
-        );
+        const answered = await sendMessage(strategyId, text, chosenModel);
+        const { messages: kept, superseded } = answered;
+        if (answered.isOutOfCredit) setIsOutOfCredit(true);
         setMessages(shown => {
           const withoutAsked = shown.filter(
             ({ id: each }) => each !== asked.id
@@ -217,7 +216,11 @@ export function useAgentThread(strategyId: string) {
     [strategyId, load]
   );
 
+  const closeOutOfCredit = useCallback(() => setIsOutOfCredit(false), []);
+
   return {
+    isOutOfCredit,
+    closeOutOfCredit,
     messages,
     suggestions,
     state,

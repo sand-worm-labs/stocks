@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import {
   AGENT_APP_WAIT_MS,
+  modelKeyHeader,
   SANDWORM_TOKEN_HEADER,
 } from "./agent-app.constants";
 
@@ -16,6 +17,8 @@ export type Turn = { role: "user" | "assistant"; content: string };
 export type AgentAppAsk = {
   token: string;
   sandwormToken: string;
+  // The person's own key for the model. Without it the agent app uses what it has of its own.
+  modelKey?: string;
   strategyId: string;
   model: string;
   message: string;
@@ -81,13 +84,14 @@ export async function askAgentApp(
   ask: AgentAppAsk,
   send: typeof fetch = fetch
 ): Promise<AgentAnswer> {
-  const { token, sandwormToken, stop, ...body } = ask;
+  const { token, sandwormToken, modelKey, stop, ...body } = ask;
   const response = await send(`${baseUrl}/chat`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       Authorization: `Bearer ${token}`,
       [SANDWORM_TOKEN_HEADER]: sandwormToken,
+      ...modelKeyHeader(modelKey),
     },
     body: JSON.stringify(body),
     signal: waitSignal(stop),

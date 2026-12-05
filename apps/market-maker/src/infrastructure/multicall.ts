@@ -1,5 +1,5 @@
 import type { Abi, Address, PublicClient } from "viem";
-import { inBatches, mapInBatches } from "../common/batches.js";
+import { splitIntoBatches, mapInBatches } from "../common/batches.js";
 
 export const MULTICALL3: Address = "0xcA11bde05977b3631167028862bE2a173976CA11";
 
@@ -22,7 +22,7 @@ export async function readEach(
   blockNumber?: bigint
 ): Promise<unknown[]> {
   const answers = await mapInBatches(
-    inBatches(reads, READS_PER_REQUEST),
+    splitIntoBatches(reads, READS_PER_REQUEST),
     REQUESTS_AT_ONCE,
     async batch => {
       const results = await client.multicall({

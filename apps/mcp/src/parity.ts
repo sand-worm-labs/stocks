@@ -68,6 +68,12 @@ export const NOT_FOR_AGENTS = {
     "Records the fund the person's wallet has just published from the app",
   "GET /invest/funds/addresses":
     "The public list of fund contracts, for the worker that trades them",
+  "POST /invest/vaults/plan":
+    "Making a strategy a private vault is signed by the person's own wallet in the app",
+  "POST /invest/vaults":
+    "Records the vault the person's wallet has just made from the app",
+  "GET /invest/vaults/addresses":
+    "The public list of vault contracts, for the worker that trades them",
   "POST /baskets/suggest":
     "The app's own agent choosing a basket's stocks from the person's words: an outside agent chooses them itself with list_stocks, then create_basket",
   "POST /oauth/register":

@@ -1,0 +1,38 @@
+# A graph node of our own, to try the subgraph without Subgraph Studio. `pnpm local` starts it and puts the subgraph on it.
+services:
+  ipfs:
+    image: ipfs/kubo:v0.32.1
+    ports:
+      - "5001:5001"
+  graph-db:
+    image: postgres:16-alpine
+    command: ["postgres", "-cshared_preload_libraries=pg_stat_statements"]
+    environment:
+      POSTGRES_USER: graph
+      POSTGRES_PASSWORD: graph
+      POSTGRES_DB: graph
+      # What graph-node requires of its database
+      POSTGRES_INITDB_ARGS: "-E UTF8 --locale=C"
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "graph"]
+      interval: 3s
+      retries: 20
+  graph-node:
+    image: graphprotocol/graph-node:v0.36.0
+    platform: linux/amd64
+    ports:
+      - "8000:8000"
+      - "8020:8020"
+      - "8030:8030"
+    environment:
+      postgres_host: graph-db
+      postgres_user: graph
+      postgres_pass: graph
+      postgres_db: graph
+      ipfs: ipfs:5001
+      ethereum: base-sepolia:${GRAPH_RPC_URL:-https://sepolia.base.org}
+    depends_on:
+      graph-db:
+        condition: service_healthy
+      ipfs:
+        condition: service_started

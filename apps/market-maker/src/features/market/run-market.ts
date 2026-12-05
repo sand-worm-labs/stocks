@@ -20,62 +20,98 @@ type Counts = {
   trades: number;
 };
 
+type Run = {
+  config: MarketConfig;
+  readPrices: PriceFeed;
+  keeper: ReturnType<typeof createKeeperState>;
+  totals: { rounds: number; drifted: number; trades: number };
+  // When each of the occasional jobs was last done
+  last: { create: number; report: number; activity: number };
+  startedAt: number;
+  balanceAtStart: bigint;
+  readBalance: () => Promise<bigint>;
+};
+
+const isDue = (lastAt: number, everySeconds: number) =>
+  Date.now() - lastAt >= everySeconds * 1000;
+
+function createBalanceReader({ testnetRpcUrl, privateKey }: MarketConfig) {
+  const reader = connectTestnetReader(testnetRpcUrl);
+  const account = privateKey
+    ? privateKeyToAccount(privateKey).address
+    : undefined;
+  return async () => (account ? reader.getBalance({ address: account }) : 0n);
+}
+
+async function startRun(
+  config: MarketConfig,
+  readPrices: PriceFeed
+): Promise<Run> {
+  const readBalance = createBalanceReader(config);
+  const startedAt = Date.now();
+  return {
+    config,
+    readPrices,
+    keeper: createKeeperState(),
+    totals: { rounds: 0, drifted: 0, trades: 0 },
+    last: { create: 0, report: 0, activity: Date.now() },
+    startedAt,
+    balanceAtStart: await readBalance(),
+    readBalance,
+  };
+}
+
+async function reportIfDue(run: Run) {
+  const { config, readPrices, last } = run;
+  if (!isDue(last.report, config.reportSeconds)) return;
+  await report(config, readPrices, {
+    startedAt: run.startedAt,
+    balanceAtStart: run.balanceAtStart,
+    balance: await run.readBalance(),
+    ...run.totals,
+  });
+  last.report = Date.now();
+}
+
+// One pass: make what is missing, trade the pools back, move a few so the market looks alive, and report
+async function runRound(run: Run) {
+  const { config, readPrices, keeper, totals, last } = run;
+  if (isDue(last.create, config.createAgainSeconds)) {
+    await createMarket(config, readPrices);
+    last.create = Date.now();
+  }
+  const markets = await readMarkets(config.marketFile);
+  const { drifted, trades } = await keepOnce(
+    config,
+    markets,
+    keeper,
+    readPrices
+  );
+  totals.rounds++;
+  totals.drifted += drifted;
+  totals.trades += trades;
+
+  if (isDue(last.activity, config.activitySeconds)) {
+    totals.trades += await stirOnce(config, markets, keeper, readPrices);
+    last.activity = Date.now();
+  }
+  await reportIfDue(run);
+}
+
 export async function runMarket(
   config: MarketConfig,
   readPrices: PriceFeed
 ): Promise<void> {
-  const reader = connectTestnetReader(config.testnetRpcUrl);
-  const account = config.privateKey
-    ? privateKeyToAccount(config.privateKey).address
-    : undefined;
-  const balance = async () =>
-    account ? reader.getBalance({ address: account }) : 0n;
-
-  const startedAt = Date.now();
-  const balanceAtStart = await balance();
-  const keeper = createKeeperState();
-  const totals = { rounds: 0, drifted: 0, trades: 0 };
+  const run = await startRun(config, readPrices);
   let isStopping = false;
   for (const signal of ["SIGINT", "SIGTERM"] as const)
     process.once(signal, () => (isStopping = true));
 
-  let lastCreate = 0;
-  let lastReport = 0;
-  let lastActivity = Date.now();
-  log(
-    `running (${config.isDryRun ? "dry run, nothing is sent" : "live"}); a report every ${config.reportSeconds} seconds`
-  );
+  const mode = config.isDryRun ? "dry run, nothing is sent" : "live";
+  log(`running (${mode}); a report every ${config.reportSeconds} seconds`);
   while (!isStopping) {
     try {
-      if (Date.now() - lastCreate >= config.createAgainSeconds * 1000) {
-        await createMarket(config, readPrices);
-        lastCreate = Date.now();
-      }
-      const markets = await readMarkets(config.marketFile);
-      const { drifted, trades } = await keepOnce(
-        config,
-        markets,
-        keeper,
-        readPrices
-      );
-      totals.rounds++;
-      totals.drifted += drifted;
-      totals.trades += trades;
-
-      if (Date.now() - lastActivity >= config.activitySeconds * 1000) {
-        totals.trades += await stirOnce(config, markets, keeper, readPrices);
-        lastActivity = Date.now();
-      }
-
-      if (Date.now() - lastReport >= config.reportSeconds * 1000) {
-        await report(config, readPrices, {
-          startedAt,
-          balanceAtStart,
-          balance: await balance(),
-          ...totals,
-        });
-        lastReport = Date.now();
-      }
+      await runRound(run);
     } catch (error) {
       log(`round failed: ${errorMessage(error)}`);
     }

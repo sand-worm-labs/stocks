@@ -3,7 +3,7 @@ import { createTestClient, http, type Address, type Hex } from "viem";
 import { baseSepolia } from "viem/chains";
 import { sleep } from "../../common/sleep.js";
 
-type LocalChain = {
+export type LocalChain = {
   url: string;
   fund: (address: Address) => Promise<void>;
   copyContract: (address: Address, bytecode: Hex) => Promise<void>;
@@ -13,37 +13,38 @@ type LocalChain = {
 const FUNDED = 1_000_000n * 10n ** 18n;
 const START_WAIT_MS = 15_000;
 
+function spawnAnvil(port: number, gasPrice: bigint) {
+  const options = {
+    "--port": port,
+    "--chain-id": baseSepolia.id,
+    "--gas-price": gasPrice,
+    "--base-fee": gasPrice,
+  };
+  const args = Object.entries(options).flatMap(([name, value]) => [
+    name,
+    String(value),
+  ]);
+  return spawn("anvil", [...args, "--silent"], { stdio: "ignore" });
+}
+
+// Rejects when anvil can't be run at all
+function waitForSpawnError(anvil: ReturnType<typeof spawnAnvil>) {
+  const missing = new Error(
+    "anvil is not installed: it comes with Foundry (getfoundry.sh)"
+  );
+  return new Promise<never>((_, reject) =>
+    anvil.once("error", () => reject(missing))
+  );
+}
+
 export async function startLocalChain(gasPrice: bigint): Promise<LocalChain> {
   const port = 20_000 + Math.floor(Math.random() * 20_000);
   const url = `http://127.0.0.1:${port}`;
-  const anvil = spawn(
-    "anvil",
-    [
-      "--port",
-      String(port),
-      "--chain-id",
-      String(baseSepolia.id),
-      "--gas-price",
-      String(gasPrice),
-      "--base-fee",
-      String(gasPrice),
-      "--silent",
-    ],
-    { stdio: "ignore" }
-  );
+  const anvil = spawnAnvil(port, gasPrice);
   const stop = () => anvil.kill();
 
-  const failedToStart = new Promise<never>((_, reject) =>
-    anvil.once("error", () =>
-      reject(
-        new Error(
-          "anvil is not installed: it comes with Foundry (getfoundry.sh)"
-        )
-      )
-    )
-  );
   try {
-    await Promise.race([waitUntilAnswering(url), failedToStart]);
+    await Promise.race([waitUntilAnswering(url), waitForSpawnError(anvil)]);
   } catch (error) {
     stop();
     throw error;

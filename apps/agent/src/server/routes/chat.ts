@@ -17,6 +17,7 @@ import {
 } from "../../constants";
 import { NotSignedIn, whoOwns } from "../../lib/identity";
 import { describeError, logger } from "../../lib/log";
+import { isOutOfCredit, isPersonsCredit } from "../../lib/out-of-credit";
 import { credentialsOf, readJson, send, stopWhenGone } from "../request";
 import { ToolsUnavailable } from "../../mastra/mcp/stocks-mcp";
 
@@ -79,6 +80,7 @@ export async function handleChat(
       ownerId,
       token: credentials.token,
       sandwormToken: credentials.sandwormToken,
+      modelKey: credentials.modelKey,
       ...parsed.data,
     };
     const reply = await answer(config, run, signal);
@@ -94,6 +96,12 @@ export async function handleChat(
     // Already logged with its reason where the tools were listed
     if (error instanceof ToolsUnavailable) {
       return send(response, 503, { error: MESSAGES.toolsUnavailable });
+    }
+    // Said apart from other failures, so the app can tell the person
+    const { modelKey } = credentials;
+    if (isOutOfCredit(error) && isPersonsCredit(config, modelKey)) {
+      log.warn("Out of AI credit", { requestId });
+      return send(response, 402, { error: MESSAGES.outOfCredit });
     }
     log.error("The message could not be answered", {
       requestId,

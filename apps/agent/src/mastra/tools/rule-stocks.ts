@@ -1,13 +1,23 @@
-import { conditionSchema, respelled, symbolsIn } from "./condition";
+import {
+  conditionSchema,
+  listSymbols,
+  respellSymbols,
+  type Condition,
+} from "./condition";
 import type { RuleInput } from "./design-events";
 
 // The stocks a rule names, held to the ones on Base
 
-const sameAs = (symbol: string) => (other: string) =>
+const matchSymbol = (symbol: string) => (other: string) =>
   other.toLowerCase() === symbol.trim().toLowerCase();
 
-export const namesStocks = ({ symbol, condition }: RuleInput) =>
+export const hasStockReference = ({ symbol, condition }: RuleInput) =>
   Boolean(symbol || condition);
+
+function listNamedSymbols(symbol?: string, condition?: Condition) {
+  const inCondition = condition ? listSymbols(condition) : [];
+  return symbol ? [symbol, ...inCondition] : inCondition;
+}
 
 /**
  * The rule with its tickers written as Base writes them, or what is wrong with them. A limit price on a stock the strategy doesn't hold would
@@ -21,16 +31,14 @@ export function withBaseSymbols(
   const condition = rule.condition
     ? conditionSchema.parse(rule.condition)
     : undefined;
-  const named = [
-    ...(rule.symbol ? [rule.symbol] : []),
-    ...(condition ? symbolsIn(condition) : []),
-  ];
-  const unknown = named.filter(symbol => !onBase.some(sameAs(symbol)));
+  const named = listNamedSymbols(rule.symbol, condition);
+  const unknown = named.filter(symbol => !onBase.some(matchSymbol(symbol)));
   if (unknown.length)
     return { problem: `These aren't on Base: ${unknown.join(", ")}.` };
 
-  const spell = (symbol: string) => onBase.find(sameAs(symbol)) ?? symbol;
-  const symbol = rule.symbol ? spell(rule.symbol) : undefined;
+  const toBaseSymbol = (symbol: string) =>
+    onBase.find(matchSymbol(symbol)) ?? symbol;
+  const symbol = rule.symbol ? toBaseSymbol(rule.symbol) : undefined;
   if (symbol && chosen.length && !chosen.includes(symbol))
     return { problem: `${symbol} isn't one of the chosen stocks.` };
 
@@ -38,7 +46,9 @@ export function withBaseSymbols(
     rule: {
       ...rule,
       ...(symbol ? { symbol } : {}),
-      ...(condition ? { condition: respelled(condition, spell) } : {}),
+      ...(condition
+        ? { condition: respellSymbols(condition, toBaseSymbol) }
+        : {}),
     },
   };
 }

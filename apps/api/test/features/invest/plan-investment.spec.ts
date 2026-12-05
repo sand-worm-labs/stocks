@@ -1,7 +1,11 @@
 import { decodeFunctionData, erc20Abi } from "viem";
 
 import { planInvestment, type Target } from "@/features/invest/plan-investment";
-import { indexBasketAbi } from "@/infrastructure/chain/invest.abi";
+import { readVault } from "@/features/invest/private-vault";
+import {
+  indexBasketAbi,
+  strategyVaultAbi,
+} from "@/infrastructure/chain/invest.abi";
 import type { InvestClient } from "@/infrastructure/chain/invest-chain";
 import type { StockChain } from "@/infrastructure/chain/stock-market";
 
@@ -78,5 +82,84 @@ describe("planning an investment", () => {
       data: calls[0]!.data,
     });
     expect(redeem.args).toEqual([5_000_000n, 3n]);
+  });
+});
+
+describe("planning for a private vault", () => {
+  const vault: Target = { ...basket, kind: "vault" };
+  // Worth 900 USDC of a 1,000 budget
+  const mine = {
+    owner: ME,
+    totalValue: 900_000_000n,
+    stockCount: 0n,
+    balanceOf: 900_000_000n,
+    rules: [1_000_000_000n],
+  };
+
+  it("allows the USDC and deposits it", async () => {
+    const { client, chain } = chainWith(mine);
+    const { calls } = await planInvestment(client, chain, vault, invest);
+
+    const deposit = decodeFunctionData({
+      abi: strategyVaultAbi,
+      data: calls[1]!.data,
+    });
+    expect(deposit.functionName).toBe("deposit");
+    expect(deposit.args).toEqual([100_000_000n]);
+  });
+
+  it("refuses another wallet, and money over the budget", async () => {
+    const theirs = chainWith({ ...mine, owner: THEM });
+    await expect(
+      planInvestment(theirs.client, theirs.chain, vault, invest)
+    ).rejects.toThrow("the wallet that made this vault");
+
+    const { client, chain } = chainWith(mine);
+    await expect(
+      planInvestment(client, chain, vault, { ...invest, amount: 101 })
+    ).rejects.toThrow("takes 100 more USDC");
+  });
+
+  it("takes everything out to the owner's wallet", async () => {
+    const { client, chain } = chainWith(mine);
+    const { calls } = await planInvestment(client, chain, vault, {
+      action: "leave",
+      wallet: ME,
+      share: 1,
+    });
+    const out = decodeFunctionData({
+      abi: strategyVaultAbi,
+      data: calls[0]!.data,
+    });
+    expect(out.functionName).toBe("withdrawPart");
+    expect(out.args).toEqual([1_000_000_000n, 1_000_000_000n, ME]);
+  });
+});
+
+describe("what a vault is holding back for its owner's OK", () => {
+  const rules = (isAsking: boolean) => [0n, 0, 0n, 0, 0, 0, 0, 0, isAsking];
+  const holding = {
+    totalValue: 100_000_000n,
+    stockCount: 2n,
+    stockList: THEM,
+    balanceOf: 100_000_000n,
+    owed: 50_000_000n,
+    approvedToBuy: 0n,
+  };
+  const toAllow = async (answers: Record<string, unknown>) => {
+    const { client } = chainWith({ ...holding, ...answers });
+    const vault = await readVault(client, basket.address);
+    return vault.toAllow;
+  };
+
+  it("is all that is owed to the stocks until as much is allowed", async () => {
+    expect(await toAllow({ rules: rules(true) })).toBe(100);
+    expect(
+      await toAllow({ rules: rules(true), approvedToBuy: 100_000_000n })
+    ).toBe(0);
+  });
+
+  it("is nothing for a vault that doesn't ask", async () => {
+    expect(await toAllow({ rules: rules(false) })).toBe(0);
   });
 });

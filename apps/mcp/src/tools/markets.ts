@@ -15,7 +15,7 @@ type Stock = {
 };
 
 // Only what choosing between stocks takes: the whole record of every stock is far more than a model can usefully read
-const brief = (stock: Stock) => {
+const toStockSummary = (stock: Stock) => {
   const { symbol, name, price, liquidity, sector, industry, isBuyable } = stock;
   return { symbol, name, price, liquidity, sector, industry, isBuyable };
 };
@@ -35,7 +35,7 @@ export function addMarketTools(server: McpServer, api: Api) {
       const stocks = (await api.get(`/markets/stocks${search}`)) as Stock[];
       return stocks
         .filter(stock => (buyableOnly ? stock.isBuyable : true))
-        .map(brief);
+        .map(toStockSummary);
     }
   );
 

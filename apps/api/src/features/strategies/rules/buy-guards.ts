@@ -12,7 +12,7 @@ import {
 import { describeRule, type RuleSpec } from "@/features/strategies/rules/spec";
 
 // A stock as the market lists it, with what a rule may ask about it
-export type Listed = Series & Pick<Stock, "liquidity">;
+export type Listed = Series & Pick<Stock, "liquidity" | "isTestOnly">;
 
 export type Purchase = {
   // The USDC this buy puts in
@@ -122,6 +122,13 @@ function reasonOf(rule: RuleSpec, purchase: Purchase, stocks: Listed[]) {
     default:
       return undefined;
   }
+}
+
+// The stocks of this buy that have no pool on Base, which the person is told before test money goes into them
+export function testOnlyOf({ legs }: Purchase, stocks: Listed[]) {
+  const isTestOnly = (symbol: string) =>
+    stocks.some(stock => isStock(stock.symbol, symbol) && stock.isTestOnly);
+  return legs.map(({ symbol }) => symbol).filter(isTestOnly);
 }
 
 // Why the strategy's rules don't let it make this buy, in words for the person, or nothing when they do

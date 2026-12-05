@@ -20,6 +20,9 @@ export const MODEL_PATTERN_HINT = "A model is written provider/name";
 // model is run through Sandworm with it, as the person.
 export const SANDWORM_TOKEN_HEADER = "x-sandworm-token";
 
+// Where the person's own key for the model arrives, when the API gives them one. The model is then run on it and their credit.
+export const MODEL_KEY_HEADER = "x-model-key";
+
 // Where Sandworm's proxy to the model is, under its API
 export const MODEL_PROXY_PATH = "/model-proxy";
 // OpenRouter itself, for when this app has its own key
@@ -151,6 +154,7 @@ export const MESSAGES = {
   toolsUnavailable:
     "The Stocks tools could not be reached, so nothing was done. Try again in a moment.",
   wentWrong: "Something went wrong on our side",
+  outOfCredit: "The AI credit is used up",
   notFound: "Not found",
   usePost: "Use POST",
 } as const;

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   BROWSER_TOOL,
-  browserTools,
+  createBrowserTools,
 } from "../../../src/mastra/tools/browser-tool";
 import { readConfig } from "../../../src/config";
 import { instructionsFor } from "../../../src/mastra/instructions/chat";
@@ -12,7 +12,7 @@ const URL_READ = "https://example.com/report";
 
 // The tool as the model calls it, with its page reading stood in for
 const readWith = async (read: () => Promise<string>) => {
-  const tool = browserTools(KEYS, read)[BROWSER_TOOL];
+  const tool = createBrowserTools(KEYS, read)[BROWSER_TOOL];
   return await tool?.execute?.({ url: URL_READ }, {});
 };
 
@@ -24,7 +24,7 @@ describe("the browser", () => {
     });
 
     expect(config.browser).toBeUndefined();
-    expect(browserTools(config.browser)).toEqual({});
+    expect(createBrowserTools(config.browser)).toEqual({});
   });
 
   it("gives the page's text", async () => {

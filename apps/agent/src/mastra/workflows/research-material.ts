@@ -6,14 +6,14 @@ import { MAX_CHECKED_CHARS, MAX_RESEARCH_PAGES } from "../../constants";
 const nameOf = (page: string) => page.split("\n").slice(0, 2).join("\n");
 
 // The best page of every search, then the second best of every search, so no search is left out for coming later
-function bestFirst(answers: string[][]) {
+function orderByRank(answers: string[][]) {
   const longest = Math.max(0, ...answers.map(pages => pages.length));
   const ranks = Array.from({ length: longest }, (_, rank) => rank);
   return ranks.flatMap(rank => answers.flatMap(pages => pages[rank] ?? []));
 }
 
 export function pagesOf(answers: string[][]) {
-  const ordered = bestFirst(answers);
+  const ordered = orderByRank(answers);
   const named = new Map<string, string>();
   for (const page of ordered)
     if (!named.has(nameOf(page))) named.set(nameOf(page), page);

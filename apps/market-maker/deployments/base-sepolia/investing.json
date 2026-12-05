@@ -1,4 +1,6 @@
 {
   "registry": "0xf83425558dec79b04cb9e83dc7e79f2304cec65d",
-  "basketFactory": "0x5fe9c149e4d3cb3909d3c03c164f147ee498346f"
+  "basketFactory": "0x6a478202139a7eb7bbef8d7a2a4a48fa1219086a",
+  "vaultMaker": "0x57ed5dc37ee30ded55ea0a18a2fcf3a548e43891",
+  "startBlock": 67758268
 }

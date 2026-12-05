@@ -7,6 +7,8 @@ export type Stock = {
   series?: number[];
   // Not listed on an exchange yet, so there is no share price to test against
   preIpo?: boolean;
+  // No pool on Base, but our test market has one, so it can be bought with test money
+  isTestOnly?: boolean;
   // What the token is, from the list of tokenized stocks on Base and the company's profile
   address?: string;
   isin?: string;

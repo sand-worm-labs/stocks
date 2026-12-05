@@ -44,12 +44,8 @@ import {
 } from "@/lib/markets/onchain";
 import { getAllPoolQuotes } from "@/lib/markets/pools";
 import { shareTicker } from "@/lib/markets/share";
-import {
-  getHasTestPool,
-  getStockDetail,
-  getStocks,
-} from "@/lib/markets/source";
-import { isBuyable } from "@/lib/markets/stock";
+import { getStockDetail, getStocks } from "@/lib/markets/source";
+import { hasBasePool } from "@/lib/markets/stock";
 import { findToken, getBaseTokens } from "@/lib/markets/tokens";
 import { activeWallets, getTransfers } from "@/lib/markets/transfers";
 import { exposureTo } from "@/lib/portfolios/portfolio";
@@ -69,8 +65,7 @@ async function unpricedPage(symbol: string) {
   const stock = stocks.find(listed => listed.symbol === symbol);
   if (!stock) notFound();
 
-  const hasTestPool = await getHasTestPool(stock.symbol);
-  return <UnpricedStock stock={stock} hasTestPool={hasTestPool} />;
+  return <UnpricedStock stock={stock} />;
 }
 
 export async function generateMetadata({
@@ -151,16 +146,13 @@ async function OverviewTab({ token }: TabProps) {
     getStocks(),
   ]);
   const listed = stocks.find(stock => stock.symbol === token.symbol);
-  const unbuyable = listed && !isBuyable(listed) ? listed : undefined;
-  const hasTestPool = unbuyable
-    ? await getHasTestPool(unbuyable.symbol)
-    : undefined;
+  const offBase = listed && !hasBasePool(listed) ? listed : undefined;
   const exposures = exposureTo(portfolios, token.symbol);
 
   return (
     <>
       <TokenPriceCard token={token} chartSymbol={chartSymbol} />
-      {unbuyable && <WhereToBuy stock={unbuyable} hasTestPool={hasTestPool} />}
+      {offBase && <WhereToBuy stock={offBase} />}
       {(!!exposures.length || researched) && (
         <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
           <div className="flex flex-col gap-6 lg:col-span-2">

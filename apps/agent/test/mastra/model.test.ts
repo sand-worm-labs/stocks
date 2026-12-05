@@ -25,6 +25,15 @@ describe("where the model is called", () => {
     });
   });
 
+  it("is OpenRouter, on the person's own key, when the API sent one", () => {
+    const config = readConfig({ OPENROUTER_API_KEY: "k" });
+    const theirs = { ...choice, modelKey: "theirs" };
+    expect(modelFor(config, theirs)).toMatchObject({
+      url: "https://openrouter.ai/api/v1",
+      apiKey: "theirs",
+    });
+  });
+
   it("can't start with no way to reach a model", () => {
     expect(() => readConfig({})).toThrow(/OPENROUTER_API_KEY/);
   });

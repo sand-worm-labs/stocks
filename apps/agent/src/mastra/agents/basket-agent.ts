@@ -5,7 +5,10 @@ import { MAX_BASKET_STOCKS } from "../../constants";
 import { pickStocks } from "../../lib/basket-picks";
 import { logger } from "../../lib/log";
 import { readMarket } from "../../lib/market";
-import { BASKET_INSTRUCTIONS, basketMessage } from "../instructions/basket";
+import {
+  BASKET_INSTRUCTIONS,
+  buildBasketMessage,
+} from "../instructions/basket";
 import type { ModelChoice } from "../model";
 import { askForObject } from "./ask-for-object";
 
@@ -44,7 +47,7 @@ export async function draftBasket(
     {
       name: "basket-designer",
       instructions: BASKET_INSTRUCTIONS,
-      prompt: basketMessage(run.request, market, run.current),
+      prompt: buildBasketMessage(run.request, market, run.current),
       schema: answerSchema,
     }
   );

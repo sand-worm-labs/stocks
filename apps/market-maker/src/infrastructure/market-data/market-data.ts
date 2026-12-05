@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { inBatches } from "../../common/batches.js";
+import { splitIntoBatches } from "../../common/batches.js";
 import { sleep } from "../../common/sleep.js";
 
 const COINBASE_STOCKS_URL = "https://api.coinbase.com/v1/tokenized-stocks";
@@ -77,7 +77,7 @@ export async function readSharePrices(
   send: typeof fetch = fetch
 ): Promise<Record<string, number>> {
   const prices: Record<string, number> = {};
-  for (const batch of inBatches([...new Set(tickers)], AT_ONCE)) {
+  for (const batch of splitIntoBatches([...new Set(tickers)], AT_ONCE)) {
     const found = await Promise.all(
       batch.map(ticker => readSharePrice(ticker, send))
     );
@@ -123,29 +123,36 @@ const pairsSchema = z.array(
 
 export type TokenMarket = { priceUsd: number; liquidityUsd: number };
 
+type Pair = z.infer<typeof pairsSchema>[number];
+
+async function readPairs(batch: string[], send: typeof fetch): Promise<Pair[]> {
+  const response = await send(`${DEXSCREENER_URL}/${batch.join(",")}`, {
+    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+  });
+  if (!response.ok) throw new Error(`DexScreener answered ${response.status}`);
+  return pairsSchema.parse(await response.json());
+}
+
+// Keeps the pair as its token's market when it is traded and is the deepest seen
+function keepIfDeepest(deepest: Record<string, TokenMarket>, pair: Pair) {
+  const address = pair.baseToken.address.toLowerCase();
+  const market = {
+    priceUsd: Number(pair.priceUsd),
+    liquidityUsd: pair.liquidity?.usd ?? 0,
+  };
+  const isDeeper = market.liquidityUsd > (deepest[address]?.liquidityUsd ?? -1);
+  if (market.priceUsd > 0 && isDeeper) deepest[address] = market;
+}
+
 // What each token trades at in its deepest pool, by address in lower case. A token nobody trades is left out.
 export async function readTokenMarkets(
   addresses: string[],
   send: typeof fetch = fetch
 ): Promise<Record<string, TokenMarket>> {
   const deepest: Record<string, TokenMarket> = {};
-  for (const batch of inBatches(addresses, PAIRS_AT_ONCE)) {
-    const response = await send(`${DEXSCREENER_URL}/${batch.join(",")}`, {
-      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-    });
-    if (!response.ok)
-      throw new Error(`DexScreener answered ${response.status}`);
-
-    for (const pair of pairsSchema.parse(await response.json())) {
-      const address = pair.baseToken.address.toLowerCase();
-      const market = {
-        priceUsd: Number(pair.priceUsd),
-        liquidityUsd: pair.liquidity?.usd ?? 0,
-      };
-      const isDeeper =
-        market.liquidityUsd > (deepest[address]?.liquidityUsd ?? -1);
-      if (market.priceUsd > 0 && isDeeper) deepest[address] = market;
-    }
+  for (const batch of splitIntoBatches(addresses, PAIRS_AT_ONCE)) {
+    for (const pair of await readPairs(batch, send))
+      keepIfDeepest(deepest, pair);
     await sleep(PAUSE_MS);
   }
   return deepest;

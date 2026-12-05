@@ -99,9 +99,13 @@ const NVIDIA_NOTES = {
 vi.mock("@/lib/markets/source", () => ({
   getStocks: async () => [
     ...STOCKS,
-    { symbol: "ROKc", name: "Rockwell Automation", sector: "Industrials" },
+    {
+      symbol: "ROKc",
+      name: "Rockwell Automation",
+      sector: "Industrials",
+      isTestOnly: true,
+    },
   ],
-  getHasTestPool: async () => true,
   getCategories: async () => [],
   getMarketSummary: async () => ({
     listed: 3,
@@ -257,9 +261,9 @@ describe("app screens", () => {
     );
 
     expect(html).toContain("Rockwell Automation");
-    expect(html).toContain("be bought yet: no pool");
+    expect(html).toContain("Test money only: no pool on Base");
     expect(html).toContain("Where to buy");
-    expect(html).toContain("Has a pool");
+    expect(html).toContain("Add it to a strategy");
   });
 
   it("has no page for a token that isn't listed", async () => {

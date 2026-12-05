@@ -12,4 +12,4 @@ const NOTEBOOK_URL =
   /https?:\/\/[^\s"\\]+\/workspace\/[0-9a-f-]{36}\/documents\/[0-9a-f-]{36}[^\s"\\]*/i;
 
 /// The notebook's address as Sandworm's answer gives it, when it gives one
-export const notebookUrlIn = (text: string) => NOTEBOOK_URL.exec(text)?.[0];
+export const findNotebookUrl = (text: string) => NOTEBOOK_URL.exec(text)?.[0];

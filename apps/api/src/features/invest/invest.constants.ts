@@ -17,12 +17,15 @@ export const INVEST_ACTION = {
   claim: "claim",
   cancel: "cancel",
   leave: "leave",
+  // A vault whose rules ask first: the owner's OK to spend this much on buying
+  approve: "approve",
 } as const;
 
 export const OFFER_KIND = {
   basket: "basket",
   etf: "etf",
   fund: "fund",
+  vault: "vault",
 } as const;
 
 export type OfferKind = (typeof OFFER_KIND)[keyof typeof OFFER_KIND];

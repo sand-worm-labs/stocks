@@ -1,4 +1,4 @@
-export function cachedFor<Args extends unknown[], Result>(
+export function cacheFor<Args extends unknown[], Result>(
   milliseconds: number,
   fetchIt: (...args: Args) => Promise<Result>,
   now: () => number = Date.now

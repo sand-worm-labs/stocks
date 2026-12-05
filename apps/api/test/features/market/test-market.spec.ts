@@ -1,24 +1,24 @@
 import type { Address } from "viem";
 
-import { hasTestPool } from "@/features/market/test-market";
+import { testMarket } from "@/features/market/test-market";
 
 const TOKEN = "0x0000000000000000000000000000000000000001" as Address;
-const pool = { usdcReserve: 1n, stockReserve: 1n, feeBps: 30 };
 
-const chainWith = (symbols: string[], hasPool = true) => ({
-  tokens: async () => new Map(symbols.map(symbol => [symbol, TOKEN])),
-  pool: async () => (hasPool ? pool : undefined),
-});
+describe("what the test market has", () => {
+  it("knows a stock by the name its test token has", async () => {
+    const tokens = async () => new Map([["BRKBc", TOKEN]]);
+    const has = await testMarket({ tokens })();
 
-describe("whether the test market sells a stock", () => {
-  it("does when the market has the stock and a pool for it", async () => {
-    await expect(hasTestPool(chainWith(["ROKc"]), "ROKc")).resolves.toBe(true);
+    expect(has("BRK.Bc")).toBe(true);
+    expect(has("ROKc")).toBe(false);
   });
 
-  it("doesn't without the stock, or without a pool", async () => {
-    await expect(hasTestPool(chainWith([]), "ROKc")).resolves.toBe(false);
-    await expect(hasTestPool(chainWith(["ROKc"], false), "ROKc")).resolves.toBe(
-      false
-    );
+  it("has nothing when the chain can't be read", async () => {
+    const tokens = async () => {
+      throw new Error("down");
+    };
+    const has = await testMarket({ tokens })();
+
+    expect(has("ROKc")).toBe(false);
   });
 });

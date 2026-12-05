@@ -14,7 +14,10 @@ export type ModelCall = {
 };
 
 export type ModelTurn =
-  { text: string } | { tool: string; args: Record<string, unknown> };
+  | { text: string }
+  | { tool: string; args: Record<string, unknown> }
+  // The provider says no: out of credit, over the key's limit, or down
+  | { status: number; refusal: string };
 
 export type Script = (call: ModelCall) => ModelTurn;
 
@@ -52,7 +55,11 @@ const toolCallOf = (turn: { tool: string; args: object }, id: number) => ({
 });
 
 // One turn as an OpenAI-compatible server answers it, whole or streamed
-function replyOf(turn: ModelTurn, id: number, isStreamed: boolean) {
+function replyOf(
+  turn: Exclude<ModelTurn, { status: number }>,
+  id: number,
+  isStreamed: boolean
+) {
   const isText = "text" in turn;
   const message = isText
     ? { role: "assistant", content: turn.text }
@@ -121,6 +128,14 @@ export async function standIns(script: Script) {
       const call = callOf(body);
       calls.push(call);
       const turn = script(call);
+      if ("status" in turn) {
+        const error = { code: turn.status, message: turn.refusal };
+        response.writeHead(turn.status, {
+          "Content-Type": "application/json",
+        });
+        response.end(JSON.stringify({ error }));
+        return;
+      }
       const reply = replyOf(turn, calls.length, Boolean(body.stream));
       response.writeHead(200, { "Content-Type": reply.type });
       response.end(reply.body);

@@ -6,6 +6,7 @@ import { settings } from "@/config/settings";
 import { AgentThread } from "@/features/agent/agent-thread.service";
 import { issueAppAgentToken } from "@/features/auth/mcp-oauth/oauth";
 import { SandwormSession } from "@/features/auth/sandworm/sandworm-session.service";
+import { ModelKeys } from "@/features/credits/model-keys.service";
 import { StocksService } from "@/features/market/stocks.service";
 import { StrategyError } from "@/features/strategies/lifecycle/strategy-error";
 import { StrategyEngine } from "@/features/strategies/strategy-engine.service";
@@ -33,7 +34,8 @@ export class DesignRuns {
     private readonly engine: StrategyEngine,
     private readonly stocks: StocksService,
     private readonly sandworm: SandwormSession,
-    private readonly thread: AgentThread
+    private readonly thread: AgentThread,
+    private readonly modelKeys: ModelKeys
   ) {}
 
   /// The design of one of the person's strategies, from its first step. A strategy already designed has nothing to watch, so it is `done`.
@@ -131,9 +133,12 @@ export class DesignRuns {
 
     const token = await issueAppAgentToken(ownerId);
     const ask = { token, sandwormToken, idea, model, stop };
-    return {
-      agentSteps: () => streamAgentDesign(agentUrl, ask),
+    // The key is had as the design starts, so one that can't be had ends the AI's part as any other failure of it does
+    const agentSteps = async function* (modelKeys: ModelKeys) {
+      const modelKey = await modelKeys.keyFor(ownerId);
+      yield* streamAgentDesign(agentUrl, { ...ask, modelKey });
     };
+    return { agentSteps: () => agentSteps(this.modelKeys) };
   }
 }
 

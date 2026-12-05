@@ -26,7 +26,7 @@ import { offScheduleReason } from "@/features/strategies/rules/off-schedule";
 import {
   buyRefusal,
   limitPriceOf,
-  needsMarket,
+  testOnlyOf,
   type Listed,
 } from "@/features/strategies/rules/buy-guards";
 import { positionsOf } from "@/features/money/ledger";
@@ -291,7 +291,7 @@ function leastFor(
 }
 
 // Every rule about buying must allow it. The liquidity floor is checked last and alone, so the person is asked about a thin pool only when
-// nothing else stands in the way, and their yes lifts that rule for this buy only.
+// nothing else stands in the way, and their yes lifts that rule for this buy only. A stock with no pool on Base is asked about too.
 function checkBuyRules(
   rules: StrategyRecord["rules"],
   purchase: Parameters<typeof buyRefusal>[1],
@@ -308,6 +308,12 @@ function checkBuyRules(
   const floors = rules.filter(isFloor);
   const thin = buyRefusal(floors, purchase, stocks);
   if (thin) throw new ThinPoolError(thin);
+
+  const testOnly = testOnlyOf(purchase, stocks);
+  if (testOnly.length)
+    throw new ThinPoolError(
+      `No pool on Base for ${testOnly.join(", ")}. This buys on our test market only.`
+    );
 }
 
 // What a trade would do, and the transactions the person's wallet has to send for it, in order. Nothing is sent or recorded here.
@@ -371,7 +377,7 @@ export async function planTrade(
 
   // Checked on the quote, so a price rule is about what would really be paid
   if (request.action === TRADE_SIDE.buy) {
-    const stocks = needsMarket(record.rules) ? await listed() : [];
+    const stocks = await listed();
     const purchase = purchaseOf(record, request.amount, quoted);
     checkBuyRules(record.rules, purchase, stocks, request.buyThinPool);
   }

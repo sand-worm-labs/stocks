@@ -51,11 +51,13 @@ abstract contract VaultFixture is Test {
         });
     }
 
+    function noMoreRules() internal pure returns (StrategyVault.MoreRules memory more) {}
+
     function _deploy(StrategyVault.Rules memory rules) internal returns (StrategyVault) {
         StrategyVault.StockSetup[] memory setups = new StrategyVault.StockSetup[](2);
         setups[0] = StrategyVault.StockSetup(address(nvda), address(nvdaPool), address(router), 10);
         setups[1] = StrategyVault.StockSetup(address(aapl), address(aaplPool), address(router), 10);
-        return new StrategyVault(callbackProxy, address(usdc), executor, rules, setups);
+        return new StrategyVault(address(this), callbackProxy, address(usdc), executor, rules, setups, noMoreRules());
     }
 
     function setUp() public virtual {
@@ -145,7 +147,7 @@ contract StrategyVaultSetupTest is VaultFixture {
         StrategyVault.StockSetup[] memory setups = new StrategyVault.StockSetup[](1);
         setups[0] = StrategyVault.StockSetup(address(other), address(nvdaPool), address(router), 10);
         vm.expectPartialRevert(StrategyVault.PoolIsNotThisStock.selector);
-        new StrategyVault(callbackProxy, address(usdc), executor, baseRules(), setups);
+        new StrategyVault(address(this), callbackProxy, address(usdc), executor, baseRules(), setups, noMoreRules());
     }
 
     function test_refusesARouterThatIsNotForThePoolsFactory() public {
@@ -153,14 +155,14 @@ contract StrategyVaultSetupTest is VaultFixture {
         StrategyVault.StockSetup[] memory setups = new StrategyVault.StockSetup[](1);
         setups[0] = StrategyVault.StockSetup(address(nvda), address(nvdaPool), address(wrong), 10);
         vm.expectPartialRevert(StrategyVault.RouterIsNotForThisPool.selector);
-        new StrategyVault(callbackProxy, address(usdc), executor, baseRules(), setups);
+        new StrategyVault(address(this), callbackProxy, address(usdc), executor, baseRules(), setups, noMoreRules());
     }
 
     function test_refusesTheWrongTickSpacing() public {
         StrategyVault.StockSetup[] memory setups = new StrategyVault.StockSetup[](1);
         setups[0] = StrategyVault.StockSetup(address(nvda), address(nvdaPool), address(router), 100);
         vm.expectPartialRevert(StrategyVault.WrongTickSpacing.selector);
-        new StrategyVault(callbackProxy, address(usdc), executor, baseRules(), setups);
+        new StrategyVault(address(this), callbackProxy, address(usdc), executor, baseRules(), setups, noMoreRules());
     }
 
     function test_refusesAPoolWithTooLittleHistoryForTheAveragePrice() public {
@@ -174,11 +176,11 @@ contract StrategyVaultSetupTest is VaultFixture {
         twice[0] = StrategyVault.StockSetup(address(nvda), address(nvdaPool), address(router), 10);
         twice[1] = twice[0];
         vm.expectPartialRevert(StrategyVault.ListedTwice.selector);
-        new StrategyVault(callbackProxy, address(usdc), executor, baseRules(), twice);
+        new StrategyVault(address(this), callbackProxy, address(usdc), executor, baseRules(), twice, noMoreRules());
 
         StrategyVault.StockSetup[] memory none = new StrategyVault.StockSetup[](0);
         vm.expectPartialRevert(StrategyVault.StockCountOutOfRange.selector);
-        new StrategyVault(callbackProxy, address(usdc), executor, baseRules(), none);
+        new StrategyVault(address(this), callbackProxy, address(usdc), executor, baseRules(), none, noMoreRules());
     }
 }
 
@@ -299,7 +301,7 @@ contract StrategyVaultBuyTest is VaultFixture {
         setups[0] = StrategyVault.StockSetup(address(nvda), address(small), address(router), 10);
         StrategyVault.Rules memory rules = baseRules();
         rules.minPoolDepth = 10_000e6;
-        StrategyVault tight = new StrategyVault(callbackProxy, address(usdc), executor, rules, setups);
+        StrategyVault tight = new StrategyVault(address(this), callbackProxy, address(usdc), executor, rules, setups, noMoreRules());
         usdc.approve(address(tight), type(uint256).max);
         tight.deposit(500e6);
 
@@ -408,39 +410,6 @@ contract StrategyVaultSellAndExitTest is VaultFixture {
         _buy(aapl, 200e6);
     }
 
-    function test_theExecutorCanSellSomeAndTheCostGoesWithIt() public {
-        uint256 held = nvda.balanceOf(address(vault));
-        uint256 usdcBefore = usdc.balanceOf(address(vault));
-
-        vm.prank(executor);
-        vault.sell(address(nvda), held / 2, (held / 2 * 99) / 100);
-
-        assertEq(nvda.balanceOf(address(vault)), held - held / 2);
-        assertGt(usdc.balanceOf(address(vault)), usdcBefore);
-        assertEq(vault.costBasis(address(nvda)), 100e6);
-    }
-
-    function test_aSellNeedsTheOkToo() public {
-        StrategyVault.Rules memory rules = baseRules();
-        rules.approvalRequired = true;
-        StrategyVault asking = _deploy(rules);
-        usdc.approve(address(asking), type(uint256).max);
-        asking.deposit(100e6);
-        asking.approveTrade(0, address(nvda), 50e6);
-        vm.prank(executor);
-        asking.buy(address(nvda), 50e6, _floor(50e6));
-
-        uint256 held = nvda.balanceOf(address(asking));
-        vm.prank(executor);
-        vm.expectRevert();
-        asking.sell(address(nvda), held, (held * 99) / 100);
-
-        asking.approveTrade(1, address(nvda), held);
-        vm.prank(executor);
-        asking.sell(address(nvda), held, (held * 99) / 100);
-        assertEq(nvda.balanceOf(address(asking)), 0);
-    }
-
     function test_theStopLossSellsAStockThatHasFallenFarEnough() public {
         // Bought at $100; at $75 it is down 25%, past the 20% stop
         _setPrice(nvdaPool, ROOT_75, TICK_75);
@@ -484,29 +453,41 @@ contract StrategyVaultSellAndExitTest is VaultFixture {
         assertEq(nvda.balanceOf(address(asking)), 0);
     }
 
+    address internal rc = makeAddr("reactiveContract");
+
     function test_anExitCanBeTriggeredByTheReactiveCallbackForTheOwner() public {
         _setPrice(nvdaPool, ROOT_75, TICK_75);
+        vault.setReactive(rc);
 
         vm.prank(callbackProxy);
-        vault.triggerStockExit(owner, address(nvda));
+        vault.onReactiveCallback(rc);
         assertEq(nvda.balanceOf(address(vault)), 0);
     }
 
     function test_aReactiveTriggerCantSellWhenTheConditionIsNotMet() public {
+        vault.setReactive(rc);
+        uint256 held = nvda.balanceOf(address(vault));
         vm.prank(callbackProxy);
-        vm.expectRevert(StrategyVault.ConditionNotMet.selector);
-        vault.triggerStockExit(owner, address(nvda));
+        vault.onReactiveCallback(rc);
+        // It may buy what is waiting, never sell
+        assertGe(nvda.balanceOf(address(vault)), held);
     }
 
     function test_onlyTheProxyForTheOwnersReactiveContractCanTrigger() public {
         _setPrice(nvdaPool, ROOT_75, TICK_75);
 
+        // No reactive contract named yet
+        vm.prank(callbackProxy);
+        vm.expectPartialRevert(StrategyVault.NotTheReactiveContract.selector);
+        vault.onReactiveCallback(rc);
+
+        vault.setReactive(rc);
         vm.expectRevert("Authorized sender only");
-        vault.triggerStockExit(owner, address(nvda));
+        vault.onReactiveCallback(rc);
 
         vm.prank(callbackProxy);
-        vm.expectRevert("Authorized RVM ID only");
-        vault.triggerStockExit(stranger, address(nvda));
+        vm.expectPartialRevert(StrategyVault.NotTheReactiveContract.selector);
+        vault.onReactiveCallback(stranger);
 
         vm.prank(stranger);
         vm.expectRevert(StrategyVault.NotOwnerOrExecutor.selector);
@@ -519,8 +500,9 @@ contract StrategyVaultSellAndExitTest is VaultFixture {
         _setPrice(aaplPool, ROOT_50, TICK_50);
         // 100 cash + 2 x ~$100 in stock = ~$300, under 75% of $500
 
+        vault.setReactive(rc);
         vm.prank(callbackProxy);
-        vault.triggerPortfolioStop(owner);
+        vault.onReactiveCallback(rc);
 
         assertEq(nvda.balanceOf(address(vault)), 0);
         assertEq(aapl.balanceOf(address(vault)), 0);
@@ -541,6 +523,8 @@ contract StrategyVaultSellAndExitTest is VaultFixture {
         vault.exitAll();
 
         vm.warp(block.timestamp + 90 days + 1);
+        // What the stop sold stays in cash; buying is of money put in after it
+        _deposit(20e6);
         // At $50 a USDC buys twice the stock it did at $100, so the least to accept (1% off) is twice as much
         vm.prank(executor);
         vault.buy(address(nvda), 10e6, (10e6 * 2 * 99) / 100);
@@ -548,10 +532,6 @@ contract StrategyVaultSellAndExitTest is VaultFixture {
     }
 
     function test_thePortfolioStopIsRefusedWhileTheVaultIsNotDownFarEnough() public {
-        vm.prank(callbackProxy);
-        vm.expectRevert(StrategyVault.ConditionNotMet.selector);
-        vault.triggerPortfolioStop(owner);
-
         vm.expectRevert(StrategyVault.ConditionNotMet.selector);
         vault.exitAll();
     }

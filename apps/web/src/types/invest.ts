@@ -1,15 +1,18 @@
-export type OfferKind = "basket" | "etf" | "fund";
+export type OfferKind = "basket" | "etf" | "fund" | "vault";
 
-// Something that can be invested in: a deployed basket or a published fund
+// Something money can go into: a deployed basket, a published fund or the person's own vault
 export type Offer = {
   kind: OfferKind;
   address: string;
   name: string;
-  symbol: string;
+  // A vault has no token, so no symbol
+  symbol?: string;
   stocks: { symbol: string; share?: number }[];
   isMine: boolean;
-  // The strategy a fund of the person's own was published from
+  // The strategy a fund or vault of the person's own was made from
   strategyId?: string;
+  // A vault only: the one wallet that can put money in or take it out
+  wallet?: string;
 };
 
 export type Position = {
@@ -19,6 +22,8 @@ export type Position = {
   // A basket only: money waiting for a round, and money priced whose shares are not collected
   waiting?: number;
   toCollect?: number;
+  // A vault that asks before buying only: money it holds back until its owner says yes
+  toAllow?: number;
 };
 
 export type OfferDetail = Offer & {
@@ -34,15 +39,16 @@ export type WalletPlan = {
   calls: { label: string; to?: `0x${string}`; data: `0x${string}` }[];
 };
 
-export type FundPlan = WalletPlan & {
+// What a fund or a vault will be, shown before it is signed
+export type VaultPlan = WalletPlan & {
   stocks: string[];
   mostUsdc: number;
-  // Rules the strategy has that a fund's contract does not hold to
+  // Rules the strategy has that the contract does not hold to
   notCarried: string[];
 };
 
 export type InvestRequest =
-  | { action: "invest"; wallet: string; amount: number }
+  | { action: "invest" | "approve"; wallet: string; amount: number }
   | { action: "claim" | "cancel" | "leave"; wallet: string };
 
 // One of the person's strategies, as the page offers it

@@ -24,45 +24,60 @@ export type Api = {
   delete(path: string): Promise<unknown>;
 };
 
+type Connection = {
+  baseUrl: string;
+  token: string;
+  fetchImpl: typeof fetch;
+  // Aborted when whoever asked has gone, so nothing is waited for on their behalf
+  callerLeft?: AbortSignal;
+};
+type Request = { method: string; path: string; body?: unknown };
+
+async function sendRequest(
+  { baseUrl, token, fetchImpl, callerLeft }: Connection,
+  { method, path, body }: Request
+) {
+  const tooLong = AbortSignal.timeout(CALL_WAIT_MS);
+  const signal = callerLeft ? AbortSignal.any([tooLong, callerLeft]) : tooLong;
+  try {
+    return await fetchImpl(new URL(path, baseUrl), {
+      method,
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+      signal,
+    });
+  } catch {
+    if (callerLeft?.aborted) throw new ApiError(CALLER_LEFT);
+    if (tooLong.aborted) throw new ApiError(TOOK_TOO_LONG);
+    throw new ApiError("The Sandworm Stocks app could not be reached");
+  }
+}
+
+async function readAnswer(response: Response) {
+  const answer = (await response.json().catch(() => undefined)) as
+    { error?: string } | undefined;
+  if (response.ok) return answer;
+  throw new ApiError(
+    answer?.error ?? `The app answered ${response.status}`,
+    response.status
+  );
+}
+
 // The Sandworm Stocks app, called as the agent's person. The agent's own token goes on to the app untouched: the app decides who it is for
 // and what it may do, so nothing here is a second set of rules that could disagree with the app's.
 export function createApi(
   baseUrl: string,
   token: string,
   fetchImpl: typeof fetch = fetch,
-  // Aborted when whoever asked has gone, so nothing is waited for on their behalf
   callerLeft?: AbortSignal
 ): Api {
+  const connection = { baseUrl, token, fetchImpl, callerLeft };
   async function call(method: string, path: string, body?: unknown) {
-    const tooLong = AbortSignal.timeout(CALL_WAIT_MS);
-    const signal = callerLeft
-      ? AbortSignal.any([tooLong, callerLeft])
-      : tooLong;
-    let response: Response;
-    try {
-      response = await fetchImpl(new URL(path, baseUrl), {
-        method,
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-        body: body === undefined ? undefined : JSON.stringify(body),
-        signal,
-      });
-    } catch {
-      if (callerLeft?.aborted) throw new ApiError(CALLER_LEFT);
-      if (tooLong.aborted) throw new ApiError(TOOK_TOO_LONG);
-      throw new ApiError("The Sandworm Stocks app could not be reached");
-    }
-
-    const answer = (await response.json().catch(() => undefined)) as
-      { error?: string } | undefined;
-    if (!response.ok)
-      throw new ApiError(
-        answer?.error ?? `The app answered ${response.status}`,
-        response.status
-      );
-    return answer;
+    const response = await sendRequest(connection, { method, path, body });
+    return readAnswer(response);
   }
 
   return {

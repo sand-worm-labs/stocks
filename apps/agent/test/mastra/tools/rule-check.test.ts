@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import type { RuleInput } from "../../../src/mastra/tools/design-events";
-import { cleaned, problemWith } from "../../../src/mastra/tools/rule-check";
+import {
+  cleanRule,
+  findRuleProblem,
+} from "../../../src/mastra/tools/rule-check";
 import { withBaseSymbols } from "../../../src/mastra/tools/rule-stocks";
 import { RULE_TYPE } from "../../../src/mastra/tools/rules.constants";
 
@@ -40,61 +43,67 @@ describe("what is wrong with a rule the model writes", () => {
       Object.values(RULE_TYPE).sort()
     );
     for (const rule of RULES) {
-      expect(problemWith(rule, [])).toBeUndefined();
-      expect(cleaned(rule)).toEqual(rule);
+      expect(findRuleProblem(rule, [])).toBeUndefined();
+      expect(cleanRule(rule)).toEqual(rule);
     }
   });
 
   it("is a missing field", () => {
-    expect(problemWith({ type: "budget" }, [])).toMatch(/amount/);
-    expect(problemWith({ type: "portfolio-stop" }, [])).toMatch(/limit/);
-    expect(problemWith({ type: "limit-buy", price: 9 }, [])).toMatch(/symbol/);
-    expect(problemWith({ type: "buy-dip", fall: 0.1 }, [])).toMatch(/days/);
+    expect(findRuleProblem({ type: "budget" }, [])).toMatch(/amount/);
+    expect(findRuleProblem({ type: "portfolio-stop" }, [])).toMatch(/limit/);
+    expect(findRuleProblem({ type: "limit-buy", price: 9 }, [])).toMatch(
+      /symbol/
+    );
+    expect(findRuleProblem({ type: "buy-dip", fall: 0.1 }, [])).toMatch(/days/);
   });
 
   it("is a percent written as a whole number", () => {
-    expect(problemWith({ type: "max-weight", limit: 20 }, [])).toMatch(
+    expect(findRuleProblem({ type: "max-weight", limit: 20 }, [])).toMatch(
       /fraction/
     );
-    expect(problemWith({ type: "buy-dip", fall: 10, days: 5 }, [])).toMatch(
+    expect(findRuleProblem({ type: "buy-dip", fall: 10, days: 5 }, [])).toMatch(
       /fraction/
     );
   });
 
   it("is not a fall rule that leaves out how much to sell", () => {
     const rule = { type: "sell-on-fall" as const, fall: 0.15, days: 21 };
-    expect(problemWith(rule, [])).toBeUndefined();
-    expect(cleaned(rule)).toStrictEqual(rule);
-    expect(problemWith({ ...rule, share: 50 }, [])).toMatch(/fraction/);
+    expect(findRuleProblem(rule, [])).toBeUndefined();
+    expect(cleanRule(rule)).toStrictEqual(rule);
+    expect(findRuleProblem({ ...rule, share: 50 }, [])).toMatch(/fraction/);
   });
 
   it("allows a second fall rule that says something else", () => {
     const all = { type: "sell-on-fall" as const, fall: 0.15, days: 21 };
     const half = { ...all, fall: 0.1, days: 15, share: 0.5 };
-    expect(problemWith(half, [all])).toBeUndefined();
-    expect(problemWith(all, [all])).toMatch(/already/);
+    expect(findRuleProblem(half, [all])).toBeUndefined();
+    expect(findRuleProblem(all, [all])).toMatch(/already/);
   });
 
   it("is a condition in the wrong shape", () => {
     const rule = { type: "buy-when" as const, condition: { above: 100 } };
-    expect(problemWith(rule, [])).toMatch(/shape/);
+    expect(findRuleProblem(rule, [])).toMatch(/shape/);
   });
 
   it("is a rule already added, but not a limit on another stock or another condition", () => {
-    expect(problemWith({ type: "approval" }, [{ type: "approval" }])).toMatch(
+    expect(
+      findRuleProblem({ type: "approval" }, [{ type: "approval" }])
+    ).toMatch(/already/);
+    const apple = { type: "limit-buy" as const, symbol: "AAPLc", price: 90 };
+    expect(findRuleProblem({ ...apple, price: 80 }, [apple])).toMatch(
       /already/
     );
-    const apple = { type: "limit-buy" as const, symbol: "AAPLc", price: 90 };
-    expect(problemWith({ ...apple, price: 80 }, [apple])).toMatch(/already/);
-    expect(problemWith({ ...apple, symbol: "NVDAc" }, [apple])).toBeUndefined();
+    expect(
+      findRuleProblem({ ...apple, symbol: "NVDAc" }, [apple])
+    ).toBeUndefined();
 
     const when = {
       type: "buy-when" as const,
       condition: isAbove("AAPLc", 100),
     };
     const other = { ...when, condition: isAbove("AAPLc", 200) };
-    expect(problemWith(when, [when])).toMatch(/already/);
-    expect(problemWith(other, [when])).toBeUndefined();
+    expect(findRuleProblem(when, [when])).toMatch(/already/);
+    expect(findRuleProblem(other, [when])).toBeUndefined();
   });
 });
 

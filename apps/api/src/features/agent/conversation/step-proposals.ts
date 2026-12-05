@@ -250,6 +250,15 @@ export function moreOfReply(
   );
 }
 
+// The chat's rules never confirm anything: they say where it is done
+export function confirmReply({ record, rules }: Context): Reply {
+  if (rules.isConfirmed) return reply(say(TEXT.rules.alreadyConfirmed));
+  return reply(
+    say(TEXT.rules.howToConfirm),
+    links(link(LINK.editRules, "rules", record.id))
+  );
+}
+
 export function lockedReply(
   { record, rules }: Context,
   what: "rules" | "stocks"

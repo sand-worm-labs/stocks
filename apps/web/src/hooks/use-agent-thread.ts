@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { useSendQueue } from "@/hooks/use-send-queue";
 import {
   answerQuestions,
   decideStep,
@@ -35,13 +36,25 @@ const said = (
   blocks: [{ type: "text", text }],
 });
 
+const failed = (id: string, text: string): AgentMessage => ({
+  id: `${LOCAL_PREFIX}error-${id}`,
+  from: "agent",
+  blocks: [{ type: "error", text }],
+});
+
 // The conversation about one strategy, kept by the API for the signed-in person: loaded when the page opens, added to as they talk, and
 // looked at again whenever they come back to the tab, so it is the same on every page, tab and device.
 export function useAgentThread(strategyId: string) {
   const [messages, setMessages] = useState<AgentMessage[]>([]);
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [state, setState] = useState<ThreadState>("loading");
-  const [thinking, setThinking] = useState(false);
+  const {
+    queued,
+    isSending: thinking,
+    add,
+    remove: unqueue,
+    clear: clearQueue,
+  } = useSendQueue();
   const [model] = useAgentModel();
   const count = useRef(0);
   const isBusy = useRef(false);
@@ -100,19 +113,18 @@ export function useAgentThread(strategyId: string) {
     return () => clearInterval(timer);
   }, [thinking, strategyId]);
 
-  const send = useCallback(
-    async (text: string) => {
+  const deliver = useCallback(
+    async (text: string, chosenModel: string) => {
       const id = String(++count.current);
       const asked = said(`you-${id}`, "user", text);
       isBusy.current = true;
       setMessages(shown => [...shown, asked]);
       setSuggestions([]);
-      setThinking(true);
       try {
         const { messages: kept, superseded } = await sendMessage(
           strategyId,
           text,
-          model
+          chosenModel
         );
         setMessages(shown => {
           const withoutAsked = shown.filter(
@@ -124,29 +136,33 @@ export function useAgentThread(strategyId: string) {
           );
           return kept.reduce(withMessage, older);
         });
-        // The agent's steps are kept in the conversation as it works, so they are read back with its answer
-        void load();
+        // The agent's steps are kept in the conversation as it works, so they are read back with its answer. Waited for, so the
+        // next message in the queue isn't on screen twice.
+        await load();
       } catch (error) {
         setMessages(shown => [
           ...shown,
-          said(
-            `error-${id}`,
-            "agent",
-            `I couldn't answer that. ${errorMessage(error)}`
-          ),
+          failed(id, `I couldn't answer that. ${errorMessage(error)}`),
         ]);
       } finally {
         isBusy.current = false;
-        setThinking(false);
       }
     },
-    [strategyId, model, load]
+    [strategyId, load]
   );
 
-  // The message being answered then comes back saying it was stopped. If the stop doesn't get through, the button is still there.
+  // The model is the one chosen when the message was sent, not when its turn comes
+  const send = useCallback(
+    (text: string) => add(text, together => deliver(together, model)),
+    [add, deliver, model]
+  );
+
+  // What is waiting is dropped, and the message being answered comes back saying it was stopped. If the stop doesn't get through,
+  // the button is still there.
   const stop = useCallback(() => {
+    clearQueue();
     void stopAnswer(strategyId).catch(() => undefined);
-  }, [strategyId]);
+  }, [strategyId, clearQueue]);
 
   const decide = useCallback(
     async (messageId: string, decision: "confirm" | "cancel") => {
@@ -169,7 +185,7 @@ export function useAgentThread(strategyId: string) {
       } catch (error) {
         setMessages(shown => [
           ...withProposalStatus(shown, messageId, "failed"),
-          said(`error-${++count.current}`, "agent", errorMessage(error)),
+          failed(String(++count.current), errorMessage(error)),
         ]);
       } finally {
         isBusy.current = false;
@@ -206,6 +222,8 @@ export function useAgentThread(strategyId: string) {
     suggestions,
     state,
     thinking,
+    queued,
+    unqueue,
     send,
     stop,
     decide,

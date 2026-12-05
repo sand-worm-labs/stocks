@@ -35,6 +35,7 @@ export type Intent =
   | { kind: "delete" }
   | { kind: "change-rules" }
   | { kind: "change-stocks" }
+  | { kind: "confirm" }
   | { kind: "help" }
   | { kind: "unknown" };
 
@@ -102,6 +103,7 @@ export function understand(
     ({ stock }) => !heldNamed.includes(stock.symbol)
   );
 
+  if (WORDS.confirm.test(text)) return { kind: "confirm" };
   if (WORDS.close.test(text)) return { kind: "close" };
   if (WORDS.deleteIt.test(text)) return { kind: "delete" };
   if (WORDS.changeStocks.test(text)) return { kind: "change-stocks" };

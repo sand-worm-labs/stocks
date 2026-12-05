@@ -12,6 +12,9 @@ import { Agent, setGlobalDispatcher } from "undici";
 const PUBLIC_RESOLVERS = ["1.1.1.1", "8.8.8.8"];
 const NOT_FOUND = new Set(["ENOTFOUND", "EAI_AGAIN", "ENODATA"]);
 
+// Sandworm has taken over 15 seconds to connect to, past the 10 that fetch allows unless told
+export const CONNECT_TIMEOUT_MS = 30_000;
+
 const resolver = new dns.Resolver();
 resolver.setServers(PUBLIC_RESOLVERS);
 
@@ -53,7 +56,8 @@ function answer(
   return callback(null, first?.address ?? "", first?.family ?? 4);
 }
 
-/// Every outside call the API makes (fetch) looks hosts up this way from now on
+/// Every outside call the API makes (fetch) looks hosts up this way from now on, and waits this long to connect
 export function lookUpHostsWithFallback() {
-  setGlobalDispatcher(new Agent({ connect: { lookup } }));
+  const connect = { lookup, timeout: CONNECT_TIMEOUT_MS };
+  setGlobalDispatcher(new Agent({ connect }));
 }

@@ -3,6 +3,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { z } from "zod";
 
 import { settings } from "@/config/settings";
+import { CONNECT_TIMEOUT_MS } from "@/infrastructure/network/public-dns";
 import { SandwormError } from "@/infrastructure/sandworm/sandworm.client";
 
 import type { SandwormLogin } from "./sandworm-login";
@@ -110,7 +111,7 @@ export async function finishConnect(
       client_secret: clientSecret,
     }),
     cache: "no-store",
-    signal: AbortSignal.timeout(10_000),
+    signal: AbortSignal.timeout(CONNECT_TIMEOUT_MS),
   }).catch(() => undefined);
   if (!reply?.ok)
     throw new SandwormError(

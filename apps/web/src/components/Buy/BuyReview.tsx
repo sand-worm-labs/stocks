@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { buttonVariants } from "@/components/Button/Button";
 import { GetTestUsdcButton } from "@/components/Faucet/GetTestUsdcButton";
 import { AmountField } from "@/components/Money/AmountField";
+import { ThinPoolAsk } from "@/components/Trading/ThinPoolAsk";
 import { WalletTradeButton } from "@/components/Trading/WalletTradeButton";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ChoiceChips } from "@/components/ui/choice-chips";
@@ -130,9 +131,9 @@ export function BuyReview({
   };
 
   const buy = async () => {
-    if (!request) return;
+    if (!quote.request) return;
     try {
-      await trade(request);
+      await trade(quote.request);
       done();
     } catch (error) {
       toast.error("Couldn't start the strategy", {
@@ -183,7 +184,10 @@ export function BuyReview({
 
       <OrdersTable orders={orders} />
 
-      {!demo && quote.error && (
+      {!demo && quote.error && quote.acceptThinPool && (
+        <ThinPoolAsk reason={quote.error} onAccept={quote.acceptThinPool} />
+      )}
+      {!demo && quote.error && !quote.acceptThinPool && (
         <p role="alert" className="text-error text-[13px] leading-5">
           {quote.error}
         </p>

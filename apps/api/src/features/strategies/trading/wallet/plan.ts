@@ -21,6 +21,7 @@ import {
   StrategyError,
   type StrategyService,
 } from "@/features/strategies/lifecycle/strategy-lifecycle";
+import { ThinPoolError } from "@/features/strategies/lifecycle/strategy-error";
 import { offScheduleReason } from "@/features/strategies/rules/off-schedule";
 import {
   buyRefusal,
@@ -64,6 +65,8 @@ export const planSchema = z.discriminatedUnion("action", [
     amount,
     symbols,
     slippageBps,
+    // The person has been told a pool is thinner than their rule allows, and still wants to buy
+    buyThinPool: z.boolean().optional(),
   }),
   // A share of what is held, or about `amount` USDC of it
   z.object({
@@ -287,6 +290,26 @@ function leastFor(
   return atLimit > minOut ? atLimit : minOut;
 }
 
+// Every rule about buying must allow it. The liquidity floor is checked last and alone, so the person is asked about a thin pool only when
+// nothing else stands in the way, and their yes lifts that rule for this buy only.
+function checkBuyRules(
+  rules: StrategyRecord["rules"],
+  purchase: Parameters<typeof buyRefusal>[1],
+  stocks: Listed[],
+  isThinPoolAccepted = false
+) {
+  const isFloor = ({ type }: (typeof rules)[number]) =>
+    type === RULE_TYPE.minLiquidity;
+  const others = rules.filter(rule => !isFloor(rule));
+  const refusal = buyRefusal(others, purchase, stocks);
+  if (refusal) refuse(refusal, 409);
+  if (isThinPoolAccepted) return;
+
+  const floors = rules.filter(isFloor);
+  const thin = buyRefusal(floors, purchase, stocks);
+  if (thin) throw new ThinPoolError(thin);
+}
+
 // What a trade would do, and the transactions the person's wallet has to send for it, in order. Nothing is sent or recorded here.
 export async function planTrade(
   service: StrategyService,
@@ -350,8 +373,7 @@ export async function planTrade(
   if (request.action === TRADE_SIDE.buy) {
     const stocks = needsMarket(record.rules) ? await listed() : [];
     const purchase = purchaseOf(record, request.amount, quoted);
-    const refusal = buyRefusal(record.rules, purchase, stocks);
-    if (refusal) refuse(refusal, 409);
+    checkBuyRules(record.rules, purchase, stocks, request.buyThinPool);
   }
 
   if (side === TRADE_SIDE.buy) {

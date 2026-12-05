@@ -1,45 +1,29 @@
 import type { IconType } from "react-icons";
 import {
-  PiBasket,
   PiBriefcase,
   PiChartLineUp,
-  PiChartPieSlice,
-  PiClockCounterClockwise,
   PiCoins,
   PiHouse,
+  PiPiggyBank,
 } from "react-icons/pi";
 
 import type { RouteId } from "@/config/routes";
 
-type NavTab = { route: RouteId; icon: IconType; hasAlertCount?: boolean };
+type NavTab = { route: RouteId; icon: IconType };
 
-const HOME: NavTab = { route: "home", icon: PiHouse };
-const PORTFOLIOS: NavTab = { route: "portfolios", icon: PiBriefcase };
-const BASKETS: NavTab = { route: "baskets", icon: PiBasket };
-const FUNDS: NavTab = { route: "funds", icon: PiChartPieSlice };
-const MY_PORTFOLIO: NavTab = { route: "myPortfolio", icon: PiCoins };
-const MARKETS: NavTab = { route: "markets", icon: PiChartLineUp };
-const ACTIVITY: NavTab = {
-  route: "activity",
-  icon: PiClockCounterClockwise,
-  hasAlertCount: true,
-};
-
-export const SECTIONS: NavTab[] = [
-  HOME,
-  MY_PORTFOLIO,
-  PORTFOLIOS,
-  BASKETS,
-  FUNDS,
-  MARKETS,
-  ACTIVITY,
+// Home is where a strategy is started, so a phone needs no tab of its own for that. Activity opens from the bell.
+export const MOBILE_TABS: NavTab[] = [
+  { route: "home", icon: PiHouse },
+  { route: "myPortfolio", icon: PiCoins },
+  { route: "portfolios", icon: PiBriefcase },
+  { route: "invest", icon: PiPiggyBank },
+  { route: "markets", icon: PiChartLineUp },
 ];
 
-// Home is where a strategy is started, so a phone needs no tab of its own for that
-export const MOBILE_TABS: NavTab[] = [
-  HOME,
-  MY_PORTFOLIO,
-  PORTFOLIOS,
-  MARKETS,
-  ACTIVITY,
+// Kept to four. Home is behind the logo and activity behind the bell, so neither needs a tab.
+export const HEADER_TABS: RouteId[] = [
+  "myPortfolio",
+  "portfolios",
+  "invest",
+  "markets",
 ];

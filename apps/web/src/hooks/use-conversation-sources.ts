@@ -22,7 +22,7 @@ export function useConversationSources(
   const latest = researchNotebookIn(messages, otherNotebooks);
   const link = latest && { ...latest, revision: stepsIn(messages, latest) };
   const isLive = Boolean(link) && isBeingResearched(messages, link!);
-  const { view } = useNotebookView(link, isResearching || isLive);
+  const { view } = useNotebookView(link);
   const saved = useContext(SavedSourcesContext);
   const sources = sourcesOf(messages, view, saved);
 

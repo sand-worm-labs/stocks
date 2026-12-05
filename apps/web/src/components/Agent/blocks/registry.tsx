@@ -4,6 +4,7 @@ import type { AgentBlock } from "@/types/agent";
 
 import { ActionsBlock } from "./ActionsBlock";
 import { ChipsBlock } from "./ChipsBlock";
+import { ErrorBlock } from "./ErrorBlock";
 import { FactsBlock } from "./FactsBlock";
 import { NoteBlock } from "./NoteBlock";
 import { ProposalBlock } from "./ProposalBlock";
@@ -22,6 +23,7 @@ type Renderers = {
 
 const RENDERERS: Renderers = {
   text: ({ block }) => <TextBlock text={block.text} />,
+  error: ({ block }) => <ErrorBlock text={block.text} />,
   steps: StepsBlock,
   facts: FactsBlock,
   rules: RulesBlock,

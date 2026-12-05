@@ -91,6 +91,8 @@ export type QuestionsStatus =
 
 export type AgentBlock =
   | { type: "text"; text: string }
+  // Something that went wrong, on the screen's side or in answering. It isn't an answer, so it isn't drawn as one.
+  | { type: "error"; text: string }
   // A card of questions. `id` is the message it is in.
   | {
       type: "questions";

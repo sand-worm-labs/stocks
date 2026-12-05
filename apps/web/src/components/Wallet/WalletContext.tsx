@@ -20,7 +20,8 @@ export type ApproveWith = {
 // Sends one transaction from the connected wallet, on the chain asked for, and answers with its hash. The person confirms it in their wallet, or turns it down.
 export type SendTransaction = (transaction: {
   chainId: number;
-  to: `0x${string}`;
+  // Left out for a transaction that makes a contract
+  to?: `0x${string}`;
   data: `0x${string}`;
 }) => Promise<`0x${string}`>;
 

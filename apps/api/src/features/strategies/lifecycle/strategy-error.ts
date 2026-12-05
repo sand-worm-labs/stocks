@@ -14,3 +14,12 @@ export class StrategyConflict extends StrategyError {
     super("It changed while you were working on it. Try again", 409);
   }
 }
+
+// A buy the strategy's liquidity rule stops, and nothing else does: the person may say they still want it. The code is how the app knows to ask.
+export class ThinPoolError extends StrategyError {
+  readonly code = "thin-pool";
+
+  constructor(message: string) {
+    super(message, 409);
+  }
+}

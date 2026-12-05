@@ -15,6 +15,7 @@ import {
 import { link, links, note, offer, reply, say } from "./replies";
 import {
   closeReply,
+  confirmReply,
   lockedReply,
   moreOfReply,
   sellReply,
@@ -79,9 +80,14 @@ export function answer(intent: Intent, context: Context): Reply {
       return lockedReply(context, "stocks");
     case "delete":
       return deleteReply(context);
+    case "confirm":
+      return confirmReply(context);
     case "help":
     case "unknown":
-      return helpReply({ isTrading: isTrading(context) });
+      return helpReply({
+        isTrading: isTrading(context),
+        isLocked: context.rules.isConfirmed,
+      });
   }
 
   if (context.record.status === "closed") {

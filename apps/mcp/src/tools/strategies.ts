@@ -125,8 +125,9 @@ export function addStrategyTools(server: McpServer, api: Api) {
     "get_market",
     [
       "What the market on Base holds for a strategy's idea: the stocks it is about, found by what each one is (its sector and industry, from the data) and not by a fixed list.",
+      "It is not the whole market: a company or kind of company that isn't here may still be on Base, so look with list_stocks before saying it isn't.",
       "Each candidate has its symbol, company, sector, industry, contract address, price and `liquidity` (what its pool on Base holds; missing means it can't be bought yet), and why it matched. `topics` says, for each kind of company the idea names, how many are listed and how many can be bought; `notes` says what is missing; `sectors` says what the market is made of.",
-      "Start your research here: look at these stocks, say which you used and why, and don't claim a stock that isn't in it.",
+      "Start your research on the idea here: look at these stocks and say which you used and why.",
     ].join(" "),
     { strategyId },
     input => api.get(`/strategies/${path(input.strategyId)}/market`)

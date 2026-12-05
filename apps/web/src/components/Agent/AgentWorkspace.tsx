@@ -15,6 +15,7 @@ import { type ThreadState, useAgentThread } from "@/hooks/use-agent-thread";
 import { useConversationSources } from "@/hooks/use-conversation-sources";
 import { useFollowInStudio } from "@/hooks/use-follow-in-studio";
 import { useRefreshWhenDone } from "@/hooks/use-refresh-when-done";
+import type { QueuedMessage } from "@/hooks/use-send-queue";
 import { ASK_AGENT_EVENT } from "@/lib/agent/ask";
 import { addResearchNote } from "@/lib/agent/client";
 import { openCard } from "@/lib/agent/questions";
@@ -25,6 +26,8 @@ import {
 } from "@/lib/agent/thread";
 import { threadChanged } from "@/lib/agent/watch-thread";
 import { pluralize } from "@/lib/format";
+import { startSaving } from "@/lib/notebook/saving";
+import { notebooksChanged } from "@/lib/notebook/watch-notebook";
 import type {
   AgentMessage,
   AgentScript,
@@ -38,6 +41,7 @@ import { AgentMessageView } from "./AgentMessageView";
 import { AgentSuggestions } from "./AgentSuggestions";
 import { AgentThinking } from "./AgentThinking";
 import { WalletQuestionCard } from "./questions/WalletQuestionCard";
+import { QueuedMessages } from "./QueuedMessages";
 import { ThreadStatus } from "./ThreadStatus";
 
 const BOTTOM_SLACK_PX = 48;
@@ -47,6 +51,9 @@ type Conversation = {
   thinking: boolean;
   send: (message: string) => void;
   stop: () => void;
+  // Sent while an answer was being worked on, and waiting for their turn
+  queued?: QueuedMessage[];
+  unqueue?: (id: string) => void;
   decide?: (messageId: string, decision: "confirm" | "cancel") => void;
   answer?: (messageId: string, answers: Answer[]) => Promise<void>;
   suggestions?: string[];
@@ -125,10 +132,16 @@ function StoredAgent({
   const { retry: reload } = thread;
   const addToResearch = useCallback(
     async (note: string) => {
-      await addResearchNote(strategyId, note);
-      // The research panel reads it now too, not at its next look
-      threadChanged();
-      await reload();
+      const saved = startSaving(strategyId);
+      try {
+        await addResearchNote(strategyId, note);
+        // The research panel reads it now too, not at its next look
+        notebooksChanged();
+        threadChanged();
+        await reload();
+      } finally {
+        saved();
+      }
     },
     [strategyId, reload]
   );
@@ -165,6 +178,8 @@ function AgentPanel({
     thinking,
     send,
     stop,
+    queued = [],
+    unqueue = () => {},
     decide,
     answer,
     suggestions = [],
@@ -329,9 +344,11 @@ function AgentPanel({
           )}
         </div>
         <div className="mx-auto flex w-full max-w-3xl flex-col gap-1.5 px-3 pt-2 pb-2">
+          <QueuedMessages messages={queued} onRemove={unqueue} />
           <AgentComposer
             onSend={send}
-            isDisabled={thinking || state === "loading"}
+            // A kept conversation queues what is sent while it answers; the page's own script takes one at a time
+            isDisabled={state === "loading" || (isScripted && thinking)}
             onStop={thinking ? stop : undefined}
             sourceCount={cover ? sourceCount : undefined}
           />

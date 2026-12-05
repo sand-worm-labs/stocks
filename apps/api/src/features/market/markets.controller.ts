@@ -1,7 +1,8 @@
-import { Controller, Get, Param } from "@nestjs/common";
+import { Controller, Get, Param, Query } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
 
 import { ForPeople } from "@/core/decorators/for-people.decorator";
+import { stocksOfTheme } from "./matching/theme-search";
 import { isBuyable } from "./stock";
 import { StrategyError } from "@/features/strategies/lifecycle/strategy-lifecycle";
 
@@ -16,8 +17,9 @@ export class MarketsController {
 
   // Without each one's price history, a chart's worth of numbers that is for a page to draw
   @Get("stocks")
-  async list() {
-    const stocks = await this.stocks.source.getStocks();
+  async list(@Query("theme") theme?: string) {
+    const market = await this.stocks.market();
+    const stocks = theme ? stocksOfTheme(theme, market) : market.stocks;
     return stocks.map(({ series: _series, ...stock }) => ({
       ...stock,
       isBuyable: isBuyable(stock),

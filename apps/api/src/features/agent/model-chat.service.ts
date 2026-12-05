@@ -238,7 +238,7 @@ export class ModelChat {
       );
       return { replies, offered: suggestions };
     } catch (error) {
-      // The agent is down or refused, or Sandworm would not run the model: the rules answer. Anything else is a bug.
+      // The agent is down or refused, or Sandworm would not run the model: that is said. Anything else is a bug.
       if (!(error instanceof AgentAppError)) throw error;
       const ended = endedReply(error, stop);
       if (ended) {
@@ -247,7 +247,7 @@ export class ModelChat {
       }
       const status = error.status ?? "no status";
       this.log.warn(
-        `The agent could not answer (${where}) after ${Date.now() - startedAt}ms, so the rules did: ${error.message} [${status}]`
+        `The agent could not answer (${where}) after ${Date.now() - startedAt}ms: ${error.message} [${status}]`
       );
       return { replies: [await fallback()] };
     }

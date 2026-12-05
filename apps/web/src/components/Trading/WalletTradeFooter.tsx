@@ -42,9 +42,9 @@ export function WalletTradeFooter({
   const { trade, step } = useWalletTrade(strategyId);
 
   const confirm = async () => {
-    if (!request) return;
+    if (!quote.request) return;
     try {
-      const plan = await trade(request);
+      const plan = await trade(quote.request);
       toast.success(done(plan), {
         description: "Traded from your wallet on Base Sepolia.",
       });

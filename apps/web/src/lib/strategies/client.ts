@@ -8,7 +8,9 @@ import type { IdeaCoverage } from "@/types/coverage";
 export class ApiError extends Error {
   constructor(
     message: string,
-    readonly status: number
+    readonly status: number,
+    // Set when the app can do something about it, such as asking the person first
+    readonly code?: string
   ) {
     super(message);
   }
@@ -41,11 +43,14 @@ export async function call<T>(
     headers: hasBody ? { "Content-Type": "application/json" } : undefined,
     body: hasBody ? JSON.stringify(body) : undefined,
   });
-  const data = (await response.json().catch(() => ({}))) as { error?: string };
+  const data = (await response.json().catch(() => ({}))) as {
+    error?: string;
+    code?: string;
+  };
   if (!response.ok) {
     const message = data.error ?? "Something went wrong. Try again in a moment";
     if (needsConnect(response.status, message)) connectSandworm();
-    throw new ApiError(message, response.status);
+    throw new ApiError(message, response.status, data.code);
   }
   return data as T;
 }
@@ -129,7 +134,13 @@ export const finishResearch = (id: string) =>
 
 // A trade from the person's wallet: what to buy or sell, planned by the API against the pools, and recorded by it from the chain afterwards
 export type WalletTradeRequest = { slippageBps?: number } & (
-  | { action: typeof TRADE_SIDE.buy; amount: number; symbols?: string[] }
+  | {
+      action: typeof TRADE_SIDE.buy;
+      amount: number;
+      symbols?: string[];
+      // The person was told a pool is thinner than their rule allows, and still wants to buy
+      buyThinPool?: boolean;
+    }
   | {
       action: typeof TRADE_SIDE.sell;
       symbols?: string[];

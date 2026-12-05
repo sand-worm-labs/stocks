@@ -74,6 +74,11 @@ export const TOPICS: Record<string, Topic> = {
     categories: ["consumer"],
   },
   restaurants: { industries: /restaurant/i },
+  // "Restaurants" doesn't say food, so the words people use for it are told here
+  food: {
+    industries: /restaurant|food|beverage|confection|farm products|grocery/i,
+  },
+  "fast food": { industries: /restaurant/i },
   airlines: { industries: /airline/i },
   shipping: { industries: /marine|shipping/i },
   cannabis: { names: /cannabis|tilray|canopy/i },
@@ -104,6 +109,9 @@ export const TOPIC_ALIASES: Record<string, string> = {
   bank: "banks",
   banking: "banks",
   restaurant: "restaurants",
+  foods: "food",
+  "food and beverage": "food",
+  "food & beverage": "food",
   airline: "airlines",
   "artificial intelligence": "ai",
   robots: "robotics",

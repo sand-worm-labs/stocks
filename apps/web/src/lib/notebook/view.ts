@@ -36,12 +36,16 @@ export type NotebookRef = {
   revision?: number;
 };
 
+// A read that never answers would stop the notebook being looked at again
+const READ_TIMEOUT_MS = 60_000;
+
 export async function loadNotebookView({
   workspaceId,
   documentId,
 }: NotebookRef): Promise<NotebookView> {
   const response = await fetch(
-    `/api/sandworm/notebooks/${workspaceId}/${documentId}/view`
+    `/api/sandworm/notebooks/${workspaceId}/${documentId}/view`,
+    { signal: AbortSignal.timeout(READ_TIMEOUT_MS) }
   );
   if (!response.ok)
     throw new Error(`The notebook could not be read (${response.status})`);

@@ -30,6 +30,17 @@ describe("the market tools", () => {
     expect(JSON.parse(textOf(result))).toHaveLength(2);
   });
 
+  it("has the app search by a theme, so food finds a restaurant", async () => {
+    const api = fakeApi();
+    api.get.mockResolvedValue([{ symbol: "MCDc" }]);
+    const client = await connect(api);
+    await client.callTool({
+      name: "list_stocks",
+      arguments: { theme: "fast food" },
+    });
+    expect(api.get).toHaveBeenCalledWith("/markets/stocks?theme=fast%20food");
+  });
+
   it("reads one stock by its symbol", async () => {
     const api = fakeApi();
     const client = await connect(api);

@@ -33,3 +33,10 @@ export const getStockDetail = (symbol: string) =>
 // Kept in the database, and read from the API
 export const getCategories = () =>
   fromMarket<Category[]>("/market/categories", []);
+
+// Nothing when the API can't say, so a page never claims there is no pool because a call failed
+export const getHasTestPool = (symbol: string) =>
+  fromMarket<{ hasPool: boolean } | undefined>(
+    `/market/test-market/${encodeURIComponent(symbol)}`,
+    undefined
+  ).then(answer => answer?.hasPool);

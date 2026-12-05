@@ -15,7 +15,10 @@ export const WORDS = {
   changeRules:
     /\b(change|raise|lower|loosen|tighten|edit|update|remove|drop|delete|set|add|make)\b.*\b(rules?|caps?|limits?|stop[- ]?loss|take[- ]?profit|budget|liquidity)\b|\b(stop[- ]?loss|take[- ]?profit)\b/,
   changeStocks:
-    /\b(swap|replace|switch)\b|\b(add|include)\b.*\b(another|a (\w+ )?stock)\b|\bfifth stock\b/,
+    /\b(swap|replace|switch)\b|\b(add|include)\b.*\b(another|a (\w+ )?stock)\b|\b(add|include) ((some|the|more) )*stocks?\b|\bfifth stock\b/,
+  // The whole message, as "before I confirm the rules, look into this" asks for something else
+  confirm:
+    /^\s*((yes|ok|okay|please),? )?(confirm|lock)( (it|them|this|rules|the rules|my rules))?( in)?( please)?[.!]?\s*$/,
   rules: /\b(rules?|limits?|caps?|allowed|constraints?|stop)\b/,
   research: /\b(research|backtest|results?|verdict|findings?|tested|test)\b/,
   cash: /\bcash\b/,
@@ -36,6 +39,18 @@ export const MONEY_INTENTS: Intent["kind"][] = [
   "more-of",
   "close",
 ];
+
+// What only reads the strategy, so the rules can still answer it when the model can't
+export const READ_INTENTS: Intent["kind"][] = [
+  "standing",
+  "holdings",
+  "rules",
+  "cash",
+  "research",
+];
+
+// A message that asks rather than tells: "add more stocks" has the word "stocks" in it but is not a question about them
+export const QUESTION = /^\s*(how|what|which|show)\b|\?\s*$/i;
 
 // A share said in words, as a fraction of what is held
 export const SHARES: [RegExp, number][] = [

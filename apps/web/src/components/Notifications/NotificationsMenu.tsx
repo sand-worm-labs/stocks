@@ -29,7 +29,8 @@ import {
 } from "./NotificationControls";
 import { useNotifications } from "./NotificationsProvider";
 
-const ALL = routeHref("activity", { filter: "alerts" }) ?? "/activity";
+const ALL_ALERTS = routeHref("activity", { filter: "alerts" }) ?? "/activity";
+const ACTIVITY = routeHref("activity") ?? "/activity";
 
 export function NotificationsMenu() {
   const { inbox, archived, unread, now, isUnread, read } = useNotifications();
@@ -86,7 +87,7 @@ export function NotificationsMenu() {
                         href={
                           (action &&
                             routeHref(action.route, undefined, action.slug)) ||
-                          ALL
+                          ALL_ALERTS
                         }
                         onClick={() => {
                           if (isNew) read(id);
@@ -127,15 +128,14 @@ export function NotificationsMenu() {
           )}
         </div>
 
-        {list.length > NOTIFICATIONS_SHOWN && (
-          <Link
-            href={ALL}
-            onClick={close}
-            className="border-border-secondary text-ink-400 hover:text-ink-100 dark:border-border-tertiary block border-t px-4 py-3 text-center text-sm font-medium transition-colors"
-          >
-            See all {list.length} →
-          </Link>
-        )}
+        {/* Always there: the header has no tab for activity */}
+        <Link
+          href={ACTIVITY}
+          onClick={close}
+          className="border-border-secondary text-ink-400 hover:text-ink-100 dark:border-border-tertiary block border-t px-4 py-3 text-center text-sm font-medium transition-colors"
+        >
+          See all activity →
+        </Link>
       </PopoverContent>
     </Popover>
   );

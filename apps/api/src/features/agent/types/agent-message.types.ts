@@ -34,6 +34,8 @@ export type ToolStep = {
 // What a message is made of. A new kind of thing the agent can show is a new member here, and a component for it in the web app.
 export type AgentBlock =
   | { type: "text"; text: string }
+  // Something that went wrong on the way. It isn't an answer, and the model is not told it as one.
+  | { type: "error"; text: string }
   | { type: "facts"; title: string; rows: Fact[] }
   | {
       type: "rules";

@@ -3,7 +3,9 @@
 import { useEffect, useState } from "react";
 
 import { useWallet } from "@/components/Wallet/WalletContext";
+import { TRADE_SIDE } from "@/lib/money/trade.constants";
 import {
+  ApiError,
   errorMessage,
   planWalletTrade,
   type WalletTradePlan,
@@ -13,14 +15,27 @@ import {
 // A pause after the last change, so typing an amount doesn't ask for a price at every key
 const TYPING_PAUSE_MS = 400;
 
-type Quote = { for: string; plan?: WalletTradePlan; error?: string };
+const THIN_POOL = "thin-pool";
 
-// What a trade would do at the pools' prices now. Nothing is asked without a request or a wallet.
+type Quote = {
+  for: string;
+  plan?: WalletTradePlan;
+  error?: string;
+  isThinPool?: boolean;
+};
+
+// What a trade would do at the pools' prices now. Nothing is asked without a request or a wallet. The `request` it gives back is the one
+// quoted, with the person's yes to a thin pool in it, and is the one to trade.
 export function useTradeQuote(
   strategyId: string,
-  request: WalletTradeRequest | undefined
+  asked: WalletTradeRequest | undefined
 ) {
   const { address } = useWallet("now");
+  const [isThinPoolAccepted, setThinPoolAccepted] = useState(false);
+  const request =
+    asked?.action === TRADE_SIDE.buy && isThinPoolAccepted
+      ? { ...asked, buyThinPool: true }
+      : asked;
   // The request is made anew on every render, so its words are what says whether it changed
   const key =
     request && address
@@ -38,10 +53,12 @@ export function useTradeQuote(
         JSON.parse(key) as WalletTradeRequest & { wallet: string }
       )
         .then(plan => isCurrent && setQuote({ for: key, plan }))
-        .catch(
-          (error: unknown) =>
-            isCurrent && setQuote({ for: key, error: errorMessage(error) })
-        );
+        .catch((error: unknown) => {
+          if (!isCurrent) return;
+          const isThinPool =
+            error instanceof ApiError && error.code === THIN_POOL;
+          setQuote({ for: key, error: errorMessage(error), isThinPool });
+        });
     }, TYPING_PAUSE_MS);
     return () => {
       isCurrent = false;
@@ -54,5 +71,10 @@ export function useTradeQuote(
     plan: current?.plan,
     error: current?.error,
     isLoading: Boolean(key) && !current,
+    request,
+    // Offered only while the thin pool is what stands in the way
+    acceptThinPool: current?.isThinPool
+      ? () => setThinPoolAccepted(true)
+      : undefined,
   };
 }

@@ -268,6 +268,37 @@ describe("planning a purchase from a wallet", () => {
     });
   });
 
+  it("asks before buying from a pool thinner than the rule allows, and buys when the person says yes", async () => {
+    const { record } = await setUp();
+    record.rules = [{ type: "min-liquidity", amount: 1e12 }];
+    const buy = { action: "buy", wallet: ME, amount: 100 } as const;
+
+    await expect(planAs(record, buy)).rejects.toMatchObject({
+      code: "thin-pool",
+      message: expect.stringMatching(/pool holds/),
+    });
+    await expect(
+      planAs(record, { ...buy, buyThinPool: true })
+    ).resolves.toMatchObject({ legs: expect.any(Array) });
+  });
+
+  it("keeps every other rule when the person accepts a thin pool", async () => {
+    const { record } = await setUp();
+    record.rules = [
+      { type: "min-liquidity", amount: 1e12 },
+      { type: "max-per-buy", amount: 10 },
+    ];
+
+    await expect(
+      planAs(record, {
+        action: "buy",
+        wallet: ME,
+        amount: 100,
+        buyThinPool: true,
+      })
+    ).rejects.toThrow(/doesn't allow this buy/);
+  });
+
   it("never lets a buy fill above a limit price", async () => {
     const { plan, record } = await setUp();
     const symbol = record.orders![0]!.symbol;

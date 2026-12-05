@@ -20,26 +20,21 @@ const brief = (stock: Stock) => {
   return { symbol, name, price, liquidity, sector, industry, isBuyable };
 };
 
-const isOfTheme = ({ name, sector, industry }: Stock, theme: string) =>
-  [name, sector, industry].some(words =>
-    words?.toLowerCase().includes(theme.toLowerCase())
-  );
-
 // The markets pages: which stocks there are, what each costs and how easily it can be bought, and one stock in full.
 export function addMarketTools(server: McpServer, api: Api) {
   addTool(
     server,
     "list_stocks",
-    "The stocks on offer, each with its price, liquidity (how much its pool holds), sector and industry. Pass buyableOnly true unless the person asks about ones with no token to buy yet: it is a far shorter list. `theme` keeps those whose name, sector or industry says it. get_stock tells everything about one.",
+    "Every stock on offer on Base, whatever any strategy is about, each with its price, liquidity (how much its pool holds), sector and industry. Look here before saying a company isn't on Base or can't be bought. `theme` keeps one company, by name or ticker, or one kind of company ('fast food', 'pharma'). Pass buyableOnly true for a long list; leave it out when asking about a company or kind, so one that is listed with no token to buy yet is still seen. get_stock tells everything about one.",
     {
       buyableOnly: z.boolean().optional(),
       theme: z.string().max(40).optional(),
     },
     async ({ buyableOnly, theme }) => {
-      const stocks = (await api.get("/markets/stocks")) as Stock[];
+      const search = theme ? `?theme=${encodeURIComponent(theme)}` : "";
+      const stocks = (await api.get(`/markets/stocks${search}`)) as Stock[];
       return stocks
         .filter(stock => (buyableOnly ? stock.isBuyable : true))
-        .filter(stock => (theme ? isOfTheme(stock, theme) : true))
         .map(brief);
     }
   );

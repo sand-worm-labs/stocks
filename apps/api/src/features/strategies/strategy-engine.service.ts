@@ -74,12 +74,15 @@ function storeOver(strategies: StrategiesService): StrategyStore {
 // Real daily prices for research. When Yahoo's side says why a stock can't be tested, that is what the person is told, since it is about
 // their stock.
 function pricesFrom(yahoo: YahooService): GetDailyPrices {
+  const logger = new Logger("Prices");
   return async (tickers, years = DEFAULT_YEARS) => {
     try {
       return await yahoo.dailyPrices(tickers, years);
     } catch (error) {
       if (error instanceof UnprocessableEntityException)
         throw new ResearchFailure(error.message);
+      // The person is told only that it failed, so the reason is kept here
+      logger.error(`Daily prices for ${tickers.join(", ")} failed`, error);
       throw new ResearchFailure(
         "The prices could not be reached. Try again in a moment"
       );

@@ -16,6 +16,20 @@ export const CHIP = {
   sellAllOf: (symbol: string) => `Sell all of ${symbol}`,
 } as const;
 
+// The way from a strategy to buying it, each said as the person would ask the agent for it
+export const NEXT_STEP = {
+  research: "Research these stocks",
+  backtest: "Run backtest",
+  report: "Write the report",
+} as const;
+
+// How a model words the same step, so it isn't offered twice
+export const SAME_AS_STEP: readonly { step: string; wording: RegExp }[] = [
+  { step: NEXT_STEP.research, wording: /^research\b.*\bstocks\b/i },
+  { step: NEXT_STEP.backtest, wording: /^(run|start)\b.*\bbacktest/i },
+  { step: NEXT_STEP.report, wording: /^(write|make|create)\b.*\breport/i },
+];
+
 // Links to the app's own pages
 export const LINK = {
   changeIt: "Change it",
@@ -71,6 +85,20 @@ export const NOTHING_MOVES = "Nothing moves until you confirm.";
 export const TEXT = {
   // What is said when the person stops an answer
   stopped: "Stopped.",
+  // Said when the model could not answer. It may have taken steps before it failed, so neither says that nothing changed.
+  modelFailed: {
+    unanswered:
+      "The AI couldn't answer that, so don't take it as done. Try again.",
+    answeredByRules:
+      "The AI couldn't answer, so this is only the app's own short answer.",
+  },
+  // Said when the model could not be asked at all, as it is run through the person's Sandworm login
+  signedOut: {
+    unanswered:
+      "You're signed out of Sandworm, so the AI couldn't answer. Sign out of Stocks and sign in again.",
+    answeredByRules:
+      "You're signed out of Sandworm, so this is only the app's own short answer. Sign out of Stocks and sign in again.",
+  },
   // What is said once the person has given what was asked for
   filled: {
     set: (what: string) => `Set: ${what}.`,
@@ -82,7 +110,7 @@ export const TEXT = {
       `Not added: ${what}. It can't be bought on Base right now.`,
     stillToChoose: (what: string) => `Still to choose: ${what}.`,
     ready:
-      "That is everything I needed. Check it, then press Confirm rules at the top to start the research. The rules lock when you do.",
+      "That is everything I needed. Check it, then press Run backtest at the top. That locks the rules and tests them on past prices.",
   },
   // Why a strategy that is not trading can't be moved, by where it has got to
   notTrading: {
@@ -152,6 +180,9 @@ export const TEXT = {
     inDiagram:
       "Your rules are in the diagram. Change them there or tell me what to change, then confirm.",
     none: "There are no rules yet. Add them in the diagram or tell me what you want.",
+    howToConfirm:
+      "I haven't confirmed anything. Press Run backtest at the top: it locks your rules and tests them on past prices, so change what you want first.",
+    alreadyConfirmed: "Your rules are already confirmed and locked.",
     notLockedYet: (what: "rules" | "stocks") =>
       `The ${what} aren't locked yet: you can change them on the Rules page, then confirm.`,
     lockedRules:
@@ -169,6 +200,8 @@ export const TEXT = {
     whenTrading:
       " I can take out cash or sell a simulated strategy, and I always ask you to confirm first. Buys and sales from your wallet are signed with the buttons on this page.",
     cannot: " I can't change locked rules, or buy stocks for you.",
+    notLocked:
+      " Your rules aren't locked yet: you can change them on the Rules page. I can't buy stocks for you.",
   },
 
   proposals: {

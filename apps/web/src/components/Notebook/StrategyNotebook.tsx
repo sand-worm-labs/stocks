@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 
 import { ResearchFindings } from "@/components/Research/ResearchFindings";
+import { useIsSavingResearch } from "@/hooks/use-is-saving-research";
 import { useResearchThread } from "@/hooks/use-research-thread";
 
 import { NotebookPanel } from "./NotebookPanel";
@@ -25,11 +26,10 @@ export function StrategyNotebook({
   isWriting = false,
   empty = null,
 }: StrategyNotebookProps) {
-  const { findings, link, isLive } = useResearchThread(
-    strategyId,
-    isResearching
-  );
-  if (!link && !findings.length && !isWriting) return empty;
+  const { findings, link } = useResearchThread(strategyId, isResearching);
+  const isSaving = useIsSavingResearch(strategyId);
+  const isExpecting = isWriting || isSaving;
+  if (!link && !findings.length && !isExpecting) return empty;
 
   return (
     <div className="flex min-w-0 flex-col gap-4">
@@ -37,10 +37,11 @@ export function StrategyNotebook({
       {!link && <ResearchFindings findings={findings} />}
       {link && (
         <section aria-label="Research notebook">
-          <NotebookPanel link={link} isLive={isLive} />
+          <NotebookPanel link={link} isExpecting={isExpecting} />
         </section>
       )}
-      {isWriting && <NotebookSkeleton />}
+      {/* With a notebook, it holds the room itself */}
+      {!link && isExpecting && <NotebookSkeleton />}
     </div>
   );
 }

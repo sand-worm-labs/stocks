@@ -7,7 +7,7 @@ import type {
   MissingField,
 } from "./brief.types";
 import { parseBrief } from "./parse";
-import { kindsOf } from "./idea-coverage";
+import { findCompanyKinds } from "./idea-coverage";
 
 const YEARS = { day: 1 / 365, week: 1 / 52, month: 1 / 12, year: 1 } as const;
 const HORIZON_YEARS = {
@@ -64,7 +64,7 @@ function returnTarget(
   };
 }
 
-function positionsConflict(text: string): BriefIssue | undefined {
+function findPositionsConflict(text: string): BriefIssue | undefined {
   const match = text.match(
     /(\d+)\s*(?:\w+\s+){0,2}?(?:stocks|positions|companies|names)\D{0,40}?(?:at least|min(?:imum)?(?: of)?|each)\D{0,10}?(\d{1,3})\s?%/i
   );
@@ -87,7 +87,7 @@ function positionsConflict(text: string): BriefIssue | undefined {
   };
 }
 
-function lossLimit(
+function findLossLimitIssue(
   text: string,
   { loss }: BriefFields
 ): BriefIssue | undefined {
@@ -120,8 +120,8 @@ export function analyzeBrief(text: string): BriefAnalysis {
 
   const issues = [
     returnTarget(text, fields),
-    positionsConflict(text),
-    lossLimit(text, fields),
+    findPositionsConflict(text),
+    findLossLimitIssue(text, fields),
   ].filter((issue): issue is BriefIssue => !!issue);
   const missing = FIELDS.filter(field => !fields[field]);
   const understood =
@@ -130,7 +130,7 @@ export function analyzeBrief(text: string): BriefAnalysis {
     fields.minLiquidity !== undefined ||
     !!fields.include.items.length ||
     !!fields.avoid.items.length ||
-    kindsOf(text).length > 0;
+    findCompanyKinds(text).length > 0;
 
   if (!understood && !issues.length)
     return { status: "unreadable", fields, issues, missing };

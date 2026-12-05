@@ -12,13 +12,13 @@ export class StocksService {
 
   constructor(universe: UniverseService, categories: CategoriesService) {
     this.source = createStockSource(
-      () => universe.stocks(),
+      () => universe.listStocks(),
       () => categories.list()
     );
   }
 
   /// Today's price of each stock on offer, by symbol
-  async prices(): Promise<Record<string, number>> {
+  async readPrices(): Promise<Record<string, number>> {
     const stocks = await this.source.getStocks();
     return Object.fromEntries(
       stocks.flatMap(({ symbol, price }) => (price ? [[symbol, price]] : []))
@@ -26,7 +26,7 @@ export class StocksService {
   }
 
   /// What the agent looks at when it designs and researches a strategy
-  async market() {
+  async readMarket() {
     const [stocks, categories] = await Promise.all([
       this.source.getStocks(),
       this.source.getCategories(),

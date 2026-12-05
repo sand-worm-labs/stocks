@@ -12,7 +12,7 @@ const list = (items: string[]) =>
     : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
 
 /// What is said when the stocks on Base can't be read: nothing about what is or isn't there, only that it couldn't be checked
-export const unavailableCoverage = (): IdeaCoverage => ({
+export const getUnavailableCoverage = (): IdeaCoverage => ({
   basis: "unavailable",
   couldntMatch: [],
   listedOnly: [],
@@ -39,21 +39,21 @@ type AiInput = {
 
 /// The coverage of a strategy the person's AI designed. The AI read what they meant and searched Base itself, so this judges the stocks it
 /// chose, not words picked out of the idea: whether it found any, and whether they can still be bought.
-export function aiCoverage({
+export function describeDesignCoverage({
   focus,
   symbols,
   market,
   maxShare,
 }: AiInput): IdeaCoverage {
-  if (!hasMarket(market)) return unavailableCoverage();
+  if (!hasMarket(market)) return getUnavailableCoverage();
 
-  const buyable = (symbol: string) =>
+  const isStockBuyable = (symbol: string) =>
     market.stocks.some(stock => stock.symbol === symbol && isBuyable(stock));
   const tests = symbols.map(symbol => ({
     symbol,
     name: market.stocks.find(stock => stock.symbol === symbol)?.name ?? symbol,
   }));
-  const gone = focus.symbols.filter(symbol => !buyable(symbol));
+  const gone = focus.symbols.filter(symbol => !isStockBuyable(symbol));
   const cashLeft =
     maxShare && tests.length ? Math.max(0, 1 - tests.length * maxShare) : 0;
   const cashNote =

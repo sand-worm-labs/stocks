@@ -3,7 +3,7 @@ import { SignJWT } from "jose";
 import {
   CONNECT_COOKIE,
   finishConnect,
-  safeReturnTo,
+  toSafeReturnPath,
   startConnect,
 } from "@/features/auth/sandworm/sandworm-connect";
 import { stubEnv, unstubAllEnvs } from "../../../support/env";
@@ -150,7 +150,7 @@ describe("connecting Sandworm", () => {
 
 describe("where they are sent back to", () => {
   it("is a page on this site, and nothing else", () => {
-    expect(safeReturnTo("/strategies/abc?x=1")).toBe("/strategies/abc?x=1");
+    expect(toSafeReturnPath("/strategies/abc?x=1")).toBe("/strategies/abc?x=1");
     for (const wrong of [
       undefined,
       "",
@@ -159,7 +159,7 @@ describe("where they are sent back to", () => {
       "/\\evil.test",
       "strategies",
     ])
-      expect(safeReturnTo(wrong)).toBe("/");
+      expect(toSafeReturnPath(wrong)).toBe("/");
   });
 
   it("has a cookie of its own", () => {

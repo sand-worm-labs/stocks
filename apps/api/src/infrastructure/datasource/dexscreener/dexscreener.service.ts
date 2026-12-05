@@ -42,7 +42,7 @@ export class DexScreenerService {
   constructor(@Inject(MARKET_FETCH) private readonly send: typeof fetch) {}
 
   /// Each token's deepest pool on Base, as it stands. A feed that fails gives what it last gave, or nothing.
-  async quotes(addresses: string[]): Promise<PoolQuote[]> {
+  async fetchPoolQuotes(addresses: string[]): Promise<PoolQuote[]> {
     const key = [...new Set(addresses.map(address => address.toLowerCase()))]
       .sort()
       .join(",");

@@ -5,50 +5,50 @@ import { DataSource } from "typeorm";
 
 import { settings } from "@/config/settings";
 import { StocksService } from "@/features/market/stocks.service";
-import { stocksFor, valuedRecord } from "@/features/money/venue-prices";
+import { priceStocks, toValuedRecord } from "@/features/money/venue-prices";
 import {
-  answersIn,
+  readAnswers,
   isMissingSettings,
 } from "@/features/strategies/brief/follow-up";
-import { coverageOf } from "@/features/strategies/brief/idea-coverage";
-import { symbolsOf } from "@/features/strategies/language/evaluate";
+import { describeRecordCoverage } from "@/features/strategies/brief/idea-coverage";
+import { listSymbols } from "@/features/strategies/language/evaluate";
 import { StrategyNotebook } from "@/features/strategies/entities/strategy-notebook.entity";
-import { notebookAt } from "@/features/strategies/notebooks/notebook-at";
+import { findNotebookAt } from "@/features/strategies/notebooks/notebook-at";
 import { StrategyEngine } from "@/features/strategies/strategy-engine.service";
 import { StrategyError } from "@/features/strategies/lifecycle/strategy-lifecycle";
-import { rulesView } from "@/features/strategies/rules/rules-view";
+import { buildRulesView } from "@/features/strategies/rules/rules-view";
 import type { StrategyRecord } from "@/features/strategies/types/strategy-record";
 
 import { answer } from "./conversation/answer";
 import { TEXT } from "./conversation/conversation.constants";
 import type { Context } from "./conversation/context";
-import { milestonesOf } from "./conversation/milestones";
+import { listMilestones } from "./conversation/milestones";
 import {
   withoutModelReply,
   type WhyNoModel,
 } from "./conversation/without-model-reply";
-import { carryOut } from "./conversation/carry-out";
+import { executeStep } from "./conversation/carry-out";
 import { nextStepsOf, withNextSteps } from "./conversation/next-steps";
-import { researchNotebookOf } from "./conversation/research-notebook";
-import { filledReply } from "./conversation/filled-reply";
+import { findResearchNotebook } from "./conversation/research-notebook";
+import { buildFilledReply } from "./conversation/filled-reply";
 import {
   moveCards,
-  rowOf,
+  toRow,
   supersedePending,
   supersedeQuestions,
-  timeAfter,
+  getTimeAfter,
   toMessage,
 } from "./conversation/message-rows";
 import { note, offer, reply, say } from "./conversation/replies";
 import { asNow } from "./questions/questions-now";
 import type { Question } from "./types/question.types";
-import { standingOf } from "@/features/money/standing";
+import { computeStanding } from "@/features/money/standing";
 import { deployPaceWords } from "./conversation/deploy-pace";
-import { standingWords } from "./conversation/standing-words";
-import { stageOf, suggestionsOf } from "./conversation/suggestions";
-import { isReadyForResearch, summaryReply } from "./conversation/summary-reply";
+import { describeStanding } from "./conversation/standing-words";
+import { toStageKey, getSuggestions } from "./conversation/suggestions";
+import { isReadyForResearch, buildSummaryReply } from "./conversation/summary-reply";
 import { INTENT_OF_TOOL } from "./conversation/tool-intents";
-import { understand } from "./conversation/understand";
+import { readIntent } from "./conversation/understand";
 import { MOST_MESSAGES, PROPOSAL_LIFETIME_MS } from "./agent.constants";
 import { AgentMessageRow } from "./entities/agent-message.entity";
 import { ModelChat } from "./model-chat.service";
@@ -94,7 +94,7 @@ export class AgentThread {
 
   /// The conversation so far, with what has happened to the strategy put into it
   async open(ownerId: string, strategyId: string): Promise<Thread> {
-    const record = await this.strategyOf(ownerId, strategyId);
+    const record = await this.getStrategy(ownerId, strategyId);
     await this.noteMilestones(record);
     const rows = await this.messages.find({
       where: { strategyId },
@@ -103,18 +103,18 @@ export class AgentThread {
     });
     // Newest first as read, so the first is the chat's last message
     const [last] = rows;
-    const offered = suggestionsOf(record, last?.suggestions);
+    const offered = getSuggestions(record, last?.suggestions);
     const oldestFirst = rows.toReversed();
-    const notebooks = await this.notebooksOf(strategyId);
+    const notebooks = await this.findNotebooks(strategyId);
     const others = notebooks.filter(({ kind }) => kind !== "research");
     const otherNotebooks = others.flatMap(
-      ({ url }) => notebookAt(url)?.id ?? []
+      ({ url }) => findNotebookAt(url)?.id ?? []
     );
 
     // A strategy from before it had a folder has its research notebook only in the chat
     const said = oldestFirst.flatMap(({ blocks }) => blocks);
     const otherUrls = others.map(({ url }) => url);
-    const toldResearch = researchNotebookOf(said, record.research, otherUrls);
+    const toldResearch = findResearchNotebook(said, record.research, otherUrls);
     const kinds = notebooks.map(({ kind }) => kind);
     const steps = nextStepsOf(record, {
       hasResearch: kinds.includes("research") || Boolean(toldResearch),
@@ -130,7 +130,7 @@ export class AgentThread {
   }
 
   // The strategy's folder and the notebooks in it
-  private notebooksOf(strategyId: string) {
+  private findNotebooks(strategyId: string) {
     const repository = this.dataSource.getRepository(StrategyNotebook);
     return repository.findBy({ strategyId });
   }
@@ -147,27 +147,27 @@ export class AgentThread {
     said: string,
     ask: { model?: string; sandwormToken?: string; isIdea?: boolean } = {}
   ) {
-    const before = await this.strategyOf(ownerId, strategyId);
-    const answered = await this.answerTo(ownerId, strategyId, said, ask);
-    if (isReadyForResearch(before)) return answered;
+    const before = await this.getStrategy(ownerId, strategyId);
+    const buildDecisionReply = await this.answerTo(ownerId, strategyId, said, ask);
+    if (isReadyForResearch(before)) return buildDecisionReply;
 
-    const after = await this.strategyOf(ownerId, strategyId);
-    if (!isReadyForResearch(after)) return answered;
+    const after = await this.getStrategy(ownerId, strategyId);
+    if (!isReadyForResearch(after)) return buildDecisionReply;
     const summary = this.messages.create(
-      rowOf(
+      toRow(
         ownerId,
         strategyId,
-        summaryReply(after),
-        timeAfter(answered.messages)
+        buildSummaryReply(after),
+        getTimeAfter(buildDecisionReply.messages)
       )
     );
     const kept = await this.messages.save(summary);
-    return { ...answered, messages: [...answered.messages, toMessage(kept)] };
+    return { ...buildDecisionReply, messages: [...buildDecisionReply.messages, toMessage(kept)] };
   }
 
   /// Stops what the agent is working on in this chat, if it is working on anything
   async stop(ownerId: string, strategyId: string) {
-    await this.strategyOf(ownerId, strategyId);
+    await this.getStrategy(ownerId, strategyId);
     return { stopped: this.modelChat.stop(strategyId) };
   }
 
@@ -179,7 +179,7 @@ export class AgentThread {
   ) {
     const agentUrl = settings().agentApp.url;
     const { model, sandwormToken, isIdea = false } = ask;
-    const text = isIdea ? await this.ideaToAnswer(ownerId, strategyId) : said;
+    const text = isIdea ? await this.findIdeaToAnswer(ownerId, strategyId) : said;
 
     // A reply that settles what was asked for is set here, with or without a model, so what is kept is the person's own words
     const filled = isIdea
@@ -188,27 +188,27 @@ export class AgentThread {
     if (filled) return this.sayFromRules(ownerId, strategyId, text, filled);
 
     if (!agentUrl || !model) {
-      const said = await this.rulesAnswer(ownerId, strategyId, text);
+      const said = await this.answerByRules(ownerId, strategyId, text);
       return this.sayFromRules(ownerId, strategyId, text, said, isIdea);
     }
     if (!sandwormToken) {
       const why = TEXT.signedOut;
-      const said = await this.noModelAnswer(ownerId, strategyId, text, why);
+      const said = await this.sayNoModel(ownerId, strategyId, text, why);
       return this.sayFromRules(ownerId, strategyId, text, said, isIdea);
     }
 
-    const stageNow = async () => {
-      const record = await this.strategyOf(ownerId, strategyId);
-      return stageOf(record);
+    const readStage = async () => {
+      const record = await this.getStrategy(ownerId, strategyId);
+      return toStageKey(record);
     };
-    const whenModelFails = (isOutOfCredit: boolean) => {
+    const answerWithoutModel = (isOutOfCredit: boolean) => {
       const why = isOutOfCredit ? TEXT.outOfCredit : TEXT.modelFailed;
-      return this.noModelAnswer(ownerId, strategyId, text, why);
+      return this.sayNoModel(ownerId, strategyId, text, why);
     };
-    const record = await this.strategyOf(ownerId, strategyId);
-    const messageNumber = await this.messageNumber(strategyId, isIdea);
-    const pace = deployPaceWords(record, messageNumber);
-    const standing = [standingWords(record), pace].filter(Boolean).join(" ");
+    const record = await this.getStrategy(ownerId, strategyId);
+    const countMessageNumber = await this.countMessageNumber(strategyId, isIdea);
+    const pace = deployPaceWords(record, countMessageNumber);
+    const standing = [describeStanding(record), pace].filter(Boolean).join(" ");
     return this.modelChat.say(
       {
         backtest: record.research,
@@ -221,29 +221,29 @@ export class AgentThread {
         model,
         isAlreadyKept: isIdea,
       },
-      whenModelFails,
-      stageNow
+      answerWithoutModel,
+      readStage
     );
   }
 
   // Which of the person's messages is being answered. The idea is kept before it is answered, any other message after.
-  private async messageNumber(strategyId: string, isAlreadyKept: boolean) {
+  private async countMessageNumber(strategyId: string, isAlreadyKept: boolean) {
     const kept = await this.messages.countBy({ strategyId, author: "user" });
     return isAlreadyKept ? kept : kept + 1;
   }
 
   // Sets what the person's words give of what their strategy still lacks, and says what that was and what is left to give
   private async fillFrom(ownerId: string, strategyId: string, text: string) {
-    const record = await this.strategyOf(ownerId, strategyId);
+    const record = await this.getStrategy(ownerId, strategyId);
     const isBeingLookedOver =
       record.status === "draft" && record.stage === "rules";
     if (!isBeingLookedOver || !isMissingSettings(record)) return undefined;
     // The market is only for companies named outright, which are looked for while there are no stocks. Without it the rest is still read.
-    const needsStocks = !symbolsOf(record.strategy.root).length;
+    const needsStocks = !listSymbols(record.strategy.root).length;
     const market = needsStocks
-      ? await this.stocks.market().catch(() => undefined)
+      ? await this.stocks.readMarket().catch(() => undefined)
       : undefined;
-    const answers = answersIn(text, record, market);
+    const answers = readAnswers(text, record, market);
     if (!answers) return undefined;
 
     const filled = await this.engine.steps.fillSettings(
@@ -251,12 +251,12 @@ export class AgentThread {
       strategyId,
       answers
     );
-    return filledReply(answers, filled);
+    return buildFilledReply(answers, filled);
   }
 
   // Only a chat nobody has answered yet takes the idea, so opening the strategy twice can't make it answer twice
-  private async ideaToAnswer(ownerId: string, strategyId: string) {
-    const record = await this.strategyOf(ownerId, strategyId);
+  private async findIdeaToAnswer(ownerId: string, strategyId: string) {
+    const record = await this.getStrategy(ownerId, strategyId);
     await this.noteMilestones(record);
     const hasAgentSpoken = await this.messages.exists({
       where: { strategyId, author: "agent" },
@@ -267,13 +267,13 @@ export class AgentThread {
   }
 
   // What the app's own rules say to it, from the strategy as it stands
-  private async rulesAnswer(ownerId: string, strategyId: string, text: string) {
+  private async answerByRules(ownerId: string, strategyId: string, text: string) {
     const { intent, context } = await this.readBy(ownerId, strategyId, text);
     return answer(intent, context);
   }
 
   // What is said to it when there is no answer from the model
-  private async noModelAnswer(
+  private async sayNoModel(
     ownerId: string,
     strategyId: string,
     text: string,
@@ -286,9 +286,9 @@ export class AgentThread {
 
   // What the rules take a message to ask, with what they answer it from
   private async readBy(ownerId: string, strategyId: string, text: string) {
-    const context = await this.contextOf(ownerId, strategyId);
-    const standing = standingOf(context.record, context.stocks);
-    const intent = understand(text, {
+    const context = await this.buildContext(ownerId, strategyId);
+    const standing = computeStanding(context.record, context.stocks);
+    const intent = readIntent(text, {
       held: standing.positions,
       listed: context.stocks,
     });
@@ -320,10 +320,10 @@ export class AgentThread {
               createdAt: askedAt,
             })
           );
-      const answered = await rows.save(
-        rows.create(rowOf(ownerId, strategyId, said, answeredAt))
+      const buildDecisionReply = await rows.save(
+        rows.create(toRow(ownerId, strategyId, said, answeredAt))
       );
-      const kept = asked ? [asked, answered] : [answered];
+      const kept = asked ? [asked, buildDecisionReply] : [buildDecisionReply];
       return { messages: kept.map(toMessage), superseded };
     });
   }
@@ -337,7 +337,7 @@ export class AgentThread {
     session: string,
     told: ToolTold
   ) {
-    await this.strategyOf(ownerId, strategyId);
+    await this.getStrategy(ownerId, strategyId);
     const { request, client, notebookUrl, isAppAgent, ...step } = told;
     // The person's own words are in the app's chat already. What its agent passes as theirs is its own retelling, never to be shown as them.
     if (request && !isAppAgent)
@@ -362,7 +362,7 @@ export class AgentThread {
       await this.keepOnce(
         ownerId,
         strategyId,
-        answer(intent, await this.contextOf(ownerId, strategyId))
+        answer(intent, await this.buildContext(ownerId, strategyId))
       );
   }
 
@@ -373,7 +373,7 @@ export class AgentThread {
     strategyId: string,
     said: { request?: string; message: string; session?: string }
   ) {
-    await this.strategyOf(ownerId, strategyId);
+    await this.getStrategy(ownerId, strategyId);
     const answeredAt = new Date();
     const askedAt = new Date(
       (said.session ? Date.parse(said.session) : answeredAt.getTime()) - 1
@@ -398,14 +398,14 @@ export class AgentThread {
     strategyId: string,
     design: { said: string; steps: ToolStep[]; questions?: Question[] }
   ) {
-    const record = await this.strategyOf(ownerId, strategyId);
+    const record = await this.getStrategy(ownerId, strategyId);
     const blocks: AgentBlock[] = [
       ...(design.said ? [say(design.said)] : []),
       ...(design.steps.length
         ? [{ type: "tool-run" as const, steps: design.steps }]
         : []),
       // An idea that said everything gets its summary straight away
-      ...(isReadyForResearch(record) ? summaryReply(record).blocks : []),
+      ...(isReadyForResearch(record) ? buildSummaryReply(record).blocks : []),
     ];
     const items = design.questions ?? [];
     if (!blocks.length && !items.length) return;
@@ -436,14 +436,14 @@ export class AgentThread {
       order: { createdAt: "DESC", id: "DESC" },
       take: 1,
     });
-    const words = (blocks: AgentMessageRow["blocks"]) =>
+    const normalizeWords = (blocks: AgentMessageRow["blocks"]) =>
       blocks
         .map(block => (block.type === "text" ? block.text : ""))
         .join(" ")
         .replace(/\s+/g, " ")
         .trim()
         .toLowerCase();
-    if (last && words(last.blocks) === words([say(text)])) return;
+    if (last && normalizeWords(last.blocks) === normalizeWords([say(text)])) return;
     await this.messages.save(
       this.messages.create({
         strategyId,
@@ -500,7 +500,7 @@ export class AgentThread {
     messageId: string,
     decision: "confirm" | "cancel"
   ) {
-    await this.strategyOf(ownerId, strategyId);
+    await this.getStrategy(ownerId, strategyId);
     const proposed = await this.messages.findOneBy({
       id: messageId,
       strategyId,
@@ -517,7 +517,7 @@ export class AgentThread {
         decision === "cancel"
           ? "Cancelled. Nothing was changed."
           : "That was a while ago and prices have moved, so I did not do it. Ask me again and I will work it out afresh.";
-      return this.answered(
+      return this.buildDecisionReply(
         ownerId,
         strategyId,
         messageId,
@@ -528,12 +528,12 @@ export class AgentThread {
     // Two confirms at once (a double click, two tabs) are one: only the first finds it pending
     const isFirst = await this.claim(messageId, "pending", "working");
     if (!isFirst)
-      return this.answered(ownerId, strategyId, messageId, undefined);
+      return this.buildDecisionReply(ownerId, strategyId, messageId, undefined);
 
     try {
       const runTool = (tool: string, args: Record<string, unknown>) =>
         this.modelChat.runTool(ownerId, tool, args);
-      const done = await carryOut(
+      const done = await executeStep(
         this.engine.steps,
         ownerId,
         strategyId,
@@ -541,11 +541,11 @@ export class AgentThread {
         runTool
       );
       await this.claim(messageId, "working", "done");
-      return this.answered(ownerId, strategyId, messageId, done);
+      return this.buildDecisionReply(ownerId, strategyId, messageId, done);
     } catch (error) {
       await this.claim(messageId, "working", "failed");
       if (!(error instanceof StrategyError)) throw error;
-      return this.answered(
+      return this.buildDecisionReply(
         ownerId,
         strategyId,
         messageId,
@@ -557,33 +557,33 @@ export class AgentThread {
     }
   }
 
-  private async strategyOf(ownerId: string, strategyId: string) {
+  private async getStrategy(ownerId: string, strategyId: string) {
     const { steps } = this.engine;
-    return steps.settle(await steps.owned(ownerId, strategyId));
+    return steps.settle(await steps.getOwned(ownerId, strategyId));
   }
 
-  private async contextOf(
+  private async buildContext(
     ownerId: string,
     strategyId: string
   ): Promise<Context> {
-    const record = await this.strategyOf(ownerId, strategyId);
+    const record = await this.getStrategy(ownerId, strategyId);
     // The agent answers without prices when the market is down: what was paid stands in for them
     const market = await this.stocks
-      .market()
+      .readMarket()
       .catch(() => ({ stocks: [], categories: [] }));
     // A wallet's strategy is spoken of at the prices it can sell at
-    const pools = await this.engine.poolPrices([record]);
-    const stocks = stocksFor(
+    const pools = await this.engine.readPoolPrices([record]);
+    const stocks = priceStocks(
       record,
       market.stocks,
       pools
     ) as typeof market.stocks;
-    const valued = valuedRecord(record, pools);
+    const valued = toValuedRecord(record, pools);
     return {
       record: valued,
       stocks,
-      rules: rulesView(valued, record.status === "live" ? stocks : []),
-      coverage: coverageOf(record, market),
+      rules: buildRulesView(valued, record.status === "live" ? stocks : []),
+      coverage: describeRecordCoverage(record, market),
       now: new Date(),
     };
   }
@@ -600,7 +600,7 @@ export class AgentThread {
     const asStored = JSON.parse(JSON.stringify(said.blocks)) as unknown;
     if (last && isDeepStrictEqual(last.blocks, asStored)) return;
     await this.messages.save(
-      this.messages.create(rowOf(ownerId, strategyId, said, new Date()))
+      this.messages.create(toRow(ownerId, strategyId, said, new Date()))
     );
   }
 
@@ -621,7 +621,7 @@ export class AgentThread {
   }
 
   // The proposal's own message as it stands now, and the agent's answer to the decision when there is one
-  private async answered(
+  private async buildDecisionReply(
     ownerId: string,
     strategyId: string,
     messageId: string,
@@ -632,7 +632,7 @@ export class AgentThread {
     if (!said) return { messages };
 
     const row = await this.messages.save(
-      this.messages.create(rowOf(ownerId, strategyId, said, new Date()))
+      this.messages.create(toRow(ownerId, strategyId, said, new Date()))
     );
     return { messages: [...messages, toMessage(row)] };
   }
@@ -641,7 +641,7 @@ export class AgentThread {
   // beyond what its own pages say.
   private async noteMilestones(record: StrategyRecord) {
     if (record.status !== "live" && record.status !== "closed") return;
-    const rows = milestonesOf(record).map(({ key, from, blocks, at }) => ({
+    const rows = listMilestones(record).map(({ key, from, blocks, at }) => ({
       strategyId: record.id,
       ownerId: record.ownerId,
       author: from,

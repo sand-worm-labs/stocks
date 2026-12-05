@@ -7,17 +7,17 @@ import {
   SandwormError,
 } from "@/infrastructure/sandworm/sandworm.client";
 import {
-  researchNotebook,
+  buildResearchNotebook,
   RESULT_MARKER,
 } from "@/features/research/sandworm/notebooks";
 import {
   REPORT_SECTIONS,
-  sectionTitle,
+  getSectionTitle,
 } from "@/features/research/report-outline";
 import {
   createSandwormProducer,
-  inputsFor,
-  limitsOf,
+  buildInputs,
+  readLimits,
   type TemplateClient,
 } from "@/features/research/sandworm/template-producer";
 import type { StrategyRecord } from "@/features/strategies/types/strategy-record";
@@ -69,7 +69,7 @@ theme = types.ModuleType("sandworm_theme"); theme.chart = lambda *a, **k: None
 sys.modules.update({"plotly": plotly, "plotly.graph_objects": go, "sandworm_theme": theme})
 `;
 
-function printedBy(plan: ReturnType<typeof researchNotebook>) {
+function printedBy(plan: ReturnType<typeof buildResearchNotebook>) {
   const code = [
     STUBS,
     ...plan.cells
@@ -79,7 +79,7 @@ function printedBy(plan: ReturnType<typeof researchNotebook>) {
   return execFileSync("python3", ["-I", "-c", code], { encoding: "utf8" });
 }
 
-function runPython(plan: ReturnType<typeof researchNotebook>) {
+function runPython(plan: ReturnType<typeof buildResearchNotebook>) {
   return printedBy(plan)
     .split("\n")
     .filter(line => line.startsWith(RESULT_MARKER))
@@ -103,8 +103,8 @@ const hasPython = (() => {
 
 describe("what the strategy asks for", () => {
   it("is read from its rules", () => {
-    expect(limitsOf(record)).toEqual({ stop: 0.2, pause: 63, maxShare: 0.5 });
-    expect(limitsOf({ rules: [] })).toEqual({
+    expect(readLimits(record)).toEqual({ stop: 0.2, pause: 63, maxShare: 0.5 });
+    expect(readLimits({ rules: [] })).toEqual({
       stop: null,
       pause: 63,
       maxShare: undefined,
@@ -112,7 +112,7 @@ describe("what the strategy asks for", () => {
   });
 
   it("gives the notebooks the plan's weights, as the shares the tokens follow, with real prices for them", async () => {
-    const { inputs, panic } = await inputsFor(record, getPrices);
+    const { inputs, panic } = await buildInputs(record, getPrices);
     expect(inputs.weights).toEqual({ NVDA: 0.4, TSLA: 0.4 });
     expect(Object.keys(inputs.closes).sort()).toEqual(["NVDA", "SPY", "TSLA"]);
     expect(panic).toBe(0.2);
@@ -127,7 +127,7 @@ describe("what the strategy asks for", () => {
       ],
     } as StrategyRecord;
     const asked: string[][] = [];
-    const { inputs, skipped } = await inputsFor(
+    const { inputs, skipped } = await buildInputs(
       withToken,
       async tickers => (asked.push(tickers), getPrices(tickers)),
       [{ symbol: "ANTc", name: "Anthropic", preIpo: true, liquidity: 500_000 }]
@@ -164,10 +164,10 @@ describe("what the strategy asks for", () => {
 
   it("refuses a strategy with nothing to test", async () => {
     await expect(
-      inputsFor({ ...record, orders: [] } as StrategyRecord, getPrices)
+      buildInputs({ ...record, orders: [] } as StrategyRecord, getPrices)
     ).rejects.toBeInstanceOf(SandwormError);
     await expect(
-      inputsFor(record, getPrices, [
+      buildInputs(record, getPrices, [
         { symbol: "NVDAc", name: "n", preIpo: true },
         { symbol: "TSLAc", name: "t", preIpo: true },
       ])
@@ -179,10 +179,10 @@ const describeWithPython = hasPython ? describe : describe.skip;
 
 describeWithPython("the notebooks' own test, run in python", () => {
   it("prints a backtest and a risk result that add up", async () => {
-    const { inputs } = await inputsFor(record, getPrices);
+    const { inputs } = await buildInputs(record, getPrices);
     // One notebook, run from top to bottom in one go as Sandworm runs it: the backtest and its chart, then the risk and its chart
     const [backtest, growth, drawdown, risk] = runPython(
-      researchNotebook(inputs)
+      buildResearchNotebook(inputs)
     );
 
     expect(backtest).toMatchObject({ kind: "backtest", stops: 0 });
@@ -210,8 +210,8 @@ describeWithPython("the notebooks' own test, run in python", () => {
   });
 
   it("reads as the report does: one notebook with its parts numbered and named as the report's are, each with its numbers printed in words", async () => {
-    const { inputs } = await inputsFor(record, getPrices);
-    const plan = researchNotebook(inputs, {
+    const { inputs } = await buildInputs(record, getPrices);
+    const plan = buildResearchNotebook(inputs, {
       idea: "Grow 500 USDC in two stocks",
       rules: ["Max 50% in any one stock"],
       notes: ["Nothing on Base matches oil."],
@@ -226,17 +226,17 @@ describeWithPython("the notebooks' own test, run in python", () => {
     expect(start.content).toContain("Max 50% in any one stock");
     expect(start.content).toContain("Nothing on Base matches oil.");
     for (const { id } of REPORT_SECTIONS)
-      expect(start.content).toContain(sectionTitle(id));
+      expect(start.content).toContain(getSectionTitle(id));
 
     // Each part has a heading cell with its number and name, in the report's order, and the plan says where each starts
     const headings = plan.cells.filter(
       ({ type, title }) => type === "markdown" && /^\d · /.test(title)
     );
     expect(headings.map(({ title }) => title)).toEqual(
-      REPORT_SECTIONS.map(({ id }) => sectionTitle(id))
+      REPORT_SECTIONS.map(({ id }) => getSectionTitle(id))
     );
     for (const { id } of REPORT_SECTIONS)
-      expect(plan.cells[plan.sections[id]!]?.title).toBe(sectionTitle(id));
+      expect(plan.cells[plan.sections[id]!]?.title).toBe(getSectionTitle(id));
 
     // The working is written once: the test's own code isn't repeated in each part
     expect(
@@ -255,7 +255,7 @@ describeWithPython("the notebooks' own test, run in python", () => {
   });
 
   it("sells everything when the portfolio stop is hit, and waits before buying again", async () => {
-    const { inputs } = await inputsFor(record, getPrices);
+    const { inputs } = await buildInputs(record, getPrices);
     // Prices that halve on day 100 and then stay flat
     const crash = Object.fromEntries(
       Object.entries(inputs.closes).map(([ticker, series]) => [
@@ -266,7 +266,7 @@ describeWithPython("the notebooks' own test, run in python", () => {
       ])
     );
     const [, , , risk] = runPython(
-      researchNotebook({ ...inputs, closes: crash })
+      buildResearchNotebook({ ...inputs, closes: crash })
     );
     expect(risk).toMatchObject({ kind: "risk", stops: 1 });
   });

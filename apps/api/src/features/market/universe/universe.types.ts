@@ -23,7 +23,7 @@ export type Listing = {
 
 export interface ListingSource {
   readonly name: string;
-  listings(): Promise<Listing[]>;
+  listListings(): Promise<Listing[]>;
 }
 
 // Where the sources are asked for, so one more is one more provider

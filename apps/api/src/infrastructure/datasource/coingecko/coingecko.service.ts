@@ -71,26 +71,26 @@ export class CoinGeckoService implements OnModuleInit {
 
   /// The first list takes half a minute, so it is started when the API starts and not when the first page asks for it
   onModuleInit() {
-    void this.tokens();
+    void this.fetchTokens();
   }
 
   /// Every tokenized stock on Base, biggest first. A feed that fails gives the list it last had.
-  async tokens(): Promise<BaseToken[]> {
+  async fetchTokens(): Promise<BaseToken[]> {
     return (await this.tokenCache.get()) ?? [];
   }
 
-  async tokenHistory(
+  async fetchTokenHistory(
     tokenId: string,
     window: HistoryWindow
   ): Promise<PricePoint[]> {
     return (await this.historyCache.get(`${window}|${tokenId}`)) ?? [];
   }
 
-  async ethPrice(): Promise<number | undefined> {
+  async fetchEthPrice(): Promise<number | undefined> {
     return this.ethCache.get();
   }
 
-  private headers(): Record<string, string> {
+  private buildHeaders(): Record<string, string> {
     const key = settings().coingeckoKey;
     return {
       accept: "application/json",
@@ -104,7 +104,7 @@ export class CoinGeckoService implements OnModuleInit {
     retry = true
   ): Promise<T> {
     const response = await this.send(`${COINGECKO_URL}${path}`, {
-      headers: this.headers(),
+      headers: this.buildHeaders(),
       signal: AbortSignal.timeout(30_000),
     });
 
@@ -119,7 +119,7 @@ export class CoinGeckoService implements OnModuleInit {
   }
 
   /// A list that changes once a day, kept in memory and on disk. If the feed fails, the old one is used however old it is.
-  private async daily<T>(name: string, load: () => Promise<T>): Promise<T> {
+  private async getDaily<T>(name: string, load: () => Promise<T>): Promise<T> {
     const kept = await readDisk<T>(name);
     if (kept && Date.now() - kept.at < DAY_MS) return kept.value;
 
@@ -133,12 +133,12 @@ export class CoinGeckoService implements OnModuleInit {
     }
   }
 
-  private baseAddresses() {
-    return this.daily<Record<string, string>>("base-addresses", async () => {
+  private getBaseAddresses() {
+    return this.getDaily<Record<string, string>>("base-addresses", async () => {
       const response = await this.send(
         `${COINGECKO_URL}/coins/list?include_platform=true`,
         {
-          headers: this.headers(),
+          headers: this.buildHeaders(),
           signal: AbortSignal.timeout(30_000),
         }
       );
@@ -156,8 +156,8 @@ export class CoinGeckoService implements OnModuleInit {
     });
   }
 
-  private tokenIds(addresses: Record<string, string>) {
-    return this.daily<string[]>("token-ids", async () => {
+  private getTokenIds(addresses: Record<string, string>) {
+    return this.getDaily<string[]>("token-ids", async () => {
       const ids: string[] = [];
       for (let page = 1; page <= MAX_PAGES; page++) {
         const batch = await this.get(
@@ -171,7 +171,7 @@ export class CoinGeckoService implements OnModuleInit {
     });
   }
 
-  private async marketsOf(ids: string[]) {
+  private async fetchMarkets(ids: string[]) {
     const chunks = Array.from(
       { length: Math.ceil(ids.length / IDS_PER_REQUEST) },
       (_, i) => ids.slice(i * IDS_PER_REQUEST, (i + 1) * IDS_PER_REQUEST)
@@ -188,8 +188,8 @@ export class CoinGeckoService implements OnModuleInit {
   }
 
   private async loadTokens(): Promise<BaseToken[]> {
-    const addresses = await this.baseAddresses();
-    const markets = await this.marketsOf(await this.tokenIds(addresses));
+    const addresses = await this.getBaseAddresses();
+    const markets = await this.fetchMarkets(await this.getTokenIds(addresses));
 
     return markets
       .filter(coin => addresses[coin.id] && coin.current_price)
@@ -217,7 +217,7 @@ export class CoinGeckoService implements OnModuleInit {
     try {
       const path = `/coins/${encodeURIComponent(tokenId)}/market_chart?vs_currency=usd&days=${DAYS[window]}`;
       const response = await this.send(`${COINGECKO_URL}${path}`, {
-        headers: this.headers(),
+        headers: this.buildHeaders(),
         signal: AbortSignal.timeout(15_000),
       });
       if (!response.ok) return [];
@@ -235,7 +235,7 @@ export class CoinGeckoService implements OnModuleInit {
     const response = await this.send(
       `${COINGECKO_URL}/simple/price?ids=ethereum&vs_currencies=usd`,
       {
-        headers: this.headers(),
+        headers: this.buildHeaders(),
         signal: AbortSignal.timeout(8_000),
       }
     );

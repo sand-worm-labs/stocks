@@ -1,6 +1,6 @@
 import { parseUnits } from "viem";
 
-import { checkPrices, saleOf } from "@/features/money/price-checks";
+import { checkPrices, quoteSale } from "@/features/money/price-checks";
 import type { Pool } from "@/infrastructure/chain/stock-market";
 
 // A pool of `depth` USDC a side at `price`
@@ -39,7 +39,7 @@ describe("checking the prices a person is shown", () => {
 
   it("says when selling would bring clearly less than the value shown", () => {
     const small = pool(100, 500);
-    expect(saleOf(small, 1)).toBeLessThan(85);
+    expect(quoteSale(small, 1)).toBeLessThan(85);
     expect(
       checkPrices([{ symbol: "A", units: 1 }], { A: small }, { A: 100 }).map(
         ({ problem }) => problem

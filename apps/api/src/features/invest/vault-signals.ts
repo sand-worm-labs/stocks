@@ -1,7 +1,7 @@
-import { buyRefusal } from "@/features/strategies/rules/buy-guards";
+import { findBuyRefusal } from "@/features/strategies/rules/buy-guards";
 import {
-  conditionNow,
-  fallOver,
+  checkConditionNow,
+  computeFallOver,
   type Series,
 } from "@/features/strategies/rules/price-series";
 import { RULE_TYPE } from "@/features/strategies/rules/rules.constants";
@@ -33,7 +33,7 @@ function canBuy(rules: RuleSpec[], symbol: string, stocks: Series[]) {
   const purchase = { amount: 0, invested: 0, legs: [{ symbol, price: 0 }] };
   // A condition reads only the prices, so the stocks need nothing else of what the market lists
   const listed = stocks.map(stock => ({ ...stock, liquidity: undefined }));
-  const refusal = buyRefusal(gates, purchase, listed);
+  const refusal = findBuyRefusal(gates, purchase, listed);
   return refusal === undefined;
 }
 
@@ -41,14 +41,14 @@ function isSellDue(rules: RuleSpec[], stocks: Series[]) {
   return rules.some(
     rule =>
       rule.type === RULE_TYPE.sellWhen &&
-      conditionNow(rule.condition, stocks) === true
+      checkConditionNow(rule.condition, stocks) === true
   );
 }
 
 function isFallDue(rules: RuleSpec[], symbol: string, stocks: Series[]) {
   return rules.some(rule => {
     if (rule.type !== RULE_TYPE.sellOnFall) return false;
-    const fall = fallOver(symbol, rule.days, stocks);
+    const fall = computeFallOver(symbol, rule.days, stocks);
     return fall !== undefined && fall >= rule.fall;
   });
 }

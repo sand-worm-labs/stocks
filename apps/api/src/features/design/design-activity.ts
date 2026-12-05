@@ -5,7 +5,7 @@ import type { DesignStep } from "./types/design-step.types";
 const list = (items: string[]) => items.join(", ");
 
 // What the person is told a step did, in a few words: the same list the page shows beside the AI's words while it designs
-function textOf(step: DesignStep) {
+function describeStep(step: DesignStep) {
   switch (step.type) {
     case "finding":
       return step.text;
@@ -34,8 +34,8 @@ function textOf(step: DesignStep) {
 
 /// A step of the design as a line of what the AI did, kept in the strategy's chat so it stays after the design is done. Its words, the end
 /// and a failure aren't lines: the words are kept as its message, and a failure is said by the fallback that follows it.
-export function activityOf(step: DesignStep): ToolStep | undefined {
-  const text = textOf(step);
+export function toToolStep(step: DesignStep): ToolStep | undefined {
+  const text = describeStep(step);
   if (!text) return undefined;
   const isRead = step.type === "search" || step.type === "finding";
   const kind = isRead ? "read" : "write";

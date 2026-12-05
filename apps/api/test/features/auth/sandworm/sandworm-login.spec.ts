@@ -2,9 +2,9 @@ import { stubEnv, unstubAllEnvs } from "../../../support/env";
 
 import {
   SandwormAccountError,
-  sandwormLogin,
-  sandwormRefresh,
-  sandwormUserId,
+  loginToSandworm,
+  refreshSandwormLogin,
+  findSandwormUserId,
 } from "@/features/auth/sandworm/sandworm-login";
 
 const ID = "8e0f6a2e-0000-4000-8000-000000000001";
@@ -23,7 +23,7 @@ describe("sandwormUserId", () => {
   it("asks for nothing when there is no main app", async () => {
     stubEnv("SANDWORM_API_URL", "");
     const fetch = jest.spyOn(globalThis, "fetch");
-    expect(await sandwormUserId("t")).toBeUndefined();
+    expect(await findSandwormUserId("t")).toBeUndefined();
     expect(fetch).not.toHaveBeenCalled();
   });
 
@@ -31,7 +31,7 @@ describe("sandwormUserId", () => {
     const fetch = jest
       .spyOn(globalThis, "fetch")
       .mockResolvedValue(reply(200, { user: { id: ID }, roles: [] }));
-    expect(await sandwormUserId("tok")).toBe(ID);
+    expect(await findSandwormUserId("tok")).toBe(ID);
     const [url, init] = fetch.mock.calls[0] ?? [];
     expect(url).toBe("https://api.example.com/api/auth/dynamic/login");
     expect(JSON.parse(String(init?.body))).toEqual({ token: "tok" });
@@ -46,7 +46,7 @@ describe("sandwormUserId", () => {
     ],
   ])("fails clearly when %s", async (_name, answer) => {
     jest.spyOn(globalThis, "fetch").mockImplementation(answer);
-    await expect(sandwormUserId("t")).rejects.toBeInstanceOf(
+    await expect(findSandwormUserId("t")).rejects.toBeInstanceOf(
       SandwormAccountError
     );
   });
@@ -73,7 +73,7 @@ describe("sandwormLogin", () => {
       })
     );
 
-    expect(await sandwormLogin("tok")).toEqual({
+    expect(await loginToSandworm("tok")).toEqual({
       id: ID,
       login: {
         access: {
@@ -90,7 +90,7 @@ describe("sandwormLogin", () => {
     jest
       .spyOn(globalThis, "fetch")
       .mockResolvedValue(reply(200, { user: { id: ID } }));
-    expect((await sandwormLogin("tok"))?.login.access).toBeUndefined();
+    expect((await loginToSandworm("tok"))?.login.access).toBeUndefined();
   });
 });
 
@@ -112,7 +112,7 @@ describe("sandwormRefresh", () => {
       .spyOn(globalThis, "fetch")
       .mockResolvedValue(new Response("{}", { status: 200, headers }));
 
-    const login = await sandwormRefresh("old-r");
+    const login = await refreshSandwormLogin("old-r");
     expect(login?.access?.value).toBe("new-a");
     expect(login?.refresh?.value).toBe("new-r");
     const [url, init] = fetch.mock.calls[0] ?? [];
@@ -127,6 +127,6 @@ describe("sandwormRefresh", () => {
     jest
       .spyOn(globalThis, "fetch")
       .mockResolvedValue(new Response("{}", { status: 401 }));
-    expect(await sandwormRefresh("bad")).toBeUndefined();
+    expect(await refreshSandwormLogin("bad")).toBeUndefined();
   });
 });

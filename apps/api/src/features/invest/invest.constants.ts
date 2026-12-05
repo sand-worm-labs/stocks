@@ -3,7 +3,9 @@ import type { Address } from "viem";
 // Deployed on TRADE_CHAIN by apps/market-maker (`pnpm invest-setup`, recorded in deployments/base-sepolia/investing.json). The keeper is the
 // worker's wallet: it runs the baskets' rounds and makes the funds' trades, and can't take money out of either.
 export const INVEST_MARKET = {
-  basketFactory: "0x5fe9c149e4d3cb3909d3c03c164f147ee498346f" as Address,
+  basketFactory: "0x6a478202139a7eb7bbef8d7a2a4a48fa1219086a" as Address,
+  // Makes private vaults and funds, running only the code it was deployed to allow
+  vaultMaker: "0x57ed5dc37ee30ded55ea0a18a2fcf3a548e43891" as Address,
   router: "0x7234e84D9E874f2061b79F60C8168A559B97425f" as Address,
   keeper: "0xA26976aC01cE61041c784a61d20423eF01f0d9B2" as Address,
   // Reactive Network's callback proxy on Base Sepolia, which a fund's vault takes when it is made

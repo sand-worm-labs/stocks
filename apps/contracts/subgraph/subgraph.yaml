@@ -47,6 +47,27 @@ dataSources:
           handler: handleVaultMade
         - event: FundMade(indexed address,indexed address,address,string)
           handler: handleFundMade
+  - kind: ethereum
+    name: BasketFactoryV1
+    network: base-sepolia
+    source:
+      address: "0x5fe9c149e4d3cb3909d3c03c164f147ee498346f"
+      startBlock: 67499381
+      abi: BasketFactoryV1
+    mapping:
+      kind: ethereum/events
+      apiVersion: 0.0.9
+      language: wasm/assemblyscript
+      file: ./src/factories.ts
+      entities: [Basket]
+      abis:
+        - name: BasketFactoryV1
+          file: ./abis/BasketFactoryV1.json
+        - name: Basket
+          file: ./abis/Basket.json
+      eventHandlers:
+        - event: BasketCreated(indexed address,indexed address,indexed address,string,string)
+          handler: handleOldBasketCreated
 templates:
   - kind: ethereum
     name: Basket
@@ -69,6 +90,8 @@ templates:
           handler: handleStockDropped
         - event: StockRemoved(indexed address)
           handler: handleStockRemoved
+        - event: CustomWeightSet(indexed address,uint256)
+          handler: handleCustomWeightSet
         - event: CuratorChanged(indexed address)
           handler: handleCuratorChanged
         - event: KeeperChanged(indexed address)
@@ -85,6 +108,30 @@ templates:
           handler: handleBought
         - event: Sold(indexed address,uint256,uint256)
           handler: handleSold
+        - event: MemberSet(indexed address,bool)
+          handler: handleMemberSet
+        - event: RoundStarted(indexed uint256)
+          handler: handleRoundStarted
+        - event: Valued(uint256,uint256,uint256)
+          handler: handleValued
+        - event: RoundDone()
+          handler: handleRoundDone
+        - event: RoundAborted()
+          handler: handleRoundAborted
+        - event: CutoffRejected(uint256,uint256,uint256)
+          handler: handleCutoffRejected
+        - event: PriceSkipped(indexed address)
+          handler: handlePriceSkipped
+        - event: TradeFailed(indexed address)
+          handler: handleTradeFailed
+        - event: RedemptionOpened(indexed address,uint256)
+          handler: handleRedemptionOpened
+        - event: RedemptionPaid(indexed address,uint256)
+          handler: handleRedemptionPaid
+        - event: PayoutSkipped(indexed address)
+          handler: handlePayoutSkipped
+        - event: Transfer(indexed address,indexed address,uint256)
+          handler: handleTransfer
   - kind: ethereum
     name: StrategyVault
     network: base-sepolia
@@ -116,6 +163,16 @@ templates:
           handler: handlePortfolioStop
         - event: BuyingApproved(uint256)
           handler: handleBuyingApproved
+        - event: ExecutorChanged(indexed address)
+          handler: handleExecutorChanged
+        - event: ReactiveChanged(indexed address)
+          handler: handleReactiveChanged
+        - event: TradeApproved(indexed bytes32)
+          handler: handleTradeApproved
+        - event: ExitStarted(indexed address,uint8,uint256)
+          handler: handleExitStarted
+        - event: SignalPosted(indexed address,indexed uint8,int256,uint64)
+          handler: handleSignalPosted
   - kind: ethereum
     name: StrategyFund
     network: base-sepolia
@@ -135,3 +192,5 @@ templates:
           handler: handleInvested
         - event: Left(indexed address,uint256)
           handler: handleLeft
+        - event: Transfer(indexed address,indexed address,uint256)
+          handler: handleTransfer

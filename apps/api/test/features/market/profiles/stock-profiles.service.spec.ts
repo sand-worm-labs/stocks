@@ -35,7 +35,7 @@ const url = process.env.TEST_DATABASE_URL;
 
   const fill = async () => {
     service.fillMissing([PFIZER]);
-    await service.whenFilled();
+    await service.waitUntilFilled();
   };
 
   it("keeps what was looked up, and does not look again while it is fresh", async () => {
@@ -43,7 +43,7 @@ const url = process.env.TEST_DATABASE_URL;
     sector = "Energy";
     await fill();
 
-    const known = await service.known();
+    const known = await service.listKnown();
     expect(known.get("PFE")).toEqual({
       isListed: true,
       sector: "Healthcare",

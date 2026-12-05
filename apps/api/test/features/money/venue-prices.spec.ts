@@ -2,11 +2,11 @@ import { parseUnits } from "viem";
 
 import {
   readPoolPrices,
-  stocksFor,
-  valuedRecord,
-  walletSymbols,
+  priceStocks,
+  toValuedRecord,
+  listWalletSymbols,
 } from "@/features/money/venue-prices";
-import { standingOf } from "@/features/money/standing";
+import { computeStanding } from "@/features/money/standing";
 import type { StrategyRecord } from "@/features/strategies/types/strategy-record";
 import { fakeChain } from "../../support/fake-chain";
 
@@ -54,11 +54,11 @@ const pools = { SNDKc: 85.33, TTWOc: 230.46, ORCLc: 107.26, MRVLc: 140.56 };
 
 describe("what a wallet's strategy is worth", () => {
   it("is what its pools would give, not the real token's price: no profit that nobody made", () => {
-    const standing = standingOf(record, stocksFor(record, realMarket, pools));
+    const standing = computeStanding(record, priceStocks(record, realMarket, pools));
     expect(standing.value).toBeCloseTo(99.95, 0);
     expect(standing.change).toBeCloseTo(0, 2);
     expect(
-      valuedRecord(record, pools).holdings.reduce(
+      toValuedRecord(record, pools).holdings.reduce(
         (sum, { value }) => sum + value,
         0
       )
@@ -67,12 +67,12 @@ describe("what a wallet's strategy is worth", () => {
 
   it("never borrows the real market's price when a pool can't be read: that stock stays at what was paid", () => {
     const { SNDKc: _unread, ...rest } = pools;
-    const standing = standingOf(record, stocksFor(record, realMarket, rest));
+    const standing = computeStanding(record, priceStocks(record, realMarket, rest));
     expect(
       standing.positions.find(({ symbol }) => symbol === "SNDKc")!.value
     ).toBeCloseTo(25, 6);
     expect(
-      standingOf(record, stocksFor(record, realMarket, {})).value
+      computeStanding(record, priceStocks(record, realMarket, {})).value
     ).toBeCloseTo(100, 6);
   });
 
@@ -81,12 +81,12 @@ describe("what a wallet's strategy is worth", () => {
       ...record,
       funding: { mode: "testnet" as const, amount: 100 },
     };
-    expect(stocksFor(simulated, realMarket, pools)).toBe(realMarket);
-    expect(valuedRecord(simulated, pools)).toBe(simulated);
+    expect(priceStocks(simulated, realMarket, pools)).toBe(realMarket);
+    expect(toValuedRecord(simulated, pools)).toBe(simulated);
   });
 
   it("asks the pools only about what wallet strategies hold, and leaves out what has no pool", async () => {
-    expect(walletSymbols([record, record])).toEqual([
+    expect(listWalletSymbols([record, record])).toEqual([
       "SNDKc",
       "TTWOc",
       "ORCLc",

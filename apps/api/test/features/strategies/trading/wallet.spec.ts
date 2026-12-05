@@ -21,7 +21,7 @@ import { confirmTrade } from "@/features/strategies/trading/wallet/confirm";
 import {
   type PlanRequest,
   planTrade,
-  refOf,
+  toTradeRef,
   spreadOf,
 } from "@/features/strategies/trading/wallet/plan";
 import { basketAbi } from "@/infrastructure/chain/stock-market.abi";
@@ -113,7 +113,7 @@ function mined(
   const swaps = planned.legs.map((leg): ChainSwap => ({
     side: leg.side,
     trader: trader as Address,
-    ref: refOf(id),
+    ref: toTradeRef(id),
     token: tokens.get(leg.symbol)!,
     usdc: parseUnits(leg.usdc.toFixed(6), 6),
     units: parseUnits(leg.units.toFixed(8), 8),
@@ -126,7 +126,7 @@ async function bought(amount = 100) {
   const planned = await context.plan({ action: "buy", wallet: ME, amount });
   context.trades.set(hashOf(1), mined(planned, context.id, context.tokens));
   await context.confirm(hashOf(1));
-  const record = await service.owned("u1", context.id);
+  const record = await service.getOwned("u1", context.id);
   // The wallet now holds what was bought
   for (const { symbol, units } of record.holdings)
     context.balances.set(
@@ -157,7 +157,7 @@ describe("planning a purchase from a wallet", () => {
       { amountIn: bigint; minOut: bigint }[],
     ];
     expect(buy.functionName).toBe("buy");
-    expect(ref).toBe(refOf(id));
+    expect(ref).toBe(toTradeRef(id));
     expect(
       Number(legs.reduce((sum, { amountIn }) => sum + amountIn, 0n))
     ).toBeCloseTo(Number(usdc(100)), -2);
@@ -244,7 +244,7 @@ describe("planning a purchase from a wallet", () => {
 
   it("is refused on a day the strategy's trading days don't allow, while a sale never is", async () => {
     const { chain, id, tokens } = await bought();
-    const record = await service.owned("u1", id);
+    const record = await service.getOwned("u1", id);
     record.rules.push({ type: "schedule", every: "week", weekdays: [1] });
     const live = { ...service, owned: async () => record };
     const tuesday = new Date("2026-12-01T12:00:00.000Z");
@@ -334,7 +334,7 @@ describe("planning a purchase from a wallet", () => {
 
     // The pool says 100, but the fee makes what is really paid a little more
     record.rules.push({ type: "limit-buy", symbol, price: 100 });
-    await service.owned("u1", record.id);
+    await service.getOwned("u1", record.id);
     await expect(
       planAs(record, { action: "buy", wallet: ME, amount: 100 })
     ).rejects.toThrow(/or less.*100\.0\d now/);
@@ -353,7 +353,7 @@ describe("planning a purchase from a wallet", () => {
   it("records nothing by itself", async () => {
     const { plan, id } = await setUp();
     await plan({ action: "buy", wallet: ME, amount: 100 });
-    expect(await service.owned("u1", id)).toMatchObject({
+    expect(await service.getOwned("u1", id)).toMatchObject({
       status: "draft",
       holdings: [],
     });
@@ -381,7 +381,7 @@ describe("recording a trade the wallet made", () => {
     const { confirm, id, record } = await bought();
     await confirm(hashOf(1));
     await confirm(hashOf(1));
-    expect((await service.owned("u1", id)).ledger).toHaveLength(
+    expect((await service.getOwned("u1", id)).ledger).toHaveLength(
       record.ledger!.length
     );
   });
@@ -395,7 +395,7 @@ describe("recording a trade the wallet made", () => {
     await expect(confirm(hashOf(3))).rejects.toThrow(
       /no trade for this strategy/
     );
-    expect((await service.owned("u1", id)).status).toBe("draft");
+    expect((await service.getOwned("u1", id)).status).toBe("draft");
   });
 
   it("is not someone else's to record", async () => {
@@ -416,7 +416,7 @@ describe("trading a strategy bought from a wallet", () => {
     const planned = await plan({ action: "buy", wallet: ME, amount: 20 });
     trades.set(hashOf(4), mined(planned, id, tokens));
     await confirm(hashOf(4));
-    const after = await service.owned("u1", id);
+    const after = await service.getOwned("u1", id);
     expect(after.funding!.amount).toBeGreaterThan(record.funding!.amount);
     expect(after.cash).toBe(0);
   });
@@ -473,7 +473,7 @@ describe("trading a strategy bought from a wallet", () => {
 
     trades.set(hashOf(5), mined(planned, id, tokens));
     await confirm(hashOf(5));
-    const after = await service.owned("u1", id);
+    const after = await service.getOwned("u1", id);
     expect(
       after.holdings.find(({ symbol }) => symbol === first!.symbol)!.units
     ).toBeCloseTo(first!.units / 2, 6);
@@ -503,7 +503,7 @@ describe("trading a strategy bought from a wallet", () => {
     const planned = await plan({ action: "close", wallet: ME });
     trades.set(hashOf(6), mined(planned, id, tokens));
     expect(await confirm(hashOf(6), true)).toEqual({ status: "closed" });
-    expect((await service.owned("u1", id)).holdings).toEqual([]);
+    expect((await service.getOwned("u1", id)).holdings).toEqual([]);
     await expect(
       plan({ action: "buy", wallet: ME, amount: 10 })
     ).rejects.toThrow(/closed/);

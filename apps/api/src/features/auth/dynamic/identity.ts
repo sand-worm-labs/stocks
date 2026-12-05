@@ -1,7 +1,7 @@
 import { type DynamicIdentity, verifyDynamicToken } from "./dynamic-token";
 import {
   type SandwormLogin,
-  sandwormLogin,
+  loginToSandworm,
 } from "@/features/auth/sandworm/sandworm-login";
 import { settings } from "@/config/settings";
 
@@ -18,7 +18,7 @@ export async function identify(
     throw new ProviderUnavailableError("Sign-in isn't set up");
 
   const dynamic = await verifyDynamicToken(token, environmentId);
-  const login = await sandwormLogin(token);
+  const login = await loginToSandworm(token);
   return {
     id: login?.id ?? dynamic.id,
     wallets: dynamic.wallets,

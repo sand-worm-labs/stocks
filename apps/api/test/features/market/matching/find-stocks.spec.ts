@@ -1,6 +1,6 @@
 import { findStocks } from "@/features/market/matching/find-stocks";
 import {
-  marketPackFor,
+  buildMarketPack,
   spreadAcrossSectors,
 } from "@/features/market/matching/market-pack";
 import type { Stock } from "@/features/market/types/market.types";
@@ -108,7 +108,7 @@ describe("finding the stocks an idea is about", () => {
   });
 
   it("says which of what it found can be bought: the others are listed with no pool yet", () => {
-    const pack = marketPackFor(
+    const pack = buildMarketPack(
       ["pharma", "oil", "gold"],
       market,
       new Date("2026-11-26T00:00:00Z")
@@ -136,7 +136,7 @@ describe("finding the stocks an idea is about", () => {
     const picked = spreadAcrossSectors(stocks, 4).map(({ symbol }) => symbol);
     expect(picked).toEqual(["NVDAc", "LLYc", "JPMc", "AAPLc"]);
     expect(
-      marketPackFor([], market).candidates.map(({ symbol }) => symbol)
+      buildMarketPack([], market).candidates.map(({ symbol }) => symbol)
     ).toEqual(["NVDAc", "LLYc", "JPMc", "AAPLc", "PFEc"]);
   });
 });

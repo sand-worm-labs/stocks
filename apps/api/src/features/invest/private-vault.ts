@@ -1,4 +1,4 @@
-import { type Address, encodeDeployData, erc20Abi } from "viem";
+import { type Address, erc20Abi } from "viem";
 
 import { asUsdc } from "@/features/money/shares";
 import {
@@ -14,6 +14,7 @@ import { STRATEGY_VAULT_BYTECODE } from "@/infrastructure/chain/strategy-vault.b
 
 import type { Call } from "./call";
 import type { InvestMarket } from "./invest.constants";
+import { throughMaker } from "./make-through-maker";
 import {
   notCarried,
   setupsOf,
@@ -28,16 +29,19 @@ export async function planVault(
   client: InvestClient,
   chain: StockChain,
   market: InvestMarket,
-  record: StrategyRecord
+  record: StrategyRecord,
+  wallet: Address
 ) {
   const stocks = vaultStocks(record);
   const rules = vaultRules(record.rules, stocks.length);
   const moreRules = vaultMoreRules(record.rules, stocks);
   const setups = await setupsOf(client, chain, market, stocks);
-  const data = encodeDeployData({
+  const made = throughMaker(market, {
+    functionName: "makeVault",
     abi: strategyVaultAbi,
     bytecode: STRATEGY_VAULT_BYTECODE,
     args: [
+      wallet,
       market.callbackProxy,
       TEST_MARKET.usdc,
       market.keeper,
@@ -45,8 +49,9 @@ export async function planVault(
       setups,
       moreRules,
     ],
+    details: { ref: record.id, name: record.name, stocks, rules: record.rules },
   });
-  const calls: Call[] = [{ label: "Make the vault", data }];
+  const calls: Call[] = [{ label: "Make the vault", ...made }];
   return {
     chainId: TRADE_CHAIN.id,
     calls,

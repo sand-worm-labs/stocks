@@ -8,6 +8,7 @@ import {
 } from "viem";
 
 import type { Weighting } from "@/features/baskets/basket.constants";
+import { draftRef } from "@/features/baskets/deployed-ref";
 import type { Basket } from "@/features/baskets/entities/basket.entity";
 import { marketSymbol } from "@/features/money/venue-prices";
 import { TRADE_CHAIN } from "@/features/strategies/trading/trade.constants";
@@ -55,7 +56,6 @@ async function tokensOf(chain: StockChain, basket: Basket) {
 }
 
 function checkDeployable(basket: Basket) {
-  if (basket.address) refuse("It is already deployed", 409);
   if (basket.stocks.length > MAX_DEPLOY_STOCKS)
     refuse(
       `A basket of up to ${MAX_DEPLOY_STOCKS} stocks can be deployed for now`
@@ -89,7 +89,7 @@ export async function planBasketDeploy(
   const data = encodeFunctionData({
     abi: basketFactoryAbi,
     functionName: "create",
-    args: [settings, stocks, customWeights],
+    args: [settings, stocks, customWeights, draftRef(basket.id)],
   });
   const calls: Call[] = [
     { label: "Deploy the basket", to: market.basketFactory, data },
@@ -114,7 +114,8 @@ export async function confirmBasketDeploy(
     sameAddress(address, market.basketFactory)
   );
   const [made] = parseEventLogs({ abi: basketFactoryAbi, logs: fromFactory });
-  if (!made || !sameAddress(made.args.curator, wallet))
+  const isThisDraft = made?.args.ref === draftRef(basket.id);
+  if (!made || !isThisDraft || !sameAddress(made.args.curator, wallet))
     return refuse("That transaction didn't make a basket from your wallet");
 
   const address = made.args.basket;

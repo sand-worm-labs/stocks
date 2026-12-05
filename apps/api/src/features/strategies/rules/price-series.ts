@@ -1,6 +1,6 @@
-import { holds } from "@/features/strategies/language/evaluate";
+import { isConditionTrue } from "@/features/strategies/language/evaluate";
 import {
-  cumulativeReturn,
+  computeCumulativeReturn,
   read,
 } from "@/features/strategies/language/indicators";
 import type { Stock } from "@/features/market/types/market.types";
@@ -14,20 +14,20 @@ export type Series = Pick<Stock, "symbol" | "series">;
 type Reading = Extract<Condition, { op: unknown }>["left"];
 
 // Everything a condition has to read to be worked out
-const readingsIn = (condition: Condition): Reading[] => {
-  if ("all" in condition) return condition.all.flatMap(readingsIn);
-  if ("any" in condition) return condition.any.flatMap(readingsIn);
+const listReadings = (condition: Condition): Reading[] => {
+  if ("all" in condition) return condition.all.flatMap(listReadings);
+  if ("any" in condition) return condition.any.flatMap(listReadings);
   const { left, right } = condition;
   return "symbol" in right ? [left, right] : [left];
 };
 
 // Whether a condition is true on the latest prices, or nothing when a stock it reads has none, or too few days of them. An unread
 // condition must not pass for a false one: a "never trade while" rule would then let every buy through.
-export function conditionNow(
+export function checkConditionNow(
   condition: Condition,
   stocks: Series[]
 ): boolean | undefined {
-  const readings = readingsIn(condition);
+  const readings = listReadings(condition);
   const symbols = [...new Set(readings.map(({ symbol }) => symbol))];
   const series = symbols.map(
     symbol => stocks.find(stock => stock.symbol === symbol)?.series
@@ -43,24 +43,24 @@ export function conditionNow(
       read(history[symbol], latest, indicator) === undefined
   );
   if (isUnread) return undefined;
-  return holds(condition, history, latest);
+  return isConditionTrue(condition, history, latest);
 }
 
 // How far the latest price is below the close `days` trading days before it, as a fraction. Below zero when it has risen.
-export function fallOver(
+export function computeFallOver(
   symbol: string,
   days: number,
   stocks: Series[]
 ): number | undefined {
   const series = stocks.find(stock => stock.symbol === symbol)?.series;
   if (!series) return undefined;
-  const change = cumulativeReturn(series, series.length - 1, days);
+  const change = computeCumulativeReturn(series, series.length - 1, days);
   return change === undefined ? undefined : -change;
 }
 
 // How far the latest price is below the highest of the last `days` closes, as a fraction. Both come from one series, so two markets'
 // prices are never compared.
-export function fallFromHigh(
+export function computeFallFromHigh(
   symbol: string,
   days: number,
   stocks: Series[]

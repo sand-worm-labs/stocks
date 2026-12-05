@@ -1,6 +1,6 @@
 import {
-  depositedIn,
-  openingLines,
+  sumDeposits,
+  buildOpeningLines,
   positionsOf,
 } from "@/features/money/kept-ledger";
 
@@ -13,18 +13,18 @@ const PAID = 500 * 1.003;
 
 describe("the ledger a strategy starts with", () => {
   it("pays in what was paid, fee included, and buys each stock at what it cost", () => {
-    const lines = openingLines(holdings, PAID, at);
+    const lines = buildOpeningLines(holdings, PAID, at);
     expect(lines[0]).toMatchObject({ kind: "deposit", usdc: PAID });
     expect(lines.slice(1)).toMatchObject([
       { kind: "buy", symbol: "NVDAc", units: 2, price: 100, fee: 200 * 0.003 },
       { kind: "buy", symbol: "TSLAc", units: 1, price: 300, fee: 300 * 0.003 },
     ]);
-    expect(depositedIn(lines)).toBe(PAID);
+    expect(sumDeposits(lines)).toBe(PAID);
   });
 
   it("leaves nothing in cash, and gives the same stocks back", () => {
     const { holdings: held, cash } = positionsOf(
-      openingLines(holdings, PAID, at)
+      buildOpeningLines(holdings, PAID, at)
     );
     expect(cash).toBe(0);
     expect(held).toEqual(holdings);
@@ -32,7 +32,7 @@ describe("the ledger a strategy starts with", () => {
 
   it("takes out the share of cost a sale sells, at the average paid", () => {
     const lines = [
-      ...openingLines(holdings, PAID, at),
+      ...buildOpeningLines(holdings, PAID, at),
       {
         kind: "sell" as const,
         symbol: "NVDAc",

@@ -12,6 +12,10 @@ type Basket @entity(immutable: false) {
   isPrivate: Boolean!
   "The stocks it holds or is to hold: one that was dropped is not here"
   stocks: [Bytes!]!
+  "The contract's number for how it is weighted: 0 equal, 1 liquidity, 4 the maker's own numbers"
+  weighting: Int!
+  "The maker's number for each of `stocks`, in the same order. Empty unless weighted by their own numbers"
+  weights: [BigInt!]!
   block: BigInt!
   createdAt: BigInt!
 }
@@ -40,11 +44,15 @@ type Action @entity(immutable: true) {
   target: Bytes!
   kind: String!
   person: Bytes
+  "Who it went to, where that is not `person`: shares sent on"
+  to: Bytes
   token: Bytes
   "What went in: USDC for a deposit or buy, stock for a sale, shares for leaving"
   amount: BigInt
   "What came out of it: stock for a buy, USDC for a sale, shares for an investment"
   received: BigInt
+  "What else the event says: a round's number, a reason, a reading, a limit. By `kind`, as the mapping that writes it has it"
+  detail: String
   block: BigInt!
   timestamp: BigInt!
   transaction: Bytes!

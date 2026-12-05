@@ -16,14 +16,14 @@ import { OUT_OF_CREDIT_STATUS } from "@/infrastructure/agent-app/agent-app.const
 import { HISTORY_ROWS_READ } from "./agent.constants";
 import { TEXT } from "./conversation/conversation.constants";
 import {
-  rowOf,
+  toRow,
   supersedePending,
   toMessage,
 } from "./conversation/message-rows";
 import { reply, say } from "./conversation/replies";
 import { AgentNotebooks } from "./agent-notebooks.service";
 import { AgentMessageRow } from "./entities/agent-message.entity";
-import { earlierTurns, modelReply } from "./model-reply";
+import { toEarlierTurns, askModel } from "./model-reply";
 import type { Reply, Suggestions } from "./types/agent-message.types";
 
 // One message from the person, for the model to answer
@@ -44,7 +44,7 @@ export type ModelChatRequest = {
 
 // What is said of a run that was ended, by the person or for taking too long. Nothing else may answer it: the rules could
 // act on the same words again.
-function endedReply(error: AgentAppError, stop: AbortSignal) {
+function buildEndedReply(error: AgentAppError, stop: AbortSignal) {
   if (stop.aborted) return reply(say(TEXT.stopped));
   if (error.status === 504) return reply(say(error.message));
   return undefined;
@@ -104,13 +104,13 @@ export class ModelChat {
     const { ownerId, strategyId, text } = request;
 
     // Read before the person's own message is kept, so the model is not told the same words twice
-    const earlier = await this.earlier(strategyId);
+    const listEarlier = await this.listEarlier(strategyId);
     const asked = request.isAlreadyKept
       ? undefined
       : await this.keepPersonsWords(ownerId, strategyId, text);
     const { replies, offered, isOutOfCredit } = await this.answer(
       request,
-      earlier,
+      listEarlier,
       fallback,
       stop
     );
@@ -150,13 +150,13 @@ export class ModelChat {
     }
   }
 
-  private async earlier(strategyId: string) {
+  private async listEarlier(strategyId: string) {
     const newestFirst = await this.messages.find({
       where: { strategyId },
       order: { createdAt: "DESC", id: "DESC" },
       take: HISTORY_ROWS_READ,
     });
-    return earlierTurns(newestFirst.reverse());
+    return toEarlierTurns(newestFirst.reverse());
   }
 
   // Kept before the model starts, so what it does on the way reads after the person's words
@@ -192,7 +192,7 @@ export class ModelChat {
       // The chat offers what its last message carries
       const isLast = index === replies.length - 1;
       const row = this.messages.create({
-        ...rowOf(ownerId, strategyId, said, at),
+        ...toRow(ownerId, strategyId, said, at),
         suggestions: (isLast && suggestions) || null,
       });
       kept.push(await this.messages.save(row));
@@ -205,7 +205,7 @@ export class ModelChat {
 
   private async answer(
     request: ModelChatRequest,
-    earlier: ReturnType<typeof earlierTurns>,
+    earlier: ReturnType<typeof toEarlierTurns>,
     fallback: (isOutOfCredit: boolean) => Promise<Reply>,
     stop: AbortSignal
   ): Promise<{
@@ -223,7 +223,7 @@ export class ModelChat {
     );
 
     try {
-      const notebookUrl = await this.notebooks.researchUrl(
+      const notebookUrl = await this.notebooks.findResearchUrl(
         strategyId,
         backtest
       );
@@ -240,7 +240,7 @@ export class ModelChat {
         earlier,
         stop,
       };
-      const answered = await modelReply(agentUrl, ask);
+      const answered = await askModel(agentUrl, ask);
       const { said, proposal, dropped, suggestions } = answered;
       this.log.log(
         `The agent answered (${where}) in ${Date.now() - startedAt}ms${proposal ? ", with a step to confirm" : ""}`
@@ -256,7 +256,7 @@ export class ModelChat {
     } catch (error) {
       // The agent is down or refused, or Sandworm would not run the model: that is said. Anything else is a bug.
       if (!(error instanceof AgentAppError)) throw error;
-      const ended = endedReply(error, stop);
+      const ended = buildEndedReply(error, stop);
       if (ended) {
         this.log.warn(`The answer was stopped (${where}): ${error.message}`);
         return { replies: [ended] };

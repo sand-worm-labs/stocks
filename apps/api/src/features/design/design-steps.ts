@@ -77,7 +77,7 @@ const agentEventSchema = z.discriminatedUnion("type", [
 ]);
 
 // The agent's rule as the app keeps it. A loss limit gets the pause the app gives one read from an idea.
-function ruleFrom(raw: unknown): RuleSpec | undefined {
+function toRule(raw: unknown): RuleSpec | undefined {
   const withPause =
     raw &&
     typeof raw === "object" &&
@@ -89,7 +89,7 @@ function ruleFrom(raw: unknown): RuleSpec | undefined {
   return parsed.success ? parsed.data : undefined;
 }
 
-export const ruleStep = (rule: RuleSpec): DesignStep => ({
+export const toRuleStep = (rule: RuleSpec): DesignStep => ({
   type: "rule",
   rule,
   label: describeRule(rule),
@@ -106,12 +106,12 @@ export function stepFromAgent(raw: unknown): DesignStep | undefined {
     return { type: "focus", goal, horizon, include, avoid };
   }
   if (event.type !== "rule") return event;
-  const rule = ruleFrom(event.rule);
-  return rule && ruleStep(rule);
+  const rule = toRule(event.rule);
+  return rule && toRuleStep(rule);
 }
 
 /// A whole draft told as steps, the way the AI would have told it, so a design read by fixed rules is drawn on the page the same way
-export function stepsOfDraft({
+export function listDraftSteps({
   name,
   goal,
   horizon,
@@ -129,7 +129,7 @@ export function stepsOfDraft({
       include,
       avoid,
     },
-    ...rules.map(ruleStep),
+    ...rules.map(toRuleStep),
     ...(note ? [{ type: "note" as const, text: note }] : []),
   ];
 }
@@ -142,13 +142,13 @@ export function asTheIdeaSays(step: DesignStep, brief: string): DesignStep {
   if (/stop[- ]?loss/i.test(brief)) return step;
   const { limit } = step.rule;
   if (limit !== readTolerance(brief)) return step;
-  const rule = ruleFrom({ type: RULE_TYPE.portfolioStop, limit });
-  return rule ? ruleStep(rule) : step;
+  const rule = toRule({ type: RULE_TYPE.portfolioStop, limit });
+  return rule ? toRuleStep(rule) : step;
 }
 
 // A limit price is about one stock, and conditions and falls can say different things, so those may come more than once. Of every other
 // kind the first stands.
-function saysAgain(kept: RuleSpec, added: RuleSpec) {
+function isSameRule(kept: RuleSpec, added: RuleSpec) {
   if (kept.type !== added.type) return false;
   if ("symbol" in kept && "symbol" in added)
     return kept.symbol.toLowerCase() === added.symbol.toLowerCase();
@@ -158,7 +158,7 @@ function saysAgain(kept: RuleSpec, added: RuleSpec) {
 }
 
 const isNewTo = (rules: RuleSpec[], added: RuleSpec) =>
-  !rules.some(kept => saysAgain(kept, added));
+  !rules.some(kept => isSameRule(kept, added));
 
 // The draft as the steps so far have made it
 export type PartialDraft = Partial<Omit<DesignDraft, "rules" | "by">> & {
@@ -202,12 +202,12 @@ function withStep(draft: PartialDraft, step: DesignStep): PartialDraft {
 }
 
 /// Whether a step changes the draft, and so is worth passing on. A rule already said changes nothing and isn't shown.
-export const changesDraft = (draft: PartialDraft, step: DesignStep) =>
+export const isDraftChange = (draft: PartialDraft, step: DesignStep) =>
   step.type !== "rule" || isNewTo(draft.rules, step.rule);
 
 // An amount the idea says to put in is never asked for again, even when the AI added other rules and not that one. A number the AI gave
 // another rule is not it: "buy Apple under $200" is a price.
-function budgetLeftOut(kept: RuleSpec[], read: RuleSpec[]) {
+function findLeftOutBudget(kept: RuleSpec[], read: RuleSpec[]) {
   const budget = read.find(rule => rule.type === RULE_TYPE.budget);
   if (!budget || !isNewTo(kept, budget)) return [];
   const isOtherNumber = kept.some(rule =>
@@ -217,34 +217,34 @@ function budgetLeftOut(kept: RuleSpec[], read: RuleSpec[]) {
 }
 
 // Nor is the fall they said they couldn't take
-function toleranceLeftOut(kept: RuleSpec[], limit?: number) {
+function findLeftOutTolerance(kept: RuleSpec[], limit?: number) {
   if (limit === undefined) return [];
   if (kept.some(rule => rule.type === RULE_TYPE.portfolioStop)) return [];
-  const rule = ruleFrom({ type: RULE_TYPE.portfolioStop, limit });
+  const rule = toRule({ type: RULE_TYPE.portfolioStop, limit });
   return rule ? [rule] : [];
 }
 
 // The goal or horizon as said, or nothing when the AI marked it as not set
-const stated = (value?: string) => (value === NOT_SET ? undefined : value);
+const toStatedValue = (value?: string) => (value === NOT_SET ? undefined : value);
 
 /// What the AI left out, from the draft read by fixed rules: the steps to tell for it, and the whole draft with them in
-export function filledFrom(
+export function fillFromFallback(
   draft: PartialDraft,
   fallback: DesignDraft,
   tolerance?: number
 ) {
   const missingRules = draft.rules.length
     ? [
-        ...budgetLeftOut(draft.rules, fallback.rules),
-        ...toleranceLeftOut(draft.rules, tolerance),
+        ...findLeftOutBudget(draft.rules, fallback.rules),
+        ...findLeftOutTolerance(draft.rules, tolerance),
       ]
     : fallback.rules;
   const missing: DesignStep[] = [
     ...(draft.name ? [] : [{ type: "name" as const, name: fallback.name }]),
     ...(draft.include
       ? []
-      : stepsOfDraft(fallback).filter(({ type }) => type === "focus")),
-    ...missingRules.map(ruleStep),
+      : listDraftSteps(fallback).filter(({ type }) => type === "focus")),
+    ...missingRules.map(toRuleStep),
     ...(draft.note || !fallback.note
       ? []
       : [{ type: "note" as const, text: fallback.note }]),
@@ -265,8 +265,8 @@ function completeDraft(
   return {
     name: draft.name ?? fallback.name,
     rules: draft.rules,
-    goal: stated(draft.goal) ?? fallback.goal,
-    horizon: stated(draft.horizon) ?? fallback.horizon,
+    goal: toStatedValue(draft.goal) ?? fallback.goal,
+    horizon: toStatedValue(draft.horizon) ?? fallback.horizon,
     include: draft.include ?? fallback.include,
     avoid: draft.avoid ?? fallback.avoid,
     symbols: draft.symbols,

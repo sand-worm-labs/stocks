@@ -3,9 +3,9 @@ import { reportMockData } from "@/_mockdata/reports";
 import { BRIEF, market } from "../../../support/pipeline-fixtures";
 import {
   createLocalPipeline,
-  generatedName,
+  generateName,
   pickStocks,
-  shares,
+  splitShares,
 } from "@/features/strategies/design/local-pipeline";
 
 const pipeline = createLocalPipeline(reportMockData[1]);
@@ -32,9 +32,9 @@ describe("picking stocks", () => {
   });
 
   it("holds equal shares, none past the cap, and leaves the rest as cash", () => {
-    expect(shares(4, 0.2)).toEqual([0.2, 0.2, 0.2, 0.2]);
-    expect(shares(2, 0.2)).toEqual([0.2, 0.2]);
-    expect(shares(3, 0.5).every(share => share === 1 / 3)).toBe(true);
+    expect(splitShares(4, 0.2)).toEqual([0.2, 0.2, 0.2, 0.2]);
+    expect(splitShares(2, 0.2)).toEqual([0.2, 0.2]);
+    expect(splitShares(3, 0.5).every(share => share === 1 / 3)).toBe(true);
   });
 });
 
@@ -71,9 +71,9 @@ describe("designing from an idea", () => {
   it("makes the name of a strategy from its idea alone, the same one the design is given, so a name the person chose can be told from it", async () => {
     const brief =
       "Grow 500 USDC with robotics over 3+ years. Max 20% in any one stock.";
-    expect(generatedName(brief)).toBe("Robotics, capped at 20%");
+    expect(generateName(brief)).toBe("Robotics, capped at 20%");
     expect((await pipeline.design(brief, market)).name).toBe(
-      generatedName(brief)
+      generateName(brief)
     );
   });
 
@@ -107,11 +107,11 @@ describe("designing from an idea", () => {
     ["Grow 1,000 USDC", "Growth with 1,000 USDC"],
     ["Buy NVDA", "NVDA"],
   ])("names %j as %j", (brief, name) => {
-    expect(generatedName(brief)).toBe(name);
+    expect(generateName(brief)).toBe(name);
   });
 
   it("never makes a name longer than a title can hold", () => {
-    const name = generatedName(
+    const name = generateName(
       "Robotics, quantum, space, defense and big tech, aiming for 25% a year, capped at 10% a stock"
     );
     expect(name.length).toBeLessThanOrEqual(60);

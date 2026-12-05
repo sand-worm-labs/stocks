@@ -1,4 +1,4 @@
-import { universeOf } from "@/features/strategies/design/universe";
+import { getUniverse } from "@/features/strategies/design/universe";
 import type { StrategyRecord } from "@/features/strategies/types/strategy-record";
 
 type Side = { id: string; name: string; verdict?: string };
@@ -33,9 +33,9 @@ export function compareRevision(
     after: after.get(label),
   }));
 
-  const stocksBefore = universeOf(base.strategy);
-  const stocksAfter = universeOf(revision.strategy);
-  const side = (record: StrategyRecord, verdict?: string): Side => ({
+  const stocksBefore = getUniverse(base.strategy);
+  const stocksAfter = getUniverse(revision.strategy);
+  const toSide = (record: StrategyRecord, verdict?: string): Side => ({
     id: record.id,
     name: record.name,
     verdict,
@@ -43,8 +43,8 @@ export function compareRevision(
 
   return {
     ready: true as const,
-    before: side(base, was.verdict?.label),
-    after: side(revision, now.verdict?.label),
+    before: toSide(base, was.verdict?.label),
+    after: toSide(revision, now.verdict?.label),
     metrics,
     stocks: {
       removed: stocksBefore.filter(symbol => !stocksAfter.includes(symbol)),

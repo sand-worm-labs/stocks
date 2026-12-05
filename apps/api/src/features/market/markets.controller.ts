@@ -2,7 +2,7 @@ import { Controller, Get, Param, Query } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
 
 import { ForPeople } from "@/core/decorators/for-people.decorator";
-import { stocksOfTheme } from "./matching/theme-search";
+import { findThemeStocks } from "./matching/theme-search";
 import { isBuyable } from "./stock";
 import { StrategyError } from "@/features/strategies/lifecycle/strategy-lifecycle";
 
@@ -18,8 +18,8 @@ export class MarketsController {
   // Without each one's price history, a chart's worth of numbers that is for a page to draw
   @Get("stocks")
   async list(@Query("theme") theme?: string) {
-    const market = await this.stocks.market();
-    const stocks = theme ? stocksOfTheme(theme, market) : market.stocks;
+    const market = await this.stocks.readMarket();
+    const stocks = theme ? findThemeStocks(theme, market) : market.stocks;
     return stocks.map(({ series: _series, ...stock }) => ({
       ...stock,
       isBuyable: isBuyable(stock),
@@ -28,7 +28,7 @@ export class MarketsController {
 
   // One stock in full. Only one that can be bought has a page.
   @Get("stocks/:symbol")
-  async one(@Param("symbol") symbol: string) {
+  async getOne(@Param("symbol") symbol: string) {
     const found = await this.stocks.source.getStockDetail(symbol);
     if (!found)
       throw new StrategyError(
@@ -39,7 +39,7 @@ export class MarketsController {
   }
 
   @Get("summary")
-  async summary() {
+  async getSummary() {
     const [summary, categories] = await Promise.all([
       this.stocks.source.getMarketSummary(),
       this.stocks.source.getCategories(),

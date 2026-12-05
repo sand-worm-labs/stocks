@@ -5,7 +5,7 @@ import { STOCK_DECIMALS } from "@/features/strategies/trading/trade.constants";
 import { USDC_DECIMALS } from "@/infrastructure/chain/chains";
 import type { Pool } from "@/infrastructure/chain/stock-market";
 import { priceGap } from "./price-guard";
-import { poolPriceOf, quoteSwap } from "./swap-quote";
+import { computePoolPrice, quoteSwap } from "./swap-quote";
 
 // NO QUIET FALLBACKS: when a number shown for a wallet's strategy can't be fully trusted, the person is told which and why. Nothing here
 // changes a value; it says what is wrong with one.
@@ -26,7 +26,7 @@ export type PriceCheck = {
 type Held = { symbol: string; units: number };
 
 // What selling all of a holding now would put in the wallet
-export function saleOf(pool: Pool, units: number) {
+export function quoteSale(pool: Pool, units: number) {
   const amountIn = parseUnits(units.toFixed(STOCK_DECIMALS), STOCK_DECIMALS);
   const { amountOut } = quoteSwap(pool, TRADE_SIDE.sell, amountIn, 0);
   return Number(formatUnits(amountOut, USDC_DECIMALS));
@@ -46,7 +46,7 @@ function checkOne(
       },
     ];
 
-  const price = poolPriceOf(pool);
+  const price = computePoolPrice(pool);
   const checks: PriceCheck[] = [];
   if (!real)
     checks.push({
@@ -62,7 +62,7 @@ function checkOne(
   }
 
   const shown = units * price;
-  const brought = saleOf(pool, units);
+  const brought = quoteSale(pool, units);
   if (shown > 0 && 1 - brought / shown > MOST_SALE_SHORTFALL)
     checks.push({
       symbol,

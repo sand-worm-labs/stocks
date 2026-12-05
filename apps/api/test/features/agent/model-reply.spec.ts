@@ -1,11 +1,11 @@
-import { earlierTurns } from "@/features/agent/model-reply";
+import { toEarlierTurns } from "@/features/agent/model-reply";
 
 describe("what the model is told was said before", () => {
   const row = (author: "user" | "agent", ...blocks: unknown[]) =>
-    ({ author, blocks }) as Parameters<typeof earlierTurns>[0][number];
+    ({ author, blocks }) as Parameters<typeof toEarlierTurns>[0][number];
 
   it("is the words of both, oldest first, with the steps and cards left out", () => {
-    const turns = earlierTurns([
+    const turns = toEarlierTurns([
       row("user", { type: "text", text: "How is it doing?" }),
       row("agent", { type: "tool-run", steps: [] }),
       row(
@@ -24,7 +24,7 @@ describe("what the model is told was said before", () => {
     const rows = Array.from({ length: 30 }, (_, index) =>
       row("user", { type: "text", text: `message ${index}` })
     );
-    const turns = earlierTurns(rows);
+    const turns = toEarlierTurns(rows);
     expect(turns).toHaveLength(12);
     expect(turns.at(-1)?.content).toBe("message 29");
   });

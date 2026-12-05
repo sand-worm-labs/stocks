@@ -1,13 +1,13 @@
 import { isBuyable } from "@/features/market/stock";
 import {
   UniverseError,
-  universeOf,
+  getUniverse,
   withUniverseChanges,
 } from "@/features/strategies/design/universe";
 import type { RuleSpec } from "@/features/strategies/rules/spec";
 import {
-  repeatedKinds,
-  repeatedReason,
+  findRepeatedKinds,
+  explainRepeatedKinds,
   withRules,
 } from "@/features/strategies/rules/rules-edit";
 import type { Market } from "@/features/strategies/design/pipeline.types";
@@ -35,7 +35,7 @@ export const hasResults = ({
   status !== "draft" || stage === "ready";
 
 // The stock as the market spells it, whatever case it was written in
-function canonical(symbol: string, market: Market) {
+function findMarketSymbol(symbol: string, market: Market) {
   const found = market.stocks.find(
     stock => stock.symbol.toLowerCase() === symbol.trim().toLowerCase()
   );
@@ -43,17 +43,17 @@ function canonical(symbol: string, market: Market) {
   return found;
 }
 
-const minLiquidityOf = (rules: RuleSpec[]) =>
+const getMinLiquidity = (rules: RuleSpec[]) =>
   rules.find(rule => rule.type === RULE_TYPE.minLiquidity)?.amount ?? 0;
 
-function checkedAdditions(
+function checkAdditions(
   add: string[],
   rules: RuleSpec[],
   market: Market,
   already: string[]
 ) {
   return add.map(symbol => {
-    const stock = canonical(symbol, market);
+    const stock = findMarketSymbol(symbol, market);
     if (already.includes(stock.symbol))
       throw new ReviseError(`${stock.symbol} is already one of its stocks`);
     if (!isBuyable(stock))
@@ -61,7 +61,7 @@ function checkedAdditions(
         `${stock.symbol} is listed on Base but has no pool to trade in yet`
       );
     // The strategy's own rule: picking a stock that breaks it would make a strategy that breaks its own rule on the first day
-    const least = minLiquidityOf(rules);
+    const least = getMinLiquidity(rules);
     if ((stock.liquidity ?? 0) < least)
       throw new ReviseError(
         `${stock.symbol}'s pool is thinner than the strategy's own rule allows`
@@ -70,21 +70,21 @@ function checkedAdditions(
   });
 }
 
-const changesOf = (remove: string[], add: string[]): UniverseChange[] => [
+const listChanges = (remove: string[], add: string[]): UniverseChange[] => [
   ...remove.map(symbol => ({ kind: "remove" as const, symbol })),
   ...add.map(symbol => ({ kind: "add" as const, symbol })),
 ];
 
-const wordsFor = (changes: UniverseChange[], rulesChanged: boolean) => {
-  const part = (kind: UniverseChange["kind"], verb: string) => {
+const describeChanges = (changes: UniverseChange[], rulesChanged: boolean) => {
+  const describePart = (kind: UniverseChange["kind"], verb: string) => {
     const symbols = changes
       .filter(change => change.kind === kind)
       .map(({ symbol }) => symbol);
     return symbols.length ? `${verb} ${symbols.join(", ")}` : undefined;
   };
   const said = [
-    part("remove", "removed"),
-    part("add", "added"),
+    describePart("remove", "removed"),
+    describePart("add", "added"),
     rulesChanged ? "changed the rules" : undefined,
   ]
     .filter(Boolean)
@@ -119,18 +119,18 @@ export function reviseOf(
 
   const rules = change.rules ?? base.rules;
   if (change.rules) {
-    const repeated = repeatedKinds(change.rules);
-    if (repeated.length) throw new ReviseError(repeatedReason(repeated));
+    const repeated = findRepeatedKinds(change.rules);
+    if (repeated.length) throw new ReviseError(explainRepeatedKinds(repeated));
   }
 
-  const before = universeOf(base.strategy);
+  const before = getUniverse(base.strategy);
   const remove = [
     ...new Set(
-      (change.remove ?? []).map(symbol => canonical(symbol, market).symbol)
+      (change.remove ?? []).map(symbol => findMarketSymbol(symbol, market).symbol)
     ),
   ];
   const add = [
-    ...new Set(checkedAdditions(change.add ?? [], rules, market, before)),
+    ...new Set(checkAdditions(change.add ?? [], rules, market, before)),
   ];
   const both = remove.filter(symbol => add.includes(symbol));
   if (both.length)
@@ -145,12 +145,12 @@ export function reviseOf(
   }
 
   const number = (base.basedOn?.number ?? 1) + 1;
-  const changes = changesOf(remove, add);
+  const changes = listChanges(remove, add);
   const rulesChanged =
     Boolean(change.rules) &&
     JSON.stringify(change.rules) !== JSON.stringify(base.rules);
   const name = nameOf(base, number);
-  const stocks = universeOf(strategy);
+  const stocks = getUniverse(strategy);
   // Only a change is made with hindsight: the same strategy tested again on today's prices is not
   const isChanged = changes.length > 0 || rulesChanged;
 
@@ -170,7 +170,7 @@ export function reviseOf(
     rules,
     strategy: { ...strategy, name },
     summary,
-    assumption: wordsFor(changes, rulesChanged),
+    assumption: describeChanges(changes, rulesChanged),
     budget: withNewRules.budget,
     basedOn: {
       id: base.id,

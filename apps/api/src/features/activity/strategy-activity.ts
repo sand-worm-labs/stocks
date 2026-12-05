@@ -1,16 +1,16 @@
 import { formatAmount } from "@/common/utils/format";
-import { ledgerOf } from "@/features/money/ledger";
+import { getLedger } from "@/features/money/ledger";
 import type { Activity } from "@/features/activity/types/activity.types";
 import { LEDGER_KIND } from "@/features/money/trade.constants";
 import type { StrategyRecord } from "@/features/strategies/types/strategy-record";
 
 // What happened to a strategy's money, from its ledger: money put in, stocks bought and sold, cash taken out. Each trade carries its receipt.
 // The first deposit, and what it bought, are how the strategy started, and are shown as that.
-function moneyActivity(record: StrategyRecord): Activity[] {
+function listMoneyActivity(record: StrategyRecord): Activity[] {
   if (record.status !== "live" && record.status !== "closed") return [];
   const base = { portfolioId: record.id };
 
-  return ledgerOf(record).flatMap((line, i): Activity[] => {
+  return getLedger(record).flatMap((line, i): Activity[] => {
     const id = `${record.id}:ledger:${i}`;
     const { kind, symbol, units = 0, price = 0, usdc, fee = 0, at } = line;
     const started = i === 0;
@@ -75,15 +75,15 @@ function moneyActivity(record: StrategyRecord): Activity[] {
   });
 }
 
-export function activityOf(record: StrategyRecord): Activity[] {
+export function listRecordActivity(record: StrategyRecord): Activity[] {
   const { id, name, brief, events } = record;
   return [
-    ...eventActivity({ id, name, brief, events }),
-    ...moneyActivity(record),
+    ...listEventActivity({ id, name, brief, events }),
+    ...listMoneyActivity(record),
   ];
 }
 
-function eventActivity({
+function listEventActivity({
   id,
   name,
   brief,

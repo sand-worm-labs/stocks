@@ -8,7 +8,7 @@ import {
   NestFastifyApplication,
 } from "@nestjs/platform-fastify";
 
-import { holdsServiceKey } from "@/core/guards/service-key.guard";
+import { hasServiceKey } from "@/core/guards/service-key.guard";
 import { settings } from "@/config/settings";
 
 // A strategy with its report is sent whole, which is more than Fastify's 1 MB default. Behind the web app's proxy (or any other) every request
@@ -43,7 +43,7 @@ export async function setUp(app: NestFastifyApplication) {
   await app.register(rateLimit, {
     max: 600,
     timeWindow: "1 minute",
-    allowList: request => holdsServiceKey(request.headers.authorization),
+    allowList: request => hasServiceKey(request.headers.authorization),
   });
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
 }

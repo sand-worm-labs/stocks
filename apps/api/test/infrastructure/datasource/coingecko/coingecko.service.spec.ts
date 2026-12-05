@@ -71,7 +71,7 @@ describe("CoinGecko tokens", () => {
   });
 
   it("gives the tokenized stocks that are on Base, biggest first, with who issued them", async () => {
-    const tokens = await new CoinGeckoService(feed().send).tokens();
+    const tokens = await new CoinGeckoService(feed().send).fetchTokens();
 
     expect(tokens.map(({ symbol }) => symbol)).toEqual(["NVDAc", "AAPLc"]);
     expect(tokens[0]).toMatchObject({
@@ -86,7 +86,7 @@ describe("CoinGecko tokens", () => {
   });
 
   it("turns percent changes into fractions and thins the week of prices", async () => {
-    const [token] = await new CoinGeckoService(feed().send).tokens();
+    const [token] = await new CoinGeckoService(feed().send).fetchTokens();
     expect(token).toMatchObject({
       change1h: 0.01,
       change24h: -0.02,
@@ -99,8 +99,8 @@ describe("CoinGecko tokens", () => {
   it("works the list out once however many ask", async () => {
     const { send, calls } = feed();
     const service = new CoinGeckoService(send);
-    await Promise.all([service.tokens(), service.tokens()]);
-    await service.tokens();
+    await Promise.all([service.fetchTokens(), service.fetchTokens()]);
+    await service.fetchTokens();
     expect(calls.filter(url => url.includes("/coins/list"))).toHaveLength(1);
   });
 
@@ -111,19 +111,19 @@ describe("CoinGecko tokens", () => {
       seen.push(init?.headers);
       return json([]);
     }) as typeof fetch;
-    await new CoinGeckoService(send).tokens();
+    await new CoinGeckoService(send).fetchTokens();
     expect(seen[0]).toMatchObject({ "x-cg-demo-api-key": "secret" });
   });
 
   it("gives an empty list when CoinGecko refuses", async () => {
     const send = fakeFetch(() => new Response("", { status: 500 })).send;
-    expect(await new CoinGeckoService(send).tokens()).toEqual([]);
+    expect(await new CoinGeckoService(send).fetchTokens()).toEqual([]);
   });
 
   it("gives a token's history as times in seconds, oldest first", async () => {
     const { send, calls } = feed();
     expect(
-      await new CoinGeckoService(send).tokenHistory("apple-cb", "week")
+      await new CoinGeckoService(send).fetchTokenHistory("apple-cb", "week")
     ).toEqual([
       { time: 1, price: 4 },
       { time: 2, price: 5 },
@@ -134,11 +134,11 @@ describe("CoinGecko tokens", () => {
   it("gives no history when CoinGecko fails", async () => {
     const send = fakeFetch(() => new Response("", { status: 500 })).send;
     expect(
-      await new CoinGeckoService(send).tokenHistory("apple-cb", "day")
+      await new CoinGeckoService(send).fetchTokenHistory("apple-cb", "day")
     ).toEqual([]);
   });
 
   it("gives the price of ETH", async () => {
-    expect(await new CoinGeckoService(feed().send).ethPrice()).toBe(3000);
+    expect(await new CoinGeckoService(feed().send).fetchEthPrice()).toBe(3000);
   });
 });

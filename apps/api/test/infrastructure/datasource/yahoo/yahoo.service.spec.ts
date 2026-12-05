@@ -12,7 +12,7 @@ describe("Yahoo prices", () => {
     const { send } = fakeFetch(() =>
       chart([100, 105, 110, 120], { price: 121, name: "Apple Inc." })
     );
-    const quotes = await new YahooService(send).quotes(["AAPL"]);
+    const quotes = await new YahooService(send).fetchQuotes(["AAPL"]);
 
     expect(quotes.AAPL).toMatchObject({
       price: 121,
@@ -31,7 +31,7 @@ describe("Yahoo prices", () => {
           ? json({ nonsense: true })
           : undefined
     );
-    const quotes = await new YahooService(send).quotes([
+    const quotes = await new YahooService(send).fetchQuotes([
       "AAPL",
       "MISSING",
       "BAD",
@@ -42,8 +42,8 @@ describe("Yahoo prices", () => {
   it("asks once for a ticker however often it is asked about", async () => {
     const { send, calls } = fakeFetch(() => chart([1, 2]));
     const yahoo = new YahooService(send);
-    await yahoo.quotes(["AAPL", "AAPL"]);
-    await yahoo.quotes(["AAPL"]);
+    await yahoo.fetchQuotes(["AAPL", "AAPL"]);
+    await yahoo.fetchQuotes(["AAPL"]);
     expect(calls).toHaveLength(1);
   });
 
@@ -52,28 +52,28 @@ describe("Yahoo prices", () => {
       chart([1, 2], { exchange: url.includes("NYSE") ? "NYQ" : "NMS" })
     );
     const yahoo = new YahooService(send);
-    expect(await yahoo.chartSymbol("META")).toBe("NASDAQ:META");
+    expect(await yahoo.findChartSymbol("META")).toBe("NASDAQ:META");
   });
 
   it("gives the bare ticker when the exchange is not known or Yahoo fails", async () => {
     expect(
       await new YahooService(
         fakeFetch(() => chart([1], { exchange: "XYZ" })).send
-      ).chartSymbol("ABC")
+      ).findChartSymbol("ABC")
     ).toBe("ABC");
     expect(
       await new YahooService(
         fakeFetch(() => new Response("no", { status: 500 })).send
-      ).chartSymbol("DEF")
+      ).findChartSymbol("DEF")
     ).toBe("DEF");
   });
 
   it("asks for a finer step the shorter the stretch", async () => {
     const { send, calls } = fakeFetch(() => chart([1, 2]));
     const yahoo = new YahooService(send);
-    await yahoo.history("SPY", "day");
-    await yahoo.history("SPY", "week");
-    await yahoo.history("SPY", "month");
+    await yahoo.getHistory("SPY", "day");
+    await yahoo.getHistory("SPY", "week");
+    await yahoo.getHistory("SPY", "month");
     expect(calls[0]).toContain("range=1d&interval=5m");
     expect(calls[1]).toContain("range=5d&interval=15m");
     expect(calls[2]).toContain("range=1mo&interval=1h");
@@ -81,7 +81,7 @@ describe("Yahoo prices", () => {
 
   it("gives a history as times and prices, without the moments Yahoo has no price for", async () => {
     const { send } = fakeFetch(() => chart([10, null, 12], { start: 1000 }));
-    expect(await new YahooService(send).history("SPY", "day")).toEqual([
+    expect(await new YahooService(send).getHistory("SPY", "day")).toEqual([
       { time: 1000, price: 10 },
       { time: 1000 + 2 * 86_400, price: 12 },
     ]);
@@ -91,7 +91,7 @@ describe("Yahoo prices", () => {
     expect(
       await new YahooService(
         fakeFetch(() => new Response("", { status: 500 })).send
-      ).history("SPY", "day")
+      ).getHistory("SPY", "day")
     ).toEqual([]);
   });
 });
@@ -102,7 +102,7 @@ describe("daily prices for a test", () => {
 
   it("gives the stocks and the S&P 500 over the same days", async () => {
     const { send } = answerWith(() => days(260));
-    const prices = await new YahooService(send).dailyPrices(
+    const prices = await new YahooService(send).getDailyPrices(
       ["AAPL", "NVDA"],
       3
     );
@@ -118,7 +118,7 @@ describe("daily prices for a test", () => {
       if (ticker === "AAPL") closes[10] = null;
       return closes;
     });
-    const prices = await new YahooService(send).dailyPrices(["AAPL"], 3);
+    const prices = await new YahooService(send).getDailyPrices(["AAPL"], 3);
     expect(prices.dates).toHaveLength(259);
     expect(prices.closes.SPY).toHaveLength(259);
   });
@@ -128,7 +128,7 @@ describe("daily prices for a test", () => {
       ticker === "NEW" ? days(50) : days(260)
     );
     await expect(
-      new YahooService(send).dailyPrices(["NEW"], 3)
+      new YahooService(send).getDailyPrices(["NEW"], 3)
     ).rejects.toThrow(/NEW has too little price history to test \(50 days\)/);
   });
 
@@ -139,10 +139,10 @@ describe("daily prices for a test", () => {
         : chart(days(260))
     );
     await expect(
-      new YahooService(send).dailyPrices(["GONE"], 3)
+      new YahooService(send).getDailyPrices(["GONE"], 3)
     ).rejects.toBeInstanceOf(UnprocessableEntityException);
     await expect(
-      new YahooService(send).dailyPrices(["GONE"], 3)
+      new YahooService(send).getDailyPrices(["GONE"], 3)
     ).rejects.toThrow(/No price history for GONE \(Yahoo answered 404\)/);
   });
 
@@ -156,7 +156,7 @@ describe("daily prices for a test", () => {
       })
     );
     await expect(
-      new YahooService(send).dailyPrices(["AAPL"], 3)
+      new YahooService(send).getDailyPrices(["AAPL"], 3)
     ).rejects.toThrow(/too few days of prices in common/);
   });
 });

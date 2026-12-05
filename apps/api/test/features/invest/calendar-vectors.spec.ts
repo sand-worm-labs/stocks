@@ -5,7 +5,7 @@ import { toOnchainSchedule } from "@/features/invest/vault-schedule";
 import { RULE_TYPE } from "@/features/strategies/rules/rules.constants";
 import {
   isTradingDay,
-  todayIn,
+  getToday,
   type TradingDays,
 } from "@/features/strategies/rules/trading-days";
 
@@ -85,7 +85,7 @@ function vectors() {
     from: onchain.map(one => one.from),
     timestamp: rows.map(({ timestamp }) => timestamp),
     isTradingDay: rows.map(({ rule, timestamp }) =>
-      isTradingDay(rule, todayIn(new Date(timestamp * 1000)))
+      isTradingDay(rule, getToday(new Date(timestamp * 1000)))
     ),
   };
 }

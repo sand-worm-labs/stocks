@@ -1,8 +1,8 @@
 import { formatCompactUsd, formatPercent } from "@/common/utils/format";
-import { portfolioValue } from "@/features/money/portfolio-value";
-import { conditionNow } from "@/features/strategies/rules/price-series";
+import { computePortfolioValue } from "@/features/money/portfolio-value";
+import { checkConditionNow } from "@/features/strategies/rules/price-series";
 import { readTradeRule } from "@/features/strategies/rules/trade-readings";
-import { standingOf } from "@/features/strategies/rules/trading-days";
+import { readScheduleStanding } from "@/features/strategies/rules/trading-days";
 import type { Stock } from "@/features/market/types/market.types";
 import type { Portfolio } from "@/features/strategies/types/holding.types";
 
@@ -28,7 +28,7 @@ export function readRules(
   stocks: Pick<Stock, "symbol" | "liquidity" | "series">[],
   now = new Date()
 ): RuleReading[] {
-  const total = portfolioValue(portfolio) ?? 0;
+  const total = computePortfolioValue(portfolio) ?? 0;
   const invested = portfolio.holdings.reduce((sum, { cost }) => sum + cost, 0);
   const biggest = portfolio.holdings.toSorted((a, b) => b.value - a.value)[0];
   const held = stocks.filter(
@@ -120,7 +120,7 @@ export function readRules(
       };
     }
     if (kind === RULE_KIND.condition && rule.condition && rule.mode) {
-      const met = conditionNow(rule.condition, stocks);
+      const met = checkConditionNow(rule.condition, stocks);
       if (met === undefined)
         return {
           rule,
@@ -133,7 +133,7 @@ export function readRules(
       };
     }
     if (kind === RULE_KIND.schedule && rule.schedule) {
-      const standing = standingOf(rule.schedule, now);
+      const standing = readScheduleStanding(rule.schedule, now);
       if (standing.isToday) return { rule, reading: "Today is a trading day" };
       if (!standing.next)
         return { rule, reading: "There is no trading day ahead" };

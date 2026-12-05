@@ -13,9 +13,9 @@ export const FRACTIONS = new Set<Indicator["kind"]>([
   "volatility",
 ]);
 
-const trimmed = (value: number) => String(Number(value.toFixed(1)));
+const formatShortNumber = (value: number) => String(Number(value.toFixed(1)));
 
-function plainIndicator(indicator: Indicator): string {
+function describeIndicator(indicator: Indicator): string {
   switch (indicator.kind) {
     case "price":
       return "price";
@@ -38,60 +38,60 @@ function plainIndicator(indicator: Indicator): string {
   }
 }
 
-function plainComparison({ left, op, right }: Comparison) {
-  const subject = `${left.symbol}'s ${plainIndicator(left.indicator)}`;
+function describeComparison({ left, op, right }: Comparison) {
+  const subject = `${left.symbol}'s ${describeIndicator(left.indicator)}`;
   const verb = op === ">" ? "is above" : "is below";
   const object =
     "value" in right
       ? FRACTIONS.has(left.indicator.kind)
-        ? `${trimmed(right.value * 100)}%`
+        ? `${formatShortNumber(right.value * 100)}%`
         : String(right.value)
       : right.symbol === left.symbol
-        ? `its own ${plainIndicator(right.indicator)}`
-        : `${right.symbol}'s ${plainIndicator(right.indicator)}`;
+        ? `its own ${describeIndicator(right.indicator)}`
+        : `${right.symbol}'s ${describeIndicator(right.indicator)}`;
   return `${subject} ${verb} ${object}`;
 }
 
-export function plainCondition(condition: Condition): string {
+export function describeCondition(condition: Condition): string {
   if ("all" in condition)
     return condition.all
       .map(part =>
-        "any" in part ? `(${plainCondition(part)})` : plainCondition(part)
+        "any" in part ? `(${describeCondition(part)})` : describeCondition(part)
       )
       .join(" and ");
   if ("any" in condition)
     return condition.any
       .map(part =>
-        "all" in part ? `(${plainCondition(part)})` : plainCondition(part)
+        "all" in part ? `(${describeCondition(part)})` : describeCondition(part)
       )
       .join(" or ");
-  return plainComparison(condition);
+  return describeComparison(condition);
 }
 
-const readingsOf = (condition: Condition): Indicator[] =>
+const listConditionIndicators = (condition: Condition): Indicator[] =>
   "all" in condition
-    ? condition.all.flatMap(readingsOf)
+    ? condition.all.flatMap(listConditionIndicators)
     : "any" in condition
-      ? condition.any.flatMap(readingsOf)
+      ? condition.any.flatMap(listConditionIndicators)
       : [
           condition.left.indicator,
           ...("symbol" in condition.right ? [condition.right.indicator] : []),
         ];
 
-const indicatorsOf = (node: Node): Indicator[] => {
+const listNodeIndicators = (node: Node): Indicator[] => {
   switch (node.type) {
     case "group":
-      return node.children.flatMap(({ node: child }) => indicatorsOf(child));
+      return node.children.flatMap(({ node: child }) => listNodeIndicators(child));
     case "if":
       return [
-        ...readingsOf(node.condition),
-        ...indicatorsOf(node.then),
-        ...indicatorsOf(node.else),
+        ...listConditionIndicators(node.condition),
+        ...listNodeIndicators(node.then),
+        ...listNodeIndicators(node.else),
       ];
     case "filter":
       return [node.by];
     case "rebalance":
-      return indicatorsOf(node.child);
+      return listNodeIndicators(node.child);
     default:
       return [];
   }

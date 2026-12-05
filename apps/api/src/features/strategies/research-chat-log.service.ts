@@ -12,7 +12,7 @@ import {
 } from "@/features/research/types/research-chat.types";
 
 // The name a run's message has in its strategy's chat
-const milestoneOf = (runStartedAt: string) => `sandworm-chat:${runStartedAt}`;
+const toMilestoneId = (runStartedAt: string) => `sandworm-chat:${runStartedAt}`;
 
 // The run a message of the chat is drawn as, when it is a run's
 function runOf(row: AgentMessageRow | null) {
@@ -47,7 +47,7 @@ export class ResearchChatLogService {
   ) {
     const row = await this.messages.findOneBy({
       strategyId,
-      milestone: milestoneOf(runStartedAt),
+      milestone: toMilestoneId(runStartedAt),
     });
     const before = runOf(row);
     await this.write(ownerId, strategyId, {
@@ -62,12 +62,12 @@ export class ResearchChatLogService {
 
   /// Marks a run as over, when it has a log and is still shown as going
   async finish(strategyId: string, runStartedAt: string, status: RunStatus) {
-    await this.settle(strategyId, milestoneOf(runStartedAt), status);
+    await this.settle(strategyId, toMilestoneId(runStartedAt), status);
   }
 
   /// Settles the runs of a strategy that are still shown as going, when whoever was running them is gone
   async stop(strategyId: string) {
-    await this.settle(strategyId, Like(milestoneOf("%")), "failed");
+    await this.settle(strategyId, Like(toMilestoneId("%")), "failed");
   }
 
   // Gives the runs found that are still going their final status. They are locked, so a write landing at the same time can't be half lost.
@@ -96,7 +96,7 @@ export class ResearchChatLogService {
     const blocks: AgentBlock[] = [
       { type: "sandworm-run", status, notebookUrl, runner, parts: shown },
     ];
-    const milestone = milestoneOf(runStartedAt);
+    const milestone = toMilestoneId(runStartedAt);
     try {
       await this.messages.manager.transaction(async tx => {
         const rows = tx.getRepository(AgentMessageRow);

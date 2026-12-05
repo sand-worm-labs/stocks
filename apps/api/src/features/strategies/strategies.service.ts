@@ -7,7 +7,7 @@ import { Activity } from "@/features/activity/entities/activity.entity";
 import {
   ACTIVITY_KINDS,
   EVENT_OF_ACTIVITY,
-  activityOf,
+  listEventActivity,
 } from "@/features/activity/activity-of";
 import { LedgerEntry } from "@/features/strategies/entities/ledger-entry.entity";
 import { ResearchRun } from "@/features/strategies/entities/research-run.entity";
@@ -15,16 +15,16 @@ import { StrategyVersion } from "@/features/strategies/entities/strategy-version
 import { Strategy } from "@/features/strategies/entities/strategy.entity";
 import { TradeApproval } from "@/features/strategies/entities/trade-approval.entity";
 import {
-  depositedIn,
+  sumDeposits,
   LedgerLine,
-  openingLines,
+  buildOpeningLines,
   positionsOf,
 } from "@/features/money/kept-ledger";
 import { StrategyRecord } from "@/features/strategies/types/kept-record";
 
 const VERSION = 1;
 
-const iso = (date: Date) => date.toISOString();
+const toIsoText = (date: Date) => date.toISOString();
 
 function group<T>(items: T[], key: (item: T) => string) {
   const groups = new Map<string, T[]>();
@@ -58,7 +58,7 @@ export class StrategiesService {
   }
 
   /// The symbols that strategies still alive hold or have traded, once each. The test network's market maker keeps the pools of these live first.
-  async heldSymbols(): Promise<string[]> {
+  async listHeldSymbols(): Promise<string[]> {
     const rows = await this.dataSource.manager
       .createQueryBuilder(LedgerEntry, "ledger")
       .innerJoin("ledger.strategy", "strategy")
@@ -74,7 +74,7 @@ export class StrategiesService {
   }
 
   /// The ids of what has been in the trash since before `cutoff`
-  async removedBefore(
+  async findRemovedBefore(
     cutoff: Date
   ): Promise<{ id: string; ownerId: string }[]> {
     const rows = await this.dataSource.manager.find(Strategy, {
@@ -102,7 +102,7 @@ export class StrategiesService {
 
   /// The strategies whose research Sandworm is doing from this server and has not finished or failed. Such a run lives in this process, so
   /// when the server starts, whatever is listed was left behind by the one before it.
-  async sandwormRunsInProgress(): Promise<{ id: string; ownerId: string }[]> {
+  async findSandwormRunsInProgress(): Promise<{ id: string; ownerId: string }[]> {
     const unfinished = await this.dataSource.manager.find(ResearchRun, {
       where: {
         mode: "waiting",
@@ -231,11 +231,11 @@ export class StrategiesService {
         orders: run?.orders ?? undefined,
         holdings,
         cash,
-        ledger: entries.map(({ at, ...line }) => ({ ...line, at: iso(at) })),
+        ledger: entries.map(({ at, ...line }) => ({ ...line, at: toIsoText(at) })),
         funding: row.mode
           ? {
               mode: row.mode === "wallet" ? "live" : "testnet",
-              amount: depositedIn(entries),
+              amount: sumDeposits(entries),
               ...(traded && { chainId: traded.chainId, from: traded.wallet }),
               ...(approval && {
                 chainId: approval.chainId,
@@ -244,14 +244,14 @@ export class StrategiesService {
                   message: approval.message,
                   signature: approval.signature,
                   balance: approval.balanceSeen,
-                  expiresAt: iso(approval.expiresAt),
+                  expiresAt: toIsoText(approval.expiresAt),
                 },
               }),
             }
           : undefined,
         research: run && {
-          startedAt: iso(run.startedAt),
-          readyAt: run.expectedAt ? iso(run.expectedAt) : undefined,
+          startedAt: toIsoText(run.startedAt),
+          readyAt: run.expectedAt ? toIsoText(run.expectedAt) : undefined,
           mode: run.mode ?? undefined,
           runner:
             run.mode === "waiting" && run.source !== "standin"
@@ -263,13 +263,13 @@ export class StrategiesService {
         },
         events: (eventsOf.get(row.id) ?? []).map(({ kind, at }) => ({
           kind: EVENT_OF_ACTIVITY[kind]!,
-          at: iso(at),
+          at: toIsoText(at),
         })),
-        createdAt: iso(row.createdAt),
-        updatedAt: iso(row.updatedAt),
-        startedAt: row.startedAt ? iso(row.startedAt) : undefined,
-        closedAt: row.closedAt ? iso(row.closedAt) : undefined,
-        deletedAt: row.deletedAt ? iso(row.deletedAt) : undefined,
+        createdAt: toIsoText(row.createdAt),
+        updatedAt: toIsoText(row.updatedAt),
+        startedAt: row.startedAt ? toIsoText(row.startedAt) : undefined,
+        closedAt: row.closedAt ? toIsoText(row.closedAt) : undefined,
+        deletedAt: row.deletedAt ? toIsoText(row.deletedAt) : undefined,
       } as StrategyRecord;
     });
   }
@@ -393,7 +393,7 @@ async function openLedger(tx: EntityManager, record: StrategyRecord) {
   // A strategy that starts with trades already made on the chain brings its own lines; any other opens with what it holds
   if (kept === 0 && !record.ledger?.length) {
     const at = new Date(record.startedAt ?? record.updatedAt);
-    const lines = openingLines(record.holdings, record.funding.amount, at);
+    const lines = buildOpeningLines(record.holdings, record.funding.amount, at);
     await tx.insert(
       LedgerEntry,
       lines.map(line => ({ ...line, strategyId: record.id }))
@@ -444,7 +444,7 @@ async function saveEvents(tx: EntityManager, record: StrategyRecord) {
   });
   const known = new Set(done.map(({ kind }) => kind));
 
-  const fresh = activityOf(record).filter(({ kind }) => !known.has(kind));
+  const fresh = listEventActivity(record).filter(({ kind }) => !known.has(kind));
   if (fresh.length === 0) return;
 
   await tx.insert(

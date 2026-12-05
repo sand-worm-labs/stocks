@@ -45,12 +45,12 @@ export class TokenizedStocksService implements ListingSource {
   constructor(@Inject(MARKET_FETCH) private readonly send: typeof fetch) {}
 
   /// Every stock on the list, as it stands. A feed that fails gives what it last gave, or nothing.
-  async listings(): Promise<Listing[]> {
+  async listListings(): Promise<Listing[]> {
     return (await this.cache.get()) ?? [];
   }
 
   private async load(): Promise<Listing[]> {
-    const listings: Listing[] = [];
+    const listListings: Listing[] = [];
     let pageToken: string | undefined;
 
     for (let page = 0; page < MOST_PAGES; page++) {
@@ -68,15 +68,15 @@ export class TokenizedStocksService implements ListingSource {
       const { tokens, next_page_token: next } = pageSchema.parse(
         await response.json()
       );
-      listings.push(...tokens.map(listingOf));
-      if (!next) return listings;
+      listListings.push(...tokens.map(toListing));
+      if (!next) return listListings;
       pageToken = next;
     }
-    return listings;
+    return listListings;
   }
 }
 
-function listingOf(token: z.infer<typeof tokenSchema>): Listing {
+function toListing(token: z.infer<typeof tokenSchema>): Listing {
   return {
     source: "coinbase",
     symbol: token.symbol,

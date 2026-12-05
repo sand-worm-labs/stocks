@@ -1,6 +1,6 @@
 import * as Y from "yjs";
 
-import { notebookViewOf } from "@/features/sandworm/notebook/notebook-view-of";
+import { toNotebookView } from "@/features/sandworm/notebook/notebook-view-of";
 
 function element(attributes: Record<string, unknown>) {
   const made = new Y.XmlElement("block");
@@ -40,7 +40,7 @@ const python = (result: unknown[]) => ({
 
 describe("what a notebook shows", () => {
   it("gives text, charts and tables in the notebook's order", () => {
-    const view = notebookViewOf(
+    const view = toNotebookView(
       notebook({
         a: markdown("It fell 20%."),
         b: python([{ type: "plotly", data: [{ y: [1, 2] }], layout: {} }]),
@@ -69,7 +69,7 @@ describe("what a notebook shows", () => {
   });
 
   it("leaves out a cell the agent hid, and one that put nothing out", () => {
-    const view = notebookViewOf(
+    const view = toNotebookView(
       notebook(
         { shown: markdown("Yes"), hidden: markdown("No"), quiet: python([]) },
         { hidden: ["hidden"] }
@@ -80,7 +80,7 @@ describe("what a notebook shows", () => {
   });
 
   it("gives the dashboard in reading order", () => {
-    const view = notebookViewOf(
+    const view = toNotebookView(
       notebook(
         { a: markdown("A"), b: markdown("B") },
         {
@@ -104,7 +104,7 @@ describe("what a notebook shows", () => {
     });
     doc.getXmlFragment("title").insert(0, [new Y.XmlText("Robotics")]);
 
-    const view = notebookViewOf(doc);
+    const view = toNotebookView(doc);
 
     expect(view.title).toBe("Robotics");
     expect(view.notebook).toMatchObject([{ codeLines: 2 }]);
@@ -112,7 +112,7 @@ describe("what a notebook shows", () => {
   });
 
   it("says a cell failed without passing on its traceback", () => {
-    const view = notebookViewOf(
+    const view = toNotebookView(
       notebook({ a: python([{ type: "error", traceback: ["secret"] }]) })
     );
 

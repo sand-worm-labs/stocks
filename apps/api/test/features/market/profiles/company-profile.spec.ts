@@ -1,4 +1,4 @@
-import { profileFrom } from "@/features/market/profiles/company-profile";
+import { toCompanyProfile } from "@/features/market/profiles/company-profile";
 
 const hit = (symbol: string, name: string, extra: object = {}) => ({
   symbol,
@@ -9,7 +9,7 @@ const hit = (symbol: string, name: string, extra: object = {}) => ({
 
 describe("what company a ticker is", () => {
   it("has the sector and industry of the company with that ticker and name", () => {
-    const profile = profileFrom("PFE", "Pfizer Inc", [
+    const profile = toCompanyProfile("PFE", "Pfizer Inc", [
       hit("PFE", "Pfizer Inc.", {
         sector: "Healthcare",
         industry: "Drug Manufacturers—General",
@@ -24,29 +24,29 @@ describe("what company a ticker is", () => {
 
   it("is not the company that merely shares the ticker", () => {
     expect(
-      profileFrom("ANT", "Anthropic, PBC", [
+      toCompanyProfile("ANT", "Anthropic, PBC", [
         hit("ANT", "Antero Resources Corp", { sector: "Energy" }),
       ])
     ).toEqual({ isListed: false });
   });
 
   it("is not listed when nothing is found, and unknown when Yahoo could not be asked", () => {
-    expect(profileFrom("SPCX", "Space Exploration Technologies", [])).toEqual({
+    expect(toCompanyProfile("SPCX", "Space Exploration Technologies", [])).toEqual({
       isListed: false,
     });
     expect(
-      profileFrom("SPCX", "Space Exploration Technologies", undefined)
+      toCompanyProfile("SPCX", "Space Exploration Technologies", undefined)
     ).toBeUndefined();
   });
 
   it("is the company renamed after its ticker, and the listing found under another ticker by name", () => {
     expect(
-      profileFrom("GE", "General Electric Company", [
+      toCompanyProfile("GE", "General Electric Company", [
         hit("GE", "GE Aerospace", { sector: "Industrials" }),
       ])?.sector
     ).toBe("Industrials");
     expect(
-      profileFrom(
+      toCompanyProfile(
         "VSXY",
         "Victoria's Secret & Co.",
         [
@@ -58,7 +58,7 @@ describe("what company a ticker is", () => {
       )?.sector
     ).toBe("Consumer Cyclical");
     expect(
-      profileFrom("VSXY", "Victoria's Secret & Co.", [
+      toCompanyProfile("VSXY", "Victoria's Secret & Co.", [
         hit("VSCO", "Victoria's Secret & Co.", { sector: "Consumer Cyclical" }),
       ])
     ).toEqual({ isListed: false });
@@ -66,14 +66,14 @@ describe("what company a ticker is", () => {
 
   it("reads a dotted ticker as Yahoo writes it, and ignores what is not a share", () => {
     expect(
-      profileFrom("BRK.B", "Berkshire Hathaway Inc.", [
+      toCompanyProfile("BRK.B", "Berkshire Hathaway Inc.", [
         hit("BRK-B", "Berkshire Hathaway Inc.", {
           sector: "Financial Services",
         }),
       ])?.sector
     ).toBe("Financial Services");
     expect(
-      profileFrom("PFE", "Pfizer Inc", [
+      toCompanyProfile("PFE", "Pfizer Inc", [
         hit("PFE", "Pfizer Inc.", { isEquity: false }),
       ])
     ).toEqual({ isListed: false });

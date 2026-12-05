@@ -14,7 +14,7 @@ const BASE_DOCS = {
 };
 
 // A category's stocks among those on offer. A ticker nothing is listed for yet is left out until it is.
-export function categoryOf(record: CategoryRecord, stocks: Stock[]): Category {
+export function toCategory(record: CategoryRecord, stocks: Stock[]): Category {
   const listed = record.tickers.flatMap(
     ticker =>
       stocks.find(({ symbol }) => underlyingTicker(symbol) === ticker) ?? []
@@ -29,7 +29,7 @@ export function categoryOf(record: CategoryRecord, stocks: Stock[]): Category {
 }
 
 // What the page for one stock says about it, from what is known of its token and company, and nothing that is not
-export function detailOf(stock: Stock): StockDetail {
+export function toStockDetail(stock: Stock): StockDetail {
   return {
     issuer: stock.sources?.includes("coinbase")
       ? "Coinbase · B20"
@@ -65,7 +65,7 @@ export function createStockSource(
     async getStockDetail(symbol: string) {
       const stock = (await getStocks()).find(found => found.symbol === symbol);
       return stock && isBuyable(stock)
-        ? { stock, detail: detailOf(stock) }
+        ? { stock, detail: toStockDetail(stock) }
         : undefined;
     },
     async getCategories(): Promise<Category[]> {
@@ -73,7 +73,7 @@ export function createStockSource(
         categoryRecords(),
         getStocks(),
       ]);
-      return records.map(record => categoryOf(record, stocks));
+      return records.map(record => toCategory(record, stocks));
     },
   };
 }

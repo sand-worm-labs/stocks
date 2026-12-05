@@ -1,8 +1,8 @@
 import { formatCompactUsd, formatPercent } from "@/common/utils/format";
 import type { Stock } from "@/features/market/types/market.types";
 import {
-  conditionNow,
-  fallFromHigh,
+  checkConditionNow,
+  computeFallFromHigh,
   type Series,
 } from "@/features/strategies/rules/price-series";
 import {
@@ -49,24 +49,24 @@ export function limitPriceOf(rules: RuleSpec[], symbol: string) {
 }
 
 // What is already put in leaves no room for this much more
-function pastCap(rule: RuleSpec, cap: number, purchase: Purchase) {
+function findCapRefusal(rule: RuleSpec, cap: number, purchase: Purchase) {
   const { amount, invested } = purchase;
   if (invested + amount <= cap + 0.005) return undefined;
   return `${describeRule(rule)}, and ${invested.toFixed(2)} USDC already is`;
 }
 
 // A pool thinner than the floor, or one that couldn't be read
-function thinPool(
+function findThinPoolRefusal(
   rule: RuleSpec,
   least: number,
   legs: Purchase["legs"],
   stocks: Listed[]
 ) {
-  const liquidityOf = (symbol: string) =>
+  const findLiquidity = (symbol: string) =>
     stocks.find(stock => isStock(stock.symbol, symbol))?.liquidity;
-  const thin = legs.find(({ symbol }) => (liquidityOf(symbol) ?? -1) < least);
+  const thin = legs.find(({ symbol }) => (findLiquidity(symbol) ?? -1) < least);
   if (!thin) return undefined;
-  const liquidity = liquidityOf(thin.symbol);
+  const liquidity = findLiquidity(thin.symbol);
   const now =
     liquidity === undefined
       ? "couldn't be read"
@@ -76,24 +76,24 @@ function thinPool(
 
 // Why one rule refuses this buy, or nothing when it allows it. A rule that can't be checked refuses: letting the buy through would break
 // it without anyone knowing.
-function reasonOf(rule: RuleSpec, purchase: Purchase, stocks: Listed[]) {
+function findRuleRefusal(rule: RuleSpec, purchase: Purchase, stocks: Listed[]) {
   const { amount, legs } = purchase;
   switch (rule.type) {
     case RULE_TYPE.budget:
     case RULE_TYPE.maxInvested:
-      return pastCap(rule, rule.amount, purchase);
+      return findCapRefusal(rule, rule.amount, purchase);
     case RULE_TYPE.maxPerBuy:
       if (amount <= rule.amount) return undefined;
       return describeRule(rule);
     case RULE_TYPE.minLiquidity:
-      return thinPool(rule, rule.amount, legs, stocks);
+      return findThinPoolRefusal(rule, rule.amount, legs, stocks);
     case RULE_TYPE.limitBuy: {
       const leg = legs.find(({ symbol }) => isStock(symbol, rule.symbol));
       if (!leg || leg.price <= rule.price) return undefined;
       return `${describeRule(rule)}, and it is ${leg.price.toFixed(2)} now`;
     }
     case RULE_TYPE.condition: {
-      const isMet = conditionNow(rule.condition, stocks);
+      const isMet = checkConditionNow(rule.condition, stocks);
       const isAllowed = isMet === (rule.mode === CONDITION_MODE.only);
       if (isAllowed) return undefined;
       const state = isMet ? "is true" : "isn't true";
@@ -102,11 +102,11 @@ function reasonOf(rule: RuleSpec, purchase: Purchase, stocks: Listed[]) {
     }
     case RULE_TYPE.buyDip: {
       const early = legs.find(({ symbol }) => {
-        const fall = fallFromHigh(symbol, rule.days, stocks);
+        const fall = computeFallFromHigh(symbol, rule.days, stocks);
         return fall === undefined || fall < rule.fall;
       });
       if (!early) return undefined;
-      const fall = fallFromHigh(early.symbol, rule.days, stocks);
+      const fall = computeFallFromHigh(early.symbol, rule.days, stocks);
       const now =
         fall === undefined
           ? "has no price history to check"
@@ -114,7 +114,7 @@ function reasonOf(rule: RuleSpec, purchase: Purchase, stocks: Listed[]) {
       return `${describeRule(rule)}, and ${early.symbol} ${now}`;
     }
     case RULE_TYPE.buyWhen: {
-      const isMet = conditionNow(rule.condition, stocks);
+      const isMet = checkConditionNow(rule.condition, stocks);
       if (isMet) return undefined;
       const now = isMet === undefined ? "can't be checked" : "isn't true";
       return `${describeRule(rule)}, which ${now} right now`;
@@ -132,13 +132,13 @@ export function testOnlyOf({ legs }: Purchase, stocks: Listed[]) {
 }
 
 // Why the strategy's rules don't let it make this buy, in words for the person, or nothing when they do
-export function buyRefusal(
+export function findBuyRefusal(
   rules: RuleSpec[],
   purchase: Purchase,
   stocks: Listed[]
 ) {
   for (const rule of rules) {
-    const reason = reasonOf(rule, purchase, stocks);
+    const reason = findRuleRefusal(rule, purchase, stocks);
     if (reason) return `Your rule doesn't allow this buy: ${reason}`;
   }
   return undefined;

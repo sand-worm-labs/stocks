@@ -1,14 +1,14 @@
-import { buyRefusal } from "@/features/strategies/rules/buy-guards";
-import { ruleChanges } from "@/features/strategies/rules/rule-changes";
+import { findBuyRefusal } from "@/features/strategies/rules/buy-guards";
+import { describeRuleChanges } from "@/features/strategies/rules/rule-changes";
 import {
-  repeatedKinds,
+  findRepeatedKinds,
   withRule,
 } from "@/features/strategies/rules/rules-edit";
 import {
   describeRule,
-  ruleOf,
+  toRule,
   ruleSchema,
-  specOf,
+  toSpec,
   type RuleSpec,
 } from "@/features/strategies/rules/spec";
 import { readTradeRule } from "@/features/strategies/rules/trade-readings";
@@ -67,13 +67,13 @@ const standing = (rule: TradeRule) =>
   });
 
 const refused = (rule: RuleSpec, change = {}) =>
-  buyRefusal([rule], { ...purchase, ...change }, stocks);
+  findBuyRefusal([rule], { ...purchase, ...change }, stocks);
 
 describe("rules about buying and selling", () => {
   it("are taken, kept and put in words", () => {
     for (const rule of RULES) {
       expect(ruleSchema.parse(rule)).toEqual(rule);
-      expect(specOf(ruleOf(rule, 1))).toEqual(rule);
+      expect(toSpec(toRule(rule, 1))).toEqual(rule);
       expect(describeRule(rule)).not.toMatch(/undefined|NaN|\[object/);
     }
   });
@@ -104,10 +104,10 @@ describe("rules about buying and selling", () => {
 
   it("refuses when a rule can't be checked", () => {
     const dip: RuleSpec = { type: "buy-dip", fall: 0.1, days: 4 };
-    expect(buyRefusal([dip], purchase, [])).toContain("no price history");
+    expect(findBuyRefusal([dip], purchase, [])).toContain("no price history");
 
     const when: RuleSpec = { type: "buy-when", condition: isAbove100 };
-    expect(buyRefusal([when], purchase, [])).toContain("can't be checked");
+    expect(findBuyRefusal([when], purchase, [])).toContain("can't be checked");
   });
 
   it("flags a sale once a sell rule is reached, and never refuses a buy for one", () => {
@@ -198,8 +198,8 @@ describe("rules about buying and selling", () => {
       share: 0.5,
     };
     expect(withRule([all], half)).toEqual([all, half]);
-    expect(repeatedKinds([all, half])).toEqual([]);
-    expect(ruleChanges([all], [all, half])).toEqual([
+    expect(findRepeatedKinds([all, half])).toEqual([]);
+    expect(describeRuleChanges([all], [all, half])).toEqual([
       "added Sell 50% of a stock that falls 10% in 15 trading days",
     ]);
   });
@@ -207,7 +207,7 @@ describe("rules about buying and selling", () => {
   it("tells two limit prices apart when saying what changed", () => {
     const apple: RuleSpec = { type: "limit-buy", symbol: "AAPL", price: 90 };
     const nvidia: RuleSpec = { type: "limit-buy", symbol: "NVDA", price: 80 };
-    expect(ruleChanges([apple], [apple, nvidia])).toEqual([
+    expect(describeRuleChanges([apple], [apple, nvidia])).toEqual([
       "added Buy NVDA at 80 USDC or less",
     ]);
   });
@@ -225,8 +225,8 @@ describe("rules about buying and selling", () => {
     expect(refused(only)).toContain("isn't true");
 
     const risen = [{ symbol: "AAPL", series: [100, 101] }];
-    expect(buyRefusal([never], purchase, risen)).toContain("is true");
-    expect(buyRefusal([only], purchase, risen)).toBeUndefined();
+    expect(findBuyRefusal([never], purchase, risen)).toContain("is true");
+    expect(findBuyRefusal([only], purchase, risen)).toBeUndefined();
   });
 
   it("refuses when there are too few days to work a condition out", () => {
@@ -250,7 +250,7 @@ describe("rules about buying and selling", () => {
     const floor: RuleSpec = { type: "min-liquidity", amount: 100_000 };
     const pool = (liquidity?: number) => {
       const listed = [{ ...stocks[0]!, liquidity }];
-      return buyRefusal([floor], purchase, listed);
+      return findBuyRefusal([floor], purchase, listed);
     };
 
     expect(pool(100_000)).toBeUndefined();

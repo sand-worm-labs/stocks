@@ -973,7 +973,7 @@ const url = process.env.TEST_DATABASE_URL;
     it("plans the transactions, then records what the chain says they did, once", async () => {
       const { StrategyEngine } =
         await import("@/features/strategies/strategy-engine.service");
-      const { refOf } =
+      const { toTradeRef: refOf } =
         await import("@/features/strategies/trading/wallet/plan");
       const { fakeChain } = await import("./support/fake-chain");
       const engine = app.get(StrategyEngine);
@@ -981,7 +981,7 @@ const url = process.env.TEST_DATABASE_URL;
       const id = await create();
       await call("POST", `/strategies/${id}/confirm`, { session: mine });
       await call("POST", `/strategies/${id}/ready`, { session: mine });
-      const orders = (await engine.steps.owned(ME, id)).orders!;
+      const orders = (await engine.steps.getOwned(ME, id)).orders!;
       const fake = fakeChain(orders.map(({ symbol }) => symbol));
       Object.assign(engine, { chain: fake.chain });
       // The real market agrees with these pools, at 100 a stock: a pool far from it is not bought from
@@ -1038,7 +1038,7 @@ const url = process.env.TEST_DATABASE_URL;
       }
 
       // Read back from the database: started, from that wallet, with no cash, and each trade with its transaction
-      const kept = await engine.steps.owned(ME, id);
+      const kept = await engine.steps.getOwned(ME, id);
       expect(kept).toMatchObject({
         status: "live",
         cash: 0,

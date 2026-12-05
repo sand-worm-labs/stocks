@@ -2,7 +2,7 @@ import { exchangeCode, OAuthError, refreshTokens } from "./oauth";
 
 // The token endpoint: a code swapped for a token, or a refresh token for a fresh one. The agent is a public client with no secret of its own;
 // what proves it is the key it made up when it started, which only it has.
-export async function tokenFor(form: URLSearchParams) {
+export async function exchangeToken(form: URLSearchParams) {
   const grant = form.get("grant_type");
   if (grant === "authorization_code")
     return exchangeCode({

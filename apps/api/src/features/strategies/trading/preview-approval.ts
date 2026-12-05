@@ -4,19 +4,19 @@ import { StrategyError } from "@/features/strategies/lifecycle/strategy-error";
 import { readPreview, signPreview } from "@/features/auth/core/token";
 
 // A digest of what was asked, the same however the keys happen to be ordered
-function canonical(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
+function toCanonicalText(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(toCanonicalText).join(",")}]`;
   if (value && typeof value === "object") {
     const entries = Object.entries(value as Record<string, unknown>)
       .filter(([, inner]) => inner !== undefined)
       .sort(([a], [b]) => a.localeCompare(b));
-    return `{${entries.map(([key, inner]) => `${JSON.stringify(key)}:${canonical(inner)}`).join(",")}}`;
+    return `{${entries.map(([key, inner]) => `${JSON.stringify(key)}:${toCanonicalText(inner)}`).join(",")}}`;
   }
   return JSON.stringify(value);
 }
 
-export const digestOf = (args: unknown) =>
-  createHash("sha256").update(canonical(args)).digest("hex");
+export const computeDigest = (args: unknown) =>
+  createHash("sha256").update(toCanonicalText(args)).digest("hex");
 
 type Scope = {
   ownerId: string;
@@ -27,8 +27,8 @@ type Scope = {
 };
 
 // What is given with a preview. It stops working after a few minutes, or the moment the strategy is saved by anything else.
-export const approvalFor = ({ args, ...scope }: Scope) =>
-  signPreview({ ...scope, digest: digestOf(args) });
+export const signApproval = ({ args, ...scope }: Scope) =>
+  signPreview({ ...scope, digest: computeDigest(args) });
 
 const STALE =
   "The strategy has changed since it was previewed. Preview it again to see what it would do now";
@@ -51,7 +51,7 @@ export async function checkApproval(token: string | undefined, scope: Scope) {
     claims.ownerId === scope.ownerId &&
     claims.strategyId === scope.strategyId &&
     claims.action === scope.action &&
-    claims.digest === digestOf(scope.args);
+    claims.digest === computeDigest(scope.args);
   if (!isSame)
     throw new StrategyError(
       "That approval is for something else. Preview exactly what you want to do, then apply it",

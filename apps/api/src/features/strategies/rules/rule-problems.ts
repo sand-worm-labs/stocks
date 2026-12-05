@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from "node:util";
 
-import { symbolsOf } from "@/features/strategies/language/evaluate";
+import { listSymbols } from "@/features/strategies/language/evaluate";
 import type { RuleSpec } from "@/features/strategies/rules/spec";
 import type { Condition } from "@/features/strategies/types/strategy.types";
 import type { StrategyRecord } from "@/features/strategies/types/strategy-record";
@@ -16,26 +16,26 @@ function isRealDate(date: string) {
 
 const DAYS_IN = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 
-function comparisonsIn(condition: Condition): Condition[] {
-  if ("all" in condition) return condition.all.flatMap(comparisonsIn);
-  if ("any" in condition) return condition.any.flatMap(comparisonsIn);
+function listComparisons(condition: Condition): Condition[] {
+  if ("all" in condition) return condition.all.flatMap(listComparisons);
+  if ("any" in condition) return condition.any.flatMap(listComparisons);
   return [condition];
 }
 
-const sidesOf = (condition: Condition) =>
-  comparisonsIn(condition).flatMap(each =>
+const listSides = (condition: Condition) =>
+  listComparisons(condition).flatMap(each =>
     "left" in each ? [each.left, each.right] : []
   );
 
-function symbolsNamed(rule: RuleSpec) {
+function listRuleSymbols(rule: RuleSpec) {
   if ("symbol" in rule) return [rule.symbol];
   if (!("condition" in rule)) return [];
-  return sidesOf(rule.condition).flatMap(side =>
+  return listSides(rule.condition).flatMap(side =>
     "symbol" in side ? [side.symbol] : []
   );
 }
 
-function dateProblem(rule: RuleSpec, today: string) {
+function findDateProblem(rule: RuleSpec, today: string) {
   if (rule.type === RULE_TYPE.sellBy) {
     if (!isRealDate(rule.date)) return `${rule.date} is not a date`;
     if (rule.date < today)
@@ -52,22 +52,22 @@ function dateProblem(rule: RuleSpec, today: string) {
 // A condition that compares a thing with itself can never mean anything
 function isAboutNothing(rule: RuleSpec) {
   if (!("condition" in rule)) return false;
-  return comparisonsIn(rule.condition).some(
+  return listComparisons(rule.condition).some(
     each => "left" in each && isDeepStrictEqual(each.left, each.right)
   );
 }
 
-function stockProblem(rule: RuleSpec, held: string[]) {
+function findStockProblem(rule: RuleSpec, held: string[]) {
   // A strategy that has no stocks yet can't be checked against them
   if (!held.length) return undefined;
-  const strangers = symbolsNamed(rule).filter(symbol => !held.includes(symbol));
+  const strangers = listRuleSymbols(rule).filter(symbol => !held.includes(symbol));
   if (!strangers.length) return undefined;
   return `${strangers.join(", ")} isn't one of its stocks (${held.join(", ")})`;
 }
 
 /// Why a rule being set can't mean what it says, or nothing when it can. Only rules not already there are asked, so one kept from before, such
 /// as a sell date that has since passed, never stops the others being changed.
-export function problemWithRules(
+export function findRulesProblem(
   rules: RuleSpec[],
   record: StrategyRecord,
   today: string
@@ -75,11 +75,11 @@ export function problemWithRules(
   const added = rules.filter(
     rule => !record.rules.some(kept => isDeepStrictEqual(kept, rule))
   );
-  const held = symbolsOf(record.strategy.root);
+  const held = listSymbols(record.strategy.root);
   for (const rule of added) {
     if (isAboutNothing(rule))
       return "That condition compares something with itself, so it says nothing";
-    const problem = dateProblem(rule, today) ?? stockProblem(rule, held);
+    const problem = findDateProblem(rule, today) ?? findStockProblem(rule, held);
     if (problem) return problem;
   }
   return undefined;

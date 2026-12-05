@@ -1,4 +1,4 @@
-import { symbolsOf } from "@/features/strategies/language/evaluate";
+import { listSymbols } from "@/features/strategies/language/evaluate";
 
 import { assembleDesign } from "./assemble";
 import { draftFromIdea } from "./draft-from-idea";
@@ -10,13 +10,13 @@ import { RULE_TYPE } from "@/features/strategies/rules/rules.constants";
 const NO_LIMIT = 1;
 
 export { pickStocks } from "./assemble";
-export { generatedName } from "./strategy-name";
+export { generateName } from "./strategy-name";
 
-export function shares(count: number, maxShare: number) {
+export function splitShares(count: number, maxShare: number) {
   return Array.from({ length: count }, () => Math.min(1 / count, maxShare));
 }
 
-const usdc = (amount: number) =>
+const formatUsdc = (amount: number) =>
   amount.toLocaleString("en-US", { maximumFractionDigits: 0 });
 
 export function createLocalPipeline(template: Report): Pipeline {
@@ -37,13 +37,13 @@ export function createLocalPipeline(template: Report): Pipeline {
           rules.find(rule => rule.type === RULE_TYPE.portfolioStop) as
             { limit: number } | undefined
         )?.limit ?? NO_LIMIT;
-      const symbols = symbolsOf(strategy.root);
+      const symbols = listSymbols(strategy.root);
       const chosen = symbols.flatMap(
         symbol =>
           market.stocks.find(stock => stock.symbol === symbol && stock.price) ??
           []
       );
-      const weights = shares(chosen.length, maxShare);
+      const weights = splitShares(chosen.length, maxShare);
       const orders = chosen.map(({ symbol, price = 1, liquidity = 1 }, i) => {
         const spend = budget * (weights[i] ?? 0);
         return {
@@ -65,7 +65,7 @@ export function createLocalPipeline(template: Report): Pipeline {
         preview: true,
         verdict: { label: "Example results", tone: "warning" },
         headline: "Your strategy is designed and ready to review.",
-        plan: `Buy ${chosen.length} stocks for ${usdc(invested)} USDC${cash > 0.5 ? ` · keep ${usdc(cash)} USDC as cash` : ""}`,
+        plan: `Buy ${chosen.length} stocks for ${formatUsdc(invested)} USDC${cash > 0.5 ? ` · keep ${formatUsdc(cash)} USDC as cash` : ""}`,
         allocation: [
           ...chosen.map(({ symbol }, i) => ({
             symbol,
@@ -74,7 +74,7 @@ export function createLocalPipeline(template: Report): Pipeline {
           ...(cash > 0.5 ? [{ symbol: "USDC", weight: cash / budget }] : []),
         ],
         summary: [
-          `${usdc(invested)} USDC across ${chosen.map(({ symbol }) => symbol.replace(/c$/, "")).join(", ")}${cash > 0.5 ? `; ${usdc(cash)} USDC stays as cash` : ""}.`,
+          `${formatUsdc(invested)} USDC across ${chosen.map(({ symbol }) => symbol.replace(/c$/, "")).join(", ")}${cash > 0.5 ? `; ${formatUsdc(cash)} USDC stays as cash` : ""}.`,
           "The growth, worst drop and other figures below are an example, not a test of this strategy.",
           !hasLossLimit
             ? "You set no loss limit, so there is no line for its example worst drop to stay inside."

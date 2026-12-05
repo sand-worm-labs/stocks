@@ -23,7 +23,7 @@ describe("DexScreener pools", () => {
         pair("0xDEF", "3", 200),
       ])
     );
-    const quotes = await new DexScreenerService(send).quotes([
+    const quotes = await new DexScreenerService(send).fetchPoolQuotes([
       "0xAbc",
       "0xdef",
     ]);
@@ -47,7 +47,7 @@ describe("DexScreener pools", () => {
         pair("0xABC", "2", 100),
       ])
     );
-    const [quote] = await new DexScreenerService(send).quotes(["0xabc"]);
+    const [quote] = await new DexScreenerService(send).fetchPoolQuotes(["0xabc"]);
     expect(quote?.pair).toBe("0xpair2");
   });
 
@@ -57,15 +57,15 @@ describe("DexScreener pools", () => {
       { length: 65 },
       (_, i) => `0x${i.toString(16).padStart(40, "0")}`
     );
-    await new DexScreenerService(send).quotes(addresses);
+    await new DexScreenerService(send).fetchPoolQuotes(addresses);
     expect(calls).toHaveLength(3);
   });
 
   it("shares one look between everyone asking within a few seconds, whatever order they name the tokens in", async () => {
     const { send, calls } = fakeFetch(() => json([pair("0xABC", "1", 1)]));
     const service = new DexScreenerService(send);
-    await service.quotes(["0xabc", "0xdef"]);
-    await service.quotes(["0xDEF", "0xAbc"]);
+    await service.fetchPoolQuotes(["0xabc", "0xdef"]);
+    await service.fetchPoolQuotes(["0xDEF", "0xAbc"]);
     expect(calls).toHaveLength(1);
   });
 
@@ -76,7 +76,7 @@ describe("DexScreener pools", () => {
         ? new Response("", { status: 429 })
         : json([pair("0xABC", "1", 10)])
     );
-    const quotes = await new DexScreenerService(send).quotes(["0xabc"]);
+    const quotes = await new DexScreenerService(send).fetchPoolQuotes(["0xabc"]);
     expect(quotes).toHaveLength(1);
     expect(asked).toBe(2);
   });
@@ -86,10 +86,10 @@ describe("DexScreener pools", () => {
     expect(
       await new DexScreenerService(
         fakeFetch(() => new Response("", { status: 500 })).send
-      ).quotes(["0xabc"])
+      ).fetchPoolQuotes(["0xabc"])
     ).toEqual([]);
     expect(
-      await new DexScreenerService(fakeFetch(() => json([])).send).quotes([])
+      await new DexScreenerService(fakeFetch(() => json([])).send).fetchPoolQuotes([])
     ).toEqual([]);
   });
 });

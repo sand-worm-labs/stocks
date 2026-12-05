@@ -15,7 +15,7 @@ import { StrategiesService } from "./strategies.service";
 import { StrategyEngine } from "./strategy-engine.service";
 import { StocksService } from "@/features/market/stocks.service";
 import { checkPrices } from "@/features/money/price-checks";
-import { pricesOfPools } from "@/features/money/venue-prices";
+import { toPoolPrices } from "@/features/money/venue-prices";
 import type { StrategyRecord as EngineRecord } from "@/features/strategies/types/strategy-record";
 import { StrategyRecord } from "@/features/strategies/types/kept-record";
 
@@ -38,8 +38,8 @@ export class StrategyStoreController {
 
   // The tokens that strategies hold, for the market maker that keeps their pools live on the test network (with the service key)
   @Get("held-symbols")
-  heldSymbols() {
-    return this.strategies.heldSymbols();
+  listHeldSymbols() {
+    return this.strategies.listHeldSymbols();
   }
 
   @Get(":id")
@@ -60,10 +60,10 @@ export class StrategyStoreController {
     // The engine's type and this one describe one JSON document; the engine's side names the parts this one leaves untyped
     const engineRecords = records as unknown as EngineRecord[];
     const [pools, market] = await Promise.all([
-      this.engine.pools(engineRecords),
-      this.stocks.prices().catch(() => ({})),
+      this.engine.readPoolsOf(engineRecords),
+      this.stocks.readPrices().catch(() => ({})),
     ]);
-    const poolPrices = pricesOfPools(pools);
+    const poolPrices = toPoolPrices(pools);
 
     return records.map(record => {
       if (record.funding?.mode !== "live") return record;

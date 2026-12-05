@@ -63,6 +63,8 @@ const schema = z.object({
   OPENROUTER_MANAGEMENT_KEY: z.string().optional(),
 
   COINGECKO_API_KEY: z.string().optional(),
+  // The subgraph that lists what is deployed (apps/contracts/subgraph). Without it nothing deployed is listed.
+  SUBGRAPH_URL: z.string().url().optional(),
   MARKET_CACHE_DIR: z.string().optional(),
 });
 
@@ -103,6 +105,7 @@ export function settings() {
       dynamicEnvironmentId: env.NEXT_PUBLIC_DYNAMIC_ENVIRONMENT_ID,
     },
     serviceKey: env.STOCKS_API_KEY,
+    indexer: { url: env.SUBGRAPH_URL },
     agent: {
       token: env.STOCKS_AGENT_TOKEN,
       ownerId: env.STOCKS_AGENT_OWNER_ID,

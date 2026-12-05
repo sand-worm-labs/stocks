@@ -44,23 +44,23 @@ export class DesignRuns {
     id: string,
     model = DEFAULT_DESIGN_MODEL
   ): Promise<LiveFeed<DesignStep>> {
-    const record = await this.owned(ownerId, id);
+    const record = await this.getOwned(ownerId, id);
     const running = this.runs.get(id);
     // A run that ended with the strategy still undesigned failed: asking again starts it over rather than replaying the failure
     const hasFailed = running?.ended && record.stage === "designing";
     if (running && !hasFailed) return running;
-    if (record.stage !== "designing") return finished();
+    if (record.stage !== "designing") return createFinishedFeed();
     return this.start(record, model);
   }
 
   /// Stops the AI designing one of the person's strategies. The design still ends: what the AI had made is kept, and the rest is
   /// read from the idea.
   async stop(ownerId: string, id: string) {
-    await this.owned(ownerId, id);
+    await this.getOwned(ownerId, id);
     return { stopped: this.stoppable.stop(id) };
   }
 
-  private async owned(ownerId: string, id: string) {
+  private async getOwned(ownerId: string, id: string) {
     const record = await this.engine.store.get(id);
     if (!record || record.ownerId !== ownerId || record.deletedAt)
       throw new StrategyError("That strategy wasn't found", 404);
@@ -73,7 +73,7 @@ export class DesignRuns {
     const run = this.stoppable.begin(record.id);
     this.log.log(`Designing ${record.id} on ${model}`);
 
-    this.depsFor(record, model, run.signal)
+    this.buildDeps(record, model, run.signal)
       .then(deps => produceDesign(deps, step => feed.push(step)))
       .catch((error: unknown) => {
         this.log.error(
@@ -98,16 +98,16 @@ export class DesignRuns {
     return feed;
   }
 
-  private async depsFor(
+  private async buildDeps(
     { id, ownerId, brief }: StrategyRecord,
     model: string,
     stop: AbortSignal
   ): Promise<DesignDeps> {
     return {
       brief,
-      ...(await this.agentFor(ownerId, brief, model, stop)),
+      ...(await this.findAgent(ownerId, brief, model, stop)),
       isStopped: () => stop.aborted,
-      market: () => this.stocks.market(),
+      market: () => this.stocks.readMarket(),
       finish: async design =>
         void (await this.engine.steps.finishDesign(ownerId, id, design)),
       keepReply: reply => this.thread.keepDesign(ownerId, id, reply),
@@ -118,7 +118,7 @@ export class DesignRuns {
 
   // The AI, when it can be asked: the agent app is set up, and the person is signed in to Sandworm, which the model runs through. When it
   // can't be, why, for the person.
-  private async agentFor(
+  private async findAgent(
     ownerId: string,
     idea: string,
     model: string,
@@ -134,16 +134,16 @@ export class DesignRuns {
     const token = await issueAppAgentToken(ownerId);
     const ask = { token, sandwormToken, idea, model, stop };
     // The key is had as the design starts, so one that can't be had ends the AI's part as any other failure of it does
-    const agentSteps = async function* (modelKeys: ModelKeys) {
+    const streamAgentSteps = async function* (modelKeys: ModelKeys) {
       const modelKey = await modelKeys.keyFor(ownerId);
       yield* streamAgentDesign(agentUrl, { ...ask, modelKey });
     };
-    return { agentSteps: () => agentSteps(this.modelKeys) };
+    return { agentSteps: () => streamAgentSteps(this.modelKeys) };
   }
 }
 
 // A design that has already finished: only its end is told
-function finished() {
+function createFinishedFeed() {
   const feed = new LiveFeed<DesignStep>();
   feed.push({ type: "done" });
   feed.end();

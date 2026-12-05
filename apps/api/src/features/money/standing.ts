@@ -1,6 +1,6 @@
 import type { Stock } from "@/features/market/types/market.types";
 import type { StrategyRecord } from "@/features/strategies/types/strategy-record";
-import { ledgerOf, positionsOf } from "./ledger";
+import { getLedger, positionsOf } from "./ledger";
 
 // What a strategy is worth and how it has done. The prices given have to be the ones the strategy can sell at (see venue-prices.ts).
 //   value    = each stock's units x its price, plus the cash
@@ -40,11 +40,11 @@ export function priceOf(stocks: Pick<Stock, "symbol" | "price">[]) {
   return (symbol: string) => prices.get(symbol);
 }
 
-export function standingOf(
+export function computeStanding(
   record: StrategyRecord,
   stocks: Pick<Stock, "symbol" | "name" | "price">[]
 ): Standing {
-  const { holdings, cash } = positionsOf(ledgerOf(record));
+  const { holdings, cash } = positionsOf(getLedger(record));
   const price = priceOf(stocks);
 
   const valued = holdings.map(({ symbol, units, cost, entryPrice }) => ({

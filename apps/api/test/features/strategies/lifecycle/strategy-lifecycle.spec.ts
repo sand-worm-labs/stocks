@@ -629,10 +629,10 @@ describe("research that never comes back", () => {
 
   it("says who is doing the research, Sandworm unless it is an agent from outside", async () => {
     const { steps, id } = await confirmed("agent");
-    expect((await steps.owned("u1", id)).research?.runner).toBe("agent");
+    expect((await steps.getOwned("u1", id)).research?.runner).toBe("agent");
 
     const other = await confirmed();
-    expect((await other.steps.owned("u1", other.id)).research?.runner).toBe(
+    expect((await other.steps.getOwned("u1", other.id)).research?.runner).toBe(
       "sandworm"
     );
   });
@@ -799,7 +799,7 @@ describe("closing, deleting and renaming a strategy", () => {
     it("is not a strategy any step can work on while it is in the trash", async () => {
       const { steps, id } = await draft();
       await steps.remove("u1", id);
-      await expect(steps.owned("u1", id)).rejects.toThrow(/wasn't found/);
+      await expect(steps.getOwned("u1", id)).rejects.toThrow(/wasn't found/);
       await expect(steps.rename("u1", id, "New name")).rejects.toThrow(
         /wasn't found/
       );
@@ -810,7 +810,7 @@ describe("closing, deleting and renaming a strategy", () => {
 
     it("can be put back, exactly as it was", async () => {
       const { steps, id } = await draft();
-      const before = await steps.owned("u1", id);
+      const before = await steps.getOwned("u1", id);
       await steps.remove("u1", id);
       const back = await steps.restore("u1", id);
 
@@ -840,7 +840,7 @@ describe("closing, deleting and renaming a strategy", () => {
   describe("deleting for good", () => {
     it("removes it, with its record, when the person gives its name", async () => {
       const { steps, id } = await draft();
-      const { name } = await steps.owned("u1", id);
+      const { name } = await steps.getOwned("u1", id);
       await steps.remove("u1", id);
 
       await steps.purge("u1", id, `  ${name} `);
@@ -859,7 +859,7 @@ describe("closing, deleting and renaming a strategy", () => {
 
     it("is only for what is already in the trash", async () => {
       const { steps, id } = await draft();
-      const { name } = await steps.owned("u1", id);
+      const { name } = await steps.getOwned("u1", id);
       await expect(steps.purge("u1", id, name)).rejects.toThrow(
         /isn't in the trash/
       );
@@ -898,7 +898,7 @@ describe("closing, deleting and renaming a strategy", () => {
 
     it("changes only the name: the id, the rules and the money stay as they were", async () => {
       const { steps, id } = await trading();
-      const before = await steps.owned("u1", id);
+      const before = await steps.getOwned("u1", id);
       const after = await steps.rename("u1", id, "Another name");
       expect(after).toMatchObject({
         id,

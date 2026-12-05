@@ -1,16 +1,16 @@
-import { offScheduleReason } from "@/features/strategies/rules/off-schedule";
+import { findOffScheduleReason } from "@/features/strategies/rules/off-schedule";
 import {
   describeRule,
-  ruleOf,
+  toRule,
   ruleSchema,
-  specOf,
+  toSpec,
 } from "@/features/strategies/rules/spec";
 import {
   describeDays,
   isTradingDay,
   nextTradingDay,
   type TradingDays,
-  todayIn,
+  getToday,
 } from "@/features/strategies/rules/trading-days";
 
 const rule = (set: Omit<TradingDays, "type">): TradingDays => ({
@@ -61,7 +61,7 @@ describe("which days a strategy may buy", () => {
   });
 
   it("goes by the date in New York", () => {
-    expect(todayIn(new Date("2026-12-08T03:00:00Z"))).toBe("2026-12-07");
+    expect(getToday(new Date("2026-12-08T03:00:00Z"))).toBe("2026-12-07");
   });
 
   it("says the rule in words", () => {
@@ -93,18 +93,18 @@ describe("which days a strategy may buy", () => {
         .success
     ).toBe(false);
     expect(ruleSchema.safeParse(mondays).success).toBe(true);
-    expect(specOf(ruleOf(mondays, 1))).toEqual(mondays);
+    expect(toSpec(toRule(mondays, 1))).toEqual(mondays);
   });
 
   it("says why buying waits, and nothing on a trading day or with no such rule", () => {
-    expect(offScheduleReason([mondays], new Date("2026-12-08T15:00:00Z"))).toBe(
+    expect(findOffScheduleReason([mondays], new Date("2026-12-08T15:00:00Z"))).toBe(
       "This strategy only buys every Monday (New York time). The next day it can is Mon 14 Dec."
     );
     expect(
-      offScheduleReason([mondays], new Date("2026-12-07T15:00:00Z"))
+      findOffScheduleReason([mondays], new Date("2026-12-07T15:00:00Z"))
     ).toBeUndefined();
     expect(
-      offScheduleReason([], new Date("2026-12-08T15:00:00Z"))
+      findOffScheduleReason([], new Date("2026-12-08T15:00:00Z"))
     ).toBeUndefined();
   });
 });

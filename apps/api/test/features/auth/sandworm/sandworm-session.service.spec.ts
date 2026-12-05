@@ -1,6 +1,6 @@
 import { DataSource } from "typeorm";
 
-import { sandwormRefresh } from "@/features/auth/sandworm/sandworm-login";
+import { refreshSandwormLogin } from "@/features/auth/sandworm/sandworm-login";
 import { SandwormLoginRow } from "@/features/auth/sandworm/sandworm-login.entity";
 import { SandwormSession } from "@/features/auth/sandworm/sandworm-session.service";
 import { dataSourceOptions } from "@/infrastructure/database/data-source";
@@ -36,7 +36,7 @@ const url = process.env.TEST_DATABASE_URL;
     });
     beforeEach(async () => {
       await dataSource.getRepository(SandwormLoginRow).clear();
-      jest.mocked(sandwormRefresh).mockReset();
+      jest.mocked(refreshSandwormLogin).mockReset();
     });
 
     it("is given while it works, and is not in the database as it is", async () => {
@@ -48,7 +48,7 @@ const url = process.env.TEST_DATABASE_URL;
       expect(
         JSON.stringify(await dataSource.getRepository(SandwormLoginRow).find())
       ).not.toContain("live-token");
-      expect(sandwormRefresh).not.toHaveBeenCalled();
+      expect(refreshSandwormLogin).not.toHaveBeenCalled();
     });
 
     it("is nothing for a person who has never connected Sandworm", async () => {
@@ -60,16 +60,16 @@ const url = process.env.TEST_DATABASE_URL;
         access: { value: "old", expiresAt: 1 },
         refresh: { value: "r1" },
       });
-      jest.mocked(sandwormRefresh).mockResolvedValue({
+      jest.mocked(refreshSandwormLogin).mockResolvedValue({
         access: { value: "new", expiresAt: inAnHour() },
         refresh: { value: "r2" },
       });
 
       expect(await session.tokenOf(ME)).toBe("new");
-      expect(sandwormRefresh).toHaveBeenCalledWith("r1");
-      jest.mocked(sandwormRefresh).mockClear();
+      expect(refreshSandwormLogin).toHaveBeenCalledWith("r1");
+      jest.mocked(refreshSandwormLogin).mockClear();
       expect(await session.tokenOf(ME)).toBe("new");
-      expect(sandwormRefresh).not.toHaveBeenCalled();
+      expect(refreshSandwormLogin).not.toHaveBeenCalled();
     });
 
     it("is renewed once when several things ask at the same time, as Sandworm only takes each refresh token once", async () => {
@@ -77,7 +77,7 @@ const url = process.env.TEST_DATABASE_URL;
         access: { value: "old", expiresAt: 1 },
         refresh: { value: "r1" },
       });
-      jest.mocked(sandwormRefresh).mockImplementation(async () => {
+      jest.mocked(refreshSandwormLogin).mockImplementation(async () => {
         await new Promise(done => setTimeout(done, 50));
         return {
           access: { value: "new", expiresAt: inAnHour() },
@@ -92,7 +92,7 @@ const url = process.env.TEST_DATABASE_URL;
       ]);
 
       expect(answers).toEqual(["new", "new", "new"]);
-      expect(sandwormRefresh).toHaveBeenCalledTimes(1);
+      expect(refreshSandwormLogin).toHaveBeenCalledTimes(1);
     });
 
     it("is nothing when Sandworm won't renew it, and is nothing once forgotten", async () => {
@@ -100,7 +100,7 @@ const url = process.env.TEST_DATABASE_URL;
         access: { value: "old", expiresAt: 1 },
         refresh: { value: "r1" },
       });
-      jest.mocked(sandwormRefresh).mockResolvedValue(undefined);
+      jest.mocked(refreshSandwormLogin).mockResolvedValue(undefined);
       expect(await session.tokenOf(ME)).toBeUndefined();
 
       await session.keep(ME, {

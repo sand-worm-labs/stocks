@@ -1,5 +1,5 @@
 import { AgentAppError, waitSignal } from "./agent-app";
-import { modelKeyHeader, SANDWORM_TOKEN_HEADER } from "./agent-app.constants";
+import { buildModelKeyHeader, SANDWORM_TOKEN_HEADER } from "./agent-app.constants";
 
 // What designing a strategy needs: a token to act as the person with, their login on Sandworm, the idea and the model they chose
 export type AgentDesignAsk = {
@@ -12,7 +12,7 @@ export type AgentDesignAsk = {
   stop?: AbortSignal;
 };
 
-async function errorOf(response: Response) {
+async function readError(response: Response) {
   const body: unknown = await response.json().catch(() => undefined);
   const said =
     body && typeof body === "object" && "error" in body
@@ -24,7 +24,7 @@ async function errorOf(response: Response) {
 }
 
 // Each whole line of the body as it arrives. A line split across two chunks is joined first.
-async function* linesOf(body: ReadableStream<Uint8Array>) {
+async function* readLines(body: ReadableStream<Uint8Array>) {
   const decoder = new TextDecoder();
   let pending = "";
   for await (const chunk of body) {
@@ -36,7 +36,7 @@ async function* linesOf(body: ReadableStream<Uint8Array>) {
   yield pending + decoder.decode();
 }
 
-const parsed = (line: string): unknown => {
+const parseLine = (line: string): unknown => {
   try {
     return JSON.parse(line);
   } catch {
@@ -58,7 +58,7 @@ export async function* streamAgentDesign(
       "Content-Type": "application/json",
       Authorization: `Bearer ${token}`,
       [SANDWORM_TOKEN_HEADER]: sandwormToken,
-      ...modelKeyHeader(modelKey),
+      ...buildModelKeyHeader(modelKey),
     },
     body: JSON.stringify({ idea, model }),
     signal: waitSignal(stop),
@@ -68,11 +68,11 @@ export async function* streamAgentDesign(
     );
   });
   if (!response.ok || !response.body)
-    throw new AgentAppError(await errorOf(response), response.status);
+    throw new AgentAppError(await readError(response), response.status);
 
-  for await (const line of linesOf(response.body)) {
+  for await (const line of readLines(response.body)) {
     if (!line.trim()) continue;
-    const event = parsed(line);
+    const event = parseLine(line);
     if (event !== undefined) yield event;
   }
 }

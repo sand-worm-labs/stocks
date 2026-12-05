@@ -15,13 +15,13 @@ export class LiveFeed<Item> {
   push(item: Item) {
     if (this.isEnded) return;
     this.items.push(item);
-    this.arrived();
+    this.handleArrival();
   }
 
   end() {
     if (this.isEnded) return;
     this.isEnded = true;
-    this.arrived();
+    this.handleArrival();
   }
 
   /// Everything so far, then each new item, until the feed ends or `signal` says the reader has left
@@ -33,7 +33,7 @@ export class LiveFeed<Item> {
         continue;
       }
       if (this.isEnded) return;
-      await Promise.race([this.next, untilAborted(signal)]);
+      await Promise.race([this.next, waitForAbort(signal)]);
     }
   }
 
@@ -41,14 +41,14 @@ export class LiveFeed<Item> {
     return new Promise<void>(resolve => (this.wake = resolve));
   }
 
-  private arrived() {
+  private handleArrival() {
     const wake = this.wake;
     this.next = this.nextArrival();
     wake();
   }
 }
 
-const untilAborted = (signal?: AbortSignal) =>
+const waitForAbort = (signal?: AbortSignal) =>
   new Promise<void>(resolve =>
     signal?.addEventListener("abort", () => resolve(), { once: true })
   );

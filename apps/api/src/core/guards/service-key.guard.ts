@@ -13,7 +13,7 @@ import { settings } from "@/config/settings";
 export const Public = () => SetMetadata("isPublic", true);
 
 /// Whether an `Authorization` header carries the key the web app's server and this API share. Compared in constant time.
-export function holdsServiceKey(authorization = "") {
+export function hasServiceKey(authorization = "") {
   const expected = Buffer.from(settings().serviceKey ?? "");
   const sent = Buffer.from(authorization.replace(/^Bearer /, ""));
   return (
@@ -39,7 +39,7 @@ export class ServiceKeyGuard implements CanActivate {
       return true;
 
     const { headers } = context.switchToHttp().getRequest<FastifyRequest>();
-    if (!holdsServiceKey(headers.authorization))
+    if (!hasServiceKey(headers.authorization))
       throw new UnauthorizedException();
     return true;
   }

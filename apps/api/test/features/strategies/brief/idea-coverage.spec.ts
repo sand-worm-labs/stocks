@@ -1,7 +1,7 @@
 import {
-  ideaCoverage,
-  kindsOf,
-  namedBy,
+  describeIdeaCoverage,
+  findCompanyKinds,
+  findNamedItems,
 } from "@/features/strategies/brief/idea-coverage";
 import type { Market } from "@/features/strategies/design/pipeline.types";
 
@@ -39,7 +39,7 @@ const market: Market = {
 
 const symbols = ["NVDAc", "GOOGLc", "AAPLc"];
 const cover = (brief: string, maxShare?: number) =>
-  ideaCoverage({ brief, symbols, market, maxShare });
+  describeIdeaCoverage({ brief, symbols, market, maxShare });
 
 describe("what an idea names, against what can be bought on Base", () => {
   it("says so, in plain words, when nothing an idea names can be bought (the oil idea)", () => {
@@ -104,13 +104,13 @@ describe("what an idea names, against what can be bought on Base", () => {
 
   it("doesn't take what is not a company for one", () => {
     expect(
-      namedBy("Grow 500 USDC (max 25% in one stock) and keep USDC safe")
+      findNamedItems("Grow 500 USDC (max 25% in one stock) and keep USDC safe")
     ).toEqual([]);
-    expect(namedBy("Low gas fees and a retail investor mindset")).toEqual([]);
+    expect(findNamedItems("Low gas fees and a retail investor mindset")).toEqual([]);
   });
 
   it("doesn't look for what the person said to avoid", () => {
-    expect(namedBy("Grow 500 USDC in big tech, avoid oil")).toEqual([
+    expect(findNamedItems("Grow 500 USDC in big tech, avoid oil")).toEqual([
       "Big tech",
     ]);
   });
@@ -136,13 +136,13 @@ describe("what an idea names, against what can be bought on Base", () => {
 describe("a kind of company described in words", () => {
   it('is what comes before "companies" or "stocks", without the words that say how to invest', () => {
     expect(
-      kindsOf("Food tech companies: plant-based food, delivery apps")
+      findCompanyKinds("Food tech companies: plant-based food, delivery apps")
     ).toEqual(["Food tech"]);
-    expect(kindsOf("Random stocks that can give 20% a year")).toEqual([]);
+    expect(findCompanyKinds("Random stocks that can give 20% a year")).toEqual([]);
     expect(
-      kindsOf("Only stocks with $100K+ liquidity, and good dividend stocks")
+      findCompanyKinds("Only stocks with $100K+ liquidity, and good dividend stocks")
     ).toEqual([]);
-    expect(kindsOf("Pet care companies and EV charging stocks")).toEqual([
+    expect(findCompanyKinds("Pet care companies and EV charging stocks")).toEqual([
       "Pet care",
       "EV charging",
     ]);
@@ -164,7 +164,7 @@ describe("what is named and listed but cannot be traded", () => {
       ],
       categories: [],
     };
-    const coverage = ideaCoverage({
+    const coverage = describeIdeaCoverage({
       brief: "Invest in social media stocks",
       symbols: ["METAc"],
       market: social,
@@ -181,7 +181,7 @@ describe("what is named and listed but cannot be traded", () => {
   });
 
   it("keeps a word that is part of a longer one named from being named twice", () => {
-    expect(namedBy("Social media stocks and social stocks")).toEqual([
+    expect(findNamedItems("Social media stocks and social stocks")).toEqual([
       "social media",
     ]);
   });

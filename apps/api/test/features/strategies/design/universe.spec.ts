@@ -1,5 +1,5 @@
 import {
-  universeOf,
+  getUniverse,
   UniverseError,
   withUniverseChanges,
 } from "@/features/strategies/design/universe";
@@ -28,7 +28,7 @@ describe("changing the stocks a strategy is about", () => {
       remove: ["B"],
       add: [],
     });
-    expect(universeOf(next)).toEqual(["A", "C"]);
+    expect(getUniverse(next)).toEqual(["A", "C"]);
     expect(next.root).toMatchObject({ child: { count: 2 } });
   });
 
@@ -37,7 +37,7 @@ describe("changing the stocks a strategy is about", () => {
       remove: [],
       add: ["C"],
     });
-    expect(universeOf(next)).toEqual(["A", "B", "C"]);
+    expect(getUniverse(next)).toEqual(["A", "B", "C"]);
     expect(next.root).toMatchObject({ child: { count: 3 } });
   });
 
@@ -52,7 +52,7 @@ describe("changing the stocks a strategy is about", () => {
   it("does not change the strategy it was given", () => {
     const before = picks(["A", "B", "C"]);
     withUniverseChanges(before, { remove: ["A"], add: ["D"] });
-    expect(universeOf(before)).toEqual(["A", "B", "C"]);
+    expect(getUniverse(before)).toEqual(["A", "B", "C"]);
   });
 
   it("turns a stock held outright into cash", () => {
@@ -69,7 +69,7 @@ describe("changing the stocks a strategy is about", () => {
       },
     };
     const next = withUniverseChanges(strategy, { remove: ["A"], add: [] });
-    expect(universeOf(next)).toEqual(["B"]);
+    expect(getUniverse(next)).toEqual(["B"]);
   });
 
   it("puts a stock into a plain list, and a swap leaves no cash behind", () => {

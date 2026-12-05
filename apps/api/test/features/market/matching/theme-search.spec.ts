@@ -1,4 +1,4 @@
-import { stocksOfTheme } from "@/features/market/matching/theme-search";
+import { findThemeStocks } from "@/features/market/matching/theme-search";
 import type { Stock } from "@/features/market/types/market.types";
 
 const stocks: Stock[] = [
@@ -23,7 +23,7 @@ const stocks: Stock[] = [
   },
 ];
 const symbols = (theme: string) =>
-  stocksOfTheme(theme, { stocks, categories: [] }).map(({ symbol }) => symbol);
+  findThemeStocks(theme, { stocks, categories: [] }).map(({ symbol }) => symbol);
 
 describe("searching the stocks by a theme", () => {
   it("finds a restaurant when asked for food or fast food", () => {

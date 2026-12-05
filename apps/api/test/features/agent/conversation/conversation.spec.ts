@@ -6,23 +6,23 @@ import { reportMockData } from "@/_mockdata/reports";
 import { answer } from "@/features/agent/conversation/answer";
 import type { Context } from "@/features/agent/conversation/context";
 import { TEXT } from "@/features/agent/conversation/conversation.constants";
-import { milestonesOf } from "@/features/agent/conversation/milestones";
-import { standingOf } from "@/features/money/standing";
+import { listMilestones } from "@/features/agent/conversation/milestones";
+import { computeStanding } from "@/features/money/standing";
 import { INTENT_OF_TOOL } from "@/features/agent/conversation/tool-intents";
 import {
-  stageOf,
-  suggestionsOf,
-  usableSuggestions,
+  toStageKey,
+  getSuggestions,
+  keepUsableSuggestions,
 } from "@/features/agent/conversation/suggestions";
-import { understand } from "@/features/agent/conversation/understand";
+import { readIntent } from "@/features/agent/conversation/understand";
 import type { AgentBlock } from "@/features/agent/types/agent-message.types";
-import { coverageOf } from "@/features/strategies/brief/idea-coverage";
+import { describeRecordCoverage } from "@/features/strategies/brief/idea-coverage";
 import { createLocalPipeline } from "@/features/strategies/design/local-pipeline";
 import {
   createStrategyService,
   type StrategyService,
 } from "@/features/strategies/lifecycle/strategy-lifecycle";
-import { rulesView } from "@/features/strategies/rules/rules-view";
+import { buildRulesView } from "@/features/strategies/rules/rules-view";
 import type { StrategyRecord } from "@/features/strategies/types/strategy-record";
 import { MemoryStore } from "../../../support/memory-store";
 import { BRIEF, market } from "../../../support/pipeline-fixtures";
@@ -56,15 +56,15 @@ async function live(mode: "testnet" | "live" = "testnet") {
 const contextOf = (record: StrategyRecord): Context => ({
   record,
   stocks,
-  rules: rulesView(record, stocks),
-  coverage: coverageOf(record, market),
+  rules: buildRulesView(record, stocks),
+  coverage: describeRecordCoverage(record, market),
   now: new Date("2026-11-26T12:00:00Z"),
 });
 
 function ask(record: StrategyRecord, message: string) {
-  const held = standingOf(record, stocks).positions;
+  const held = computeStanding(record, stocks).positions;
   return answer(
-    understand(message, { held, listed: stocks }),
+    readIntent(message, { held, listed: stocks }),
     contextOf(record)
   );
 }
@@ -85,7 +85,7 @@ describe("what the person asks for", () => {
   ];
   const listed = [...held, { symbol: "NVDAc", name: "NVIDIA" }];
   const kindOf = (message: string) =>
-    understand(message, { held, listed }).kind;
+    readIntent(message, { held, listed }).kind;
 
   it.each([
     ["How is it doing?", "standing"],
@@ -116,24 +116,24 @@ describe("what the person asks for", () => {
   });
 
   it("takes the amount, the stock and the share out of what was said", () => {
-    expect(understand("add $1,250 please", { held, listed })).toEqual({
+    expect(readIntent("add $1,250 please", { held, listed })).toEqual({
       kind: "add-funds",
       amount: 1250,
     });
-    expect(understand("Put 40% in Tesla", { held, listed })).toEqual({
+    expect(readIntent("Put 40% in Tesla", { held, listed })).toEqual({
       kind: "more-of",
       symbol: "TSLAc",
       named: undefined,
       target: 0.4,
     });
-    expect(understand("sell half of Amazon", { held, listed })).toEqual({
+    expect(readIntent("sell half of Amazon", { held, listed })).toEqual({
       kind: "sell",
       symbols: ["AMZNc"],
       named: undefined,
       share: 0.5,
       isEverything: false,
     });
-    expect(understand("sell 25% of AMZN", { held, listed })).toMatchObject({
+    expect(readIntent("sell 25% of AMZN", { held, listed })).toMatchObject({
       symbols: ["AMZNc"],
       share: 0.25,
     });
@@ -141,7 +141,7 @@ describe("what the person asks for", () => {
 
   it('does not take "all" for a stock', () => {
     const withAll = [...listed, { symbol: "ALLc", name: "Allstate" }];
-    expect(understand("sell all", { held, listed: withAll })).toMatchObject({
+    expect(readIntent("sell all", { held, listed: withAll })).toMatchObject({
       kind: "sell",
       symbols: [],
       share: 1,
@@ -390,12 +390,12 @@ describe("closing and deleting", () => {
 
   it("tells the closing into the story, once the strategy is closed", async () => {
     const { record } = await closed();
-    expect(milestonesOf(record).map(({ key }) => key)).toEqual([
+    expect(listMilestones(record).map(({ key }) => key)).toEqual([
       "idea",
       "live",
       "closed",
     ]);
-    expect(suggestionsOf(record)).toEqual([
+    expect(getSuggestions(record)).toEqual([
       "How did it do?",
       "What are my rules?",
     ]);
@@ -445,34 +445,34 @@ describe("a strategy that is not trading yet", () => {
   });
 
   it("suggests nothing of its own while the rules are on the screen", async () => {
-    expect(suggestionsOf(await draft())).toEqual([]);
+    expect(getSuggestions(await draft())).toEqual([]);
   });
 });
 
 describe("what is suggested", () => {
   it("is what the model offered under the last message, even when that is nothing", async () => {
     const record = await live("testnet");
-    const stage = stageOf(record);
+    const stage = toStageKey(record);
     const items = ["Why did NVDA drop?"];
-    expect(suggestionsOf(record, { items, stage })).toEqual(items);
-    expect(suggestionsOf(record, { items: [], stage })).toEqual([]);
+    expect(getSuggestions(record, { items, stage })).toEqual(items);
+    expect(getSuggestions(record, { items: [], stage })).toEqual([]);
   });
 
   it("drops what the model offered once the strategy has moved on", async () => {
     const record = await live("testnet");
     const offered = { items: ["Raise my budget"], stage: "draft:rules" };
-    expect(suggestionsOf(record, offered)).toEqual(suggestionsOf(record));
+    expect(getSuggestions(record, offered)).toEqual(getSuggestions(record));
   });
 
   it("is at most four buttons, each said once and none a paragraph", () => {
     const written = [" a ", "a", "", "b", "x".repeat(121), "c", "d", "e"];
-    expect(usableSuggestions(written)).toEqual(["a", "b", "c", "d"]);
+    expect(keepUsableSuggestions(written)).toEqual(["a", "b", "c", "d"]);
   });
 
   it.each(["testnet", "live"] as const)(
     "never suggests adding funds to a %s strategy, which the chat cannot do",
     async mode => {
-      expect(suggestionsOf(await live(mode))).not.toContain("Add 100 USDC");
+      expect(getSuggestions(await live(mode))).not.toContain("Add 100 USDC");
     }
   );
 });
@@ -480,7 +480,7 @@ describe("what is suggested", () => {
 describe("a strategy's story in the conversation", () => {
   it("starts with the idea, and says how it started with the real numbers", async () => {
     const record = await live();
-    const [idea, ...rest] = milestonesOf(record);
+    const [idea, ...rest] = listMilestones(record);
     expect(idea).toMatchObject({ key: "idea", from: "user" });
     expect(blockOf(idea!.blocks, "text")?.text).toBe(BRIEF);
 
@@ -493,12 +493,12 @@ describe("a strategy's story in the conversation", () => {
 
   it("keeps the milestones in the order they happened, whatever times the events were kept with", async () => {
     const record = await live();
-    const times = milestonesOf(record).map(({ at }) => at.getTime());
+    const times = listMilestones(record).map(({ at }) => at.getTime());
     expect(times).toEqual([...times].sort((a, b) => a - b));
   });
 
   it("has nothing to say before the strategy trades", async () => {
-    expect(milestonesOf(await draft()).map(({ key }) => key)).toEqual(["idea"]);
+    expect(listMilestones(await draft()).map(({ key }) => key)).toEqual(["idea"]);
   });
 });
 

@@ -3,9 +3,9 @@ import { join } from "node:path";
 
 import {
   describeRule,
-  ruleOf,
+  toRule,
   ruleSchema,
-  specOf,
+  toSpec,
   type RuleSpec,
 } from "@/features/strategies/rules/spec";
 
@@ -24,7 +24,7 @@ describe("the catalogue of trading rules", () => {
     expect(catalogue.rules).toHaveLength(100);
     for (const rule of catalogue.rules) {
       expect(ruleSchema.parse(rule)).toEqual(rule);
-      expect(specOf(ruleOf(rule, 1))).toEqual(rule);
+      expect(toSpec(toRule(rule, 1))).toEqual(rule);
       expect(describeRule(rule)).not.toMatch(/undefined|NaN|\[object/);
     }
   });

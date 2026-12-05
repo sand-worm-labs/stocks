@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from "node:util";
 
-import { rulesView } from "./rules-view";
+import { buildRulesView } from "./rules-view";
 import { describeRule, type RuleSpec } from "./spec";
 import { RULE_TYPE } from "@/features/strategies/rules/rules.constants";
 import type { StrategyRecord } from "@/features/strategies/types/strategy-record";
@@ -20,7 +20,7 @@ const keyOf = (spec: RuleSpec) =>
 
 /// What saving the rules changed, one short line each. The chat says this instead of listing every rule, and it is worked out from what was
 /// saved, so it holds even when an agent's own words do not.
-export function ruleChanges(before: RuleSpec[], after: RuleSpec[]) {
+export function describeRuleChanges(before: RuleSpec[], after: RuleSpec[]) {
   const old = new Map(before.map(spec => [keyOf(spec), spec]));
   const kept = new Set(after.map(keyOf));
 
@@ -40,9 +40,9 @@ export function ruleChanges(before: RuleSpec[], after: RuleSpec[]) {
 }
 
 /// What a change to the rules answers with: the rules as they are now, what changed, and whether the research no longer holds
-export function ruleAnswer(before: StrategyRecord, after: StrategyRecord) {
-  const view = rulesView(after, []);
-  const changes = ruleChanges(before.rules, after.rules);
+export function buildRuleAnswer(before: StrategyRecord, after: StrategyRecord) {
+  const view = buildRulesView(after, []);
+  const changes = describeRuleChanges(before.rules, after.rules);
   const isResearchDiscarded =
     before.stage !== "rules" && after.stage === "rules";
   return { ...view, changes, isResearchDiscarded };

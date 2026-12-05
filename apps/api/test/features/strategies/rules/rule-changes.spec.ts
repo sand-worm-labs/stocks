@@ -1,4 +1,4 @@
-import { ruleChanges } from "@/features/strategies/rules/rule-changes";
+import { describeRuleChanges } from "@/features/strategies/rules/rule-changes";
 import type { RuleSpec } from "@/features/strategies/rules/spec";
 
 const before: RuleSpec[] = [
@@ -13,7 +13,7 @@ describe("what saving the rules changed", () => {
       { type: "take-profit", limit: 0.3 },
     ];
 
-    expect(ruleChanges(before, after)).toEqual([
+    expect(describeRuleChanges(before, after)).toEqual([
       "Stop-loss 10% → Stop-loss 15%",
       "added Take profit 30%",
       "removed Ask before buying",
@@ -21,14 +21,14 @@ describe("what saving the rules changed", () => {
   });
 
   it("says nothing when nothing is different", () => {
-    expect(ruleChanges(before, [...before])).toEqual([]);
+    expect(describeRuleChanges(before, [...before])).toEqual([]);
   });
 
   it("still says so when the change is not in the words of the rule", () => {
     const was: RuleSpec[] = [{ type: "portfolio-stop", limit: 0.2, pause: 63 }];
 
     expect(
-      ruleChanges(was, [{ type: "portfolio-stop", limit: 0.2, pause: 21 }])
+      describeRuleChanges(was, [{ type: "portfolio-stop", limit: 0.2, pause: 21 }])
     ).toEqual(["changed Portfolio stop 20%"]);
   });
 });

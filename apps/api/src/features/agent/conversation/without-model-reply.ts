@@ -1,6 +1,6 @@
 import type { Reply } from "@/features/agent/types/agent-message.types";
 
-import { failure, reply } from "./replies";
+import { toErrorBlock, reply } from "./replies";
 import type { Intent } from "./understand";
 import { READ_INTENTS, QUESTION } from "./understand.constants";
 
@@ -19,8 +19,8 @@ export function withoutModelReply(
   const isOnlyAsking =
     READ_INTENTS.includes(intent.kind) && QUESTION.test(message);
   const canStillAnswer = isOnlyAsking || intent.kind === "confirm";
-  if (!canStillAnswer) return reply(failure(why.unanswered));
+  if (!canStillAnswer) return reply(toErrorBlock(why.unanswered));
 
   const { blocks } = answerFromRules();
-  return reply(failure(why.answeredByRules), ...blocks);
+  return reply(toErrorBlock(why.answeredByRules), ...blocks);
 }

@@ -4,14 +4,14 @@ import {
 } from "@/features/strategies/trading/trade.constants";
 
 import type { Portfolio } from "@/features/strategies/types/holding.types";
-import { portfolioValue } from "./portfolio-value";
+import { computePortfolioValue } from "./portfolio-value";
 
 export function splitDeposit(
   portfolio: Portfolio,
   amount: number,
   cap: number
 ) {
-  const total = (portfolioValue(portfolio) ?? 0) + amount;
+  const total = (computePortfolioValue(portfolio) ?? 0) + amount;
   const room = portfolio.holdings.map(({ symbol, value }) => ({
     symbol,
     room: Math.max(cap * total - value, 0),

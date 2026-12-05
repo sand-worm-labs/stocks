@@ -1,6 +1,6 @@
 import { formatPercent } from "@/common/utils/format";
 import type { Fact, Reply } from "@/features/agent/types/agent-message.types";
-import { LedgerError, saleLines } from "@/features/money/ledger";
+import { LedgerError, buildSaleLines } from "@/features/money/ledger";
 import type { Context } from "./context";
 import {
   AT_CAP_FROM,
@@ -13,9 +13,9 @@ import {
   TEXT,
   TITLE,
 } from "./conversation.constants";
-import { link, links, note, offer, reply, say } from "./replies";
-import { priceOf, type Position, standingOf } from "@/features/money/standing";
-import { capOf, usdc } from "./strategy-facts";
+import { link, toLinks, note, offer, reply, say } from "./replies";
+import { priceOf, type Position, computeStanding } from "@/features/money/standing";
+import { capOf, formatUsdc } from "./strategy-facts";
 import { RULE_TYPE } from "@/features/strategies/rules/rules.constants";
 
 // A step the agent asks the person to confirm, with what it would do spelled out, and the button that does it
@@ -32,10 +32,10 @@ function propose(
 }
 
 // Today's price, or what was paid when there is none, so a stock that has dropped out of the feed can still be priced to sell
-function pricer({ record, stocks }: Context) {
+function createPricer({ record, stocks }: Context) {
   const quote = priceOf(stocks);
   const paid = new Map(
-    standingOf(record, stocks).positions.map(({ symbol, cost, units }) => [
+    computeStanding(record, stocks).positions.map(({ symbol, cost, units }) => [
       symbol,
       cost / units,
     ])
@@ -47,25 +47,25 @@ export function takeOutCashReply(
   { record, stocks }: Context,
   amount: number | undefined
 ): Reply {
-  const { cash } = standingOf(record, stocks);
-  if (!amount) return reply(say(TEXT.proposals.howMuch(usdc(cash))));
+  const { cash } = computeStanding(record, stocks);
+  if (!amount) return reply(say(TEXT.proposals.howMuch(formatUsdc(cash))));
   if (amount > cash) {
     return reply(
       note(
         NOTE.notEnoughCash,
-        TEXT.proposals.notEnoughCash(usdc(cash)),
+        TEXT.proposals.notEnoughCash(formatUsdc(cash)),
         "warning"
       ),
       offer(CHIP.sellHalfOfEverything)
     );
   }
   const rows: Fact[] = [
-    { label: LABEL.takeOut, value: usdc(amount) },
-    { label: LABEL.cashLeft, value: usdc(cash - amount) },
+    { label: LABEL.takeOut, value: formatUsdc(amount) },
+    { label: LABEL.cashLeft, value: formatUsdc(cash - amount) },
   ];
   return propose(
     TEXT.proposals.takeOutIntro,
-    TITLE.takeOut(usdc(amount)),
+    TITLE.takeOut(formatUsdc(amount)),
     rows,
     { kind: "take-out-cash", amount }
   );
@@ -89,7 +89,7 @@ export function sellReply(
   }
 ): Reply {
   const { record, stocks, now } = context;
-  const { positions } = standingOf(record, stocks);
+  const { positions } = computeStanding(record, stocks);
   const heldNames = positions.map(({ symbol }) => symbol);
 
   if (named) {
@@ -111,11 +111,11 @@ export function sellReply(
   const chosen = symbols.length ? symbols : heldNames;
   const howMuch = share ?? 1;
   try {
-    const lines = saleLines(
+    const lines = buildSaleLines(
       record,
       chosen,
       howMuch,
-      pricer(context),
+      createPricer(context),
       now.toISOString()
     );
     const rows: Fact[] = lines.map(({ symbol, usdc: received }) => ({
@@ -124,13 +124,13 @@ export function sellReply(
         symbol ??
         "",
       term: TEXT.proposals.sellRow(shareWords(howMuch), symbol ?? ""),
-      value: usdc(received),
+      value: formatUsdc(received),
     }));
     const received = lines.reduce((sum, { usdc: each }) => sum + each, 0);
     const fees = lines.reduce((sum, { fee = 0 }) => sum + fee, 0);
     rows.push(
-      { label: LABEL.youReceive, value: usdc(received) },
-      { label: LABEL.fees, value: usdc(fees) }
+      { label: LABEL.youReceive, value: formatUsdc(received) },
+      { label: LABEL.fees, value: formatUsdc(fees) }
     );
 
     const what = symbols.length ? chosen.join(", ") : TEXT.proposals.everything;
@@ -154,14 +154,14 @@ export function sellReply(
 // Closing: everything sold at today's prices and the cash taken out, all in one step the person confirms
 export function closeReply(context: Context): Reply {
   const { record, stocks, now } = context;
-  const { positions, cash } = standingOf(record, stocks);
+  const { positions, cash } = computeStanding(record, stocks);
   try {
     const lines = positions.length
-      ? saleLines(
+      ? buildSaleLines(
           record,
           positions.map(({ symbol }) => symbol),
           1,
-          pricer(context),
+          createPricer(context),
           now.toISOString()
         )
       : [];
@@ -171,14 +171,14 @@ export function closeReply(context: Context): Reply {
         symbol ??
         "",
       term: TEXT.proposals.closeRow(symbol ?? ""),
-      value: usdc(received),
+      value: formatUsdc(received),
     }));
     const fees = lines.reduce((sum, { fee = 0 }) => sum + fee, 0);
     const takenOut =
       cash + lines.reduce((sum, { usdc: received }) => sum + received, 0);
     rows.push(
-      { label: LABEL.fees, value: usdc(fees) },
-      { label: LABEL.youTakeOut, value: usdc(takenOut) }
+      { label: LABEL.fees, value: formatUsdc(fees) },
+      { label: LABEL.youTakeOut, value: formatUsdc(takenOut) }
     );
     return propose(TEXT.proposals.closeIntro, TITLE.closeStrategy, rows, {
       kind: "close",
@@ -190,14 +190,14 @@ export function closeReply(context: Context): Reply {
   }
 }
 
-function ruleCapping({ rules }: Context) {
+function findCappingRule({ rules }: Context) {
   return rules.rules.find(
     ({ setting }) => setting?.type === RULE_TYPE.maxWeight
   );
 }
 
 // "Put 40% in Tesla", "add more NVIDIA": a stock can't be bought on its own, and the rules cap how much of the strategy one can be
-export function moreOfReply(
+export function buildMoreOfReply(
   context: Context,
   {
     symbol,
@@ -212,16 +212,16 @@ export function moreOfReply(
       : TEXT.proposals.moreOf.thatStock;
     return reply(
       say(TEXT.proposals.moreOf.notInStrategy(word)),
-      links(link(LINK.changeRules, "rules", record.id))
+      toLinks(link(LINK.changeRules, "rules", record.id))
     );
   }
 
-  const position: Position | undefined = standingOf(
+  const position: Position | undefined = computeStanding(
     record,
     stocks
   ).positions.find(held => held.symbol === symbol);
   const cap = capOf(record);
-  const capping = ruleCapping(context);
+  const capping = findCappingRule(context);
 
   if (position && cap && capping && target !== undefined && target > cap) {
     return reply(
@@ -230,7 +230,7 @@ export function moreOfReply(
         TEXT.proposals.moreOf.refused(formatPercent(target), position.name),
         "negative"
       ),
-      links(link(LINK.changeRules, "rules", record.id))
+      toLinks(link(LINK.changeRules, "rules", record.id))
     );
   }
 
@@ -255,21 +255,21 @@ export function confirmReply({ record, rules }: Context): Reply {
   if (rules.isConfirmed) return reply(say(TEXT.rules.alreadyConfirmed));
   return reply(
     say(TEXT.rules.howToConfirm),
-    links(link(LINK.editRules, "rules", record.id))
+    toLinks(link(LINK.editRules, "rules", record.id))
   );
 }
 
-export function lockedReply(
+export function buildLockedReply(
   { record, rules }: Context,
   what: "rules" | "stocks"
 ): Reply {
   if (!rules.isConfirmed) {
     return reply(
       say(TEXT.rules.notLockedYet(what)),
-      links(link(LINK.editRules, "rules", record.id))
+      toLinks(link(LINK.editRules, "rules", record.id))
     );
   }
   const text =
     what === "rules" ? TEXT.rules.lockedRules : TEXT.rules.lockedStocks;
-  return reply(say(text), links(link(LINK.changeRules, "rules", record.id)));
+  return reply(say(text), toLinks(link(LINK.changeRules, "rules", record.id)));
 }

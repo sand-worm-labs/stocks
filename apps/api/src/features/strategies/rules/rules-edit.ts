@@ -25,11 +25,11 @@ const ONE_ONLY: RuleSpec["type"][] = [
 ];
 
 // The kinds of rule that appear more than once in a list that should have them once
-export const repeatedKinds = (rules: RuleSpec[]) =>
+export const findRepeatedKinds = (rules: RuleSpec[]) =>
   ONE_ONLY.filter(kind => rules.filter(rule => rule.type === kind).length > 1);
 
 // A limit price is about one stock, so a second price for that stock is the same rule said again. Any rule said word for word again is too.
-function standsFor(kept: RuleSpec, added: RuleSpec) {
+function isReplacedBy(kept: RuleSpec, added: RuleSpec) {
   if (kept.type !== added.type) return false;
   if (ONE_ONLY.includes(added.type)) return true;
   if ("symbol" in kept && "symbol" in added)
@@ -39,7 +39,7 @@ function standsFor(kept: RuleSpec, added: RuleSpec) {
 
 /// The list with this rule in it: in place of the one it says again, or else at the end
 export function withRule(rules: RuleSpec[], added: RuleSpec) {
-  const at = rules.findIndex(kept => standsFor(kept, added));
+  const at = rules.findIndex(kept => isReplacedBy(kept, added));
   if (at === -1) return [...rules, added];
   return rules.with(at, added);
 }
@@ -63,7 +63,7 @@ function isNamedBy(rule: RuleSpec, match: RuleMatch) {
 export const withoutRule = (rules: RuleSpec[], match: RuleMatch) =>
   rules.filter(rule => !isNamedBy(rule, match));
 
-export const noSuchRuleReason = (rules: RuleSpec[], match: RuleMatch) => {
+export const explainNoSuchRule = (rules: RuleSpec[], match: RuleMatch) => {
   const held = rules.map(describeRule).join("; ") || "no rules";
   return `This strategy has no ${match.type} rule like that, so nothing was removed. It has: ${held}`;
 };
@@ -72,7 +72,7 @@ export const noSuchRuleReason = (rules: RuleSpec[], match: RuleMatch) => {
 const ONE_EACH_REASON =
   "two could contradict each other, and it wouldn't be clear which one counted";
 
-export const repeatedReason = (kinds: RuleSpec["type"][]) =>
+export const explainRepeatedKinds = (kinds: RuleSpec["type"][]) =>
   `A strategy can have only one ${kinds.join(" and one ")} rule, because ${ONE_EACH_REASON}. Keep one and try again`;
 
 export const STILL_DESIGNING_REASON =
@@ -84,11 +84,11 @@ const NO_LONGER_DRAFT: Record<Exclude<PortfolioStatus, "draft">, string> = {
   unbuildable: "couldn't be built",
 };
 
-export const fixedRulesReason = (status: Exclude<PortfolioStatus, "draft">) =>
+export const explainFixedRules = (status: Exclude<PortfolioStatus, "draft">) =>
   `This strategy ${NO_LONGER_DRAFT[status]}, so its rules stay as they were and what it shows still matches them. To try other rules, make a revision: a new strategy, with this one left as it is`;
 
 // What the rows beside the rules say about the loss the person can live with is the portfolio stop, so they are kept the same
-function summaryFor(summary: StrategyRow[], rules: RuleSpec[]): StrategyRow[] {
+function updateSummary(summary: StrategyRow[], rules: RuleSpec[]): StrategyRow[] {
   const stop = rules.find(rule => rule.type === RULE_TYPE.portfolioStop);
   const others = summary.filter(({ label }) => label !== LOSS_ROW);
   if (!stop) return others;
@@ -125,7 +125,7 @@ export function withRules(
     ...record,
     rules,
     budget,
-    summary: summaryFor(record.summary, rules),
+    summary: updateSummary(record.summary, rules),
     assumption: ASSUMPTION[setBy],
   };
 }

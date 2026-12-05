@@ -163,12 +163,12 @@ const url = process.env.TEST_DATABASE_URL;
         })
       );
 
-      expect(await strategies.heldSymbols()).toEqual(["AAPLc", "NVDAc"]);
+      expect(await strategies.listHeldSymbols()).toEqual(["AAPLc", "NVDAc"]);
     });
 
     it("lists nothing when no strategy holds anything", async () => {
       await strategies.save(record("a"));
-      expect(await strategies.heldSymbols()).toEqual([]);
+      expect(await strategies.listHeldSymbols()).toEqual([]);
     });
   });
 
@@ -345,7 +345,7 @@ const url = process.env.TEST_DATABASE_URL;
       await strategies.save(gone("recent", "2026-11-25T00:00:00.000Z"));
       await strategies.save(record("kept"));
       expect(
-        await strategies.removedBefore(new Date("2026-11-01T00:00:00.000Z"))
+        await strategies.findRemovedBefore(new Date("2026-11-01T00:00:00.000Z"))
       ).toEqual([{ id: "old", ownerId: ME }]);
     });
 
@@ -462,7 +462,7 @@ const url = process.env.TEST_DATABASE_URL;
       );
       await strategies.save(live("done"));
 
-      expect(await strategies.sandwormRunsInProgress()).toEqual([
+      expect(await strategies.findSandwormRunsInProgress()).toEqual([
         { id: "going", ownerId: ME },
       ]);
     });

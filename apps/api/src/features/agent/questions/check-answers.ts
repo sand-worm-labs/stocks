@@ -1,6 +1,6 @@
 import {
   type Answers,
-  missingFields,
+  findMissingFields,
   type Settings,
 } from "@/features/strategies/brief/follow-up";
 import { STOP_PAUSE_DAYS } from "@/features/strategies/design/draft-from-idea";
@@ -17,13 +17,13 @@ import {
 export type CheckedAnswers = { answers: Answers } | { error: string };
 
 // The questions that still stand: what was chosen some other way since is no longer asked
-export function stillAsked(items: Question[], settings: Settings) {
-  const missing = missingFields(settings);
+export function findStillAsked(items: Question[], settings: Settings) {
+  const missing = findMissingFields(settings);
   return items.filter(({ field }) => missing.includes(field));
 }
 
 // Why a value doesn't answer its question, or nothing when it does
-function problemWith({ input }: Question, value: AnswerValue) {
+function findAnswerProblem({ input }: Question, value: AnswerValue) {
   switch (input.kind) {
     case "money":
     case "percent": {
@@ -51,7 +51,7 @@ function problemWith({ input }: Question, value: AnswerValue) {
   }
 }
 
-function ruleFrom({ field }: Question, value: number) {
+function toRule({ field }: Question, value: number) {
   switch (field) {
     case "budget":
       return { type: RULE_TYPE.budget, amount: value };
@@ -79,7 +79,7 @@ function add(
     return { ...answers, horizon: String(value).trim() };
   if (question.field === "stocks")
     return { ...answers, include: value as string[] }; // checked above to be symbols
-  const rule = ruleSchema.parse(ruleFrom(question, value as number)); // checked above to be a number
+  const rule = ruleSchema.parse(toRule(question, value as number)); // checked above to be a number
   return { ...answers, rules: [...answers.rules, rule] };
 }
 
@@ -95,7 +95,7 @@ export function checkAnswers(
     const question = items.find(({ id }) => id === questionId);
     if (!question) return { error: "That question wasn't asked" };
     if (!open.some(({ id }) => id === questionId)) continue;
-    const problem = problemWith(question, value);
+    const problem = findAnswerProblem(question, value);
     if (problem) return { error: `${FIELD_LABEL[question.field]} ${problem}` };
     answers = add(answers, question, value);
   }

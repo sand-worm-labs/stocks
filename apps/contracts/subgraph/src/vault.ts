@@ -9,6 +9,11 @@ import {
   StopLossHit,
   TakeProfitHit,
   Withdrawn,
+  ExecutorChanged,
+  ReactiveChanged,
+  TradeApproved,
+  ExitStarted,
+  SignalPosted,
 } from "../generated/templates/StrategyVault/StrategyVault";
 import { actionOf } from "./actions";
 
@@ -69,5 +74,38 @@ export function handlePortfolioStop(event: PortfolioStopHit): void {
 export function handleBuyingApproved(event: BuyingApproved): void {
   const action = actionOf(event, listing(), "approveBuying");
   action.amount = event.params.amount;
+  action.save();
+}
+
+export function handleExecutorChanged(event: ExecutorChanged): void {
+  const action = actionOf(event, listing(), "executorChanged");
+  action.person = event.params.executor;
+  action.save();
+}
+
+export function handleReactiveChanged(event: ReactiveChanged): void {
+  const action = actionOf(event, listing(), "reactiveChanged");
+  action.person = event.params.reactive;
+  action.save();
+}
+
+export function handleTradeApproved(event: TradeApproved): void {
+  const action = actionOf(event, listing(), "tradeApproved");
+  action.detail = event.params.id.toHexString();
+  action.save();
+}
+
+export function handleExitStarted(event: ExitStarted): void {
+  const action = actionOf(event, listing(), "exitStarted");
+  action.token = event.params.stock;
+  action.amount = event.params.amount;
+  action.detail = event.params.reason.toString();
+  action.save();
+}
+
+export function handleSignalPosted(event: SignalPosted): void {
+  const action = actionOf(event, listing(), "signal");
+  action.token = event.params.stock;
+  action.detail = event.params.code.toString() + ":" + event.params.value.toString();
   action.save();
 }

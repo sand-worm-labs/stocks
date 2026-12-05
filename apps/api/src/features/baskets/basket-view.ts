@@ -17,8 +17,8 @@ function scoreOf(
   return stock?.liquidity ?? 0;
 }
 
-export function summaryOf(basket: Basket) {
-  const { id, name, symbol, visibility, weighting, stocks, address } = basket;
+export function summaryOf(basket: Basket, address?: string) {
+  const { id, name, symbol, visibility, weighting, stocks } = basket;
   return {
     id,
     name,
@@ -26,7 +26,7 @@ export function summaryOf(basket: Basket) {
     visibility,
     weighting,
     status: address ? ("live" as const) : ("draft" as const),
-    address: address ?? undefined,
+    address,
     stockCount: stocks.length,
     // Enough to draw a card with
     topStocks: stocks.slice(0, TOP_STOCKS).map(each => each.symbol),
@@ -36,7 +36,7 @@ export function summaryOf(basket: Basket) {
 }
 
 /// One basket with each stock's share of it, as a fraction of 1, at today's liquidity
-export function viewOf(basket: Basket, market: Stock[]) {
+export function viewOf(basket: Basket, market: Stock[], address?: string) {
   const bySymbol = new Map(market.map(stock => [stock.symbol, stock]));
   const scored = basket.stocks.map(kept => {
     const stock = bySymbol.get(kept.symbol);
@@ -46,7 +46,7 @@ export function viewOf(basket: Basket, market: Stock[]) {
   const total = scored.reduce((sum, { score }) => sum + score, 0);
 
   return {
-    ...summaryOf(basket),
+    ...summaryOf(basket, address),
     stocks: scored.map(({ kept, stock, score }) => ({
       ...kept,
       name: stock?.name ?? kept.symbol,

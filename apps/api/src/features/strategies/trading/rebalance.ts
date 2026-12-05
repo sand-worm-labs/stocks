@@ -1,4 +1,4 @@
-import { positionsOf, ledgerOf } from "@/features/money/ledger";
+import { positionsOf, getLedger } from "@/features/money/ledger";
 import { MIN_BUY_AMOUNT, SWAP_FEE_RATE } from "./trade.constants";
 import {
   LEDGER_KIND,
@@ -60,12 +60,12 @@ export type RebalancePlan = {
 const capOf = ({ rules }: StrategyRecord) =>
   rules.find(rule => rule.type === RULE_TYPE.maxWeight)?.limit;
 
-const driftOf = ({ strategy }: StrategyRecord) =>
+const getDrift = ({ strategy }: StrategyRecord) =>
   strategy.root.type === "rebalance" ? strategy.root.drift : DEFAULT_DRIFT;
 
 // What each held stock should be, as a fraction of the strategy: its share of the plan the research made, and never more than the cap. What the
 // cap leaves out stays as cash. A held stock the plan has no place for has no target: it is left alone.
-function targetsOf(
+function getTargets(
   record: StrategyRecord,
   held: string[],
   cap: number | undefined
@@ -95,9 +95,9 @@ export function planRebalance(
   record: StrategyRecord,
   price: Price
 ): RebalancePlan {
-  const { holdings, cash } = positionsOf(ledgerOf(record));
+  const { holdings, cash } = positionsOf(getLedger(record));
   const cap = capOf(record);
-  const drift = driftOf(record);
+  const drift = getDrift(record);
 
   const priced = holdings.map(holding => {
     const at = price(holding.symbol);
@@ -109,7 +109,7 @@ export function planRebalance(
   });
   const value = priced.reduce((sum, { worth }) => sum + worth, cash);
   const unpriced = priced.filter(({ at }) => !at).map(({ symbol }) => symbol);
-  const targets = targetsOf(
+  const targets = getTargets(
     record,
     holdings.map(({ symbol }) => symbol),
     cap

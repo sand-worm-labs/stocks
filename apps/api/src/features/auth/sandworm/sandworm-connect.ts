@@ -48,7 +48,7 @@ function setUp() {
 }
 
 // Only a path on this site: anything else would let a link send the person somewhere else once they are connected
-export const safeReturnTo = (value: string | undefined) =>
+export const toSafeReturnPath = (value: string | undefined) =>
   value &&
   value.startsWith("/") &&
   !value.startsWith("//") &&
@@ -56,7 +56,7 @@ export const safeReturnTo = (value: string | undefined) =>
     ? value
     : "/";
 
-const base64url = (bytes: Buffer) => bytes.toString("base64url");
+const toBase64Url = (bytes: Buffer) => bytes.toString("base64url");
 
 /// Where to send the person, and what to keep in their browser until they come back
 export async function startConnect(
@@ -65,10 +65,10 @@ export async function startConnect(
 ) {
   const { apiUrl, clientId, redirectUri } = setUp();
   const started: Started = {
-    state: base64url(randomBytes(16)),
-    verifier: base64url(randomBytes(32)),
+    state: toBase64Url(randomBytes(16)),
+    verifier: toBase64Url(randomBytes(32)),
     userId,
-    returnTo: safeReturnTo(returnTo),
+    returnTo: toSafeReturnPath(returnTo),
   };
 
   const url = new URL(`${apiUrl}/oauth/authorize`);
@@ -77,7 +77,7 @@ export async function startConnect(
   url.searchParams.set("redirect_uri", redirectUri);
   url.searchParams.set(
     "code_challenge",
-    base64url(createHash("sha256").update(started.verifier).digest())
+    toBase64Url(createHash("sha256").update(started.verifier).digest())
   );
   url.searchParams.set("code_challenge_method", "S256");
   url.searchParams.set("state", started.state);

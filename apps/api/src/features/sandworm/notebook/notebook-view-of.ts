@@ -2,7 +2,7 @@ import * as Y from "yjs";
 
 import { MOST_TILES, SUMMARY_PLACEHOLDER } from "./notebook-view.constants";
 import type { CellType, NotebookView, Tile } from "./notebook-view.types";
-import { codeLinesOf, outputsOf, titleOf } from "./outputs-of";
+import { countCodeLines, listOutputs, readTitle } from "./outputs-of";
 
 type Blocks = Y.Map<Y.XmlElement>;
 
@@ -18,22 +18,22 @@ const CELL_TYPES: Record<string, CellType> = {
   SQL: "sql",
 };
 
-function tileOf(blockId: string, block: Y.XmlElement): Tile {
-  const attribute = (name: string): unknown => block.getAttribute(name);
-  if (attribute("type") === "DASHBOARD_HEADER")
+function toTile(blockId: string, block: Y.XmlElement): Tile {
+  const readAttribute = (name: string): unknown => block.getAttribute(name);
+  if (readAttribute("type") === "DASHBOARD_HEADER")
     return {
       id: blockId,
       kind: "heading",
-      text: String(attribute("content") ?? ""),
+      text: String(readAttribute("content") ?? ""),
     };
 
   return {
     id: blockId,
     kind: "cell",
-    type: CELL_TYPES[String(attribute("type"))] ?? "other",
-    title: String(attribute("title") ?? ""),
-    codeLines: codeLinesOf(block),
-    outputs: outputsOf(block),
+    type: CELL_TYPES[String(readAttribute("type"))] ?? "other",
+    title: String(readAttribute("title") ?? ""),
+    codeLines: countCodeLines(block),
+    outputs: listOutputs(block),
   };
 }
 
@@ -44,16 +44,16 @@ const hasSomething = (tile: Tile) =>
     output => output.type !== "markdown" || output.text !== SUMMARY_PLACEHOLDER
   );
 
-function tilesOf(blockIds: string[], blocks: Blocks) {
+function listTiles(blockIds: string[], blocks: Blocks) {
   const tiles = blockIds.flatMap(blockId => {
     const block = blocks.get(blockId);
-    return block ? [tileOf(blockId, block)] : [];
+    return block ? [toTile(blockId, block)] : [];
   });
   return tiles.filter(hasSomething).slice(0, MOST_TILES);
 }
 
 // The notebook's cells top to bottom, less the ones hidden from its report, which is how Sandworm says a cell is not for readers
-function cellIdsInOrder(doc: Y.Doc) {
+function listCellIdsInOrder(doc: Y.Doc) {
   const groups = doc.getArray<Y.XmlElement>("layout").toArray();
   return groups.flatMap(group => {
     const tabs: unknown = group.getAttribute("tabs");
@@ -67,7 +67,7 @@ function cellIdsInOrder(doc: Y.Doc) {
 }
 
 // The dashboard's cells in reading order: top to bottom, then left to right
-function cellIdsOnDashboard(doc: Y.Doc) {
+function listCellIdsOnDashboard(doc: Y.Doc) {
   const items = [...doc.getMap<Y.XmlElement>("dashboard").values()];
   return items
     .toSorted(
@@ -79,11 +79,11 @@ function cellIdsOnDashboard(doc: Y.Doc) {
 }
 
 /// What a notebook shows. Stocks chooses nothing here: the agent hides what isn't worth reading, and puts the best on the dashboard.
-export function notebookViewOf(doc: Y.Doc): NotebookView {
+export function toNotebookView(doc: Y.Doc): NotebookView {
   const blocks = doc.getMap<Y.XmlElement>("blocks");
   return {
-    title: titleOf(doc),
-    notebook: tilesOf(cellIdsInOrder(doc), blocks),
-    dashboard: tilesOf(cellIdsOnDashboard(doc), blocks),
+    title: readTitle(doc),
+    notebook: listTiles(listCellIdsInOrder(doc), blocks),
+    dashboard: listTiles(listCellIdsOnDashboard(doc), blocks),
   };
 }

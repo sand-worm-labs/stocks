@@ -17,7 +17,7 @@ export type SandwormToken = { value: string; expiresAt?: number };
 export type SandwormLogin = { access?: SandwormToken; refresh?: SandwormToken };
 
 // One of the cookies Sandworm's login sets, and when it stops working
-function tokenFrom(reply: Response, name: string): SandwormToken | undefined {
+function readToken(reply: Response, name: string): SandwormToken | undefined {
   const cookie = reply.headers
     .getSetCookie()
     .find(line => line.startsWith(`${name}=`));
@@ -36,15 +36,15 @@ function tokenFrom(reply: Response, name: string): SandwormToken | undefined {
 // The person's own tokens on Sandworm, from the cookies its login sets. Kept so research can be done on Sandworm as them. They are theirs and
 // nothing more than a browser of theirs would hold, so they are handled like a session: never logged, never sent to the browser but sealed.
 const loginOf = (reply: Response): SandwormLogin => ({
-  access: tokenFrom(reply, "access_token"),
-  refresh: tokenFrom(reply, "refresh_token"),
+  access: readToken(reply, "access_token"),
+  refresh: readToken(reply, "refresh_token"),
 });
 
 // Makes the person's Sandworm account (or finds the one they have) from their Dynamic sign-in, and returns its id: the id strategies
 // belong to from then on, and their access token there. The main app's API checks Dynamic's token itself, so nothing here is taken on the
 // browser's word. A new person gets an account made on the spot, with no invite. Without `SANDWORM_API_URL` there is no main app to ask,
 // and this returns nothing (the app then keeps going on Dynamic's id, for working locally).
-export async function sandwormLogin(token: string) {
+export async function loginToSandworm(token: string) {
   const base = settings().sandworm.apiUrl;
   if (!base) return undefined;
 
@@ -76,12 +76,12 @@ export async function sandwormLogin(token: string) {
   return { id: parsed.data.user.id, login: loginOf(reply) };
 }
 
-export const sandwormUserId = async (token: string) =>
-  (await sandwormLogin(token))?.id;
+export const findSandwormUserId = async (token: string) =>
+  (await loginToSandworm(token))?.id;
 
 // A new pair of tokens from the refresh token, for when the access token has run out. Nothing back means Sandworm no longer accepts it, and
 // the person has to sign in again.
-export async function sandwormRefresh(
+export async function refreshSandwormLogin(
   refreshToken: string
 ): Promise<SandwormLogin | undefined> {
   const base = settings().sandworm.apiUrl;

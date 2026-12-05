@@ -4,11 +4,11 @@ import type { RuleSpec } from "@/features/strategies/rules/spec";
 import { ruleSchema } from "@/features/strategies/rules/spec";
 import { STOP_PAUSE_DAYS } from "@/features/strategies/design/draft-from-idea";
 import type { StrategyRow } from "@/features/strategies/types/rules.types";
-import { symbolsOf } from "@/features/strategies/language/evaluate";
+import { listSymbols } from "@/features/strategies/language/evaluate";
 import type { Market } from "@/features/strategies/design/pipeline.types";
 import type { Strategy } from "@/features/strategies/types/strategy.types";
 import type { SettingField } from "./brief.types";
-import { namedBy } from "./idea-coverage";
+import { findNamedItems } from "./idea-coverage";
 import {
   AMOUNT_ALONE,
   ASKS_OR_ORDERS,
@@ -16,7 +16,7 @@ import {
   REFUSES,
   TAKES_AWAY,
 } from "./brief.constants";
-import { mentionedStocks, shortName } from "./mentioned";
+import { findMentionedStocks, toShortName } from "./mentioned";
 import { parseBrief } from "./parse";
 import { RULE_TYPE } from "@/features/strategies/rules/rules.constants";
 
@@ -46,7 +46,7 @@ const hasRow = (summary: StrategyRow[], row: string) =>
   summary.some(({ label, value }) => label === row && value !== NOT_SET);
 
 const hasStocks = ({ strategy }: Settings) =>
-  !strategy || symbolsOf(strategy.root).length > 0;
+  !strategy || listSymbols(strategy.root).length > 0;
 
 // The things a person should have chosen before the rules are confirmed, in the order they are asked
 const SETTINGS: {
@@ -70,13 +70,13 @@ const SETTINGS: {
   },
 ];
 
-export const missingFields = (settings: Settings) =>
+export const findMissingFields = (settings: Settings) =>
   SETTINGS.filter(({ isSet }) => !isSet(settings)).map(({ field }) => field);
 
 export const isMissingSettings = (settings: Settings) =>
-  missingFields(settings).length > 0;
+  findMissingFields(settings).length > 0;
 
-function rulesIn(text: string): RuleSpec[] {
+function readRules(text: string): RuleSpec[] {
   const { budget, loss, maxPerStock } = parseBrief(text);
   const read = [
     budget && { type: RULE_TYPE.budget, amount: budget.value },
@@ -97,7 +97,7 @@ function rulesIn(text: string): RuleSpec[] {
   });
 }
 
-function amountAlone(text: string): RuleSpec[] {
+function readLoneAmount(text: string): RuleSpec[] {
   const [, digits, thousands] = AMOUNT_ALONE.exec(text) ?? [];
   if (!digits) return [];
   const amount = Number(digits.replace(/,/g, "")) * (thousands ? 1_000 : 1);
@@ -106,7 +106,7 @@ function amountAlone(text: string): RuleSpec[] {
 
 /// What something the person typed settles: only what was still not set, so it never changes a rule the person already has. Nothing when the
 /// reply settles none of it, or is a question of the person's own.
-export function answersIn(
+export function readAnswers(
   text: string,
   settings: Settings,
   market?: Market
@@ -116,7 +116,7 @@ export function answersIn(
     [ASKS_OR_ORDERS, REFUSES, TAKES_AWAY].some(says => says.test(text));
   if (isForTheAgent) return undefined;
 
-  const read = [...rulesIn(text), ...amountAlone(text)];
+  const read = [...readRules(text), ...readLoneAmount(text)];
   const rules = read.filter(({ type }) => !has(settings.rules, type));
   const fields = parseBrief(text);
   const goal = hasRow(settings.summary, GOAL_ROW)
@@ -126,7 +126,7 @@ export function answersIn(
     ? undefined
     : fields.horizon?.value;
   const isPicking = !hasStocks(settings) && !NOT_PICKING.test(text);
-  const named = isPicking ? stocksIn(text, market) : [];
+  const named = isPicking ? readStockNames(text, market) : [];
   const include = named.length ? named : undefined;
   return rules.length || goal || horizon || include
     ? { rules, goal, horizon, include }
@@ -134,18 +134,18 @@ export function answersIn(
 }
 
 // A company named outright is that company alone: "Bloom Energy" asks for one stock, not for everything in energy
-function stocksIn(text: string, market?: Market) {
-  if (!market) return namedBy(text);
-  const mentioned = mentionedStocks(text, market);
+function readStockNames(text: string, market?: Market) {
+  if (!market) return findNamedItems(text);
+  const mentioned = findMentionedStocks(text, market);
   const companies = market.stocks.filter(({ symbol }) =>
     mentioned.includes(symbol)
   );
   const rest = companies.reduce(withoutCompany, text);
-  return [...new Set([...namedBy(rest), ...mentioned])];
+  return [...new Set([...findNamedItems(rest), ...mentioned])];
 }
 
 function withoutCompany(text: string, { symbol, name }: Market["stocks"][0]) {
-  const words = [shortName(name), symbol, underlyingTicker(symbol)];
+  const words = [toShortName(name), symbol, underlyingTicker(symbol)];
   return words.reduce((rest, word) => {
     const whole = String.raw`(?<![\w])${escapeRegExp(word)}(?![\w])`;
     return rest.replace(new RegExp(whole, "gi"), " ");

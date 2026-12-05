@@ -1,8 +1,8 @@
 import { formatPercent } from "@/common/utils/format";
 import { planRebalance } from "@/features/strategies/trading/rebalance";
 import type { Stock } from "@/features/market/types/market.types";
-import { standingOf, priceOf } from "@/features/money/standing";
-import { type PoolPrices, stocksFor } from "@/features/money/venue-prices";
+import { computeStanding, priceOf } from "@/features/money/standing";
+import { type PoolPrices, priceStocks } from "@/features/money/venue-prices";
 import type { StrategyRecord } from "@/features/strategies/types/strategy-record";
 
 // Something the person, or the agent they gave the strategy to, should look at. `tool` is the MCP tool that does it, when there is one.
@@ -28,14 +28,14 @@ type Priced = Pick<Stock, "symbol" | "name" | "price">;
 
 // What needs doing on a strategy, worked out from where it is and what it holds. Nothing here is a guess: each line is a state the strategy is
 // in, so an agent that starts with no memory of the strategy can be told what to do next.
-export function attentionOf(
+export function findAttention(
   record: StrategyRecord,
   stocks: Priced[],
   now = new Date()
 ): Attention[] {
   if (record.status === "draft") return draftAttention(record);
   if (record.status === "live")
-    return [...liveAttention(record, stocks), ...staleAttention(record, now)];
+    return [...findLiveAttention(record, stocks), ...findStaleAttention(record, now)];
   return [];
 }
 
@@ -90,7 +90,7 @@ function draftAttention({
 
 // What has drifted from where the rules want it. Only a strategy that trades on testnet can be put right from here, so that is the only one that
 // is pointed at the tool that does it.
-function liveAttention(record: StrategyRecord, stocks: Priced[]): Attention[] {
+function findLiveAttention(record: StrategyRecord, stocks: Priced[]): Attention[] {
   const quote = priceOf(stocks);
   const plan = planRebalance(record, quote);
   const tool =
@@ -118,7 +118,7 @@ function liveAttention(record: StrategyRecord, stocks: Priced[]): Attention[] {
   ];
 }
 
-function staleAttention(
+function findStaleAttention(
   { events, research }: StrategyRecord,
   now: Date
 ): Attention[] {
@@ -136,14 +136,14 @@ function staleAttention(
 }
 
 // A strategy in a few lines, for an agent that doesn't need everything `report` gives: where it is, what it is worth, how it is spread, what to do next
-export function statusOf(
+export function summarizeStatus(
   record: StrategyRecord,
   stocks: Priced[],
   now = new Date()
 ) {
   const { id, name, status, stage, funding, startedAt, research, basedOn } =
     record;
-  const attention = attentionOf(record, stocks, now);
+  const attention = findAttention(record, stocks, now);
   const base = {
     id,
     name,
@@ -170,7 +170,7 @@ export function statusOf(
     };
   }
 
-  const { value, invested, change, cash, positions } = standingOf(
+  const { value, invested, change, cash, positions } = computeStanding(
     record,
     stocks
   );
@@ -194,7 +194,7 @@ export function statusOf(
 }
 
 // Which of a person's strategies need something, and how many they have, for the first thing an agent asks when it starts
-export function attentionAcross(
+export function findAttentionAcross(
   records: StrategyRecord[],
   stocks: Priced[],
   now = new Date(),
@@ -209,7 +209,7 @@ export function attentionAcross(
       name: record.name,
       status: record.status,
       stage: record.stage,
-      attention: attentionOf(record, stocksFor(record, stocks, pools), now),
+      attention: findAttention(record, priceStocks(record, stocks, pools), now),
     }))
     .filter(({ attention }) => attention.length > 0);
   return { total: open.length, needing };

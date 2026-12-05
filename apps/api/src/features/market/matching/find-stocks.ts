@@ -8,7 +8,7 @@ import { TOPICS, TOPIC_ALIASES } from "./topics";
 
 export type Market = { stocks: Stock[]; categories: StockCategory[] };
 
-const norm = (text: string) =>
+const normalizeText = (text: string) =>
   text
     .toLowerCase()
     .replace(/[^a-z0-9& ]+/g, " ")
@@ -42,21 +42,21 @@ export function findStocks(
   term: string,
   { stocks, categories }: Market
 ): Stock[] {
-  const wanted = norm(term);
+  const wanted = normalizeText(term);
   const topic = TOPICS[TOPIC_ALIASES[wanted] ?? wanted];
   const found = new Set<string>();
 
   for (const stock of stocks) {
-    const ticker = norm(underlyingTicker(stock.symbol));
-    if (ticker === wanted || norm(stock.symbol) === wanted)
+    const ticker = normalizeText(underlyingTicker(stock.symbol));
+    if (ticker === wanted || normalizeText(stock.symbol) === wanted)
       found.add(stock.symbol);
-    else if (hasWord(norm(stock.name), wanted)) found.add(stock.symbol);
+    else if (hasWord(normalizeText(stock.name), wanted)) found.add(stock.symbol);
   }
 
   for (const category of categories) {
     if (
-      norm(category.id) !== wanted &&
-      !norm(category.label).split(" ").includes(wanted) &&
+      normalizeText(category.id) !== wanted &&
+      !normalizeText(category.label).split(" ").includes(wanted) &&
       !topic?.categories?.includes(category.id)
     )
       continue;

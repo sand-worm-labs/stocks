@@ -17,6 +17,17 @@ need no key. Nothing is traded or read on a mainnet node.
 | `pnpm market-check` | Says, for each pool, the price the stock should have and the price the pool quotes, and exits with an error when any is further apart than `CHECK_TOLERANCE_PERCENT`. |
 | `pnpm market-simulate` | Does all of it on a chain of its own on this machine (Foundry's `anvil`), which is thrown away after: deploys the contracts from `CONTRACTS_OUT`, makes and funds every pool, checks the prices, moves every third pool away from its price on purpose, lets the keeper trade them back, and checks again. Every transaction is really made there, so the report of how many there were and the gas they took, priced at the gas price the chain in `TESTNET_RPC_URL` has now, is what the same run costs for real. It needs no key and no deployed contracts, and sends nothing to a real chain. |
 
+## Baskets and funds
+
+What the app's Invest page needs, on the same market (`src/features/invest/`, `src/invest.ts`). It reads `deployments/base-sepolia` (the addresses, the stocks and the wallet), so it needs no `.env`.
+
+| Command | What it does |
+| --- | --- |
+| `pnpm invest-setup` | Deploys the stock registry and the basket factory (`apps/contracts`, run `forge build` first), records them in `investing.json`, and lists every stock of the market. Run again, it only lists what is missing. `DRY_RUN=false` to send. |
+| `pnpm invest-keep` | **Keep this running while people invest.** Every `KEEP_POLL_SECONDS` (15) it runs a round of each basket with money waiting, buys each published fund's new money into its stocks, and sells what a fund's stop rules say to. It asks the API (`STOCKS_API_URL`) which funds there are. |
+
+Deploying again means changing `INVEST_MARKET` in `apps/api/src/features/invest/invest.constants.ts`. Do not run it beside `market-keep` with the same wallet: they would fight over transaction numbers.
+
 `DRY_RUN=true` (the default) reads the prices and says what it would do, and sends nothing.
 
 **Stocks and prices.** The stocks are the ones Coinbase has tokenized on Base (its public list, a token before it is even minted). A pool is kept at what the **real

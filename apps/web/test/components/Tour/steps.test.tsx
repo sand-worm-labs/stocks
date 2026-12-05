@@ -5,7 +5,7 @@ import { join } from "node:path";
 
 import { CHAPTERS, TOUR_STEPS } from "@/components/Tour/steps";
 import { ROUTES } from "@/config/routes";
-import { SECTIONS } from "@/constants/navigation";
+import { HEADER_TABS } from "@/constants/navigation";
 import { getPortfolio } from "@/lib/portfolios/source";
 
 // These tests are about the made-up strategies, which a person only gets when they ask for them in Settings
@@ -46,7 +46,7 @@ describe("the tour", () => {
   });
 
   it("points only at tabs the navigation has, and at names the pages really carry", () => {
-    const tabs = new Set(SECTIONS.map(({ route }) => `nav-${route}`));
+    const tabs = new Set(HEADER_TABS.map(route => `nav-${route}`));
     for (const { id, target } of TOUR_STEPS) {
       if (!target) continue;
       if (target.startsWith("nav-")) expect(tabs.has(target), id).toBe(true);

@@ -10,6 +10,7 @@ import type { NotebookTile } from "@/lib/notebook/view";
 import { cn } from "@/lib/utils";
 
 import { NotebookCell } from "./NotebookCell";
+import { NotebookSkeleton } from "./NotebookSkeleton";
 
 const TABS = [
   { id: "notebook", label: "Notebook" },
@@ -29,18 +30,27 @@ function Tile({ tile }: { tile: NotebookTile }) {
   return <NotebookCell cell={tile} />;
 }
 
-type NotebookPanelProps = { link: NotebookLink; isLive: boolean };
+type NotebookPanelProps = {
+  link: NotebookLink;
+  // More is being written or saved into it, so there is room held for what is coming
+  isExpecting?: boolean;
+};
 
 // The research notebook, read-only, filling in as the agent works. What is in it is the agent's choice: Notebook is every cell
 // it hasn't hidden, Highlights is what it put on the dashboard.
-export function NotebookPanel({ link, isLive }: NotebookPanelProps) {
-  const { view, hasFailed } = useNotebookView(link, isLive);
+export function NotebookPanel({
+  link,
+  isExpecting = false,
+}: NotebookPanelProps) {
+  const { view, hasFailed, isUpdating } = useNotebookView(link);
   const [picked, setPicked] = useState<Tab>("notebook");
   const hasHighlights = Boolean(view?.dashboard.length);
   const tab = hasHighlights ? picked : "notebook";
   const tiles = view?.[tab] ?? [];
 
-  if (!view && !hasFailed) return null;
+  const isFirstRead = !view && !hasFailed;
+  if (isFirstRead) return <NotebookSkeleton />;
+  const isPulling = isExpecting || isUpdating;
 
   return (
     <div data-block className="flex w-full flex-col gap-4">
@@ -86,6 +96,7 @@ export function NotebookPanel({ link, isLive }: NotebookPanelProps) {
           </div>
         </div>
       ))}
+      {isPulling && <NotebookSkeleton />}
     </div>
   );
 }

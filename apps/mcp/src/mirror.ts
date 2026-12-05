@@ -6,8 +6,20 @@ import type { Api } from "./api";
 // An agent that is quiet this long has finished; what it does next is a new message in the chat
 const SESSION_GAP_MS = 30 * 60 * 1000;
 
-// These write their own part of the chat
-const NOT_TOLD = new Set(["save_reply", "log_research", "add_to_research"]);
+// These write their own part of the chat, or have none to be told to
+const NOT_TOLD = new Set([
+  "save_reply",
+  "log_research",
+  "add_to_research",
+  // A basket belongs to no strategy, so there is no chat to show these in
+  "list_baskets",
+  "get_basket",
+  "create_basket",
+  "update_basket",
+  "delete_basket",
+  "list_investments",
+  "get_investment",
+]);
 
 type Session = { startedAt: number; lastAt: number; request?: string };
 // `told` is the calls still on their way. The app adds to a message with one change each, but they go one after another all the same, so the

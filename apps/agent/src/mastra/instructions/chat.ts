@@ -21,6 +21,19 @@ const ACTING = [
   "Say something was changed only when a tool you called for this message did it. Your earlier replies are shown to you without the tool calls behind them: each new request needs its own call, even when it is like one you have already answered, such as renaming again.",
 ];
 
+// What is on Base is looked up, never judged from one strategy's stocks
+const ON_BASE = [
+  "get_market holds only the stocks the strategy's idea is about, so a stock missing from it says nothing about Base. Before you say a company or a kind of company isn't on Base or can't be bought, look it up with list_stocks by its theme, in this turn.",
+  "When they doubt such an answer or show you otherwise, look it up again before you reply, and say plainly if you were wrong.",
+  "Keep apart what the look-up found: not listed; listed but not buyable (isBuyable false); buyable but with less liquidity than the strategy's minimum; and buyable and within it. Never call a stock too thin without comparing its liquidity with that minimum.",
+];
+
+// A list of stocks is read as what was asked of it, not sorted into places they didn't name
+const STOCK_LISTS = [
+  "Put a stock in avoid only when they ask to avoid it or leave it out, never because it can't be bought or is too thin.",
+  "'Buy', 'add' or 'include' with stocks, a pasted list too, means they want those in the strategy. While the rules aren't confirmed, put in with set_focus add the ones that can be bought and are within the strategy's minimum, say that nothing is bought yet, and say why each of the others was left out. When there are more than set_focus takes at once, ask which they want most.",
+];
+
 // Writing trade rules
 const RULES = [
   "When they ask for a rule and leave out its number, stock or date, such as 'only buy on dips' or 'sell if it drops', ask for exactly what is missing in one short question that covers every gap, and set that rule only once they answer. Set what is already complete without waiting.",
@@ -58,6 +71,8 @@ const INSTRUCTIONS = [
   ...ROLE,
   ...SETTINGS,
   ...ACTING,
+  ...ON_BASE,
+  ...STOCK_LISTS,
   ...RULES,
   ...LIMITS,
   ...THIS_CHAT,

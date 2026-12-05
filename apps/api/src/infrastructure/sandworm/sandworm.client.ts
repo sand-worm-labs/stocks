@@ -1,3 +1,5 @@
+import { Logger } from "@nestjs/common";
+
 import { ResearchFailure } from "@/features/research/research-failure";
 import { SANDWORM_WEB_URL } from "@/features/research/sandworm-link";
 
@@ -9,6 +11,46 @@ export class SandwormError extends ResearchFailure {
   ) {
     super(message);
   }
+}
+
+const logger = new Logger("Sandworm");
+
+// The connection was never made, so nothing was sent and asking again can't do anything twice
+const NEVER_CONNECTED = new Set([
+  "UND_ERR_CONNECT_TIMEOUT",
+  "ECONNREFUSED",
+  "ENOTFOUND",
+  "EAI_AGAIN",
+]);
+
+// Why a `fetch` failed, which it keeps one level down
+const codeOf = (error: unknown) =>
+  (error as { cause?: { code?: string } } | undefined)?.cause?.code ?? "";
+
+const isNeverSent = (error: unknown) => NEVER_CONNECTED.has(codeOf(error));
+
+async function retriedIfNeverSent(attempt: () => Promise<Response>) {
+  try {
+    return await attempt();
+  } catch (error) {
+    if (!isNeverSent(error)) throw error;
+    return attempt();
+  }
+}
+
+// A call that got no answer, said as what the person can do about it. The real reason is only logged.
+function noAnswer(error: unknown, call: string) {
+  const name = error instanceof Error ? error.name : String(error);
+  logger.warn(`${call} got no answer: ${name} ${codeOf(error)}`);
+  if (isNeverSent(error))
+    return new SandwormError(
+      "Sandworm could not be reached. Try again in a moment",
+      502
+    );
+  return new SandwormError(
+    "Sandworm didn't answer. It may still have been done, so check before trying again",
+    504
+  );
 }
 
 export type NotebookCell = {
@@ -48,13 +90,27 @@ export function createSandwormClient({
 }: Options) {
   const root = baseUrl.replace(/\/$/, "");
 
+  async function reach(path: string, init: RequestInit, timeoutMs: number) {
+    // Each try gets its own time limit
+    const attempt = () =>
+      send(`${root}${path}`, {
+        ...init,
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+    try {
+      return await retriedIfNeverSent(attempt);
+    } catch (error) {
+      throw noAnswer(error, `${init.method} ${path}`);
+    }
+  }
+
   async function call<T>(
     method: string,
     path: string,
     body?: unknown,
     timeoutMs = TIMEOUT_MS
   ): Promise<T> {
-    const reply = await send(`${root}${path}`, {
+    const init: RequestInit = {
       method,
       headers: {
         Cookie: `access_token=${token}`,
@@ -62,8 +118,8 @@ export function createSandwormClient({
       },
       body: body === undefined ? undefined : JSON.stringify(body),
       cache: "no-store",
-      signal: AbortSignal.timeout(timeoutMs),
-    });
+    };
+    const reply = await reach(path, init, timeoutMs);
     if (reply.status === 401)
       throw new SandwormError(
         "Sandworm has signed you out. Connect Sandworm again",
@@ -87,7 +143,7 @@ export function createSandwormClient({
     timeoutMs = TIMEOUT_MS
   ) {
     const hasBody = body !== undefined;
-    const reply = await send(`${root}${path}`, {
+    const init: RequestInit = {
       method,
       headers: {
         Cookie: `access_token=${token}`,
@@ -95,8 +151,8 @@ export function createSandwormClient({
       },
       body: hasBody ? JSON.stringify(body) : undefined,
       cache: "no-store",
-      signal: AbortSignal.timeout(timeoutMs),
-    });
+    };
+    const reply = await reach(path, init, timeoutMs);
     if (reply.status === 401)
       throw new SandwormError(
         "Sandworm has signed you out. Connect Sandworm again",

@@ -20,6 +20,8 @@ import { TabSkeleton } from "@/components/Skeleton/TabSkeleton";
 import { ExposureCard } from "@/components/Stock/ExposureCard";
 import { KnowledgeCard } from "@/components/Stock/KnowledgeCard";
 import { RiskCard } from "@/components/Stock/RiskCard";
+import { UnpricedStock } from "@/components/Stock/UnpricedStock";
+import { WhereToBuy } from "@/components/Stock/WhereToBuy";
 import { StockAvatar } from "@/components/StockAvatar/StockAvatar";
 import { ActiveWallets } from "@/components/Token/ActiveWallets";
 import { FactList } from "@/components/Token/FactList";
@@ -42,7 +44,12 @@ import {
 } from "@/lib/markets/onchain";
 import { getAllPoolQuotes } from "@/lib/markets/pools";
 import { shareTicker } from "@/lib/markets/share";
-import { getStockDetail } from "@/lib/markets/source";
+import {
+  getHasTestPool,
+  getStockDetail,
+  getStocks,
+} from "@/lib/markets/source";
+import { isBuyable } from "@/lib/markets/stock";
 import { findToken, getBaseTokens } from "@/lib/markets/tokens";
 import { activeWallets, getTransfers } from "@/lib/markets/transfers";
 import { exposureTo } from "@/lib/portfolios/portfolio";
@@ -55,6 +62,16 @@ type TokenPageProps = {
 
 const link = "text-accent dark:text-primary hover:underline";
 const external = { target: "_blank", rel: "noopener noreferrer" } as const;
+
+// A stock we list that the price list doesn't have still gets a page. Only a symbol we don't list at all is not found.
+async function unpricedPage(symbol: string) {
+  const stocks = await getStocks();
+  const stock = stocks.find(listed => listed.symbol === symbol);
+  if (!stock) notFound();
+
+  const hasTestPool = await getHasTestPool(stock.symbol);
+  return <UnpricedStock stock={stock} hasTestPool={hasTestPool} />;
+}
 
 export async function generateMetadata({
   params,
@@ -78,7 +95,7 @@ export default async function TokenPage({
     .parse(tabParam);
   const tokens = await getBaseTokens();
   const token = findToken(tokens, decodeURIComponent(symbol));
-  if (!token) notFound();
+  if (!token) return unpricedPage(decodeURIComponent(symbol));
 
   const pools = await getAllPoolQuotes(tokens.map(({ address }) => address));
   const pool = pools.find(
@@ -127,16 +144,23 @@ type TabProps = { token: NonNullable<ReturnType<typeof findToken>> };
 
 async function OverviewTab({ token }: TabProps) {
   const ticker = shareTicker(token);
-  const [portfolios, researched, chartSymbol] = await Promise.all([
+  const [portfolios, researched, chartSymbol, stocks] = await Promise.all([
     getPortfolios(),
     getStockDetail(token.symbol),
     ticker ? getChartSymbol(ticker) : undefined,
+    getStocks(),
   ]);
+  const listed = stocks.find(stock => stock.symbol === token.symbol);
+  const unbuyable = listed && !isBuyable(listed) ? listed : undefined;
+  const hasTestPool = unbuyable
+    ? await getHasTestPool(unbuyable.symbol)
+    : undefined;
   const exposures = exposureTo(portfolios, token.symbol);
 
   return (
     <>
       <TokenPriceCard token={token} chartSymbol={chartSymbol} />
+      {unbuyable && <WhereToBuy stock={unbuyable} hasTestPool={hasTestPool} />}
       {(!!exposures.length || researched) && (
         <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
           <div className="flex flex-col gap-6 lg:col-span-2">

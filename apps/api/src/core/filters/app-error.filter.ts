@@ -11,6 +11,7 @@ import { DynamicTokenError } from "@/features/auth/dynamic/dynamic-token";
 import { ProviderUnavailableError } from "@/features/auth/dynamic/identity";
 import { SandwormAccountError } from "@/features/auth/sandworm/sandworm-login";
 import { SandwormError } from "@/infrastructure/sandworm/sandworm.client";
+import { ThinPoolError } from "@/features/strategies/lifecycle/strategy-error";
 import { StrategyError } from "@/features/strategies/lifecycle/strategy-lifecycle";
 
 const UNEXPECTED = {
@@ -33,7 +34,7 @@ function describe(error: unknown) {
   return undefined;
 }
 
-// How every route the app and agents call says no: `{ error }`
+// How every route the app and agents call says no: `{ error }`, with a `code` when the app can do something about it
 @Catch()
 export class AppErrorFilter implements ExceptionFilter {
   private readonly logger = new Logger(AppErrorFilter.name);
@@ -43,10 +44,11 @@ export class AppErrorFilter implements ExceptionFilter {
     if (!known) this.logger.error(error);
 
     const { status, message } = known ?? UNEXPECTED;
+    const code = error instanceof ThinPoolError ? error.code : undefined;
     const reply = host.switchToHttp().getResponse<FastifyReply>();
     void reply
       .header("Cache-Control", "no-store")
       .status(status)
-      .send({ error: message });
+      .send({ error: message, code });
   }
 }

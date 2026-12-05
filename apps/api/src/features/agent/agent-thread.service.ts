@@ -1,7 +1,7 @@
 import { isSandwormLink } from "@/features/research/sandworm-link";
 import { Injectable } from "@nestjs/common";
 import { isDeepStrictEqual } from "node:util";
-import { DataSource, Not } from "typeorm";
+import { DataSource } from "typeorm";
 
 import { settings } from "@/config/settings";
 import { StocksService } from "@/features/market/stocks.service";
@@ -20,9 +20,16 @@ import { rulesView } from "@/features/strategies/rules/rules-view";
 import type { StrategyRecord } from "@/features/strategies/types/strategy-record";
 
 import { answer } from "./conversation/answer";
+import { TEXT } from "./conversation/conversation.constants";
 import type { Context } from "./conversation/context";
 import { milestonesOf } from "./conversation/milestones";
+import {
+  withoutModelReply,
+  type WhyNoModel,
+} from "./conversation/without-model-reply";
 import { carryOut } from "./conversation/carry-out";
+import { nextStepsOf, withNextSteps } from "./conversation/next-steps";
+import { researchNotebookOf } from "./conversation/research-notebook";
 import { filledReply } from "./conversation/filled-reply";
 import {
   moveCards,
@@ -95,9 +102,25 @@ export class AgentThread {
     });
     // Newest first as read, so the first is the chat's last message
     const [last] = rows;
-    const suggestions = suggestionsOf(record, last?.suggestions);
+    const offered = suggestionsOf(record, last?.suggestions);
     const oldestFirst = rows.toReversed();
-    const otherNotebooks = await this.otherNotebooks(strategyId);
+    const notebooks = await this.notebooksOf(strategyId);
+    const others = notebooks.filter(({ kind }) => kind !== "research");
+    const otherNotebooks = others.flatMap(
+      ({ url }) => notebookAt(url)?.id ?? []
+    );
+
+    // A strategy from before it had a folder has its research notebook only in the chat
+    const said = oldestFirst.flatMap(({ blocks }) => blocks);
+    const otherUrls = others.map(({ url }) => url);
+    const toldResearch = researchNotebookOf(said, record.research, otherUrls);
+    const kinds = notebooks.map(({ kind }) => kind);
+    const steps = nextStepsOf(record, {
+      hasResearch: kinds.includes("research") || Boolean(toldResearch),
+      hasReport: kinds.includes("report"),
+    });
+    const suggestions = withNextSteps(steps, offered);
+
     return {
       messages: oldestFirst.map(row => asNow(toMessage(row), record)),
       suggestions,
@@ -105,16 +128,15 @@ export class AgentThread {
     };
   }
 
-  // The ids of the strategy's folder, backtest and report notebooks
-  private async otherNotebooks(strategyId: string) {
+  // The strategy's folder and the notebooks in it
+  private notebooksOf(strategyId: string) {
     const repository = this.dataSource.getRepository(StrategyNotebook);
-    const kept = await repository.findBy({ strategyId, kind: Not("research") });
-    return kept.flatMap(({ url }) => notebookAt(url)?.id ?? []);
+    return repository.findBy({ strategyId });
   }
 
   /// One thing the person says, and the agent's answer to it. The model chosen for this message answers everything, and asks for a step
-  /// that moves money as a card the person confirms; the rules answer in its place when the model can't be reached, none was chosen, or the
-  /// person is signed out of Sandworm, which is what the model is run through.
+  /// that moves money as a card the person confirms. The rules answer in its place when no model was chosen or the app has none. A model
+  /// that fails, or can't be asked because the person is signed out of Sandworm, which it is run through, is said to have given no answer.
   /// The idea a strategy was made from is answered once, in its own words as the strategy holds them, and is not kept again: the chat
   /// already has it as the person's first message.
   /// When the answer filled in the last thing that was missing, the strategy's summary and the way to start the research follow it.
@@ -157,7 +179,6 @@ export class AgentThread {
     const agentUrl = settings().agentApp.url;
     const { model, sandwormToken, isIdea = false } = ask;
     const text = isIdea ? await this.ideaToAnswer(ownerId, strategyId) : said;
-    const rules = () => this.rulesAnswer(ownerId, strategyId, text);
 
     // A reply that settles what was asked for is set here, with or without a model, so what is kept is the person's own words
     const filled = isIdea
@@ -165,29 +186,38 @@ export class AgentThread {
       : await this.fillFrom(ownerId, strategyId, text);
     if (filled) return this.sayFromRules(ownerId, strategyId, text, filled);
 
-    if (agentUrl && model && sandwormToken) {
-      const stageNow = async () => {
-        const record = await this.strategyOf(ownerId, strategyId);
-        return stageOf(record);
-      };
-      const record = await this.strategyOf(ownerId, strategyId);
-      return this.modelChat.say(
-        {
-          backtest: record.research,
-          standing: standingWords(record),
-          agentUrl,
-          ownerId,
-          sandwormToken,
-          strategyId,
-          text,
-          model,
-          isAlreadyKept: isIdea,
-        },
-        rules,
-        stageNow
-      );
+    if (!agentUrl || !model) {
+      const said = await this.rulesAnswer(ownerId, strategyId, text);
+      return this.sayFromRules(ownerId, strategyId, text, said, isIdea);
     }
-    return this.sayFromRules(ownerId, strategyId, text, await rules(), isIdea);
+    if (!sandwormToken) {
+      const why = TEXT.signedOut;
+      const said = await this.noModelAnswer(ownerId, strategyId, text, why);
+      return this.sayFromRules(ownerId, strategyId, text, said, isIdea);
+    }
+
+    const stageNow = async () => {
+      const record = await this.strategyOf(ownerId, strategyId);
+      return stageOf(record);
+    };
+    const whenModelFails = () =>
+      this.noModelAnswer(ownerId, strategyId, text, TEXT.modelFailed);
+    const record = await this.strategyOf(ownerId, strategyId);
+    return this.modelChat.say(
+      {
+        backtest: record.research,
+        standing: standingWords(record),
+        agentUrl,
+        ownerId,
+        sandwormToken,
+        strategyId,
+        text,
+        model,
+        isAlreadyKept: isIdea,
+      },
+      whenModelFails,
+      stageNow
+    );
   }
 
   // Sets what the person's words give of what their strategy still lacks, and says what that was and what is left to give
@@ -226,13 +256,31 @@ export class AgentThread {
 
   // What the app's own rules say to it, from the strategy as it stands
   private async rulesAnswer(ownerId: string, strategyId: string, text: string) {
+    const { intent, context } = await this.readBy(ownerId, strategyId, text);
+    return answer(intent, context);
+  }
+
+  // What is said to it when there is no answer from the model
+  private async noModelAnswer(
+    ownerId: string,
+    strategyId: string,
+    text: string,
+    why: WhyNoModel
+  ) {
+    const { intent, context } = await this.readBy(ownerId, strategyId, text);
+    const fromRules = () => answer(intent, context);
+    return withoutModelReply(why, intent, text, fromRules);
+  }
+
+  // What the rules take a message to ask, with what they answer it from
+  private async readBy(ownerId: string, strategyId: string, text: string) {
     const context = await this.contextOf(ownerId, strategyId);
     const standing = standingOf(context.record, context.stocks);
     const intent = understand(text, {
       held: standing.positions,
       listed: context.stocks,
     });
-    return answer(intent, context);
+    return { intent, context };
   }
 
   private sayFromRules(

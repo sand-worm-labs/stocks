@@ -2,6 +2,8 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 
 import { watch } from "./mirror";
 import { addSandwormTools, type Connect } from "./sandworm";
+import { addBasketTools } from "./tools/baskets";
+import { addInvestTools } from "./tools/invest";
 import { addMarketTools } from "./tools/markets";
 import { addStrategyTools } from "./tools/strategies";
 import { addTradingTools } from "./tools/trading";
@@ -39,6 +41,8 @@ export function createServer(
   addStrategyTools(server, api);
   addTradingTools(server, api);
   addMarketTools(server, api);
+  addBasketTools(server, api);
+  addInvestTools(server, api);
   // Last, as it is put beside the tools above
   addSandwormTools(server, api, connectSandworm);
   return server;

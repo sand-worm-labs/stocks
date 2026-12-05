@@ -42,6 +42,12 @@ export const TOOL_KIND = {
   list_stocks: "read",
   get_stock: "read",
   get_market_summary: "read",
+  list_baskets: "read",
+  get_basket: "read",
+  list_investments: "read",
+  get_investment: "read",
+  create_basket: "write",
+  update_basket: "write",
   create_strategy: "write",
   rename_strategy: "write",
   edit_rules: "write",
@@ -67,6 +73,7 @@ export const TOOL_KIND = {
   close_strategy: "destructive",
   delete_strategy: "destructive",
   purge_strategy: "destructive",
+  delete_basket: "destructive",
 } as const satisfies Record<string, keyof typeof KINDS>;
 
 const REQUEST = z

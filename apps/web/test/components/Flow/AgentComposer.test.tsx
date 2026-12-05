@@ -17,4 +17,19 @@ describe("AgentComposer", () => {
     expect(onStop).toHaveBeenCalledOnce();
     expect(screen.queryByRole("button", { name: "Send" })).toBeNull();
   });
+
+  it("lets a message be queued while the agent is answering", () => {
+    const onSend = vi.fn();
+    render(<AgentComposer onSend={onSend} onStop={vi.fn()} />);
+
+    fireEvent.change(screen.getByLabelText("Message"), {
+      target: { value: "And Oracle?" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+
+    expect(onSend).toHaveBeenCalledWith("And Oracle?");
+    expect(
+      screen.getByRole("button", { name: "Stop generation" })
+    ).toBeTruthy();
+  });
 });

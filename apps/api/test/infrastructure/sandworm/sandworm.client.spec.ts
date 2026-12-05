@@ -63,6 +63,43 @@ describe("any call to Sandworm's API", () => {
   });
 });
 
+describe("a call Sandworm never answers", () => {
+  const failed = (code: string) =>
+    new TypeError("fetch failed", { cause: { code } });
+
+  it("is tried once more when the connection was never made", async () => {
+    const send = jest
+      .fn()
+      .mockRejectedValueOnce(failed("UND_ERR_CONNECT_TIMEOUT"))
+      .mockResolvedValueOnce(json({ id: "ws" }));
+    expect(await clientWith(send).request("POST", "/x", {})).toEqual({
+      id: "ws",
+    });
+    expect(send).toHaveBeenCalledTimes(2);
+  });
+
+  it("is said as Sandworm being out of reach when it never connects", async () => {
+    const send = jest.fn().mockRejectedValue(failed("ECONNREFUSED"));
+    await expect(clientWith(send).request("GET", "/x")).rejects.toMatchObject({
+      status: 502,
+      message: "Sandworm could not be reached. Try again in a moment",
+    });
+    expect(send).toHaveBeenCalledTimes(2);
+  });
+
+  it("is not tried again once it may have been sent, so nothing is done twice", async () => {
+    const tooLong = new DOMException("Timed out", "TimeoutError");
+    const send = jest.fn().mockRejectedValue(tooLong);
+    await expect(
+      clientWith(send).request("POST", "/x", {})
+    ).rejects.toBeInstanceOf(SandwormError);
+    await expect(clientWith(send).forward("POST", "/x")).rejects.toMatchObject({
+      status: 504,
+    });
+    expect(send).toHaveBeenCalledTimes(2);
+  });
+});
+
 describe("passing a call on to Sandworm", () => {
   it("gives Sandworm's status and body as they were, a refusal included", async () => {
     const refused = clientWith(

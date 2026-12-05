@@ -46,9 +46,30 @@ export const TOOL_FOR = {
   "GET /markets/stocks": "list_stocks",
   "GET /markets/stocks/:symbol": "get_stock",
   "GET /markets/summary": "get_market_summary",
+  "GET /baskets": "list_baskets",
+  "GET /baskets/:id": "get_basket",
+  "POST /baskets": "create_basket",
+  "PUT /baskets/:id": "update_basket",
+  "DELETE /baskets/:id": "delete_basket",
+  "GET /invest": "list_investments",
+  "GET /invest/:address": "get_investment",
 } as const;
 
 export const NOT_FOR_AGENTS = {
+  "POST /invest/:address/plan":
+    "Investing, collecting shares and taking money out are signed by the person's own wallet in the app, which an agent can't do for them",
+  "POST /invest/baskets/:id/plan":
+    "Deploying a basket is signed by the person's own wallet in the app",
+  "POST /invest/baskets/:id/confirm":
+    "Records the basket the person's wallet has just deployed from the app",
+  "POST /invest/funds/plan":
+    "Publishing a strategy as a fund is signed by the person's own wallet in the app",
+  "POST /invest/funds":
+    "Records the fund the person's wallet has just published from the app",
+  "GET /invest/funds/addresses":
+    "The public list of fund contracts, for the worker that trades them",
+  "POST /baskets/suggest":
+    "The app's own agent choosing a basket's stocks from the person's words: an outside agent chooses them itself with list_stocks, then create_basket",
   "POST /oauth/register":
     "How an agent is connected (standard MCP sign-in): the agent registers itself",
   "POST /oauth/token":

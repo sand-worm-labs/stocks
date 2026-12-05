@@ -51,11 +51,11 @@ export type StockChain = {
 
 const MINED_WITHIN_MS = 60_000;
 
-export function createStockChain(): StockChain {
+export function createStockChain(rpcUrl?: string): StockChain {
   // The public RPC turns away bursts, so reads asked for together go as one multicall, and a refused one is tried again
   const client = createPublicClient({
     chain: TRADE_CHAIN,
-    transport: http(undefined, { retryCount: 5 }),
+    transport: http(rpcUrl, { retryCount: 5 }),
     batch: { multicall: true },
   });
   let listed: Promise<Map<string, Address>> | undefined;

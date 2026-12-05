@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 type AgentComposerProps = {
   onSend?: (message: string) => void;
   isDisabled?: boolean;
-  // Given while the agent is answering: the send button is then the stop button
+  // Given while the agent is answering: the stop button is then shown, with send beside it once there is something to queue
   onStop?: () => void;
   className?: string;
   // How many sources the answer can draw on, said beside the send button
@@ -50,7 +50,11 @@ export function AgentComposer({
         id="agent-message"
         rows={2}
         value={message}
-        placeholder="Ask a question or research a stock..."
+        placeholder={
+          onStop && !isDisabled
+            ? "Queue another message..."
+            : "Ask a question or research a stock..."
+        }
         onChange={event => setMessage(event.target.value)}
         onKeyDown={event => {
           if (event.key !== "Enter" || event.shiftKey) return;
@@ -67,9 +71,8 @@ export function AgentComposer({
         </span>
         <div className="flex min-w-0 items-center gap-2">
           <AgentModelSelect />
-          {onStop ? (
-            <StopButton onStop={onStop} />
-          ) : (
+          {onStop && <StopButton onStop={onStop} />}
+          {(!onStop || canSend) && (
             <button
               type="button"
               aria-label="Send"

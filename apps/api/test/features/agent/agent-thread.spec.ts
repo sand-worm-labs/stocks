@@ -7,6 +7,7 @@ import {
   AgentThread,
   type ToolTold,
 } from "@/features/agent/agent-thread.service";
+import { TEXT } from "@/features/agent/conversation/conversation.constants";
 import { toMessage } from "@/features/agent/conversation/message-rows";
 import { AgentMessageRow } from "@/features/agent/entities/agent-message.entity";
 import { ModelChat } from "@/features/agent/model-chat.service";
@@ -20,6 +21,7 @@ import { StrategyRecord } from "@/features/strategies/types/kept-record";
 import { dataSourceOptions } from "@/infrastructure/database/data-source";
 import { ownDatabase } from "../../support/own-database";
 import { emptyTables } from "../../support/empty-tables";
+import { stubEnv, unstubAllEnvs } from "../../support/env";
 
 const ME = "11111111-1111-4111-8111-111111111111";
 const SOMEONE_ELSE = "22222222-2222-4222-8222-222222222222";
@@ -222,8 +224,19 @@ const url = process.env.TEST_DATABASE_URL;
       const last = kept.at(-1)!.blocks;
       expect(last.map(({ type }) => type)).toEqual(["text", "facts"]);
       expect(last[0]).toMatchObject({
-        text: expect.stringContaining("Confirm rules"),
+        text: expect.stringContaining("Run backtest"),
       });
+    });
+
+    it("says the person is signed out of Sandworm, when that is why no model was asked", async () => {
+      stubEnv("AGENT_APP_URL", "http://agent.test");
+      const ask = { model: "openai/gpt-5" };
+      const { messages: kept } = await thread.say(ME, "a", "buy them", ask);
+      unstubAllEnvs();
+
+      expect(kept.at(-1)!.blocks).toEqual([
+        { type: "error", text: TEXT.signedOut.unanswered },
+      ]);
     });
 
     it("answers the idea once, without keeping it a second time", async () => {

@@ -133,6 +133,13 @@ describe("how a call reads in the chat", () => {
           "list_research_requests",
           "save_reply",
           "log_research",
+          "list_baskets",
+          "get_basket",
+          "create_basket",
+          "update_basket",
+          "delete_basket",
+          "list_investments",
+          "get_investment",
         ].includes(tool)
     );
     for (const tool of aboutOne)

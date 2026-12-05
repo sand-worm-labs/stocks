@@ -11,6 +11,8 @@ import { ApiTags } from "@nestjs/swagger";
 import { CoinGeckoService } from "@/infrastructure/datasource/coingecko/coingecko.service";
 import { DexScreenerService } from "@/infrastructure/datasource/dexscreener/dexscreener.service";
 import { StocksService } from "./stocks.service";
+import { hasTestPool } from "./test-market";
+import { createStockChain } from "@/infrastructure/chain/stock-market";
 import { HistoryWindow } from "@/infrastructure/datasource/datasource.types";
 import { YahooService } from "@/infrastructure/datasource/yahoo/yahoo.service";
 
@@ -36,6 +38,8 @@ function windowOf(value: string): HistoryWindow {
 @ApiTags("Market")
 @Controller("market")
 export class MarketController {
+  private readonly chain = createStockChain();
+
   constructor(
     private readonly yahoo: YahooService,
     private readonly coingecko: CoinGeckoService,
@@ -68,6 +72,12 @@ export class MarketController {
         "That stock is not on offer, or has no token to buy yet"
       );
     return found;
+  }
+
+  @Get("test-market/:symbol")
+  async testMarket(@Param("symbol") symbol: string) {
+    const hasPool = await hasTestPool(this.chain, symbol);
+    return { hasPool };
   }
 
   @Get("tokens")

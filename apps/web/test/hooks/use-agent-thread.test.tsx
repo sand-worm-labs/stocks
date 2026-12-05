@@ -64,15 +64,11 @@ describe("the conversation about a strategy", () => {
     await waitFor(() => expect(result.current.state).toBe("ready"));
 
     await act(() => result.current.send("Add 50"));
-    const texts = result.current.messages.flatMap(({ blocks }) =>
-      blocks.flatMap(block => (block.type === "text" ? [block.text] : []))
-    );
-    expect(texts).toEqual(
-      expect.arrayContaining([
-        "Add 50",
-        expect.stringContaining("I couldn't answer that. It broke"),
-      ])
-    );
+    const [asked, answered] = result.current.messages.slice(-2);
+    expect(asked).toMatchObject({ blocks: [{ text: "Add 50" }] });
+    expect(answered).toMatchObject({
+      blocks: [{ type: "error", text: "I couldn't answer that. It broke" }],
+    });
     expect(result.current.thinking).toBe(false);
   });
 
@@ -131,7 +127,86 @@ describe("the conversation about a strategy", () => {
     });
     expect(result.current.messages.at(-1)).toMatchObject({
       from: "agent",
-      blocks: [{ text: "Offline" }],
+      blocks: [{ type: "error", text: "Offline" }],
+    });
+  });
+
+  describe("while a message is being answered", () => {
+    type Sent = Awaited<ReturnType<typeof client.sendMessage>>;
+    // Each send is left unanswered until the test answers it
+    let answers: ((sent: Sent) => void)[] = [];
+    const answerNext = () =>
+      act(async () => answers.shift()?.({ messages: [], superseded: [] }));
+    const asked = () => api.sendMessage.mock.calls.map(([, text]) => text);
+
+    async function startedWithThree() {
+      answers = [];
+      api.sendMessage.mockImplementation(
+        () => new Promise(resolve => answers.push(resolve))
+      );
+      api.stopAnswer.mockResolvedValue({ stopped: true });
+      const { result } = renderHook(() => useAgentThread("strategy-1"));
+      await waitFor(() => expect(result.current.state).toBe("ready"));
+      act(() => {
+        void result.current.send("GOOGL");
+        void result.current.send("SPCX");
+        void result.current.send("ORCL");
+      });
+      return result;
+    }
+
+    const waiting = (result: Awaited<ReturnType<typeof startedWithThree>>) =>
+      result.current.queued.map(({ text }) => text);
+
+    it("keeps the next ones waiting, then sends them as one message", async () => {
+      const result = await startedWithThree();
+      expect(asked()).toEqual(["GOOGL"]);
+      expect(waiting(result)).toEqual(["SPCX", "ORCL"]);
+
+      await answerNext();
+      await waitFor(() => expect(asked()).toEqual(["GOOGL", "SPCX\n\nORCL"]));
+      expect(waiting(result)).toEqual([]);
+      expect(result.current.thinking).toBe(true);
+
+      await answerNext();
+      await waitFor(() => expect(result.current.thinking).toBe(false));
+      expect(asked()).toHaveLength(2);
+    });
+
+    it("goes on to the next when one can't be answered", async () => {
+      api.sendMessage.mockRejectedValueOnce(new Error("It broke"));
+      api.sendMessage.mockResolvedValue({ messages: [], superseded: [] });
+      const { result } = renderHook(() => useAgentThread("strategy-1"));
+      await waitFor(() => expect(result.current.state).toBe("ready"));
+
+      await act(async () => {
+        const first = result.current.send("GOOGL");
+        void result.current.send("SPCX");
+        await first;
+      });
+
+      expect(asked()).toEqual(["GOOGL", "SPCX"]);
+    });
+
+    it("leaves out one that is taken off the queue", async () => {
+      const result = await startedWithThree();
+      const [spcx] = result.current.queued;
+
+      act(() => result.current.unqueue(spcx!.id));
+      await answerNext();
+
+      await waitFor(() => expect(asked()).toEqual(["GOOGL", "ORCL"]));
+    });
+
+    it("drops what is waiting when stopped", async () => {
+      const result = await startedWithThree();
+
+      act(() => result.current.stop());
+      await answerNext();
+
+      await waitFor(() => expect(result.current.thinking).toBe(false));
+      expect(waiting(result)).toEqual([]);
+      expect(asked()).toEqual(["GOOGL"]);
     });
   });
 

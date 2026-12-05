@@ -179,10 +179,17 @@ export function researchReply(context: Context): Reply {
   );
 }
 
-export function helpReply({ isTrading }: { isTrading: boolean }): Reply {
+export function helpReply({
+  isTrading,
+  isLocked,
+}: {
+  isTrading: boolean;
+  isLocked: boolean;
+}): Reply {
   const trading = isTrading ? TEXT.help.whenTrading : "";
+  const limits = isLocked ? TEXT.help.cannot : TEXT.help.notLocked;
   return reply(
-    say(`${TEXT.help.intro}${trading}${TEXT.help.cannot}`),
+    say(`${TEXT.help.intro}${trading}${limits}`),
     offer(
       CHIP.howIsItDoing,
       CHIP.whatAreMyRules,

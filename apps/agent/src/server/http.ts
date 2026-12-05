@@ -4,6 +4,7 @@ import type { Config } from "../config";
 import { MESSAGES } from "../constants";
 import { describeError, logger } from "../lib/log";
 import { send } from "./request";
+import { handleBasket } from "./routes/basket";
 import { handleChat } from "./routes/chat";
 import { handleDesign } from "./routes/design";
 import { handleTool } from "./routes/tool";
@@ -18,6 +19,7 @@ type Route = (
 
 // Every route this app answers, each a POST. A new one is a file in routes/ and a line here.
 const ROUTES: Record<string, Route> = {
+  "/basket": handleBasket,
   "/chat": handleChat,
   "/design": handleDesign,
   "/tool": handleTool,

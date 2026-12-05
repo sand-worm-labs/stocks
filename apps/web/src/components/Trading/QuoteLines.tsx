@@ -5,14 +5,25 @@ import { formatAmount } from "@/lib/format";
 import { TRADE_SIDE } from "@/lib/money/trade.constants";
 import type { WalletTradePlan } from "@/lib/strategies/client";
 
+import { ThinPoolAsk } from "./ThinPoolAsk";
+
 type QuoteLinesProps = {
   plan?: WalletTradePlan;
   error?: string;
   isLoading: boolean;
+  // Given when the error is a thin pool the person may buy from all the same
+  acceptThinPool?: () => void;
 };
 
 // What the pools quote for a trade, a line a stock, with what comes to the wallet or leaves it
-export function QuoteLines({ plan, error, isLoading }: QuoteLinesProps) {
+export function QuoteLines({
+  plan,
+  error,
+  isLoading,
+  acceptThinPool,
+}: QuoteLinesProps) {
+  if (error && acceptThinPool)
+    return <ThinPoolAsk reason={error} onAccept={acceptThinPool} />;
   if (error)
     return (
       <p role="alert" className="text-error text-[13px] leading-5">

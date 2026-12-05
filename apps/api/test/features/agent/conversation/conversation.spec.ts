@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { reportMockData } from "@/_mockdata/reports";
 import { answer } from "@/features/agent/conversation/answer";
 import type { Context } from "@/features/agent/conversation/context";
+import { TEXT } from "@/features/agent/conversation/conversation.constants";
 import { milestonesOf } from "@/features/agent/conversation/milestones";
 import { standingOf } from "@/features/money/standing";
 import { INTENT_OF_TOOL } from "@/features/agent/conversation/tool-intents";
@@ -104,6 +105,10 @@ describe("what the person asks for", () => {
     ["raise the cap to 30%", "change-rules"],
     ["set a stop-loss", "change-rules"],
     ["Swap Tesla for Apple", "change-stocks"],
+    ["add more stocks", "change-stocks"],
+    ["confirm it", "confirm"],
+    ["Confirm the rules.", "confirm"],
+    ["before I confirm the rules, what are they?", "rules"],
     ["what can you do", "help"],
     ["blah blah", "unknown"],
   ])('reads "%s" as %s', (message, kind) => {
@@ -494,5 +499,22 @@ describe("a strategy's story in the conversation", () => {
 
   it("has nothing to say before the strategy trades", async () => {
     expect(milestonesOf(await draft()).map(({ key }) => key)).toEqual(["idea"]);
+  });
+});
+
+describe("before the rules are confirmed", () => {
+  it("says where to confirm them, and confirms nothing itself", async () => {
+    const record = await draft();
+    const said = ask(record, "confirm it");
+
+    expect(textOf(said.blocks)).toBe(TEXT.rules.howToConfirm);
+    expect(said.proposal).toBeUndefined();
+  });
+
+  it("never calls the rules locked", async () => {
+    const record = await draft();
+    const said = ask(record, "blah blah");
+
+    expect(textOf(said.blocks)).toContain("aren't locked yet");
   });
 });

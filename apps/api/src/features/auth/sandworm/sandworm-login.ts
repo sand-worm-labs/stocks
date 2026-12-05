@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { settings } from "@/config/settings";
+import { CONNECT_TIMEOUT_MS } from "@/infrastructure/network/public-dns";
 
 const response = z.object({ user: z.object({ id: z.string().uuid() }) });
 
@@ -52,7 +53,7 @@ export async function sandwormLogin(token: string) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ token }),
     cache: "no-store",
-    signal: AbortSignal.timeout(10_000),
+    signal: AbortSignal.timeout(CONNECT_TIMEOUT_MS),
   }).catch(() => undefined);
 
   if (!reply)
@@ -90,7 +91,7 @@ export async function sandwormRefresh(
     method: "POST",
     headers: { Cookie: `refresh_token=${refreshToken}` },
     cache: "no-store",
-    signal: AbortSignal.timeout(10_000),
+    signal: AbortSignal.timeout(CONNECT_TIMEOUT_MS),
   }).catch(() => undefined);
 
   if (!reply?.ok) return undefined;

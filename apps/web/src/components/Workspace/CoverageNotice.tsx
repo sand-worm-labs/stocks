@@ -90,27 +90,33 @@ function StockChips({
   if (stocks.length === 0) return null;
 
   return (
-    <ul aria-label={label} className="flex flex-wrap gap-2">
-      {stocks.map(({ symbol, name }) => (
-        <li
-          key={symbol}
-          title={name}
-          className="border-border dark:border-border-tertiary rounded-full border text-xs"
-        >
-          <AppLink
-            route="stock"
-            slug={symbol}
-            className={cn(
-              "inline-flex items-center gap-1.5 rounded-full py-0.5 pr-2.5 pl-1",
-              listItemHoverClassName
-            )}
+    <div className="flex flex-col gap-2">
+      {/* The list is named by the same words, so they are read out once */}
+      <p aria-hidden="true" className="text-ink-400 text-xs font-medium">
+        {label}
+      </p>
+      <ul aria-label={label} className="flex flex-wrap gap-2">
+        {stocks.map(({ symbol, name }) => (
+          <li
+            key={symbol}
+            title={name}
+            className="border-border dark:border-border-tertiary rounded-full border text-xs"
           >
-            <StockAvatar symbol={symbol} className="size-4 text-[9px]" />
-            {symbol}
-          </AppLink>
-        </li>
-      ))}
-    </ul>
+            <AppLink
+              route="stock"
+              slug={symbol}
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-full py-0.5 pr-2.5 pl-1",
+                listItemHoverClassName
+              )}
+            >
+              <StockAvatar symbol={symbol} className="size-4 text-[9px]" />
+              {symbol}
+            </AppLink>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 

@@ -47,7 +47,16 @@ export const OUTSIDE_ONLY_TOOLS = [
   "create_strategy",
   // The app's agent changes one rule at a time (add_rule, remove_rule): sent the whole list, a model drops rules it wasn't asked to
   "edit_rules",
+  // A basket belongs to no strategy, and this chat is about one. The basket page asks the agent for itself (/basket).
+  "list_baskets",
+  "get_basket",
+  "create_basket",
+  "update_basket",
+  "delete_basket",
 ];
+
+// The most stocks one basket holds, as the API has it
+export const MAX_BASKET_STOCKS = 500;
 
 // Stocks tools that take nothing away but can't be taken lightly, so the person confirms them as they do money steps. Each says on its card
 // what it will do, as its name alone doesn't.
@@ -136,6 +145,7 @@ export const MESSAGES = {
   waiting:
     "Not done yet. This changes money or removes something, so the person has been asked to confirm it in the chat. Say plainly what you proposed and stop. Do not call it again and do not say it has been done.",
   badDesignRequest: "Send { idea, model }",
+  badBasketRequest: "Send { request, model, current? }",
   tookTooLong:
     "That took too long, so it was stopped. Ask again, or in smaller steps.",
   toolsUnavailable:

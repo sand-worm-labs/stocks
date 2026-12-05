@@ -9,6 +9,9 @@ import type {
 
 export const say = (text: string): AgentBlock => ({ type: "text", text });
 
+// Something that went wrong, which is not drawn as an answer
+export const failure = (text: string): AgentBlock => ({ type: "error", text });
+
 export const offer = (...chips: string[]): AgentBlock => ({
   type: "chips",
   chips,

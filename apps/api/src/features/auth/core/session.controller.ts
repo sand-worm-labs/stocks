@@ -81,7 +81,8 @@ export class SessionController {
     void reply.clearCookie(SANDWORM_COOKIE, { path: "/" });
 
     const onboarded =
-      request.cookies[ONBOARDING_COOKIES.done] === getOnboardedMarker(identity.id);
+      request.cookies[ONBOARDING_COOKIES.done] ===
+      getOnboardedMarker(identity.id);
     return { ok: true, onboarded };
   }
 

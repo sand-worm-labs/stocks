@@ -117,7 +117,10 @@ export class MarketController {
   }
 
   @Get("daily-prices")
-  listDailyPrices(@Query("tickers") tickers?: string, @Query("years") years = "3") {
+  listDailyPrices(
+    @Query("tickers") tickers?: string,
+    @Query("years") years = "3"
+  ) {
     const list = listOf(tickers);
     const count = Number(years);
     if (!list.length || list.length > MOST_TICKERS)

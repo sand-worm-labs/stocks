@@ -1,7 +1,10 @@
 import { z } from "zod";
 
 import { AgentAppError, waitSignal } from "./agent-app";
-import { buildModelKeyHeader, SANDWORM_TOKEN_HEADER } from "./agent-app.constants";
+import {
+  buildModelKeyHeader,
+  SANDWORM_TOKEN_HEADER,
+} from "./agent-app.constants";
 
 // What choosing a basket's stocks needs: a token to act as the person with, their login on Sandworm, what they asked, the
 // model, and the stocks the basket holds now

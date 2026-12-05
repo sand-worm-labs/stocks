@@ -3,8 +3,8 @@
 import { PiCircleNotch } from "react-icons/pi";
 
 import { buttonVariants } from "@/components/Button/Button";
-import { ConnectWalletButton } from "@/components/Wallet/ConnectWalletButton";
-import { useWallet } from "@/components/Wallet/WalletContext";
+import { ConnectWalletButton } from "@/components/scaffold-eth/ConnectWalletButton";
+import { useWallet } from "@/components/scaffold-eth/WalletContext";
 import { cn } from "@/lib/utils";
 
 type WalletTradeButtonProps = {

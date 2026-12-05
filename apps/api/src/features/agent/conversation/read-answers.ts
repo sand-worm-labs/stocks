@@ -32,7 +32,10 @@ function buildHoldingsBlock({ positions, cash }: Standing) {
 const describeChange = (standing: Standing) =>
   describeMovement(standing.change) === "level"
     ? TEXT.standing.level(formatUsdc(standing.invested))
-    : TEXT.standing.moved(describeMovement(standing.change), formatUsdc(standing.invested));
+    : TEXT.standing.moved(
+        describeMovement(standing.change),
+        formatUsdc(standing.invested)
+      );
 
 type RuleStanding = Context["rules"]["rules"][number]["standing"];
 
@@ -79,7 +82,15 @@ export function buildClosedReply({ record }: Context): Reply {
   const result =
     putIn > 0 ? TEXT.closedResult(describeMovement(takenOut / putIn - 1)) : "";
   return reply(
-    say(TEXT.closed(record.name, when, formatUsdc(putIn), formatUsdc(takenOut), result)),
+    say(
+      TEXT.closed(
+        record.name,
+        when,
+        formatUsdc(putIn),
+        formatUsdc(takenOut),
+        result
+      )
+    ),
     toLinks(
       link(LINK.openTheResults, "report", record.id),
       link(LINK.activity, "activity", record.id)
@@ -115,7 +126,10 @@ export function buildHoldingsReply(
 export function buildCashReply({ record, stocks }: Context): Reply {
   const { cash } = computeStanding(record, stocks);
   if (cash > 0)
-    return reply(say(TEXT.cash.some(formatUsdc(cash))), offer(CHIP.takeOutCash));
+    return reply(
+      say(TEXT.cash.some(formatUsdc(cash))),
+      offer(CHIP.takeOutCash)
+    );
   return reply(say(TEXT.cash.none), offer(CHIP.whatDoIHold));
 }
 
@@ -157,7 +171,11 @@ export function buildRulesReply(context: Context): Reply {
       detail: standing?.reading,
     })),
   };
-  return reply(say(TEXT.rules.locked), ...listCoverageNotes(context, rules), block);
+  return reply(
+    say(TEXT.rules.locked),
+    ...listCoverageNotes(context, rules),
+    block
+  );
 }
 
 export function buildResearchReply(context: Context): Reply {

@@ -1,7 +1,7 @@
 "use client";
 
 import { buttonVariants } from "@/components/Button/Button";
-import { useWallet } from "@/components/Wallet/WalletContext";
+import { useWallet } from "@/components/scaffold-eth/WalletContext";
 
 // Takes the place of a button that needs a wallet while there is none
 export function ConnectToInvest() {

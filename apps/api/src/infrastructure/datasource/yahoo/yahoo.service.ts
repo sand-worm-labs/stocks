@@ -164,7 +164,10 @@ export class YahooService {
     return (await this.symbolCache.get(ticker)) ?? ticker;
   }
 
-  async getHistory(ticker: string, window: HistoryWindow): Promise<PricePoint[]> {
+  async getHistory(
+    ticker: string,
+    window: HistoryWindow
+  ): Promise<PricePoint[]> {
     return (await this.historyCache.get(`${window}|${ticker}`)) ?? [];
   }
 

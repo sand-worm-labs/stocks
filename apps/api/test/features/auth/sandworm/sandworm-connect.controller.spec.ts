@@ -86,7 +86,12 @@ describe("Connect Sandworm", () => {
       .mocked(finishConnect)
       .mockRejectedValue(new Error("different account"));
     const failed = reply();
-    await controller.handleCallback(ME, { code: "c", state: "s" }, request(), failed);
+    await controller.handleCallback(
+      ME,
+      { code: "c", state: "s" },
+      request(),
+      failed
+    );
     expect(failed.redirect).toHaveBeenCalledWith(
       "https://stocks.test/?sandworm=failed",
       302

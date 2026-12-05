@@ -1,11 +1,11 @@
 "use client";
 
 import { CheckRow } from "@/components/Check/CheckRow";
-import { GetTestUsdcButton } from "@/components/Faucet/GetTestUsdcButton";
+import { GetTestUsdcButton } from "@/components/scaffold-eth/GetTestUsdcButton";
 import { formatAmount } from "@/lib/format";
 
 import { SwitchNetworkButton } from "./SwitchNetworkButton";
-import { useWalletUsdc } from "./useWalletUsdc";
+import { useWalletUsdc } from "@/hooks/scaffold-eth/useWalletUsdc";
 
 type Row = {
   status: "pass" | "warn";

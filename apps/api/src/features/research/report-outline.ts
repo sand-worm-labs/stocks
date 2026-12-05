@@ -70,7 +70,8 @@ export function getSectionTitle(id: SectionId) {
 
 /// A link to one block of a notebook. The notebook's page scrolls to the block named in `block` (a change for the Sandworm app to make); until it
 /// does, the link opens the notebook at the top, which is where the part's heading is a short scroll away.
-export const toBlockLink = (notebookUrl: string, blockId: string | undefined) =>
-  blockId
-    ? `${notebookUrl}${notebookUrl.includes("?") ? "&" : "?"}block=${encodeURIComponent(blockId)}`
-    : notebookUrl;
+export function toBlockLink(notebookUrl: string, blockId: string | undefined) {
+  if (!blockId) return notebookUrl;
+  const separator = notebookUrl.includes("?") ? "&" : "?";
+  return `${notebookUrl}${separator}block=${encodeURIComponent(blockId)}`;
+}

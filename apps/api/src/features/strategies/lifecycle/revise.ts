@@ -126,7 +126,9 @@ export function reviseOf(
   const before = getUniverse(base.strategy);
   const remove = [
     ...new Set(
-      (change.remove ?? []).map(symbol => findMarketSymbol(symbol, market).symbol)
+      (change.remove ?? []).map(
+        symbol => findMarketSymbol(symbol, market).symbol
+      )
     ),
   ];
   const add = [

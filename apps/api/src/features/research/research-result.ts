@@ -74,7 +74,10 @@ export const researchResultSchema = z.object({
   // What was done, in order, each with the notebook it was done in when there is one
   steps: z
     .array(
-      z.object({ label: createTextSchema(40), url: z.string().url().max(500).optional() })
+      z.object({
+        label: createTextSchema(40),
+        url: z.string().url().max(500).optional(),
+      })
     )
     .max(10)
     .default([]),
@@ -100,7 +103,11 @@ export const researchResultSchema = z.object({
   // Why each stock is in, with what it did on its own over the test
   selection: z
     .array(
-      z.object({ symbol: createTextSchema(20), name: createTextSchema(60).optional(), text: createTextSchema(300) })
+      z.object({
+        symbol: createTextSchema(20),
+        name: createTextSchema(60).optional(),
+        text: createTextSchema(300),
+      })
     )
     .max(12)
     .default([]),

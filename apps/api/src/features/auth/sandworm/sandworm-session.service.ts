@@ -3,7 +3,11 @@ import { DataSource } from "typeorm";
 
 import { SandwormLoginRow } from "./sandworm-login.entity";
 import { type SandwormLogin, refreshSandwormLogin } from "./sandworm-login";
-import { openSandwormLogin, sealSandwormLogin, isTokenUsable } from "./sandworm-token";
+import {
+  openSandwormLogin,
+  sealSandwormLogin,
+  isTokenUsable,
+} from "./sandworm-token";
 
 // The person's login on Sandworm, kept here (sealed) so research and their chat can be done there as them, and renewed when it runs out
 @Injectable()

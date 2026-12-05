@@ -71,7 +71,9 @@ export function rankKpis(priorities: Priority[]): KpiId[] {
     WEIGHTS[id].base +
     priorities.reduce((sum, priority) => sum + (WEIGHTS[id][priority] ?? 0), 0);
   return ORDER.toSorted(
-    (a, b) => score(b) - score(a) || ORDER.indexOf(a) - ORDER.indexOf(b)
+    (first, second) =>
+      score(second) - score(first) ||
+      ORDER.indexOf(first) - ORDER.indexOf(second)
   );
 }
 

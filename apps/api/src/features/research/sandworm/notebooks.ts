@@ -354,7 +354,10 @@ export function buildResearchNotebook(
       reads: "",
     };
     cells.push(
-      createMarkdownCell(getSectionTitle(id), `## ${getSectionTitle(id)}\n${reads}`),
+      createMarkdownCell(
+        getSectionTitle(id),
+        `## ${getSectionTitle(id)}\n${reads}`
+      ),
       ...body
     );
   };

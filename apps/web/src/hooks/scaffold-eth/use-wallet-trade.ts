@@ -3,8 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { useWallet } from "@/components/Wallet/WalletContext";
-import { testnetClient } from "@/lib/chain/testnet-client";
+import { useWallet } from "@/components/scaffold-eth/WalletContext";
+import { testnetClient } from "@/services/web3/testnet-client";
 import {
   errorMessage,
   planWalletTrade,
@@ -17,7 +17,7 @@ import {
   pendingOf,
   recordPending,
 } from "@/lib/trade/pending";
-import { announceUsdcChanged } from "@/lib/wallet/usdc-changed";
+import { announceUsdcChanged } from "@/utils/scaffold-eth/usdc-changed";
 
 // Blocks to wait past an approval, so the node the wallet asks next has seen it
 const APPROVAL_CONFIRMATIONS = 2;

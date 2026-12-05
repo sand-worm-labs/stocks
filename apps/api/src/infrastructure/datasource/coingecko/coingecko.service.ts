@@ -193,7 +193,9 @@ export class CoinGeckoService implements OnModuleInit {
 
     return markets
       .filter(coin => addresses[coin.id] && coin.current_price)
-      .sort((a, b) => (b.market_cap ?? 0) - (a.market_cap ?? 0))
+      .sort(
+        (first, second) => (second.market_cap ?? 0) - (first.market_cap ?? 0)
+      )
       .map((coin, i) => ({
         id: coin.id,
         ...describeToken(coin.name, coin.symbol),
@@ -225,7 +227,7 @@ export class CoinGeckoService implements OnModuleInit {
       return tokenHistorySchema
         .parse(await response.json())
         .prices.map(([ms, price]) => ({ time: Math.floor(ms / 1000), price }))
-        .sort((a, b) => a.time - b.time);
+        .sort((first, second) => first.time - second.time);
     } catch {
       return [];
     }

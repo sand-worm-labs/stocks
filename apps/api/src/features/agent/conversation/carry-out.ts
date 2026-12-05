@@ -77,7 +77,10 @@ export async function executeStep(
   }
   if (step.kind === "close") {
     const { takenOut } = await steps.close(ownerId, strategyId);
-    return reply(say(TEXT.done.closed(formatUsdc(takenOut))), offer(CHIP.howDidItDo));
+    return reply(
+      say(TEXT.done.closed(formatUsdc(takenOut))),
+      offer(CHIP.howDidItDo)
+    );
   }
   const { cash, received } = await sellStocks(steps, ownerId, strategyId, {
     symbols: step.symbols,

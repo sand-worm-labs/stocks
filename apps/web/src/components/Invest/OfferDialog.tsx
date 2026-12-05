@@ -13,8 +13,8 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { useWalletCalls } from "@/hooks/use-wallet-calls";
-import { tradeError } from "@/hooks/use-wallet-trade";
+import { useWalletCalls } from "@/hooks/scaffold-eth/use-wallet-calls";
+import { tradeError } from "@/hooks/scaffold-eth/use-wallet-trade";
 import { formatPercent } from "@/lib/format";
 import { getOffer, planInvestment } from "@/lib/invest/client";
 import { splitOf } from "@/lib/money/split";

@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { PiCircleNotch } from "react-icons/pi";
 import { toast } from "sonner";
 
 import { buttonVariants } from "@/components/Button/Button";
-import { useWalletCalls } from "@/hooks/use-wallet-calls";
-import { tradeError } from "@/hooks/use-wallet-trade";
+import { useWalletCalls } from "@/hooks/scaffold-eth/use-wallet-calls";
+import { tradeError } from "@/hooks/scaffold-eth/use-wallet-trade";
 import { confirmBasketDeploy, planBasketDeploy } from "@/lib/invest/client";
 
 const SMALL = { size: "compact", className: "h-10 px-5" } as const;
@@ -20,6 +21,8 @@ export function DraftActions({
   onDeployed: () => void;
 }) {
   const { run, step, isSending, address } = useWalletCalls();
+  // The list learns of it from the indexer a little later: it must not be deployed twice in between
+  const [isDeployed, setIsDeployed] = useState(false);
 
   const deploy = async () => {
     try {
@@ -27,7 +30,8 @@ export function DraftActions({
         wallet => planBasketDeploy(id, wallet),
         (hash, wallet) => confirmBasketDeploy(id, wallet, hash)
       );
-      toast.success("Deployed. Money can go into it now");
+      setIsDeployed(true);
+      toast.success("Deployed. It shows as live in a minute or so");
       onDeployed();
     } catch (error) {
       toast.error("It wasn't deployed", { description: tradeError(error) });
@@ -39,7 +43,7 @@ export function DraftActions({
       <button
         type="button"
         onClick={deploy}
-        disabled={!address || isSending}
+        disabled={!address || isSending || isDeployed}
         aria-busy={isSending}
         title="Once deployed it can't be changed"
         className={buttonVariants({
@@ -51,7 +55,7 @@ export function DraftActions({
         {isSending && (
           <PiCircleNotch aria-hidden="true" className="animate-spin" />
         )}
-        Deploy
+        {isDeployed ? "Deployed" : "Deploy"}
       </button>
       <Link
         href={`/baskets/${id}`}

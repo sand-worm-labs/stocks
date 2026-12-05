@@ -53,12 +53,18 @@ export function pickStocks(
 
 // Only what was asked for, deepest pool first. When nothing was, or none of it can be bought, there are no stocks: the person never gets one
 // they did not name.
-function findBuyableNamed(items: string[], market: Market, minLiquidity: number) {
+function findBuyableNamed(
+  items: string[],
+  market: Market,
+  minLiquidity: number
+) {
   const asked = new Set(findSymbolsNamed(items, market));
   return market.stocks
     .filter(stock => isBuyable(stock) && (stock.liquidity ?? 0) >= minLiquidity)
     .filter(({ symbol }) => asked.has(symbol))
-    .toSorted((a, b) => (b.liquidity ?? 0) - (a.liquidity ?? 0));
+    .toSorted(
+      (first, second) => (second.liquidity ?? 0) - (first.liquidity ?? 0)
+    );
 }
 
 // The stocks held in equal parts, which is what buying and testing do with them: nothing ranks them, swaps them or weighs them by how
@@ -87,7 +93,11 @@ function includeText(
 
 // The stocks the AI chose that can really be bought on Base, inside the strategy's own liquidity rule, in the order it chose them. Anything
 // else it named is left out here, so a model can never put a stock in that doesn't exist or that the rules would refuse.
-function keepBuyableStocks(symbols: string[], market: Market, minLiquidity: number) {
+function keepBuyableStocks(
+  symbols: string[],
+  market: Market,
+  minLiquidity: number
+) {
   return [...new Set(symbols)]
     .flatMap(
       symbol => market.stocks.find(stock => stock.symbol === symbol) ?? []
@@ -144,7 +154,11 @@ export function assembleDesign(
   const budget = limitOf(rules, RULE_TYPE.budget)?.amount ?? 0;
   const maxShare = maxWeight ?? PICKING_SHARE;
 
-  const chosen = keepBuyableStocks(draft.symbols ?? [], market, minLiquidity ?? 0);
+  const chosen = keepBuyableStocks(
+    draft.symbols ?? [],
+    market,
+    minLiquidity ?? 0
+  );
   const picked = chosen.length ? chosen : readFrom(brief, draft, market);
   const symbols = picked.map(({ symbol }) => symbol);
   const focus: DesignFocus = {

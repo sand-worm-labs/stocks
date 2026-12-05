@@ -30,14 +30,16 @@ export function readRules(
 ): RuleReading[] {
   const total = computePortfolioValue(portfolio) ?? 0;
   const invested = portfolio.holdings.reduce((sum, { cost }) => sum + cost, 0);
-  const biggest = portfolio.holdings.toSorted((a, b) => b.value - a.value)[0];
+  const biggest = portfolio.holdings.toSorted(
+    (first, second) => second.value - first.value
+  )[0];
   const held = stocks.filter(
     ({ symbol, liquidity }) =>
       liquidity !== undefined &&
       portfolio.holdings.some(holding => holding.symbol === symbol)
   );
   const thinnest = held.toSorted(
-    (a, b) => (a.liquidity ?? 0) - (b.liquidity ?? 0)
+    (first, second) => (first.liquidity ?? 0) - (second.liquidity ?? 0)
   )[0];
   const thinnestLiquidity = thinnest?.liquidity;
 
@@ -84,10 +86,10 @@ export function readRules(
           symbol,
           change: value / cost - 1,
         }))
-        .toSorted((a, b) =>
+        .toSorted((first, second) =>
           kind === RULE_KIND.stopLoss
-            ? a.change - b.change
-            : b.change - a.change
+            ? first.change - second.change
+            : second.change - first.change
         )[0];
       if (!made)
         return {

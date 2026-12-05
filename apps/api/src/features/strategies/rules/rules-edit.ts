@@ -88,7 +88,10 @@ export const explainFixedRules = (status: Exclude<PortfolioStatus, "draft">) =>
   `This strategy ${NO_LONGER_DRAFT[status]}, so its rules stay as they were and what it shows still matches them. To try other rules, make a revision: a new strategy, with this one left as it is`;
 
 // What the rows beside the rules say about the loss the person can live with is the portfolio stop, so they are kept the same
-function updateSummary(summary: StrategyRow[], rules: RuleSpec[]): StrategyRow[] {
+function updateSummary(
+  summary: StrategyRow[],
+  rules: RuleSpec[]
+): StrategyRow[] {
   const stop = rules.find(rule => rule.type === RULE_TYPE.portfolioStop);
   const others = summary.filter(({ label }) => label !== LOSS_ROW);
   if (!stop) return others;

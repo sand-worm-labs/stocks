@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-import { useWallet } from "@/components/Wallet/WalletContext";
+import { useWallet } from "@/components/scaffold-eth/WalletContext";
 import { TRADE_SIDE } from "@/lib/money/trade.constants";
 import {
   ApiError,

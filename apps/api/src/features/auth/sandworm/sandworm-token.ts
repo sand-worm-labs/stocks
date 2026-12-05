@@ -39,5 +39,8 @@ export const openSandwormLogin = (sealed: string | undefined) =>
   open<SandwormLogin>(sealed);
 
 // A token with no end given is taken to work until Sandworm says otherwise
-export const isTokenUsable = (token: SandwormToken | undefined, now = Date.now()) =>
+export const isTokenUsable = (
+  token: SandwormToken | undefined,
+  now = Date.now()
+) =>
   Boolean(token) && (token?.expiresAt === undefined || token.expiresAt > now);

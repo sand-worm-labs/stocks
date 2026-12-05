@@ -4,9 +4,9 @@ import { PiCircleNotch } from "react-icons/pi";
 import { formatUnits } from "viem";
 
 import { buttonVariants } from "@/components/Button/Button";
-import { USDC_DECIMALS } from "@/constants/chains";
-import { isReady, readyAt, waitText } from "@/lib/faucet/claim-status";
-import type { CashState } from "@/lib/faucet/read-cash";
+import { USDC_DECIMALS } from "@/scaffold.config";
+import { isReady, readyAt, waitText } from "@/utils/scaffold-eth/claim-status";
+import type { CashState } from "@/utils/scaffold-eth/read-cash";
 import { formatAmount } from "@/lib/format";
 import { cn } from "@/lib/utils";
 

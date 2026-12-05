@@ -76,7 +76,8 @@ export function isTradingDay(rule: TradingDays, day: string) {
   const interval = rule.interval ?? 1;
   if (interval > 1 && rule.from) {
     const apart =
-      getPeriodNumber(rule.every, date) - getPeriodNumber(rule.every, toDate(rule.from));
+      getPeriodNumber(rule.every, date) -
+      getPeriodNumber(rule.every, toDate(rule.from));
     if (apart % interval !== 0) return false;
   }
 
@@ -125,7 +126,9 @@ export function describeDays(rule: TradingDays) {
   if (rule.every === "day")
     return interval > 1 ? `every ${interval} days` : "every day";
   if (rule.every === "week") {
-    const chosen = [...(rule.weekdays ?? [])].sort((a, b) => a - b);
+    const chosen = [...(rule.weekdays ?? [])].sort(
+      (first, second) => first - second
+    );
     const isWeekdays = chosen.join() === "1,2,3,4,5";
     const names = joinNames(chosen.map(one => WEEKDAYS[one - 1] ?? ""));
     if (interval > 1)

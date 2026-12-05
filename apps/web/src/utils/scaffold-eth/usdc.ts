@@ -6,7 +6,7 @@ import {
   type PublicClient,
 } from "viem";
 
-import { APP_CHAINS, USDC_ADDRESS, USDC_DECIMALS } from "@/constants/chains";
+import { APP_CHAINS, USDC_ADDRESS, USDC_DECIMALS } from "@/scaffold.config";
 
 type AppChain = (typeof APP_CHAINS)[number];
 

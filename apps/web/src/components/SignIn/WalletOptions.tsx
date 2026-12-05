@@ -4,7 +4,7 @@ import { useState } from "react";
 import { PiCircleNotch, PiWallet } from "react-icons/pi";
 
 import { buttonVariants } from "@/components/Button/Button";
-import { useWallet } from "@/components/Wallet/WalletContext";
+import { useWallet } from "@/components/scaffold-eth/WalletContext";
 import { cn } from "@/lib/utils";
 
 // The same shape as the sign-in buttons on the main Sandworm app: squarer than the app's pills

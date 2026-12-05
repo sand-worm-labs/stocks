@@ -36,7 +36,10 @@ describe("a strategy's own activity", () => {
 
   it("copes with a strategy saved before events were kept", () => {
     expect(
-      listRecordActivity({ ...record, events: undefined } as unknown as StrategyRecord)
+      listRecordActivity({
+        ...record,
+        events: undefined,
+      } as unknown as StrategyRecord)
     ).toEqual([]);
   });
 });

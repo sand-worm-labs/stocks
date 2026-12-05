@@ -26,9 +26,11 @@ export async function findAgentOwner(
   const { token, ownerId } = settings().agent;
   if (!token || !ownerId) return undefined;
 
-  const a = Buffer.from(given);
-  const b = Buffer.from(token);
-  return a.length === b.length && timingSafeEqual(a, b) ? ownerId : undefined;
+  const sent = Buffer.from(given);
+  const expected = Buffer.from(token);
+  return sent.length === expected.length && timingSafeEqual(sent, expected)
+    ? ownerId
+    : undefined;
 }
 
 // A request that brings a bearer token is an agent's, and is held to the agent's rules (the token must be right) rather than a person's

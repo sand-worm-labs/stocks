@@ -4,12 +4,12 @@ import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import type { Address } from "viem";
 
-import { useWallet } from "@/components/Wallet/WalletContext";
+import { useWallet } from "@/components/scaffold-eth/WalletContext";
 import { FAUCET_CHAIN } from "@/constants/faucet";
-import { testnetClient } from "@/lib/chain/testnet-client";
-import { cashClaimCall } from "@/lib/faucet/cash-claim-call";
-import { type CashState, readCash } from "@/lib/faucet/read-cash";
-import { announceUsdcChanged, onUsdcChanged } from "@/lib/wallet/usdc-changed";
+import { testnetClient } from "@/services/web3/testnet-client";
+import { cashClaimCall } from "@/utils/scaffold-eth/cash-claim-call";
+import { type CashState, readCash } from "@/utils/scaffold-eth/read-cash";
+import { announceUsdcChanged, onUsdcChanged } from "@/utils/scaffold-eth/usdc-changed";
 
 type Reading =
   | { status: "loading" }

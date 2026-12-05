@@ -16,15 +16,19 @@ export function computeSma(series: number[], at: number, days: number) {
 
 export function computeEma(series: number[], at: number, days: number) {
   if (days <= 0 || at < days - 1) return undefined;
-  const k = 2 / (days + 1);
+  const smoothing = 2 / (days + 1);
   let value =
     series.slice(0, days).reduce((sum, price) => sum + price, 0) / days;
   for (let i = days; i <= at; i++)
-    value = (series[i] ?? value) * k + value * (1 - k);
+    value = (series[i] ?? value) * smoothing + value * (1 - smoothing);
   return value;
 }
 
-export function computeAverageReturn(series: number[], at: number, days: number) {
+export function computeAverageReturn(
+  series: number[],
+  at: number,
+  days: number
+) {
   const slice = window(series, at, days);
   if (!slice) return undefined;
   const moves = slice.slice(1).map((value, i) => value / (slice[i] || 1) - 1);
@@ -55,7 +59,11 @@ export function computeMaxDrawdown(series: number[], at: number, days: number) {
   return worst;
 }
 
-export function computeCumulativeReturn(series: number[], at: number, days: number) {
+export function computeCumulativeReturn(
+  series: number[],
+  at: number,
+  days: number
+) {
   const then = series[at - days];
   const now = series[at];
   return at >= days && days > 0 && then && now !== undefined

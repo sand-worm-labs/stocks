@@ -46,7 +46,10 @@ import { computeStanding } from "@/features/money/standing";
 import { deployPaceWords } from "./conversation/deploy-pace";
 import { describeStanding } from "./conversation/standing-words";
 import { toStageKey, getSuggestions } from "./conversation/suggestions";
-import { isReadyForResearch, buildSummaryReply } from "./conversation/summary-reply";
+import {
+  isReadyForResearch,
+  buildSummaryReply,
+} from "./conversation/summary-reply";
 import { INTENT_OF_TOOL } from "./conversation/tool-intents";
 import { readIntent } from "./conversation/understand";
 import { MOST_MESSAGES, PROPOSAL_LIFETIME_MS } from "./agent.constants";
@@ -148,7 +151,12 @@ export class AgentThread {
     ask: { model?: string; sandwormToken?: string; isIdea?: boolean } = {}
   ) {
     const before = await this.getStrategy(ownerId, strategyId);
-    const buildDecisionReply = await this.answerTo(ownerId, strategyId, said, ask);
+    const buildDecisionReply = await this.answerTo(
+      ownerId,
+      strategyId,
+      said,
+      ask
+    );
     if (isReadyForResearch(before)) return buildDecisionReply;
 
     const after = await this.getStrategy(ownerId, strategyId);
@@ -162,7 +170,10 @@ export class AgentThread {
       )
     );
     const kept = await this.messages.save(summary);
-    return { ...buildDecisionReply, messages: [...buildDecisionReply.messages, toMessage(kept)] };
+    return {
+      ...buildDecisionReply,
+      messages: [...buildDecisionReply.messages, toMessage(kept)],
+    };
   }
 
   /// Stops what the agent is working on in this chat, if it is working on anything
@@ -179,7 +190,9 @@ export class AgentThread {
   ) {
     const agentUrl = settings().agentApp.url;
     const { model, sandwormToken, isIdea = false } = ask;
-    const text = isIdea ? await this.findIdeaToAnswer(ownerId, strategyId) : said;
+    const text = isIdea
+      ? await this.findIdeaToAnswer(ownerId, strategyId)
+      : said;
 
     // A reply that settles what was asked for is set here, with or without a model, so what is kept is the person's own words
     const filled = isIdea
@@ -206,7 +219,10 @@ export class AgentThread {
       return this.sayNoModel(ownerId, strategyId, text, why);
     };
     const record = await this.getStrategy(ownerId, strategyId);
-    const countMessageNumber = await this.countMessageNumber(strategyId, isIdea);
+    const countMessageNumber = await this.countMessageNumber(
+      strategyId,
+      isIdea
+    );
     const pace = deployPaceWords(record, countMessageNumber);
     const standing = [describeStanding(record), pace].filter(Boolean).join(" ");
     return this.modelChat.say(
@@ -267,7 +283,11 @@ export class AgentThread {
   }
 
   // What the app's own rules say to it, from the strategy as it stands
-  private async answerByRules(ownerId: string, strategyId: string, text: string) {
+  private async answerByRules(
+    ownerId: string,
+    strategyId: string,
+    text: string
+  ) {
     const { intent, context } = await this.readBy(ownerId, strategyId, text);
     return answer(intent, context);
   }
@@ -443,7 +463,8 @@ export class AgentThread {
         .replace(/\s+/g, " ")
         .trim()
         .toLowerCase();
-    if (last && normalizeWords(last.blocks) === normalizeWords([say(text)])) return;
+    if (last && normalizeWords(last.blocks) === normalizeWords([say(text)]))
+      return;
     await this.messages.save(
       this.messages.create({
         strategyId,

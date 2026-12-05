@@ -64,7 +64,10 @@ describe("the ledger", () => {
   });
 
   it("sells a share of a stock at today's price, takes the fee off, and keeps the price paid for the rest", () => {
-    const next = withLines(live, buildSaleLines(live, ["NVDAc"], 0.5, price, AT));
+    const next = withLines(
+      live,
+      buildSaleLines(live, ["NVDAc"], 0.5, price, AT)
+    );
     const nvda = next.holdings.find(({ symbol }) => symbol === "NVDAc");
     expect(nvda?.units).toBeCloseTo(1);
     expect(nvda?.entryPrice).toBeCloseTo(100);
@@ -81,7 +84,10 @@ describe("the ledger", () => {
   });
 
   it("takes out cash, but only cash", () => {
-    const withCash = withLines(live, buildSaleLines(live, ["NVDAc"], 1, price, AT));
+    const withCash = withLines(
+      live,
+      buildSaleLines(live, ["NVDAc"], 1, price, AT)
+    );
     expect(withdrawLine(withCash, 100, AT)).toMatchObject({
       kind: "withdraw",
       usdc: -100,
@@ -90,13 +96,17 @@ describe("the ledger", () => {
   });
 
   it("refuses what makes no sense", () => {
-    expect(() => buildSaleLines(live, ["NVDAc"], 0, price, AT)).toThrow(LedgerError);
+    expect(() => buildSaleLines(live, ["NVDAc"], 0, price, AT)).toThrow(
+      LedgerError
+    );
     expect(() => buildSaleLines(live, ["NVDAc"], 1.5, price, AT)).toThrow(
       LedgerError
     );
     expect(() => buildSaleLines(live, ["GHOSTc"], 1, price, AT)).toThrow(
       /isn't held/
     );
-    expect(() => buildDepositLines(live, 0, [], price, AT)).toThrow(LedgerError);
+    expect(() => buildDepositLines(live, 0, [], price, AT)).toThrow(
+      LedgerError
+    );
   });
 });

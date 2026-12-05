@@ -6,7 +6,8 @@ import { settings } from "@/config/settings";
 // The two big CoinGecko lists change once a day and take half a minute to fetch, so they are kept on disk too: a restart then doesn't wait for them.
 // Where they are kept can be set (MARKET_CACHE_DIR), which is what tests do so they never read a real cache.
 const getFolder = () => settings().marketCacheDir ?? tmpdir();
-const toFilePath = (name: string) => join(getFolder(), `sandworm-stocks-${name}.json`);
+const toFilePath = (name: string) =>
+  join(getFolder(), `sandworm-stocks-${name}.json`);
 
 export async function readDisk<T>(
   name: string

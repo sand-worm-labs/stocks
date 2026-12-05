@@ -97,7 +97,9 @@ describe("which days a strategy may buy", () => {
   });
 
   it("says why buying waits, and nothing on a trading day or with no such rule", () => {
-    expect(findOffScheduleReason([mondays], new Date("2026-12-08T15:00:00Z"))).toBe(
+    expect(
+      findOffScheduleReason([mondays], new Date("2026-12-08T15:00:00Z"))
+    ).toBe(
       "This strategy only buys every Monday (New York time). The next day it can is Mon 14 Dec."
     );
     expect(

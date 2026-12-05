@@ -132,6 +132,13 @@ export const STEPS = [
   "Results",
 ] as const;
 
+// Where a step of a run is, by how many are done
+function getStepState(index: number, done: number): AgentStep["state"] {
+  if (index < done) return "done";
+  if (index === done) return "running";
+  return "waiting";
+}
+
 // The run as the person sees it: what is done, what is being done, what is waiting, and each notebook once it is made
 function describeProgress(
   done: number,
@@ -139,13 +146,16 @@ function describeProgress(
 ): AgentStep[] {
   return STEPS.map((label, i) => ({
     label,
-    state: i < done ? "done" : i === done ? "running" : "waiting",
+    state: getStepState(i, done),
     ...(urls[label] && { url: urls[label] }),
   }));
 }
 
 // The block that heads each part of the report, from where its cell was in the plan and the ids Sandworm gave the cells, in that order
-function findSectionBlocks(sections: NotebookPlan["sections"], added: { id: string }[]) {
+function findSectionBlocks(
+  sections: NotebookPlan["sections"],
+  added: { id: string }[]
+) {
   const entries = Object.entries(sections).flatMap(([section, position]) => {
     const id = added[position ?? -1]?.id;
     return id ? [[section, id] as const] : [];

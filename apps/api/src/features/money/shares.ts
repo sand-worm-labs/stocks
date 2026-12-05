@@ -22,7 +22,8 @@ export function basketWorth(
   for (const { units, pool } of holdings) {
     if (units === 0n) continue;
     if (!pool) return undefined;
-    worth += Number(formatUnits(units, STOCK_DECIMALS)) * computePoolPrice(pool);
+    worth +=
+      Number(formatUnits(units, STOCK_DECIMALS)) * computePoolPrice(pool);
   }
   return worth;
 }

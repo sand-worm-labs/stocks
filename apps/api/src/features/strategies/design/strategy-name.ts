@@ -52,7 +52,8 @@ const NOT_A_TICKER = new Set([
   "FAQ",
 ]);
 
-const capitalizeFirst = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+const capitalizeFirst = (text: string) =>
+  text.charAt(0).toUpperCase() + text.slice(1);
 const isTicker = (item: string) => /^[A-Z][A-Z.]{0,5}$/.test(item);
 const isKnownTheme = (item: string) =>
   BRIEF_THEMES.some(theme => theme.toLowerCase() === item.toLowerCase());
@@ -111,7 +112,7 @@ function describeSubject(brief: string) {
   const findPosition = (kind: string) =>
     brief.toLowerCase().indexOf(kind.toLowerCase());
   const kinds = [...sectors, ...themes]
-    .sort((a, b) => findPosition(a) - findPosition(b))
+    .sort((first, second) => findPosition(first) - findPosition(second))
     .slice(0, 2);
   const [first = "", ...rest] = kinds;
   // "Oil stocks", but "Healthcare and pharma": a sector word on its own needs the word that says it is companies
@@ -123,7 +124,10 @@ function describeSubject(brief: string) {
       isKind: true,
     };
 
-  const companies = dedupeNames([...named.filter(isCompany), ...findTickers(brief)]);
+  const companies = dedupeNames([
+    ...named.filter(isCompany),
+    ...findTickers(brief),
+  ]);
   if (companies.length) {
     const shown = companies.slice(0, MOST_NAMED);
     const more = companies.length - shown.length;
@@ -147,46 +151,57 @@ function describeSubject(brief: string) {
     : undefined;
 }
 
+// How it goes about it, when the idea says
+function findStyle(brief: string, loss?: number) {
+  if (STEADY.test(brief)) return "Steady";
+  if (BOLD.test(brief) || (loss ?? 0) >= 40) return "Bold";
+  return undefined;
+}
+
+function findAim(brief: string, goal?: string) {
+  if (INCOME.test(brief)) return "income";
+  if (goal === "Protect capital") return "capital protection";
+  return "growth";
+}
+
+type HeadParts = {
+  subject: ReturnType<typeof describeSubject>;
+  style?: string;
+  aim: string;
+  budget?: number;
+};
+
+// What it is, in a few words
+function describeHead({ subject, style, aim, budget }: HeadParts) {
+  const styledAim = style ? `${style} ${aim}` : capitalizeFirst(aim);
+  if (!subject) {
+    if (style || !budget) return styledAim;
+    return `${styledAim} with ${budget.toLocaleString("en-US")} USDC`;
+  }
+  if (subject.isCompanies) return subject.text;
+  if (!subject.isKind) return `${styledAim} in ${subject.text}`;
+  const kind = style ? `${style} ${subject.text.toLowerCase()}` : subject.text;
+  return aim === "income" ? `${kind} income` : kind;
+}
+
+// What it aims for or is held to
+function describeTail(brief: string, maxPerStock?: number) {
+  const returns = findTargetReturn(brief);
+  if (returns) return `, aiming for ${returns}% a year`;
+  if (BEAT_THE_MARKET.test(brief)) return ", to beat the S&P 500";
+  if (maxPerStock) return `, capped at ${maxPerStock}%`;
+  return "";
+}
+
 export function generateName(brief: string) {
   const { goal, loss, maxPerStock, budget } = parseBrief(brief);
-  const subject = describeSubject(brief);
-  const returns = findTargetReturn(brief);
-  const style = STEADY.test(brief)
-    ? "Steady"
-    : BOLD.test(brief) || (loss?.value ?? 0) >= 40
-      ? "Bold"
-      : undefined;
-  const noun = INCOME.test(brief)
-    ? "income"
-    : goal?.value === "Protect capital"
-      ? "capital protection"
-      : "growth";
-
-  // What it is, in a few words
-  let head: string;
-  if (!subject)
-    head = style
-      ? `${style} ${noun}`
-      : budget
-        ? `${capitalizeFirst(noun)} with ${budget.value.toLocaleString("en-US")} USDC`
-        : capitalizeFirst(noun);
-  else if (subject.isCompanies) head = subject.text;
-  else if (subject.isKind)
-    head = `${style ? `${style} ${subject.text.toLowerCase()}` : subject.text}${noun === "income" ? " income" : ""}`;
-  else
-    head = `${style ? `${style} ${noun}` : capitalizeFirst(noun)} in ${subject.text}`;
-
-  // What it aims for or is held to
-  const tail = returns
-    ? `, aiming for ${returns}% a year`
-    : BEAT_THE_MARKET.test(brief)
-      ? ", to beat the S&P 500"
-      : maxPerStock
-        ? `, capped at ${maxPerStock.value}%`
-        : "";
-
-  const name = `${head}${tail}`;
-  return name.length <= LONGEST
-    ? name
-    : `${head.slice(0, LONGEST - 1).replace(/[\s,.;:]+\S*$/, "")}…`;
+  const head = describeHead({
+    subject: describeSubject(brief),
+    style: findStyle(brief, loss?.value),
+    aim: findAim(brief, goal?.value),
+    budget: budget?.value,
+  });
+  const name = `${head}${describeTail(brief, maxPerStock?.value)}`;
+  if (name.length <= LONGEST) return name;
+  return `${head.slice(0, LONGEST - 1).replace(/[\s,.;:]+\S*$/, "")}…`;
 }

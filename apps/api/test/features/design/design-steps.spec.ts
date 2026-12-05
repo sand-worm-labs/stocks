@@ -173,7 +173,10 @@ describe("the stocks the AI chose", () => {
   });
 
   it("leave a design the AI wrote nothing of to the fixed rules", () => {
-    const { draft } = fillFromFallback(emptyDraft(), draftFromIdea("social stocks"));
+    const { draft } = fillFromFallback(
+      emptyDraft(),
+      draftFromIdea("social stocks")
+    );
     expect(draft.by).toBe("rules");
   });
 });

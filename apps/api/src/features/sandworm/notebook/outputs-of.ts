@@ -88,9 +88,13 @@ export function listOutputs(block: Y.XmlElement): Output[] {
   const type = readAttribute("type");
 
   if (type === "MARKDOWN")
-    return [{ type: "markdown", text: clipText(toText(readAttribute("source"))) }];
+    return [
+      { type: "markdown", text: clipText(toText(readAttribute("source"))) },
+    ];
   if (type === "RICH_TEXT")
-    return [{ type: "text", text: clipText(readWords(readAttribute("content"))) }];
+    return [
+      { type: "text", text: clipText(readWords(readAttribute("content"))) },
+    ];
   if (type === "SQL") return toQueryOutputs(readAttribute("result"));
   if (type === "PYTHON" || type === "POWER_TOOLBOX")
     return listOf(readAttribute("result"))

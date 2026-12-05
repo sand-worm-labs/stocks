@@ -220,7 +220,10 @@ export class InvestService {
   }
 
   async planPublish(ownerId: string, request: PlanFundRequest) {
-    const record = await this.engine.steps.getOwned(ownerId, request.strategyId);
+    const record = await this.engine.steps.getOwned(
+      ownerId,
+      request.strategyId
+    );
     const published = await this.hasMade(ownerId, "fund", request);
     if (published) refuse("This strategy is already a fund", 409);
     return planFund(
@@ -245,7 +248,10 @@ export class InvestService {
   }
 
   async planNewVault(ownerId: string, request: PlanVaultRequest) {
-    const record = await this.engine.steps.getOwned(ownerId, request.strategyId);
+    const record = await this.engine.steps.getOwned(
+      ownerId,
+      request.strategyId
+    );
     const made = await this.hasMade(ownerId, "vault", request);
     if (made) refuse("This strategy already has a private vault", 409);
     return planVault(

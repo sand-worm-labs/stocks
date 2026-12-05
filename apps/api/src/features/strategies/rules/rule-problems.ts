@@ -60,7 +60,9 @@ function isAboutNothing(rule: RuleSpec) {
 function findStockProblem(rule: RuleSpec, held: string[]) {
   // A strategy that has no stocks yet can't be checked against them
   if (!held.length) return undefined;
-  const strangers = listRuleSymbols(rule).filter(symbol => !held.includes(symbol));
+  const strangers = listRuleSymbols(rule).filter(
+    symbol => !held.includes(symbol)
+  );
   if (!strangers.length) return undefined;
   return `${strangers.join(", ")} isn't one of its stocks (${held.join(", ")})`;
 }
@@ -79,7 +81,8 @@ export function findRulesProblem(
   for (const rule of added) {
     if (isAboutNothing(rule))
       return "That condition compares something with itself, so it says nothing";
-    const problem = findDateProblem(rule, today) ?? findStockProblem(rule, held);
+    const problem =
+      findDateProblem(rule, today) ?? findStockProblem(rule, held);
     if (problem) return problem;
   }
   return undefined;

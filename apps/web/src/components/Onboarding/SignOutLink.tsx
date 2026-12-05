@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 
-import { useWallet } from "@/components/Wallet/WalletContext";
+import { useWallet } from "@/components/scaffold-eth/WalletContext";
 import { SIGN_IN_PATH } from "@/lib/auth/config";
 
 export function SignOutLink() {

@@ -78,7 +78,7 @@ export function findNamedStocks(text: string, stocks: Known[]) {
       return at === -1 ? [] : [{ stock, at, word }];
     })
   );
-  const firstFirst = found.toSorted((a, b) => a.at - b.at);
+  const firstFirst = found.toSorted((first, second) => first.at - second.at);
   return [
     ...new Map(
       firstFirst.map(({ stock, word }) => [stock.symbol, { stock, word }])
@@ -97,7 +97,9 @@ export function readIntent(
   { held, listed }: { held: Known[]; listed: Known[] }
 ): Intent {
   const text = message.toLowerCase();
-  const heldNamed = findNamedStocks(text, held).map(({ stock }) => stock.symbol);
+  const heldNamed = findNamedStocks(text, held).map(
+    ({ stock }) => stock.symbol
+  );
   const anyNamed = findNamedStocks(text, [...held, ...listed]);
   const outsider = anyNamed.find(
     ({ stock }) => !heldNamed.includes(stock.symbol)

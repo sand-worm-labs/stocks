@@ -1,5 +1,8 @@
 import { AgentAppError, waitSignal } from "./agent-app";
-import { buildModelKeyHeader, SANDWORM_TOKEN_HEADER } from "./agent-app.constants";
+import {
+  buildModelKeyHeader,
+  SANDWORM_TOKEN_HEADER,
+} from "./agent-app.constants";
 
 // What designing a strategy needs: a token to act as the person with, their login on Sandworm, the idea and the model they chose
 export type AgentDesignAsk = {

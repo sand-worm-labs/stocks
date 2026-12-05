@@ -37,7 +37,10 @@ export function makeGrowth(
     return steps.map(step => step + shift);
   };
 
-  return [...generateReturns(built, builtTotal), ...generateReturns(held, heldTotal)].reduce(
+  return [
+    ...generateReturns(built, builtTotal),
+    ...generateReturns(held, heldTotal),
+  ].reduce(
     (values, step) => [
       ...values,
       Number(((values.at(-1) ?? 100) * Math.exp(step)).toFixed(2)),
@@ -57,13 +60,13 @@ export function makeFan(
   const up = Math.log(1 + good) - middle;
 
   return Array.from({ length: months + 1 }, (_, month) => {
-    const t = month / months;
-    const mid = middle * t;
+    const progress = month / months;
+    const mid = middle * progress;
     return {
       month,
-      low: Number((Math.exp(mid - down * Math.sqrt(t)) - 1).toFixed(4)),
+      low: Number((Math.exp(mid - down * Math.sqrt(progress)) - 1).toFixed(4)),
       median: Number((Math.exp(mid) - 1).toFixed(4)),
-      high: Number((Math.exp(mid + up * Math.sqrt(t)) - 1).toFixed(4)),
+      high: Number((Math.exp(mid + up * Math.sqrt(progress)) - 1).toFixed(4)),
     };
   });
 }

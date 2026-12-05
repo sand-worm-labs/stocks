@@ -11,7 +11,7 @@ import {
   CONNECT_COOKIE,
   CONNECT_MINUTES,
   finishConnect,
-  safeReturnTo,
+  toSafeReturnPath,
   startConnect,
 } from "./sandworm-connect";
 import { SandwormSession } from "./sandworm-session.service";
@@ -45,7 +45,7 @@ export class SandwormConnectController {
 
   // Where Sandworm sends them back to. Whatever goes wrong, they land back on the page they left, told by `?sandworm=`, not on an error.
   @Get("callback")
-  async callback(
+  async handleCallback(
     @Asking() { ownerId }: Caller,
     @Query() query: { code?: string; state?: string; error?: string },
     @Req() request: FastifyRequest,
@@ -53,14 +53,14 @@ export class SandwormConnectController {
   ) {
     void reply.clearCookie(CONNECT_COOKIE, { path: "/" });
     const sealed = request.cookies[CONNECT_COOKIE];
-    const back = (path: string, outcome: string) =>
+    const redirectBack = (path: string, outcome: string) =>
       reply.redirect(
         `${settings().appUrl ?? ""}${path}${path.includes("?") ? "&" : "?"}sandworm=${outcome}`,
         302
       );
 
     if (query.error || !query.code || !query.state)
-      return back("/", query.error ? "declined" : "failed");
+      return redirectBack("/", query.error ? "declined" : "failed");
     try {
       const { login, returnTo } = await finishConnect(
         { code: query.code, state: query.state },
@@ -68,12 +68,12 @@ export class SandwormConnectController {
         ownerId
       );
       await this.session.keep(ownerId, login);
-      return back(safeReturnTo(returnTo), "connected");
+      return redirectBack(toSafeReturnPath(returnTo), "connected");
     } catch (error) {
       this.logger.warn(
         `Connecting Sandworm failed for user=${ownerId}: ${error instanceof Error ? error.message : "unknown"}`
       );
-      return back("/", "failed");
+      return redirectBack("/", "failed");
     }
   }
 }

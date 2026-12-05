@@ -62,7 +62,7 @@ describe("a person's AI key", () => {
 
     expect(send).toHaveBeenCalledTimes(1);
     const sent = JSON.parse(String(send.mock.calls[0]![1]?.body));
-    expect(sent).toEqual({ name: `stocks-user-${OWNER}`, limit: 0.5 });
+    expect(sent).toEqual({ name: `sandworm-stocks-user-${OWNER}`, limit: 0.5 });
     expect(rows.get(OWNER)?.sealed).not.toContain("sk-1");
   });
 

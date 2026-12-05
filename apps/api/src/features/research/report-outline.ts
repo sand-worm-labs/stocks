@@ -63,14 +63,14 @@ export const SECTION_IDS = REPORT_SECTIONS.map(({ id }) => id) as [
 ];
 
 /// "3 · Growth of 1 USDC": how a part is named wherever it is shown, so the report and the notebook call it the same
-export function sectionTitle(id: SectionId) {
+export function getSectionTitle(id: SectionId) {
   const index = REPORT_SECTIONS.findIndex(section => section.id === id);
   return `${index + 1} · ${REPORT_SECTIONS[index]?.title}`;
 }
 
 /// A link to one block of a notebook. The notebook's page scrolls to the block named in `block` (a change for the Sandworm app to make); until it
 /// does, the link opens the notebook at the top, which is where the part's heading is a short scroll away.
-export const blockLink = (notebookUrl: string, blockId: string | undefined) =>
+export const toBlockLink = (notebookUrl: string, blockId: string | undefined) =>
   blockId
     ? `${notebookUrl}${notebookUrl.includes("?") ? "&" : "?"}block=${encodeURIComponent(blockId)}`
     : notebookUrl;

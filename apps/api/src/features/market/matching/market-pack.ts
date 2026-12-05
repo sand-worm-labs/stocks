@@ -44,7 +44,7 @@ export type MarketPack = {
   notes: string[];
 };
 
-const byLiquidity = (a: Stock, b: Stock) =>
+const compareLiquidity = (a: Stock, b: Stock) =>
   (b.liquidity ?? 0) - (a.liquidity ?? 0);
 
 function packStock(stock: Stock, why: string): PackStock {
@@ -67,13 +67,13 @@ function packStock(stock: Stock, why: string): PackStock {
 /// three most traded names. The same stock is never taken twice.
 export function spreadAcrossSectors(stocks: Stock[], count: number): Stock[] {
   const queues = new Map<string, Stock[]>();
-  for (const stock of stocks.filter(isBuyable).toSorted(byLiquidity)) {
+  for (const stock of stocks.filter(isBuyable).toSorted(compareLiquidity)) {
     const sector = stock.sector ?? "Unknown";
     queues.set(sector, [...(queues.get(sector) ?? []), stock]);
   }
   // The sector with the deepest pool goes first
   const order = [...queues.values()].toSorted((a, b) =>
-    byLiquidity(a[0]!, b[0]!)
+    compareLiquidity(a[0]!, b[0]!)
   );
   const taken: Stock[] = [];
   for (let round = 0; taken.length < count; round++) {
@@ -87,7 +87,7 @@ export function spreadAcrossSectors(stocks: Stock[], count: number): Stock[] {
   return taken;
 }
 
-function sectorsOf(stocks: Stock[]) {
+function countSectors(stocks: Stock[]) {
   const counts = new Map<string, { buyable: number; listed: number }>();
   for (const stock of stocks) {
     const sector = stock.sector ?? "Not looked up yet";
@@ -101,7 +101,7 @@ function sectorsOf(stocks: Stock[]) {
     .toSorted((a, b) => b.buyable - a.buyable || b.listed - a.listed);
 }
 
-export function marketPackFor(
+export function buildMarketPack(
   terms: string[],
   market: Market,
   now = new Date()
@@ -121,7 +121,7 @@ export function marketPackFor(
     const first = matches
       .toSorted(
         (a, b) =>
-          Number(isBuyable(b)) - Number(isBuyable(a)) || byLiquidity(a, b)
+          Number(isBuyable(b)) - Number(isBuyable(a)) || compareLiquidity(a, b)
       )
       .slice(0, MOST_PER_TOPIC);
     for (const stock of first) {
@@ -166,7 +166,7 @@ export function marketPackFor(
     },
     topics,
     candidates: [...candidates.values()].slice(0, MOST_CANDIDATES),
-    sectors: sectorsOf(listed),
+    sectors: countSectors(listed),
     notes,
   };
 }

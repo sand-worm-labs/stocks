@@ -75,10 +75,10 @@ const MATERIAL_GAP = 0.01;
 // The pool a token should have to be worth buying, as the person asked for in most briefs
 const THIN_POOL = 100_000;
 
-const percent = (fraction: number, digits = 1) =>
+const formatChange = (fraction: number, digits = 1) =>
   `${fraction >= 0 ? "+" : "−"}${Math.abs(fraction * 100).toFixed(digits)}%`;
-const plain = (fraction: number) => `${Math.round(fraction * 100)}%`;
-const dollars = (amount: number) =>
+const formatPercent = (fraction: number) => `${Math.round(fraction * 100)}%`;
+const formatDollars = (amount: number) =>
   amount >= 1_000_000
     ? `$${(amount / 1_000_000).toFixed(1)}M`
     : `$${Math.round(amount / 1000)}K`;
@@ -89,7 +89,7 @@ type Metric = ResearchResult["metrics"][number];
 
 // Each number a report can lead with, as the tile and the words behind its (i). A number the notebooks didn't print isn't offered, so a
 // report never shows a tile with nothing in it.
-function tiles({ backtest, risk }: Findings): Partial<Record<KpiId, Metric>> {
+function buildTiles({ backtest, risk }: Findings): Partial<Record<KpiId, Metric>> {
   const {
     cagr,
     benchCagr,
@@ -105,14 +105,14 @@ function tiles({ backtest, risk }: Findings): Partial<Record<KpiId, Metric>> {
   return {
     cagr: {
       label: "Return a year",
-      value: percent(cagr),
-      note: `S&P 500 ${percent(benchCagr)}`,
+      value: formatChange(cagr),
+      note: `S&P 500 ${formatChange(benchCagr)}`,
       help: "How much it grew each year on average, after trading costs. At 10% a year, 100 USDC becomes about 110 after one year and about 133 after three.",
     },
     maxDrawdown: {
       label: "Worst drop",
-      value: percent(risk.maxDrawdown),
-      note: `S&P 500 ${percent(risk.benchMaxDrawdown)}`,
+      value: formatChange(risk.maxDrawdown),
+      note: `S&P 500 ${formatChange(risk.benchMaxDrawdown)}`,
       help: "The deepest fall from a high point to the next low. Someone who bought at the peak would have seen their money drop by this much before it recovered. It's the number to check against what you could live with.",
     },
     edge: {
@@ -136,15 +136,15 @@ function tiles({ backtest, risk }: Findings): Partial<Record<KpiId, Metric>> {
     ...(year && {
       badYear: {
         label: "A bad year",
-        value: percent(year.bad, 0),
+        value: formatChange(year.bad, 0),
         note: "1 year in 20 was worse",
-        help: `Looking at every 12-month stretch in the test, this is roughly the 5th-worst out of 100. A typical stretch was ${percent(year.typical, 0)} and a good one ${percent(year.good, 0)}. History, not a forecast.`,
+        help: `Looking at every 12-month stretch in the test, this is roughly the 5th-worst out of 100. A typical stretch was ${formatChange(year.typical, 0)} and a good one ${formatChange(year.good, 0)}. History, not a forecast.`,
       },
     }),
     ...(positiveMonths !== undefined && {
       positiveMonths: {
         label: "Months in profit",
-        value: plain(positiveMonths),
+        value: formatPercent(positiveMonths),
         note: "of all months",
         help: "How often a month ended higher than the one before. A strategy can win most months and still have a big loss now and then, so read it with the worst drop.",
       },
@@ -159,8 +159,8 @@ function tiles({ backtest, risk }: Findings): Partial<Record<KpiId, Metric>> {
     }),
     recent: {
       label: "Last 12 months",
-      value: percent(recent.strategy, 0),
-      note: `S&P 500 ${percent(recent.bench, 0)}`,
+      value: formatChange(recent.strategy, 0),
+      note: `S&P 500 ${formatChange(recent.bench, 0)}`,
       help: "How it did over the most recent year of the test. Recent results matter, but one year is a small sample, so don't read too much into a single good or bad one.",
     },
   };
@@ -214,23 +214,23 @@ export function toResult(
   const checks: ResearchResult["checks"] = [
     {
       tone: ahead ? "good" : "warn",
-      text: `${ahead ? "Beat" : matched ? "About the same as" : "Behind"} just holding the S&P 500 after costs: ${percent(backtest.cagr)} a year vs ${percent(backtest.benchCagr)}.`,
+      text: `${ahead ? "Beat" : matched ? "About the same as" : "Behind"} just holding the S&P 500 after costs: ${formatChange(backtest.cagr)} a year vs ${formatChange(backtest.benchCagr)}.`,
     },
     {
       tone: withinPanic ? "good" : "bad",
-      text: `Worst fall from a peak was ${percent(risk.maxDrawdown)}, ${withinPanic ? "inside" : "past"} the −${Math.round(panic * 100)}% you said you'd panic at. The S&P 500's was ${percent(risk.benchMaxDrawdown)}.`,
+      text: `Worst fall from a peak was ${formatChange(risk.maxDrawdown)}, ${withinPanic ? "inside" : "past"} the −${Math.round(panic * 100)}% you said you'd panic at. The S&P 500's was ${formatChange(risk.benchMaxDrawdown)}.`,
     },
     {
       tone: backtest.recent.strategy >= backtest.recent.bench ? "good" : "warn",
-      text: `Over the last 12 months: ${percent(backtest.recent.strategy, 0)} vs ${percent(backtest.recent.bench, 0)} for the S&P 500.`,
+      text: `Over the last 12 months: ${formatChange(backtest.recent.strategy, 0)} vs ${formatChange(backtest.recent.bench, 0)} for the S&P 500.`,
     },
     {
       tone: backtest.beta > 1.3 ? "warn" : "good",
-      text: `Beta ${backtest.beta.toFixed(2)}: it moved ${backtest.beta.toFixed(2)}× as much as the market. What it earned beyond that (alpha) is about ${percent(backtest.alpha, 0)} a year.`,
+      text: `Beta ${backtest.beta.toFixed(2)}: it moved ${backtest.beta.toFixed(2)}× as much as the market. What it earned beyond that (alpha) is about ${formatChange(backtest.alpha, 0)} a year.`,
     },
     {
       tone: topRisk > topWeight + 0.15 ? "warn" : "good",
-      text: `${top.map(({ symbol }) => symbol).join(" and ")} carry ${plain(topRisk)} of the risk with ${plain(topWeight)} of the money.`,
+      text: `${top.map(({ symbol }) => symbol).join(" and ")} carry ${formatPercent(topRisk)} of the risk with ${formatPercent(topWeight)} of the money.`,
     },
   ];
   if (backtest.stops > 0)
@@ -246,10 +246,10 @@ export function toResult(
   if (maxShare)
     checks.push({
       tone: "good",
-      text: `No stock was held above ${plain(maxShare)} of the money when the test started or rebalanced.`,
+      text: `No stock was held above ${formatPercent(maxShare)} of the money when the test started or rebalanced.`,
     });
 
-  const available = tiles(findings);
+  const available = buildTiles(findings);
   const metrics = rankKpis(priorities)
     .flatMap(id => (available[id] ? [available[id]] : []))
     .slice(0, 4);
@@ -265,8 +265,8 @@ export function toResult(
         })),
         text:
           thinnest.liquidity >= THIN_POOL
-            ? `All ${stocks.length} have pools of ${dollars(thinnest.liquidity)} or more on Base, and your biggest order would move a price by about ${(biggestMove * 100).toFixed(2)}%. The ${(SWAP_FEE_RATE * 100).toFixed(1)}% swap fee applies to each trade.`
-            : `${thinnest.symbol}'s pool is only ${dollars(thinnest.liquidity)}, which is thin: a large order could move its price.`,
+            ? `All ${stocks.length} have pools of ${formatDollars(thinnest.liquidity)} or more on Base, and your biggest order would move a price by about ${(biggestMove * 100).toFixed(2)}%. The ${(SWAP_FEE_RATE * 100).toFixed(1)}% swap fee applies to each trade.`
+            : `${thinnest.symbol}'s pool is only ${formatDollars(thinnest.liquidity)}, which is thin: a large order could move its price.`,
       }
     : undefined;
 
@@ -277,13 +277,13 @@ export function toResult(
       symbol,
       ...(name && { name }),
       text: own
-        ? `Picked from your idea. On its own it returned ${percent(own.cagr)} a year over the test, with a worst fall of ${percent(own.maxDrawdown, 0)}. That shows how it behaved, not that it will do well.`
+        ? `Picked from your idea. On its own it returned ${formatChange(own.cagr)} a year over the test, with a worst fall of ${formatChange(own.maxDrawdown, 0)}. That shows how it behaved, not that it will do well.`
         : "Picked from your idea. It has no price history here, so it isn't part of the test.",
     };
   });
 
   return {
-    headline: `Over ${backtest.years} years of real prices it made ${percent(backtest.cagr)} a year, with a worst drop of ${percent(risk.maxDrawdown, 0)}`,
+    headline: `Over ${backtest.years} years of real prices it made ${formatChange(backtest.cagr)} a year, with a worst drop of ${formatChange(risk.maxDrawdown, 0)}`,
     summary: `A backtest of this strategy's plan on daily prices from ${backtest.from} to ${backtest.to}: its weights, looked at again every 21 trading days, ${((SWAP_FEE_RATE + SLIPPAGE) * 100).toFixed(1)}% paid on every trade, and the portfolio stop. The S&P 500 (SPY) is the comparison. It doesn't model a token drifting from its share, and past results don't predict future ones.`,
     verdict,
     metrics,

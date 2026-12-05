@@ -5,9 +5,9 @@ import { join } from "node:path";
 import { reportMockData } from "@/_mockdata/reports";
 import { createLocalPipeline } from "@/features/strategies/design/local-pipeline";
 import {
-  attentionAcross,
-  attentionOf,
-  statusOf,
+  findAttentionAcross,
+  findAttention,
+  summarizeStatus,
 } from "@/features/strategies/lifecycle/strategy-attention";
 import {
   createStrategyService,
@@ -41,7 +41,7 @@ async function ready() {
 describe("what needs doing on a strategy", () => {
   it("says its rules are waiting while they have not been confirmed, and names the tool that confirms them", async () => {
     const draft = await service.create("u1", BRIEF);
-    expect(attentionOf(draft, stocks)).toEqual([
+    expect(findAttention(draft, stocks)).toEqual([
       expect.objectContaining({
         kind: "rules-to-confirm",
         tool: "confirm_rules",
@@ -50,7 +50,7 @@ describe("what needs doing on a strategy", () => {
   });
 
   it("says it is ready to start once its research is done", async () => {
-    expect(attentionOf(await ready(), stocks)).toEqual([
+    expect(findAttention(await ready(), stocks)).toEqual([
       expect.objectContaining({
         kind: "ready-to-start",
         text: expect.stringMatching(/wallet signs/),
@@ -66,7 +66,7 @@ describe("what needs doing on a strategy", () => {
     const startedAt = "2026-11-28T10:00:00Z";
 
     expect(
-      attentionOf(
+      findAttention(
         researching({ startedAt, mode: "waiting", runner: "agent" }),
         stocks
       )
@@ -77,7 +77,7 @@ describe("what needs doing on a strategy", () => {
       }),
     ]);
     expect(
-      attentionOf(
+      findAttention(
         researching({ startedAt, mode: "waiting", runner: "sandworm" }),
         stocks
       )
@@ -97,7 +97,7 @@ describe("what needs doing on a strategy", () => {
       },
     };
 
-    expect(attentionOf(failed, stocks)).toEqual([
+    expect(findAttention(failed, stocks)).toEqual([
       expect.objectContaining({
         kind: "research-failed",
         tool: "retry_research",
@@ -119,9 +119,9 @@ describe("what needs doing on a strategy", () => {
     };
 
     expect(
-      attentionOf(roomy, stocks).filter(({ kind }) => kind === "over-cap")
+      findAttention(roomy, stocks).filter(({ kind }) => kind === "over-cap")
     ).toEqual([]);
-    expect(attentionOf({ ...live, status: "closed" }, stocks)).toEqual([]);
+    expect(findAttention({ ...live, status: "closed" }, stocks)).toEqual([]);
   });
 
   it("says a stock has grown past the cap on it, which nothing else would tell a person", async () => {
@@ -136,7 +136,7 @@ describe("what needs doing on a strategy", () => {
       ),
     };
 
-    const over = attentionOf(capped, stocks).filter(
+    const over = findAttention(capped, stocks).filter(
       ({ kind }) => kind === "over-cap"
     );
     expect(over.length).toBeGreaterThan(0);
@@ -157,7 +157,7 @@ describe("what needs doing on a strategy", () => {
       ),
     };
     expect(
-      attentionOf(wallet, stocks)
+      findAttention(wallet, stocks)
         .filter(({ kind }) => kind === "over-cap")
         .every(({ tool }) => tool === undefined)
     ).toBe(true);
@@ -177,7 +177,7 @@ describe("what needs doing on a strategy", () => {
         afterResults: false,
       },
     };
-    expect(attentionOf(revision, stocks)).toEqual([
+    expect(findAttention(revision, stocks)).toEqual([
       expect.objectContaining({
         kind: "revision-ready",
         tool: "compare_revision",
@@ -203,7 +203,7 @@ describe("what needs doing on a strategy", () => {
       events: [{ kind: "ready", at: "2026-01-01T00:00:00Z" }],
     };
 
-    const old = attentionOf(
+    const old = findAttention(
       researched,
       stocks,
       new Date("2026-03-01T00:00:00Z")
@@ -216,7 +216,7 @@ describe("what needs doing on a strategy", () => {
       }),
     ]);
     expect(
-      attentionOf(researched, stocks, new Date("2026-01-20T00:00:00Z"))
+      findAttention(researched, stocks, new Date("2026-01-20T00:00:00Z"))
     ).toEqual([]);
   });
 });
@@ -226,7 +226,7 @@ describe("a strategy in a few lines", () => {
     const live = await service.goLive("u1", (await ready()).id, 400, {
       mode: "testnet",
     });
-    const status = statusOf(live, stocks);
+    const status = summarizeStatus(live, stocks);
 
     expect(status).toMatchObject({
       id: live.id,
@@ -258,7 +258,7 @@ describe("a strategy in a few lines", () => {
       },
     };
 
-    expect(statusOf(running, stocks)).toMatchObject({
+    expect(summarizeStatus(running, stocks)).toMatchObject({
       stage: "researching",
       research: { runner: "sandworm", step: "Backtest" },
     });
@@ -281,7 +281,7 @@ describe("which strategies need something", () => {
       status: "closed",
     };
 
-    const { total, needing } = attentionAcross(
+    const { total, needing } = findAttentionAcross(
       [confirmed, draft, closed],
       stocks
     );

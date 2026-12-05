@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import {
   AGENT_APP_WAIT_MS,
-  modelKeyHeader,
+  buildModelKeyHeader,
   SANDWORM_TOKEN_HEADER,
 } from "./agent-app.constants";
 
@@ -69,7 +69,7 @@ export function waitSignal(stop?: AbortSignal) {
   return stop ? AbortSignal.any([tooLong, stop]) : tooLong;
 }
 
-async function errorOf(response: Response) {
+async function readError(response: Response) {
   const body: unknown = await response.json().catch(() => undefined);
   const parsed = z.object({ error: z.string() }).safeParse(body);
   return parsed.success
@@ -91,7 +91,7 @@ export async function askAgentApp(
       "Content-Type": "application/json",
       Authorization: `Bearer ${token}`,
       [SANDWORM_TOKEN_HEADER]: sandwormToken,
-      ...modelKeyHeader(modelKey),
+      ...buildModelKeyHeader(modelKey),
     },
     body: JSON.stringify(body),
     signal: waitSignal(stop),
@@ -101,7 +101,7 @@ export async function askAgentApp(
     );
   });
   if (!response.ok)
-    throw new AgentAppError(await errorOf(response), response.status);
+    throw new AgentAppError(await readError(response), response.status);
 
   const parsed = answerSchema.safeParse(
     await response.json().catch(() => undefined)
@@ -141,7 +141,7 @@ export async function runAgentTool(
     );
   });
   if (!response.ok)
-    throw new AgentAppError(await errorOf(response), response.status);
+    throw new AgentAppError(await readError(response), response.status);
 
   const parsed = z
     .object({ text: z.string() })

@@ -1,4 +1,4 @@
-import { symbolsOf } from "@/features/strategies/language/evaluate";
+import { listSymbols } from "@/features/strategies/language/evaluate";
 import type {
   Node,
   Strategy,
@@ -6,7 +6,7 @@ import type {
 
 // The stocks a strategy is about, which live in its tree (the `from` of a filter, an asset, a condition's reading): there is no second list of
 // them to fall out of step with it. A change to the stocks is a change to the tree.
-export const universeOf = (strategy: Strategy) => symbolsOf(strategy.root);
+export const getUniverse = (strategy: Strategy) => listSymbols(strategy.root);
 
 // The tree without these stocks: a stock held outright becomes cash, a filter has fewer to pick from and never picks more than it has.
 function without(node: Node, gone: Set<string>): Node {
@@ -44,7 +44,7 @@ function without(node: Node, gone: Set<string>): Node {
 
 // The tree with these stocks for a filter to pick from. Only a filter has a list of stocks to add to; a tree with none says so, rather than
 // the stocks being added somewhere they would change nothing.
-function within(node: Node, added: string[]): Node | undefined {
+function addToFilter(node: Node, added: string[]): Node | undefined {
   switch (node.type) {
     case "filter": {
       const from = [...new Set([...node.from, ...added])];
@@ -55,7 +55,7 @@ function within(node: Node, added: string[]): Node | undefined {
     case "group": {
       const children = node.children.map(child => ({
         ...child,
-        node: within(child.node, added),
+        node: addToFilter(child.node, added),
       }));
       if (children.some(({ node: inner }) => !inner)) return undefined;
       return {
@@ -67,7 +67,7 @@ function within(node: Node, added: string[]): Node | undefined {
       };
     }
     case "rebalance": {
-      const child = within(node.child, added);
+      const child = addToFilter(node.child, added);
       return child && { ...node, child };
     }
     default:
@@ -84,7 +84,7 @@ const isPlainList = (node: Node): node is Extract<Node, { type: "group" }> =>
   );
 
 // A plain list with stocks put in. One taken out in the same change leaves no cash behind, so a swap is a swap.
-function listedWith(
+function changeList(
   list: Extract<Node, { type: "group" }>,
   gone: Set<string>,
   added: string[]
@@ -92,7 +92,7 @@ function listedWith(
   const kept = list.children.filter(
     ({ node }) => node.type !== "asset" || !gone.has(node.symbol)
   );
-  const listed = new Set(symbolsOf(list));
+  const listed = new Set(listSymbols(list));
   const fresh = [...new Set(added)].filter(
     symbol => gone.has(symbol) || !listed.has(symbol)
   );
@@ -103,10 +103,10 @@ function listedWith(
 }
 
 // The tree after the change, or nothing when it has no list to add the new stocks to
-function changed(root: Node, gone: Set<string>, add: string[]) {
+function changeTree(root: Node, gone: Set<string>, add: string[]) {
   if (!add.length) return without(root, gone);
-  if (isPlainList(root)) return listedWith(root, gone, add);
-  return within(without(root, gone), add);
+  if (isPlainList(root)) return changeList(root, gone, add);
+  return addToFilter(without(root, gone), add);
 }
 
 export class UniverseError extends Error {}
@@ -117,7 +117,7 @@ export function withUniverseChanges(
   strategy: Strategy,
   { remove, add }: { remove: string[]; add: string[] }
 ): Strategy {
-  const before = universeOf(strategy);
+  const before = getUniverse(strategy);
   const gone = new Set(remove);
   const removed = remove.filter(symbol => !before.includes(symbol));
   if (removed.length)
@@ -125,14 +125,14 @@ export function withUniverseChanges(
       `${removed.join(", ")} ${removed.length === 1 ? "isn't" : "aren't"} one of the stocks this strategy is about`
     );
 
-  const kept = changed(strategy.root, gone, add);
+  const kept = changeTree(strategy.root, gone, add);
   if (!kept)
     throw new UniverseError(
       "This strategy picks its stocks in a way that has no list to add to. Remove stocks instead, or make a new strategy"
     );
 
   const next = { ...strategy, root: kept };
-  if (universeOf(next).length === 0)
+  if (getUniverse(next).length === 0)
     throw new UniverseError("That would leave the strategy with no stocks");
   return next;
 }

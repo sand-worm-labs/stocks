@@ -1,14 +1,14 @@
 import { formatPercent } from "@/common/utils/format";
 import {
-  conditionNow,
-  fallFromHigh,
-  fallOver,
+  checkConditionNow,
+  computeFallFromHigh,
+  computeFallOver,
   type Series,
 } from "@/features/strategies/rules/price-series";
 import { RULE_TYPE } from "@/features/strategies/rules/rules.constants";
 import {
   shareToSell,
-  tradingDays,
+  formatTradingDays,
   type TradeRule,
 } from "@/features/strategies/rules/trade-rules";
 import type { Portfolio } from "@/features/strategies/types/holding.types";
@@ -30,17 +30,17 @@ type Context = {
   now: Date;
 };
 
-const daysSince = (from: string, now: Date) =>
+const countDaysSince = (from: string, now: Date) =>
   Math.floor((now.getTime() - new Date(from).getTime()) / DAY_MS);
 
 // The stock that has fallen furthest from its high since the strategy started buying
-function trailingStanding(limit: number, context: Context): TradeStanding {
+function readTrailingStanding(limit: number, context: Context): TradeStanding {
   const { portfolio, stocks, now } = context;
   if (!portfolio.startedAt) return { reading: "Nothing is held yet" };
   const closes =
-    Math.ceil(daysSince(portfolio.startedAt, now) * TRADING_DAYS_A_WEEK) + 1;
+    Math.ceil(countDaysSince(portfolio.startedAt, now) * TRADING_DAYS_A_WEEK) + 1;
   const falls = portfolio.holdings.flatMap(({ symbol }) => {
-    const fall = fallFromHigh(symbol, closes, stocks);
+    const fall = computeFallFromHigh(symbol, closes, stocks);
     return fall === undefined ? [] : [{ symbol, fall }];
   });
   const [worst] = falls.toSorted((a, b) => b.fall - a.fall);
@@ -56,10 +56,10 @@ function trailingStanding(limit: number, context: Context): TradeStanding {
 type SellOnFall = Extract<TradeRule, { type: typeof RULE_TYPE.sellOnFall }>;
 
 // Every stock held that has fallen far enough over the rule's days, or how near the worst of them is
-function fallStanding(rule: SellOnFall, context: Context): TradeStanding {
+function readFallStanding(rule: SellOnFall, context: Context): TradeStanding {
   const { portfolio, stocks } = context;
   const falls = portfolio.holdings.flatMap(({ symbol }) => {
-    const fall = fallOver(symbol, rule.days, stocks);
+    const fall = computeFallOver(symbol, rule.days, stocks);
     return fall === undefined ? [] : [{ symbol, fall }];
   });
   const worstFirst = falls.toSorted((a, b) => b.fall - a.fall);
@@ -67,7 +67,7 @@ function fallStanding(rule: SellOnFall, context: Context): TradeStanding {
   if (!worst)
     return { reading: "There is no history yet to check this against" };
 
-  const over = `over ${tradingDays(rule.days)}`;
+  const over = `over ${formatTradingDays(rule.days)}`;
   const down = ({ symbol, fall }: typeof worst) =>
     `${symbol} is down ${formatPercent(fall)}`;
   const closeness = Math.max(worst.fall, 0) / rule.fall;
@@ -83,7 +83,7 @@ function fallStanding(rule: SellOnFall, context: Context): TradeStanding {
 }
 
 // The price of one token of a stock held, as the strategy is valued
-function heldPrice(symbol: string, { holdings }: Portfolio) {
+function findHeldPrice(symbol: string, { holdings }: Portfolio) {
   const holding = holdings.find(one => one.symbol === symbol);
   return holding && holding.units > 0
     ? holding.value / holding.units
@@ -109,15 +109,15 @@ export function readTradeRule(
     case RULE_TYPE.buyDip:
       return { reading: "Checked on each buy" };
     case RULE_TYPE.buyWhen: {
-      const isMet = conditionNow(rule.condition, stocks);
+      const isMet = checkConditionNow(rule.condition, stocks);
       if (isMet === undefined)
         return { reading: "There are no prices yet to check this against" };
       return { reading: isMet ? "Buying is open" : "Buying waits" };
     }
     case RULE_TYPE.trailingStop:
-      return trailingStanding(rule.limit, context);
+      return readTrailingStanding(rule.limit, context);
     case RULE_TYPE.limitSell: {
-      const price = heldPrice(rule.symbol, portfolio);
+      const price = findHeldPrice(rule.symbol, portfolio);
       if (price === undefined) return { reading: `${rule.symbol} isn't held` };
       return {
         reading: `${rule.symbol} is at ${price.toFixed(2)} USDC`,
@@ -127,7 +127,7 @@ export function readTradeRule(
     }
     case RULE_TYPE.minHold: {
       if (!portfolio.startedAt) return { reading: "Nothing is held yet" };
-      const held = daysSince(portfolio.startedAt, now);
+      const held = countDaysSince(portfolio.startedAt, now);
       return { reading: `Held for ${held} of ${rule.days} days` };
     }
     case RULE_TYPE.sellBy: {
@@ -138,7 +138,7 @@ export function readTradeRule(
       };
     }
     case RULE_TYPE.sellWhen: {
-      const isMet = conditionNow(rule.condition, stocks);
+      const isMet = checkConditionNow(rule.condition, stocks);
       if (isMet === undefined)
         return { reading: "There are no prices yet to check this against" };
       return {
@@ -147,6 +147,6 @@ export function readTradeRule(
       };
     }
     case RULE_TYPE.sellOnFall:
-      return fallStanding(rule, context);
+      return readFallStanding(rule, context);
   }
 }

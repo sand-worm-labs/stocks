@@ -24,12 +24,12 @@ const NEVER_CONNECTED = new Set([
 ]);
 
 // Why a `fetch` failed, which it keeps one level down
-const codeOf = (error: unknown) =>
+const getErrorCode = (error: unknown) =>
   (error as { cause?: { code?: string } } | undefined)?.cause?.code ?? "";
 
-const isNeverSent = (error: unknown) => NEVER_CONNECTED.has(codeOf(error));
+const isNeverSent = (error: unknown) => NEVER_CONNECTED.has(getErrorCode(error));
 
-async function retriedIfNeverSent(attempt: () => Promise<Response>) {
+async function retryIfNeverSent(attempt: () => Promise<Response>) {
   try {
     return await attempt();
   } catch (error) {
@@ -39,9 +39,9 @@ async function retriedIfNeverSent(attempt: () => Promise<Response>) {
 }
 
 // A call that got no answer, said as what the person can do about it. The real reason is only logged.
-function noAnswer(error: unknown, call: string) {
+function toNoAnswerError(error: unknown, call: string) {
   const name = error instanceof Error ? error.name : String(error);
-  logger.warn(`${call} got no answer: ${name} ${codeOf(error)}`);
+  logger.warn(`${call} got no answer: ${name} ${getErrorCode(error)}`);
   if (isNeverSent(error))
     return new SandwormError(
       "Sandworm could not be reached. Try again in a moment",
@@ -92,15 +92,15 @@ export function createSandwormClient({
 
   async function reach(path: string, init: RequestInit, timeoutMs: number) {
     // Each try gets its own time limit
-    const attempt = () =>
+    const attemptSend = () =>
       send(`${root}${path}`, {
         ...init,
         signal: AbortSignal.timeout(timeoutMs),
       });
     try {
-      return await retriedIfNeverSent(attempt);
+      return await retryIfNeverSent(attemptSend);
     } catch (error) {
-      throw noAnswer(error, `${init.method} ${path}`);
+      throw toNoAnswerError(error, `${init.method} ${path}`);
     }
   }
 
@@ -128,7 +128,7 @@ export function createSandwormClient({
     const json = (await reply.json().catch(() => null)) as T | null;
     if (!reply.ok || json === null)
       throw new SandwormError(
-        `Sandworm answered ${reply.status} to ${method} ${path}${detailOf(json)}`,
+        `Sandworm answered ${reply.status} to ${method} ${path}${describeErrorDetail(json)}`,
         reply.status
       );
     return json;
@@ -159,10 +159,10 @@ export function createSandwormClient({
         401
       );
     const text = await reply.text();
-    return { status: reply.status, body: parsed(text) };
+    return { status: reply.status, body: parseBody(text) };
   }
 
-  async function graphql<T>(
+  async function runGraphql<T>(
     query: string,
     variables: Record<string, unknown> = {}
   ) {
@@ -178,19 +178,19 @@ export function createSandwormClient({
     return data;
   }
 
-  const documentPath = (workspaceId: string, id: string) =>
+  const toDocumentPath = (workspaceId: string, id: string) =>
     `/workspaces/${workspaceId}/documents/${id}`;
 
   return {
     // Any call Sandworm's API has, as the person: `request("GET", "/workspaces")`. The calls below are made from these two, and a feature that
     // needs one that isn't below uses them directly, so there is one place a call to Sandworm is made.
     request: call,
-    graphql,
+    graphql: runGraphql,
     forward,
 
     // The models Sandworm offers a workspace's chat (those that can call tools), as OpenRouter describes them
     async models() {
-      const { openRouterModels } = await graphql<{
+      const { openRouterModels } = await runGraphql<{
         openRouterModels: { id: string; name: string; details: unknown }[];
       }>("query { openRouterModels { id name details } }");
       return openRouterModels;
@@ -199,7 +199,7 @@ export function createSandwormClient({
     // Their personal workspace, which is where anything done for them from here is done, whichever workspace they last had open in Sandworm
     async workspaceId() {
       try {
-        const { getPersonalWorkspace } = await graphql<{
+        const { getPersonalWorkspace } = await runGraphql<{
           getPersonalWorkspace: { id: string };
         }>("query { getPersonalWorkspace { id } }");
         return getPersonalWorkspace.id;
@@ -210,7 +210,7 @@ export function createSandwormClient({
           !error.message.includes("getPersonalWorkspace")
         )
           throw error;
-        const { getUserWorkspaceInfo } = await graphql<{
+        const { getUserWorkspaceInfo } = await runGraphql<{
           getUserWorkspaceInfo: { id: string };
         }>("query { getUserWorkspaceInfo { id } }");
         return getUserWorkspaceInfo.id;
@@ -225,7 +225,7 @@ export function createSandwormClient({
     ) {
       // Sandworm puts a new top notebook first in its sidebar, and -1 puts a nested one after its siblings
       const place = parentId ? { orderIndex: -1, parentId } : { orderIndex: 0 };
-      const { createDocument } = await graphql<{
+      const { createDocument } = await runGraphql<{
         createDocument: { id: string };
       }>(
         `
@@ -243,7 +243,7 @@ export function createSandwormClient({
       // The editor shows the title from the collaborative document, not the database row
       await call(
         "PUT",
-        `${documentPath(workspaceId, createDocument.id)}/title`,
+        `${toDocumentPath(workspaceId, createDocument.id)}/title`,
         { title }
       );
       return {
@@ -259,7 +259,7 @@ export function createSandwormClient({
     ) {
       const { blocks } = await call<{ blocks: { id: string; kind: string }[] }>(
         "POST",
-        `${documentPath(workspaceId, notebookId)}/blocks`,
+        `${toDocumentPath(workspaceId, notebookId)}/blocks`,
         {
           blocks: cells.map(({ type, title, content, isHidden }) => ({
             kind: type,
@@ -279,7 +279,7 @@ export function createSandwormClient({
       cellIds: string[],
       turns = 4
     ) {
-      const path = `${documentPath(workspaceId, notebookId)}/run`;
+      const path = `${toDocumentPath(workspaceId, notebookId)}/run`;
       let report = await call<RunReport>(
         "POST",
         path,
@@ -301,14 +301,14 @@ export function createSandwormClient({
 }
 
 // What GraphQL said was wrong with a call it refused (a field it doesn't have, say), to tell it apart from any other refusal
-const detailOf = (json: unknown) => {
+const describeErrorDetail = (json: unknown) => {
   const message = (json as { errors?: { message?: string }[] } | null)
     ?.errors?.[0]?.message;
   return message ? `: ${message}` : "";
 };
 
 // What Sandworm sent as JSON, or as the text it was when it isn't
-function parsed(text: string): unknown {
+function parseBody(text: string): unknown {
   if (!text) return {};
   try {
     return JSON.parse(text);

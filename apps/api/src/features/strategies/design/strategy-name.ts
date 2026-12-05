@@ -2,7 +2,7 @@ import {
   BRIEF_THEMES,
   SECTOR_WORDS,
 } from "@/features/strategies/brief/brief.constants";
-import { namedBy } from "@/features/strategies/brief/idea-coverage";
+import { findNamedItems } from "@/features/strategies/brief/idea-coverage";
 import { parseBrief } from "@/features/strategies/brief/parse";
 
 // The name a strategy is given when it is made, read from the idea alone: what it is about, the way it is meant to go, and what it aims for.
@@ -52,7 +52,7 @@ const NOT_A_TICKER = new Set([
   "FAQ",
 ]);
 
-const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+const capitalizeFirst = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 const isTicker = (item: string) => /^[A-Z][A-Z.]{0,5}$/.test(item);
 const isKnownTheme = (item: string) =>
   BRIEF_THEMES.some(theme => theme.toLowerCase() === item.toLowerCase());
@@ -60,29 +60,29 @@ const isCompany = (item: string) =>
   !isKnownTheme(item) && (isTicker(item) || /^[A-Z][a-z]+$/.test(item));
 const isTheme = (item: string) => !isCompany(item);
 // Mid-sentence a theme is lower case, unless it is an acronym (AI, EV)
-const lowerCase = (kind: string) =>
+const toMidSentenceCase = (kind: string) =>
   kind === kind.toUpperCase() ? kind : kind.toLowerCase();
-const unique = (items: string[]) =>
+const dedupeNames = (items: string[]) =>
   items.filter(
     (item, i) =>
       items.findIndex(other => other.toLowerCase() === item.toLowerCase()) === i
   );
 
 // Tickers written in capitals ("NVDA, TSLA"), as the person typed them
-const tickersIn = (text: string) =>
-  unique(
+const findTickers = (text: string) =>
+  dedupeNames(
     Array.from(
       text.matchAll(/\b[A-Z]{2,5}\b(?![&/])/g),
       ([ticker = ""]) => ticker
     ).filter(ticker => !NOT_A_TICKER.has(ticker))
   );
 
-const themesIn = (text: string) =>
+const findThemes = (text: string) =>
   BRIEF_THEMES.filter(theme =>
     new RegExp(String.raw`\b${theme}\b`, "i").test(text)
   ).map(String);
 
-function targetReturn(text: string) {
+function findTargetReturn(text: string) {
   for (const match of text.matchAll(TARGET)) {
     const before = text.slice(
       Math.max(0, (match.index ?? 0) - 24),
@@ -100,30 +100,30 @@ function list(items: string[]) {
 }
 
 // What the idea is about, in a few words: its themes, or the companies it names, or the kind of company it describes. Nothing when it says none.
-function subjectOf(brief: string) {
-  const named = unique([...namedBy(brief), ...themesIn(brief)]);
+function describeSubject(brief: string) {
+  const named = dedupeNames([...findNamedItems(brief), ...findThemes(brief)]);
   const sectors = named
     .filter(item => SECTOR_WORDS.includes(item.toLowerCase()))
-    .map(sentence);
+    .map(capitalizeFirst);
   const themes = named
     .filter(item => !SECTOR_WORDS.includes(item.toLowerCase()) && isTheme(item))
-    .map(sentence);
-  const where = (kind: string) =>
+    .map(capitalizeFirst);
+  const findPosition = (kind: string) =>
     brief.toLowerCase().indexOf(kind.toLowerCase());
   const kinds = [...sectors, ...themes]
-    .sort((a, b) => where(a) - where(b))
+    .sort((a, b) => findPosition(a) - findPosition(b))
     .slice(0, 2);
   const [first = "", ...rest] = kinds;
   // "Oil stocks", but "Healthcare and pharma": a sector word on its own needs the word that says it is companies
   const isLoneSector = kinds.length === 1 && sectors.length === 1;
   if (kinds.length)
     return {
-      text: `${list([first, ...rest.map(lowerCase)])}${isLoneSector ? " stocks" : ""}`,
+      text: `${list([first, ...rest.map(toMidSentenceCase)])}${isLoneSector ? " stocks" : ""}`,
       isCompanies: false,
       isKind: true,
     };
 
-  const companies = unique([...named.filter(isCompany), ...tickersIn(brief)]);
+  const companies = dedupeNames([...named.filter(isCompany), ...findTickers(brief)]);
   if (companies.length) {
     const shown = companies.slice(0, MOST_NAMED);
     const more = companies.length - shown.length;
@@ -147,10 +147,10 @@ function subjectOf(brief: string) {
     : undefined;
 }
 
-export function generatedName(brief: string) {
+export function generateName(brief: string) {
   const { goal, loss, maxPerStock, budget } = parseBrief(brief);
-  const subject = subjectOf(brief);
-  const returns = targetReturn(brief);
+  const subject = describeSubject(brief);
+  const returns = findTargetReturn(brief);
   const style = STEADY.test(brief)
     ? "Steady"
     : BOLD.test(brief) || (loss?.value ?? 0) >= 40
@@ -168,13 +168,13 @@ export function generatedName(brief: string) {
     head = style
       ? `${style} ${noun}`
       : budget
-        ? `${sentence(noun)} with ${budget.value.toLocaleString("en-US")} USDC`
-        : sentence(noun);
+        ? `${capitalizeFirst(noun)} with ${budget.value.toLocaleString("en-US")} USDC`
+        : capitalizeFirst(noun);
   else if (subject.isCompanies) head = subject.text;
   else if (subject.isKind)
     head = `${style ? `${style} ${subject.text.toLowerCase()}` : subject.text}${noun === "income" ? " income" : ""}`;
   else
-    head = `${style ? `${style} ${noun}` : sentence(noun)} in ${subject.text}`;
+    head = `${style ? `${style} ${noun}` : capitalizeFirst(noun)} in ${subject.text}`;
 
   // What it aims for or is held to
   const tail = returns

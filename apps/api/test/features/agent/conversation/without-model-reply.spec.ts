@@ -1,13 +1,13 @@
 import { TEXT } from "@/features/agent/conversation/conversation.constants";
 import { withoutModelReply } from "@/features/agent/conversation/without-model-reply";
 import { reply, say } from "@/features/agent/conversation/replies";
-import { understand } from "@/features/agent/conversation/understand";
+import { readIntent } from "@/features/agent/conversation/understand";
 
 const stocks = [{ symbol: "NVDAc", name: "NVIDIA" }];
 const fromRules = reply(say("From the rules."));
 
 const saidTo = (message: string) => {
-  const intent = understand(message, { held: [], listed: stocks });
+  const intent = readIntent(message, { held: [], listed: stocks });
   const why = TEXT.modelFailed;
   return withoutModelReply(why, intent, message, () => fromRules).blocks;
 };

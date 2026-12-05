@@ -5,7 +5,7 @@ const API = "https://app.dynamicauth.com/api/v0/sdk";
 // Dynamic's public keys for an environment, fetched once and kept by jose, which refetches when a key it doesn't know turns up
 const keySets = new Map<string, ReturnType<typeof createRemoteJWKSet>>();
 
-const keysFor = (environmentId: string) => {
+const getKeys = (environmentId: string) => {
   const existing = keySets.get(environmentId);
   if (existing) return existing;
   const created = createRemoteJWKSet(
@@ -27,7 +27,7 @@ const ADDRESS = /^0x[0-9a-fA-F]{40}$/;
 
 type Credential = { format?: string; address?: string };
 
-const walletsIn = (credentials: unknown) => {
+const findWallets = (credentials: unknown) => {
   const list = (Array.isArray(credentials) ? credentials : []) as Credential[];
   const addresses = list
     .filter(
@@ -43,7 +43,7 @@ export async function verifyDynamicToken(
   environmentId: string
 ): Promise<DynamicIdentity> {
   try {
-    const { payload } = await jwtVerify(token, keysFor(environmentId), {
+    const { payload } = await jwtVerify(token, getKeys(environmentId), {
       issuer: `app.dynamicauth.com/${environmentId}`,
       algorithms: ["RS256"],
     });
@@ -53,7 +53,7 @@ export async function verifyDynamicToken(
       throw new DynamicTokenError("Sign-in isn't finished");
     return {
       id: payload.sub,
-      wallets: walletsIn(payload.verified_credentials),
+      wallets: findWallets(payload.verified_credentials),
     };
   } catch (error) {
     throw error instanceof DynamicTokenError

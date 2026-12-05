@@ -1,7 +1,7 @@
 import { isBuyable } from "@/features/market/stock";
-import { shortName } from "@/features/strategies/brief/mentioned";
-import { strategyOf } from "@/features/strategies/design/assemble";
-import { generatedName } from "@/features/strategies/design/strategy-name";
+import { toShortName } from "@/features/strategies/brief/mentioned";
+import { buildEqualStrategy } from "@/features/strategies/design/assemble";
+import { generateName } from "@/features/strategies/design/strategy-name";
 import { RULE_TYPE } from "@/features/strategies/rules/rules.constants";
 
 import type { Design, Market } from "./pipeline.types";
@@ -18,12 +18,12 @@ const BETWEEN_NAMES = /\s*(?:,|&|\+|\band\b)\s*/i;
 export type PlainBuy = { symbols: string[]; amount?: number };
 
 // The one stock a name is, if it is exactly one that can be bought. The whole of it has to be the name: "nvidia if it drops" is not one.
-function symbolOf(name: string, market: Market) {
+function findExactSymbol(name: string, market: Market) {
   const said = name.toLowerCase();
   const matches = market.stocks.filter(stock => {
     if (!isBuyable(stock)) return false;
     const ticker = stock.symbol.replace(/c$/, "");
-    return [ticker, stock.name, shortName(stock.name)].some(
+    return [ticker, stock.name, toShortName(stock.name)].some(
       known => known.toLowerCase() === said
     );
   });
@@ -47,7 +47,7 @@ export function readPlainBuy(
     .filter(Boolean);
   if (!names.length) return undefined;
 
-  const found = names.map(name => symbolOf(name, market));
+  const found = names.map(name => findExactSymbol(name, market));
   const symbols = found.filter(symbol => symbol !== undefined);
   if (symbols.length !== names.length) return undefined;
 
@@ -56,17 +56,17 @@ export function readPlainBuy(
   return { symbols: [...new Set(symbols)], amount };
 }
 
-export function plainBuyDesign(
+export function buildPlainBuyDesign(
   brief: string,
   { symbols, amount }: PlainBuy
 ): Design {
-  const name = generatedName(brief);
+  const name = generateName(brief);
   return {
     name,
     rules: amount ? [{ type: RULE_TYPE.budget, amount }] : [],
     focus: { by: "rules", include: symbols, avoid: [], symbols },
     budget: amount ?? 0,
-    strategy: strategyOf(name, symbols),
+    strategy: buildEqualStrategy(name, symbols),
     summary: [],
     assumption: "",
   };

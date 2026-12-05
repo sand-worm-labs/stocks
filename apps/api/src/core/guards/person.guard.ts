@@ -9,12 +9,12 @@ import type { FastifyReply } from "fastify";
 
 import { CallerRequest } from "@/core/decorators/asking.decorator";
 import {
-  agentOwner,
+  findAgentOwner,
   hasAgentToken,
   isAppAgent as isFromAppAgent,
 } from "@/features/auth/mcp-oauth/agent-token";
 import {
-  authRequired,
+  isAuthRequired,
   LOCAL_USER_ID,
   SESSION_COOKIE,
 } from "@/features/auth/core/auth.constants";
@@ -24,12 +24,12 @@ import { readSession } from "@/features/auth/core/token";
 const READS = ["GET", "HEAD"];
 
 // Who is signed in. With sign-in switched off for local work, everyone is one local person.
-async function signedIn(request: CallerRequest) {
+async function findSignedIn(request: CallerRequest) {
   const userId = await readSession(request.cookies[SESSION_COOKIE]).catch(
     () => undefined
   );
   if (userId) return userId;
-  return authRequired() ? undefined : LOCAL_USER_ID;
+  return isAuthRequired() ? undefined : LOCAL_USER_ID;
 }
 
 // Works out who is asking, and refuses anyone it can't tell. Nothing is answered from a cache: it is one person's.
@@ -48,8 +48,8 @@ export class PersonGuard implements CanActivate {
       throw new ForbiddenException("This request didn't come from the app");
 
     const ownerId = isAgent
-      ? await agentOwner(request.headers)
-      : await signedIn(request);
+      ? await findAgentOwner(request.headers)
+      : await findSignedIn(request);
     if (!ownerId) throw new UnauthorizedException("Sign in first");
 
     const isAppAgent = isAgent && (await isFromAppAgent(request.headers));

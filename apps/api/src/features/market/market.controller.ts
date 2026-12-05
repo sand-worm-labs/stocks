@@ -45,23 +45,23 @@ export class MarketController {
 
   // The categories stocks are grouped into, against the stocks on offer
   @Get("categories")
-  categories() {
+  listCategories() {
     return this.stocks.source.getCategories();
   }
 
   // The stocks the product offers, from every place that lists them (see features/market/universe), for the web app's server
   @Get("stocks")
-  stockList() {
+  listStocks() {
     return this.stocks.source.getStocks();
   }
 
   @Get("summary")
-  summary() {
+  getSummary() {
     return this.stocks.source.getMarketSummary();
   }
 
   @Get("stocks/:symbol")
-  async stock(@Param("symbol") symbol: string) {
+  async getStock(@Param("symbol") symbol: string) {
     const found = await this.stocks.source.getStockDetail(symbol);
     if (!found)
       throw new NotFoundException(
@@ -71,36 +71,36 @@ export class MarketController {
   }
 
   @Get("tokens")
-  tokens() {
-    return this.coingecko.tokens();
+  listTokens() {
+    return this.coingecko.fetchTokens();
   }
 
   @Get("tokens/:id/history")
-  tokenHistory(@Param("id") id: string, @Query("window") window = "day") {
-    return this.coingecko.tokenHistory(id, windowOf(window));
+  getTokenHistory(@Param("id") id: string, @Query("window") window = "day") {
+    return this.coingecko.fetchTokenHistory(id, windowOf(window));
   }
 
   @Get("eth-price")
-  async ethPrice() {
-    return { usd: await this.coingecko.ethPrice() };
+  async getEthPrice() {
+    return { usd: await this.coingecko.fetchEthPrice() };
   }
 
   @Get("pools")
-  pools(@Query("addresses") addresses?: string) {
+  listPools(@Query("addresses") addresses?: string) {
     const list = listOf(addresses);
     if (list.length > MOST_ADDRESSES)
       throw new BadRequestException(
         `Ask for ${MOST_ADDRESSES} tokens or fewer`
       );
-    return this.dexscreener.quotes(list);
+    return this.dexscreener.fetchPoolQuotes(list);
   }
 
   @Get("quotes")
-  quotes(@Query("tickers") tickers?: string) {
+  listQuotes(@Query("tickers") tickers?: string) {
     const list = listOf(tickers);
     if (list.length > MOST_TICKERS)
       throw new BadRequestException(`Ask for ${MOST_TICKERS} tickers or fewer`);
-    return this.yahoo.quotes(list);
+    return this.yahoo.fetchQuotes(list);
   }
 
   @Get("funds/:ticker/history")
@@ -108,22 +108,22 @@ export class MarketController {
     @Param("ticker") ticker: string,
     @Query("window") window = "day"
   ) {
-    return this.yahoo.history(ticker, windowOf(window));
+    return this.yahoo.getHistory(ticker, windowOf(window));
   }
 
   @Get("chart-symbol/:ticker")
-  async chartSymbol(@Param("ticker") ticker: string) {
-    return { symbol: await this.yahoo.chartSymbol(ticker) };
+  async getChartSymbol(@Param("ticker") ticker: string) {
+    return { symbol: await this.yahoo.findChartSymbol(ticker) };
   }
 
   @Get("daily-prices")
-  dailyPrices(@Query("tickers") tickers?: string, @Query("years") years = "3") {
+  listDailyPrices(@Query("tickers") tickers?: string, @Query("years") years = "3") {
     const list = listOf(tickers);
     const count = Number(years);
     if (!list.length || list.length > MOST_TICKERS)
       throw new BadRequestException(`Ask for 1 to ${MOST_TICKERS} tickers`);
     if (!Number.isInteger(count) || count < 1 || count > MOST_YEARS)
       throw new BadRequestException(`years is 1 to ${MOST_YEARS}`);
-    return this.yahoo.dailyPrices(list, count);
+    return this.yahoo.getDailyPrices(list, count);
   }
 }

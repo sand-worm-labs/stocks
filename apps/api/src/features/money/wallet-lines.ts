@@ -14,7 +14,7 @@ const POOL_FEE_RATE = 0.0005;
 
 // A transaction's swaps as ledger lines. A purchase is money put in and spent at once, and a sale is money taken straight out, because the
 // person's wallet holds the USDC: a strategy traded from a wallet never keeps cash of its own.
-export function linesOf(
+export function toLedgerLines(
   swaps: (ChainSwap & { symbol: string })[],
   at: string,
   txHash: string

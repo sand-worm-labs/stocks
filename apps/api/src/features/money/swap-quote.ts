@@ -8,7 +8,7 @@ import type { Pool } from "@/infrastructure/chain/stock-market";
 const BPS = 10_000n;
 
 // What the pool says one whole stock costs in USDC, before any trade moves it
-export const poolPriceOf = ({ usdcReserve, stockReserve }: Pool) =>
+export const computePoolPrice = ({ usdcReserve, stockReserve }: Pool) =>
   Number(formatUnits(usdcReserve, USDC_DECIMALS)) /
   Number(formatUnits(stockReserve, STOCK_DECIMALS));
 

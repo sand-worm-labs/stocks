@@ -178,17 +178,17 @@ export function redirectWith(
   return url.toString();
 }
 
-const sha256Url = (text: string) =>
+const hashToBase64Url = (text: string) =>
   createHash("sha256").update(text).digest("base64url");
 
 // Whether the agent holds the secret whose hash it sent when it started
-export function proves(verifier: string, challenge: string) {
-  const a = Buffer.from(sha256Url(verifier));
+export function isProven(verifier: string, challenge: string) {
+  const a = Buffer.from(hashToBase64Url(verifier));
   const b = Buffer.from(challenge);
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-async function tokensFor(ownerId: string, clientId: string) {
+async function issueTokens(ownerId: string, clientId: string) {
   return {
     access_token: await signFor(ACCESS, ownerId, ACCESS_SECONDS, {
       cid: clientId,
@@ -227,8 +227,8 @@ export async function exchangeCode({
     claims.ru !== redirectUri
   )
     throw bad;
-  if (typeof claims.cc !== "string" || !proves(verifier, claims.cc)) throw bad;
-  return tokensFor(claims.sub, claims.cid as string);
+  if (typeof claims.cc !== "string" || !isProven(verifier, claims.cc)) throw bad;
+  return issueTokens(claims.sub, claims.cid as string);
 }
 
 export async function refreshTokens({
@@ -244,7 +244,7 @@ export async function refreshTokens({
       "invalid_grant",
       "That refresh token isn't valid, or it has run out"
     );
-  return tokensFor(claims.sub, claims.cid as string);
+  return issueTokens(claims.sub, claims.cid as string);
 }
 
 // Who an agent's access token is for

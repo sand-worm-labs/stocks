@@ -1,6 +1,6 @@
 import { SWAP_FEE_RATE } from "@/features/strategies/trading/trade.constants";
 import { BENCHMARK, getDailyPrices, shareOf } from "@/features/research/prices";
-import { prioritiesOf } from "@/features/research/report-spec";
+import { findPriorities } from "@/features/research/report-spec";
 import type { Producer } from "@/features/strategies/lifecycle/strategy-lifecycle";
 import type { AgentStep } from "@/features/research/types/agent-step.types";
 import type { Stock } from "@/features/market/types/market.types";
@@ -15,7 +15,7 @@ import {
 import {
   type NotebookContext,
   type NotebookPlan,
-  researchNotebook,
+  buildResearchNotebook,
   RESULT_MARKER,
 } from "./notebooks";
 import type { SectionId } from "@/features/research/report-outline";
@@ -35,7 +35,7 @@ const DEFAULT_PANIC = 0.2;
 export type Printed = { kind: string } & Record<string, unknown>;
 
 // What the notebooks printed after the marker, one object per line that has it
-export function printed(cells: RunCell[]): Printed[] {
+export function readPrinted(cells: RunCell[]): Printed[] {
   return cells
     .flatMap(({ outputs = [] }) => outputs)
     .filter(({ type }) => type === "stdout")
@@ -51,7 +51,7 @@ export function printed(cells: RunCell[]): Printed[] {
 }
 
 // What the strategy asked for, read from its rules: how far it may fall before everything is sold, and the most in one stock
-export function limitsOf({ rules }: Pick<StrategyRecord, "rules">) {
+export function readLimits({ rules }: Pick<StrategyRecord, "rules">) {
   const stop = rules.find(rule => rule.type === RULE_TYPE.portfolioStop);
   const max = rules.find(rule => rule.type === RULE_TYPE.maxWeight);
   return {
@@ -64,7 +64,7 @@ export function limitsOf({ rules }: Pick<StrategyRecord, "rules">) {
 // What the notebooks are given for a strategy: the plan's weights, and real prices for the stocks that have them. A stock that isn't listed
 // yet (a pre-IPO token) has no share price history, and a ticker that looks like it may be some other company's, so it is left out and said
 // so, its share counting as cash.
-export async function inputsFor(
+export async function buildInputs(
   record: StrategyRecord,
   getPrices: typeof getDailyPrices,
   market: Stock[] = []
@@ -95,7 +95,7 @@ export async function inputsFor(
       spend / (record.budget || budget),
     ])
   );
-  const { stop, pause, maxShare } = limitsOf(record);
+  const { stop, pause, maxShare } = readLimits(record);
   return {
     inputs: {
       name: record.name,
@@ -133,7 +133,7 @@ export const STEPS = [
 ] as const;
 
 // The run as the person sees it: what is done, what is being done, what is waiting, and each notebook once it is made
-function progressOf(
+function describeProgress(
   done: number,
   urls: Record<string, string> = {}
 ): AgentStep[] {
@@ -145,7 +145,7 @@ function progressOf(
 }
 
 // The block that heads each part of the report, from where its cell was in the plan and the ids Sandworm gave the cells, in that order
-function blocksOf(sections: NotebookPlan["sections"], added: { id: string }[]) {
+function findSectionBlocks(sections: NotebookPlan["sections"], added: { id: string }[]) {
   const entries = Object.entries(sections).flatMap(([section, position]) => {
     const id = added[position ?? -1]?.id;
     return id ? [[section, id] as const] : [];
@@ -166,18 +166,18 @@ type Options = {
   // The stocks on offer, which says which aren't listed yet and how deep each pool is
   market?: () => Promise<Stock[]>;
   plan?: (
-    inputs: Parameters<typeof researchNotebook>[0],
+    inputs: Parameters<typeof buildResearchNotebook>[0],
     context: NotebookContext
   ) => NotebookPlan;
 };
 
 type Found = Pick<
-  Awaited<ReturnType<typeof inputsFor>>,
+  Awaited<ReturnType<typeof buildInputs>>,
   "inputs" | "panic" | "maxShare" | "asOf" | "skipped" | "stocks"
 >;
 
 // What the notebook printed, written up as the result. Whoever made the notebook, a person's template or Sandworm's agent, it is read the same.
-export function resultOf(
+export function buildResult(
   lines: Printed[],
   record: StrategyRecord,
   found: Found,
@@ -210,7 +210,7 @@ export function resultOf(
       skipped,
       stocks,
       asOf,
-      priorities: prioritiesOf(record.brief, record.rules),
+      priorities: findPriorities(record.brief, record.rules),
       prices: `Daily closes from Yahoo Finance, to ${asOf}; the S&P 500 is SPY.`,
     }
   );
@@ -223,7 +223,7 @@ export function resultOf(
 }
 
 // What the notebook says about the strategy besides its prices: the person's words and rules, and what the design left out or assumed
-function contextOf(
+function buildContext(
   record: StrategyRecord,
   { maxShare, stocks }: Found
 ): NotebookContext {
@@ -256,7 +256,7 @@ export function createSandwormProducer({
   client = token => createSandwormClient({ baseUrl, token }),
   getPrices = getDailyPrices,
   market = async () => [],
-  plan = researchNotebook,
+  plan = buildResearchNotebook,
 }: Options): Producer {
   return {
     runner: "sandworm",
@@ -268,15 +268,15 @@ export function createSandwormProducer({
         throw new SandwormError(
           "Sandworm has signed you out. Connect Sandworm again"
         );
-      await progress(progressOf(1));
+      await progress(describeProgress(1));
       const { inputs, panic, maxShare, asOf, skipped, stocks } =
-        await inputsFor(record, getPrices, await market());
-      await progress(progressOf(2));
+        await buildInputs(record, getPrices, await market());
+      await progress(describeProgress(2));
       const sandworm = client(sandwormToken);
 
       const { title, cells, sections } = plan(
         inputs,
-        contextOf(record, { inputs, panic, maxShare, asOf, skipped, stocks })
+        buildContext(record, { inputs, panic, maxShare, asOf, skipped, stocks })
       );
       const made = newNotebook
         ? await newNotebook(sandworm, record)
@@ -284,9 +284,9 @@ export function createSandwormProducer({
       const { workspaceId, id, url } = made;
       // Both parts are linked from their steps as soon as the notebook exists, while it is still being filled and run
       const urls = { [STEPS[2]]: url, [STEPS[3]]: url };
-      await progress(progressOf(2, urls));
+      await progress(describeProgress(2, urls));
       const added = await sandworm.addCells(workspaceId, id, cells);
-      const blocks = blocksOf(sections, added);
+      const blocks = findSectionBlocks(sections, added);
       const runnable = added
         .filter(({ kind }) => kind === "python")
         .map(({ id: cellId }) => cellId);
@@ -296,10 +296,10 @@ export function createSandwormProducer({
         throw new SandwormError(
           `A notebook cell failed: ${failed.error?.slice(0, 200) ?? "no reason given"}`
         );
-      const lines = printed(ran);
-      await progress(progressOf(STEPS.length - 1, urls));
+      const lines = readPrinted(ran);
+      await progress(describeProgress(STEPS.length - 1, urls));
 
-      return resultOf(
+      return buildResult(
         lines,
         record,
         { inputs, panic, maxShare, asOf, skipped, stocks },

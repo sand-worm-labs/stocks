@@ -13,7 +13,7 @@ const createdSchema = z.object({
 
 export type CreatedKey = { key: string; hash: string };
 
-const headersFor = (managementKey: string) => ({
+const buildHeaders = (managementKey: string) => ({
   Authorization: `Bearer ${managementKey}`,
   "Content-Type": "application/json",
 });
@@ -26,7 +26,7 @@ export async function createKey(
 ): Promise<CreatedKey> {
   const response = await send(KEYS_URL, {
     method: "POST",
-    headers: headersFor(managementKey),
+    headers: buildHeaders(managementKey),
     body: JSON.stringify({ name, limit: limitUsd }),
     signal: AbortSignal.timeout(CONNECT_TIMEOUT_MS),
   });
@@ -45,7 +45,7 @@ export async function deleteKey(
 ) {
   const response = await send(`${KEYS_URL}/${hash}`, {
     method: "DELETE",
-    headers: headersFor(managementKey),
+    headers: buildHeaders(managementKey),
     signal: AbortSignal.timeout(CONNECT_TIMEOUT_MS),
   });
   if (!response.ok)

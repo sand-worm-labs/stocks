@@ -205,27 +205,3 @@ export async function setupsOf(
     })
   );
 }
-
-// Where the contract is, once the transaction is checked to have made exactly the one planned: only our own code is ever listed
-export async function confirmCreation(
-  client: InvestClient,
-  planned: Hex,
-  wallet: Address,
-  hash: Hex
-) {
-  const receipt = await client.waitForTransactionReceipt({ hash });
-  if (receipt.status !== "success") refuse("The network turned it down");
-  const sent = await client.getTransaction({ hash });
-  const isThePlanned =
-    !sent.to &&
-    sameAddress(sent.from, wallet) &&
-    sent.input.toLowerCase() === planned.toLowerCase();
-  if (!isThePlanned || !receipt.contractAddress)
-    return refuse(
-      "That transaction didn't make what was planned for this strategy"
-    );
-  return {
-    address: receipt.contractAddress,
-    block: Number(receipt.blockNumber),
-  };
-}

@@ -34,7 +34,7 @@ import {
   vaultRules,
 } from "@/features/invest/vault-terms";
 import type { RuleSpec } from "@/features/strategies/rules/spec";
-import { todayIn } from "@/features/strategies/rules/trading-days";
+import { getToday } from "@/features/strategies/rules/trading-days";
 import type { StrategyRecord } from "@/features/strategies/types/strategy-record";
 import { TEST_MARKET } from "@/features/strategies/trading/trade.constants";
 import {
@@ -311,7 +311,7 @@ const USDC = (amount: number) => BigInt(Math.round(amount * 1e6));
     only();
     const { timestamp } = await client.getBlock();
     const today = new Date(
-      `${todayIn(new Date(Number(timestamp) * 1000))}T00:00:00Z`
+      `${getToday(new Date(Number(timestamp) * 1000))}T00:00:00Z`
     );
     const weekday = ((today.getUTCDay() + 6) % 7) + 1;
     const weekly = (day: number) =>

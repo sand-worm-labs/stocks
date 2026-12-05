@@ -64,7 +64,7 @@ describe("Connect Sandworm", () => {
       .mockResolvedValue({ login, returnTo: "/strategies/abc" });
     const answer = reply();
 
-    await controller.callback(
+    await controller.handleCallback(
       ME,
       { code: "c", state: "s" },
       request({ sw_connect: "sealed" }),
@@ -86,14 +86,14 @@ describe("Connect Sandworm", () => {
       .mocked(finishConnect)
       .mockRejectedValue(new Error("different account"));
     const failed = reply();
-    await controller.callback(ME, { code: "c", state: "s" }, request(), failed);
+    await controller.handleCallback(ME, { code: "c", state: "s" }, request(), failed);
     expect(failed.redirect).toHaveBeenCalledWith(
       "https://stocks.test/?sandworm=failed",
       302
     );
 
     const declined = reply();
-    await controller.callback(
+    await controller.handleCallback(
       ME,
       { error: "access_denied", state: "s" },
       request(),

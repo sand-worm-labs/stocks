@@ -2,8 +2,8 @@ import { Injectable } from "@nestjs/common";
 import { DataSource } from "typeorm";
 
 import { SandwormLoginRow } from "./sandworm-login.entity";
-import { type SandwormLogin, sandwormRefresh } from "./sandworm-login";
-import { openSandwormLogin, sealSandwormLogin, works } from "./sandworm-token";
+import { type SandwormLogin, refreshSandwormLogin } from "./sandworm-login";
+import { openSandwormLogin, sealSandwormLogin, isTokenUsable } from "./sandworm-token";
 
 // The person's login on Sandworm, kept here (sealed) so research and their chat can be done there as them, and renewed when it runs out
 @Injectable()
@@ -31,10 +31,10 @@ export class SandwormSession {
         .findOne({ where: { userId }, lock: { mode: "pessimistic_write" } });
       const login = await openSandwormLogin(row?.sealed);
       if (!login) return undefined;
-      if (works(login.access)) return login.access?.value;
-      if (!login.refresh || !works(login.refresh)) return undefined;
+      if (isTokenUsable(login.access)) return login.access?.value;
+      if (!login.refresh || !isTokenUsable(login.refresh)) return undefined;
 
-      const renewed = await sandwormRefresh(login.refresh.value);
+      const renewed = await refreshSandwormLogin(login.refresh.value);
       if (!renewed?.access) return undefined;
       const next = {
         access: renewed.access,

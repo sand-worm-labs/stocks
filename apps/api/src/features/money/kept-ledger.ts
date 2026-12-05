@@ -19,7 +19,7 @@ export type LedgerLine = {
   wallet?: string;
 };
 
-export function openingLines(
+export function buildOpeningLines(
   holdings: Holding[],
   amount: number,
   at: Date
@@ -43,7 +43,7 @@ export function openingLines(
 
 export { positionsOf } from "./ledger";
 
-export const depositedIn = (lines: LedgerLine[]) =>
+export const sumDeposits = (lines: LedgerLine[]) =>
   lines.reduce(
     (sum, { kind, usdc }) => sum + (kind === LEDGER_KIND.deposit ? usdc : 0),
     0

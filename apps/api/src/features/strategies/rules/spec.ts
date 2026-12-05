@@ -154,7 +154,7 @@ export function describeRule(spec: RuleSpec) {
   }
 }
 
-export function ruleOf(spec: RuleSpec, id: number): Rule {
+export function toRule(spec: RuleSpec, id: number): Rule {
   const label = describeRule(spec);
   // A rule about one side of a trade is kept whole: its settings differ too much to share the fields below
   if (isTradeRule(spec))
@@ -237,7 +237,7 @@ export function ruleOf(spec: RuleSpec, id: number): Rule {
   }
 }
 
-export function specOf({
+export function toSpec({
   kind,
   limit,
   pause,

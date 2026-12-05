@@ -6,7 +6,7 @@ import {
 } from "@/infrastructure/agent-app/agent-app";
 
 import { HISTORY_TURN_CHARS, HISTORY_TURNS } from "./agent.constants";
-import { usableSuggestions } from "./conversation/suggestions";
+import { keepUsableSuggestions } from "./conversation/suggestions";
 import { NOTHING_MOVES, TEXT } from "./conversation/conversation.constants";
 import { reply, say } from "./conversation/replies";
 import type { AgentMessageRow } from "./entities/agent-message.entity";
@@ -17,7 +17,7 @@ type Said = Pick<AgentMessageRow, "author" | "blocks"> & {
 };
 
 // What a step did to the strategy, so "what did you just change" can be answered. What was only read is left out: its figures go stale.
-const changesIn = (block: Said["blocks"][number]) => {
+const describeStepChanges = (block: Said["blocks"][number]) => {
   if (block.type !== "tool-run") return "";
   const done = block.steps.filter(step => step.kind !== "read" || step.isError);
   if (!done.length) return "";
@@ -25,10 +25,10 @@ const changesIn = (block: Said["blocks"][number]) => {
 };
 
 // The words of a message, with what was asked on its card, so a reply typed to a question reads as one
-const textOf = ({ blocks, questions }: Said) =>
+const toMessageText = ({ blocks, questions }: Said) =>
   [
     ...blocks.map(block =>
-      block.type === "text" ? block.text : changesIn(block)
+      block.type === "text" ? block.text : describeStepChanges(block)
     ),
     ...(questions?.items ?? []).map(({ prompt }) => prompt),
   ]
@@ -39,9 +39,9 @@ const textOf = ({ blocks, questions }: Said) =>
 /// What was said before, as the model reads a conversation: what the person and the agent said in words, oldest first. The
 /// steps and cards between are left out, since the model gets its own tools to look at the strategy again, and the figures
 /// in them go stale.
-export function earlierTurns(rows: Said[]): Turn[] {
+export function toEarlierTurns(rows: Said[]): Turn[] {
   const turns = rows.flatMap((row): Turn[] => {
-    const content = textOf(row).slice(0, HISTORY_TURN_CHARS);
+    const content = toMessageText(row).slice(0, HISTORY_TURN_CHARS);
     if (!content) return [];
     return [{ role: row.author === "user" ? "user" : "assistant", content }];
   });
@@ -72,7 +72,7 @@ export type ModelReply = {
 };
 
 // The card the person confirms. It is spelled out from the call (by the agent app), not from what the model said about it.
-function cardFor(call: ProposedCall): Reply {
+function buildProposalCard(call: ProposedCall): Reply {
   const { tool, args, title, rows } = call;
   return {
     blocks: [say(`${TEXT.proposals.toolIntro} ${NOTHING_MOVES}`)],
@@ -88,7 +88,7 @@ function cardFor(call: ProposedCall): Reply {
 /// What the model says to one message, as messages of the chat. It acts as the person, with a token made for this message
 /// alone. Only one card is ever live, so the first step it asked for is shown and the rest are counted. Anything it can't
 /// answer is an AgentAppError, which the chat covers by answering from its rules.
-export async function modelReply(
+export async function askModel(
   agentUrl: string,
   ask: ModelAsk
 ): Promise<ModelReply> {
@@ -110,8 +110,8 @@ export async function modelReply(
   const [first] = proposals;
   return {
     said: text ? reply(say(text)) : undefined,
-    proposal: first ? cardFor(first) : undefined,
+    proposal: first ? buildProposalCard(first) : undefined,
     dropped: Math.max(proposals.length - 1, 0),
-    suggestions: usableSuggestions(suggestions),
+    suggestions: keepUsableSuggestions(suggestions),
   };
 }

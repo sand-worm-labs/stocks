@@ -36,18 +36,18 @@ export class UniverseService {
   ) {}
 
   /// The stocks as they stand. Nothing when no source can be reached (and none has ever been): an empty list is the truth, not a made-up one.
-  async stocks(): Promise<Stock[]> {
+  async listStocks(): Promise<Stock[]> {
     return (await this.cache.get()) ?? [];
   }
 
   private async load(): Promise<Stock[]> {
     const lists = await Promise.all(
-      this.sources.map(source => source.listings())
+      this.sources.map(source => source.listListings())
     );
     const listings = lists.flat();
     const [pools, profiles, isOnTestMarket] = await Promise.all([
-      this.pools.quotes(listings.map(({ address }) => address)),
-      this.profiles.known(),
+      this.pools.fetchPoolQuotes(listings.map(({ address }) => address)),
+      this.profiles.listKnown(),
       this.readTestMarket(),
     ]);
 

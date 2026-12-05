@@ -13,7 +13,7 @@ import { OAuthErrorFilter } from "@/core/filters/oauth-error.filter";
 import { OpenToAnySiteGuard } from "@/core/guards/open-to-any-site.guard";
 import { Public } from "@/core/guards/service-key.guard";
 import { registerClient } from "./oauth";
-import { tokenFor } from "./oauth-token";
+import { exchangeToken } from "./oauth-token";
 
 // The part of an agent's sign-in that the agent itself calls
 @ApiTags("Agent sign-in")
@@ -31,11 +31,11 @@ export class AgentSignInController {
   // What an agent swaps the code it was given, or a refresh token, for a token of its own. It arrives as a form.
   @Post("token")
   @HttpCode(200)
-  token(@Body() form: Record<string, string> | undefined) {
-    return tokenFor(new URLSearchParams(form));
+  issueToken(@Body() form: Record<string, string> | undefined) {
+    return exchangeToken(new URLSearchParams(form));
   }
 
   @Options(["register", "token"])
   @HttpCode(204)
-  preflight() {}
+  answerPreflight() {}
 }

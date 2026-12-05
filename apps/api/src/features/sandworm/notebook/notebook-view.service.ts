@@ -6,7 +6,7 @@ import { SandwormSession } from "@/features/auth/sandworm/sandworm-session.servi
 import { readNotebookDoc } from "@/infrastructure/sandworm/notebook-doc";
 import { SandwormError } from "@/infrastructure/sandworm/sandworm.client";
 
-import { notebookViewOf } from "./notebook-view-of";
+import { toNotebookView } from "./notebook-view-of";
 
 type NotebookRef = { workspaceId: string; documentId: string };
 
@@ -18,7 +18,7 @@ export class NotebookViewService {
     private readonly session: SandwormSession
   ) {}
 
-  async of(userId: string, { workspaceId, documentId }: NotebookRef) {
+  async readView(userId: string, { workspaceId, documentId }: NotebookRef) {
     const { wsUrl } = settings().sandworm;
     const client = await this.sandworm.as(userId);
     const token = await this.session.tokenOf(userId);
@@ -38,6 +38,6 @@ export class NotebookViewService {
       documentId,
       clock: getDocument.clock,
     });
-    return notebookViewOf(doc);
+    return toNotebookView(doc);
   }
 }

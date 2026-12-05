@@ -8,6 +8,13 @@ import { Wallet } from "@/features/accounts/entities/wallet.entity";
 export class AccountsService {
   constructor(private readonly dataSource: DataSource) {}
 
+  // The addresses of every wallet the person has used here on this chain, lowercase
+  async wallets(userId: string, chainId: number) {
+    const repository = this.dataSource.getRepository(Wallet);
+    const linked = await repository.findBy({ userId, chainId });
+    return linked.map(({ address }) => address);
+  }
+
   // Makes the account the first time a person signs in, and notes any wallet of theirs it has not seen. Safe to run on every sign-in:
   // what exists is left alone. Only addresses are kept, never a key.
   async ensure(userId: string, addresses: string[], chainId: number) {

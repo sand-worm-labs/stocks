@@ -4,7 +4,7 @@ import { DataSource } from "typeorm";
 import { YahooService } from "@/infrastructure/datasource/yahoo/yahoo.service";
 import type { CompanyProfile } from "@/features/market/universe/universe.types";
 
-import { profileFrom } from "./company-profile";
+import { toCompanyProfile } from "./company-profile";
 import { StockProfile } from "./stock-profile.entity";
 
 const DAY_MS = 24 * 60 * 60_000;
@@ -34,7 +34,7 @@ export class StockProfilesService {
   }
 
   /// The profile of every stock looked up so far, by ticker
-  async known(): Promise<Map<string, CompanyProfile>> {
+  async listKnown(): Promise<Map<string, CompanyProfile>> {
     const rows = await this.profiles.find();
     return new Map(
       rows.map(row => [
@@ -58,7 +58,7 @@ export class StockProfilesService {
   }
 
   /// For a test or a script: resolves when the run in progress is done
-  whenFilled() {
+  waitUntilFilled() {
     return this.filling ?? Promise.resolve();
   }
 
@@ -88,7 +88,7 @@ export class StockProfilesService {
   }
 
   private async lookUp({ ticker, name }: ProfileRequest) {
-    const byTicker = profileFrom(
+    const byTicker = toCompanyProfile(
       ticker,
       name,
       await this.yahoo.search(ticker.replace(".", "-"))
@@ -97,7 +97,7 @@ export class StockProfilesService {
     // Nothing under the token's ticker: the share may be listed under another, so before it is called pre-IPO it is looked for by its name
     const profile = byTicker.isListed
       ? byTicker
-      : (profileFrom(ticker, name, await this.yahoo.search(name), true) ??
+      : (toCompanyProfile(ticker, name, await this.yahoo.search(name), true) ??
         byTicker);
 
     await this.profiles.upsert(

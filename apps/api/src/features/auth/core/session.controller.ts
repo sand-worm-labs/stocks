@@ -29,7 +29,7 @@ import {
 import { isSecureRequest } from "./request";
 import { SandwormAccountError } from "@/features/auth/sandworm/sandworm-login";
 import { readSession, signSession } from "./token";
-import { onboardedMarker } from "./onboarding-marker";
+import { getOnboardedMarker } from "./onboarding-marker";
 
 import { SandwormSession } from "@/features/auth/sandworm/sandworm-session.service";
 
@@ -81,7 +81,7 @@ export class SessionController {
     void reply.clearCookie(SANDWORM_COOKIE, { path: "/" });
 
     const onboarded =
-      request.cookies[ONBOARDING_COOKIES.done] === onboardedMarker(identity.id);
+      request.cookies[ONBOARDING_COOKIES.done] === getOnboardedMarker(identity.id);
     return { ok: true, onboarded };
   }
 

@@ -10,7 +10,7 @@ import type {
 export const say = (text: string): AgentBlock => ({ type: "text", text });
 
 // Something that went wrong, which is not drawn as an answer
-export const failure = (text: string): AgentBlock => ({ type: "error", text });
+export const toErrorBlock = (text: string): AgentBlock => ({ type: "error", text });
 
 export const offer = (...chips: string[]): AgentBlock => ({
   type: "chips",
@@ -36,7 +36,7 @@ export const link = (
   intent,
 });
 
-export const links = (...actions: AgentAction[]): AgentBlock => ({
+export const toLinks = (...actions: AgentAction[]): AgentBlock => ({
   type: "actions",
   actions,
 });

@@ -5,7 +5,7 @@ import {
   openSandwormLogin,
   seal,
   sealSandwormLogin,
-  works,
+  isTokenUsable,
 } from "@/features/auth/sandworm/sandworm-token";
 
 beforeEach(() =>
@@ -44,12 +44,12 @@ describe("the sealed Sandworm login", () => {
 
 describe("whether a token still works", () => {
   it("does while its end is ahead, and when no end was given", () => {
-    expect(works({ value: "a", expiresAt: inAnHour() })).toBe(true);
-    expect(works({ value: "a" })).toBe(true);
+    expect(isTokenUsable({ value: "a", expiresAt: inAnHour() })).toBe(true);
+    expect(isTokenUsable({ value: "a" })).toBe(true);
   });
 
   it("does not once its end has passed, or when there is none", () => {
-    expect(works({ value: "a", expiresAt: 1 })).toBe(false);
-    expect(works(undefined)).toBe(false);
+    expect(isTokenUsable({ value: "a", expiresAt: 1 })).toBe(false);
+    expect(isTokenUsable(undefined)).toBe(false);
   });
 });

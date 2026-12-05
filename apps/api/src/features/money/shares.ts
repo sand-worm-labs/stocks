@@ -4,7 +4,7 @@ import { STOCK_DECIMALS } from "@/features/strategies/trading/trade.constants";
 import { USDC_DECIMALS } from "@/infrastructure/chain/chains";
 import type { Pool } from "@/infrastructure/chain/stock-market";
 
-import { poolPriceOf } from "./swap-quote";
+import { computePoolPrice } from "./swap-quote";
 
 // What a share of a basket or a fund is worth. THE RULE here is the same as everywhere: only the test pools price what is held.
 
@@ -22,7 +22,7 @@ export function basketWorth(
   for (const { units, pool } of holdings) {
     if (units === 0n) continue;
     if (!pool) return undefined;
-    worth += Number(formatUnits(units, STOCK_DECIMALS)) * poolPriceOf(pool);
+    worth += Number(formatUnits(units, STOCK_DECIMALS)) * computePoolPrice(pool);
   }
   return worth;
 }

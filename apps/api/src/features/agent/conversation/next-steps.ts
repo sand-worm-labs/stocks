@@ -1,5 +1,5 @@
 import { isMissingSettings } from "@/features/strategies/brief/follow-up";
-import { symbolsOf } from "@/features/strategies/language/evaluate";
+import { listSymbols } from "@/features/strategies/language/evaluate";
 import type { StrategyRecord } from "@/features/strategies/types/strategy-record";
 
 import { MOST_SUGGESTIONS } from "../agent.constants";
@@ -11,7 +11,7 @@ export type Written = { hasResearch: boolean; hasReport: boolean };
 // Rules can't be built on until the person has said what to invest in and chosen their settings
 const isStillBeingSetUp = (record: StrategyRecord) =>
   record.stage === "rules" &&
-  (isMissingSettings(record) || !symbolsOf(record.strategy.root).length);
+  (isMissingSettings(record) || !listSymbols(record.strategy.root).length);
 
 /// What is left to do before buying, in order: research, backtest, report. Any of them can be skipped, so a step is offered
 /// without waiting for every one before it. Buying has the page's own button.

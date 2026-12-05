@@ -1,8 +1,8 @@
 import { analyzeBrief } from "@/features/strategies/brief/analyze";
-import { namedBy } from "@/features/strategies/brief/idea-coverage";
+import { findNamedItems } from "@/features/strategies/brief/idea-coverage";
 import type { RuleSpec } from "@/features/strategies/rules/spec";
 import type { DesignDraft } from "./pipeline.types";
-import { generatedName } from "./strategy-name";
+import { generateName } from "./strategy-name";
 import { RULE_TYPE } from "@/features/strategies/rules/rules.constants";
 
 // How long a strategy that hit its loss limit stays in cash, in trading days
@@ -41,11 +41,11 @@ export function draftFromIdea(brief: string): DesignDraft {
   ];
 
   return {
-    name: generatedName(brief),
+    name: generateName(brief),
     rules,
     goal: fields.goal?.value,
     horizon: fields.horizon?.value,
-    include: namedBy(brief),
+    include: findNamedItems(brief),
     avoid: fields.avoid.items,
     by: "rules",
   };

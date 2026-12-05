@@ -5,10 +5,10 @@ import {
   StrategyError,
   type StrategyService,
 } from "@/features/strategies/lifecycle/strategy-lifecycle";
-import { linesOf } from "@/features/money/wallet-lines";
+import { toLedgerLines } from "@/features/money/wallet-lines";
 import { marketSymbol } from "@/features/money/venue-prices";
 import type { StockChain } from "@/infrastructure/chain/stock-market";
-import { refOf } from "./plan";
+import { toTradeRef } from "./plan";
 
 export const confirmSchema = z.object({
   hash: z.string().regex(/^0x[a-fA-F0-9]{64}$/),
@@ -26,7 +26,7 @@ export async function confirmTrade(
   id: string,
   { hash, isClosing }: Confirmation
 ) {
-  const record = await service.owned(ownerId, id);
+  const record = await service.getOwned(ownerId, id);
   const isKnown = record.ledger?.some(
     ({ txHash }) => txHash?.toLowerCase() === hash.toLowerCase()
   );
@@ -44,7 +44,7 @@ export async function confirmTrade(
       422
     );
 
-  const own = trade.swaps.filter(({ ref }) => ref === refOf(id));
+  const own = trade.swaps.filter(({ ref }) => ref === toTradeRef(id));
   if (!own.length)
     throw new StrategyError(
       "That transaction has no trade for this strategy",
@@ -71,7 +71,7 @@ export async function confirmTrade(
   });
 
   const saved = await service.recordTrade(ownerId, id, {
-    lines: linesOf(swaps, trade.at.toISOString(), hash.toLowerCase()),
+    lines: toLedgerLines(swaps, trade.at.toISOString(), hash.toLowerCase()),
     isClosing,
   });
   return { status: saved.status };

@@ -45,21 +45,21 @@ describe("Sandworm's API as the person asking", () => {
     it("is where it is and their login there, for the Stocks MCP server to open it as them", async () => {
       process.env.TEST_SANDWORM_MCP_URL = "https://mcp.example.com/mcp";
       expect(
-        await new SandwormApi(sessionWith("live")).mcpAccess("user-1")
+        await new SandwormApi(sessionWith("live")).getMcpAccess("user-1")
       ).toEqual({ url: "https://mcp.example.com/mcp", token: "live" });
     });
 
     it("says to connect Sandworm when they have not, as a 401", async () => {
       process.env.TEST_SANDWORM_MCP_URL = "https://mcp.example.com/mcp";
       await expect(
-        new SandwormApi(sessionWith(undefined)).mcpAccess("user-1")
+        new SandwormApi(sessionWith(undefined)).getMcpAccess("user-1")
       ).rejects.toMatchObject({ status: 401 });
     });
 
     it("says so when Sandworm's MCP server isn't set up here, without looking for their login", async () => {
       const session = sessionWith("live");
       await expect(
-        new SandwormApi(session).mcpAccess("user-1")
+        new SandwormApi(session).getMcpAccess("user-1")
       ).rejects.toMatchObject({ status: 503 });
       expect(session.tokenOf).not.toHaveBeenCalled();
     });

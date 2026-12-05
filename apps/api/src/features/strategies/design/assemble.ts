@@ -5,10 +5,10 @@ import {
   NOT_SET,
   withRow,
 } from "@/features/strategies/brief/follow-up";
-import { aiCoverage } from "@/features/strategies/brief/ai-coverage";
-import { ideaCoverage } from "@/features/strategies/brief/idea-coverage";
-import { mentionedStocks } from "@/features/strategies/brief/mentioned";
-import { symbolsOf } from "@/features/strategies/language/evaluate";
+import { describeDesignCoverage } from "@/features/strategies/brief/ai-coverage";
+import { describeIdeaCoverage } from "@/features/strategies/brief/idea-coverage";
+import { findMentionedStocks } from "@/features/strategies/brief/mentioned";
+import { listSymbols } from "@/features/strategies/language/evaluate";
 import { isBuyable } from "@/features/market/stock";
 import { findStocks } from "@/features/market/matching/find-stocks";
 import type { RuleSpec } from "@/features/strategies/rules/spec";
@@ -29,7 +29,7 @@ const PICKING_LIQUIDITY = 100_000;
 export const MOST_STOCKS = 6;
 const BENCHMARK = "S&P 500";
 
-function named(items: string[], market: Market) {
+function findSymbolsNamed(items: string[], market: Market) {
   return items.flatMap(item =>
     findStocks(item, market).map(({ symbol }) => symbol)
   );
@@ -44,17 +44,17 @@ export function pickStocks(
   maxShare: number,
   minLiquidity = 0
 ) {
-  const out = new Set(named(avoid, market));
+  const out = new Set(findSymbolsNamed(avoid, market));
   const want = Math.min(MOST_STOCKS, Math.max(2, Math.ceil(1 / maxShare)));
-  return buyableNamed(include, market, minLiquidity)
+  return findBuyableNamed(include, market, minLiquidity)
     .filter(({ symbol }) => !out.has(symbol))
     .slice(0, want);
 }
 
 // Only what was asked for, deepest pool first. When nothing was, or none of it can be bought, there are no stocks: the person never gets one
 // they did not name.
-function buyableNamed(items: string[], market: Market, minLiquidity: number) {
-  const asked = new Set(named(items, market));
+function findBuyableNamed(items: string[], market: Market, minLiquidity: number) {
+  const asked = new Set(findSymbolsNamed(items, market));
   return market.stocks
     .filter(stock => isBuyable(stock) && (stock.liquidity ?? 0) >= minLiquidity)
     .filter(({ symbol }) => asked.has(symbol))
@@ -63,7 +63,7 @@ function buyableNamed(items: string[], market: Market, minLiquidity: number) {
 
 // The stocks held in equal parts, which is what buying and testing do with them: nothing ranks them, swaps them or weighs them by how
 // much they swing
-export function strategyOf(name: string, symbols: string[]): Strategy {
+export function buildEqualStrategy(name: string, symbols: string[]): Strategy {
   return {
     name,
     schedule: "monthly",
@@ -87,7 +87,7 @@ function includeText(
 
 // The stocks the AI chose that can really be bought on Base, inside the strategy's own liquidity rule, in the order it chose them. Anything
 // else it named is left out here, so a model can never put a stock in that doesn't exist or that the rules would refuse.
-function chosenStocks(symbols: string[], market: Market, minLiquidity: number) {
+function keepBuyableStocks(symbols: string[], market: Market, minLiquidity: number) {
   return [...new Set(symbols)]
     .flatMap(
       symbol => market.stocks.find(stock => stock.symbol === symbol) ?? []
@@ -110,9 +110,9 @@ function readFrom(brief: string, draft: DesignDraft, market: Market) {
   const { rules } = draft;
   const maxShare = limitOf(rules, RULE_TYPE.maxWeight)?.limit ?? PICKING_SHARE;
   const minLiquidity = limitOf(rules, RULE_TYPE.minLiquidity)?.amount;
-  const out = new Set(named(draft.avoid, market));
-  const outright = buyableNamed(
-    mentionedStocks(brief, market),
+  const out = new Set(findSymbolsNamed(draft.avoid, market));
+  const outright = findBuyableNamed(
+    findMentionedStocks(brief, market),
     market,
     minLiquidity ?? 0
   ).filter(({ symbol }) => !out.has(symbol));
@@ -144,7 +144,7 @@ export function assembleDesign(
   const budget = limitOf(rules, RULE_TYPE.budget)?.amount ?? 0;
   const maxShare = maxWeight ?? PICKING_SHARE;
 
-  const chosen = chosenStocks(draft.symbols ?? [], market, minLiquidity ?? 0);
+  const chosen = keepBuyableStocks(draft.symbols ?? [], market, minLiquidity ?? 0);
   const picked = chosen.length ? chosen : readFrom(brief, draft, market);
   const symbols = picked.map(({ symbol }) => symbol);
   const focus: DesignFocus = {
@@ -155,15 +155,15 @@ export function assembleDesign(
   };
   const coverage =
     draft.by === "ai"
-      ? aiCoverage({ focus, symbols, market, maxShare })
-      : ideaCoverage({ brief, symbols, market, maxShare });
+      ? describeDesignCoverage({ focus, symbols, market, maxShare })
+      : describeIdeaCoverage({ brief, symbols, market, maxShare });
 
   return {
     name,
     rules,
     focus,
     budget,
-    strategy: strategyOf(name, symbols),
+    strategy: buildEqualStrategy(name, symbols),
     summary: [
       { label: "Goal", value: draft.goal ?? NOT_SET },
       { label: "Horizon", value: draft.horizon ?? NOT_SET },
@@ -218,19 +218,19 @@ export function withStocks(
     unwanted,
     market,
     1 / MOST_STOCKS,
-    minLiquidityOf(record)
+    getMinLiquidity(record)
   );
   const symbols = picked.map(({ symbol }) => symbol);
   if (!symbols.length) return undefined;
 
-  return holding(record, symbols, wanted, unwanted);
+  return buildHoldingDraft(record, symbols, wanted, unwanted);
 }
 
-export const minLiquidityOf = (record: StrategyRecord) =>
+export const getMinLiquidity = (record: StrategyRecord) =>
   limitOf(record.rules, RULE_TYPE.minLiquidity)?.amount ?? 0;
 
 // A draft that holds these stocks, saying what was asked for
-function holding(
+function buildHoldingDraft(
   record: StrategyRecord,
   symbols: string[],
   include: string[],
@@ -240,7 +240,7 @@ function holding(
   return {
     ...record,
     summary: withRow(record.summary, INCLUDE_ROW, asked || NOT_SET),
-    strategy: strategyOf(record.name, symbols),
+    strategy: buildEqualStrategy(record.name, symbols),
     focus: { by: "ai", include, avoid, symbols },
     assumption: `You asked for ${asked || symbols.join(", ")}. This tests ${symbols.join(", ")}.`,
   };
@@ -252,10 +252,10 @@ export function withChangedStocks(
   { add = [], remove = [] }: FocusChange,
   market: Market
 ): StrategyRecord | undefined {
-  const held = symbolsOf(record.strategy.root);
-  const removed = new Set(named(remove, market));
+  const held = listSymbols(record.strategy.root);
+  const removed = new Set(findSymbolsNamed(remove, market));
   const kept = held.filter(symbol => !removed.has(symbol));
-  const found = buyableNamed(add, market, minLiquidityOf(record));
+  const found = findBuyableNamed(add, market, getMinLiquidity(record));
   const added = found
     .map(({ symbol }) => symbol)
     .filter(symbol => !kept.includes(symbol));
@@ -268,7 +268,7 @@ export function withChangedStocks(
     item => !remove.includes(item)
   );
   const avoid = (record.focus?.avoid ?? []).filter(item => !add.includes(item));
-  return holding(record, symbols, include, [...avoid, ...remove]);
+  return buildHoldingDraft(record, symbols, include, [...avoid, ...remove]);
 }
 
 /// A draft with what the person said afterwards of what it is for and what to invest in

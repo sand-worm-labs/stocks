@@ -34,7 +34,7 @@ export function buildStocks({
       seen.sources = [...(seen.sources ?? []), listing.source];
       continue;
     }
-    const stock = stockFrom(
+    const stock = buildStock(
       listing,
       pools.get(listing.address),
       profiles.get(ticker)
@@ -55,7 +55,7 @@ function markTestOnly(
   return { ...stock, isTestOnly: true };
 }
 
-function stockFrom(
+function buildStock(
   listing: Listing,
   pool: PoolQuote | undefined,
   profile: CompanyProfile | undefined
@@ -66,7 +66,7 @@ function stockFrom(
     name: listing.name,
     address: listing.address,
     isin: listing.isin,
-    description: shortDescription(listing.description),
+    description: toShortDescription(listing.description),
     totalSupply: listing.totalSupply,
     firstMintDate: listing.firstMintDate,
     sources: [listing.source],
@@ -92,7 +92,7 @@ function stockFrom(
 }
 
 // A token's description starts with a line of boilerplate about what a tokenized stock is; the part about the company is what is worth keeping
-function shortDescription(description: string | undefined) {
+function toShortDescription(description: string | undefined) {
   if (!description) return undefined;
   const [, about = description] = description.split(/\n\n/, 2);
   return about.split(/\n\n/)[0]?.slice(0, 400);

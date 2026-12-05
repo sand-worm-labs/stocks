@@ -3,7 +3,7 @@ import type { z } from "zod";
 
 import { StrategyError } from "@/features/strategies/lifecycle/strategy-lifecycle";
 
-import { whatIsWrong } from "./what-is-wrong";
+import { describeRefusal } from "./what-is-wrong";
 
 /// A body checked against its schema: `@Body(new ZodPipe(schema)) body`
 export class ZodPipe<S extends z.ZodTypeAny> implements PipeTransform {
@@ -12,7 +12,7 @@ export class ZodPipe<S extends z.ZodTypeAny> implements PipeTransform {
   transform(value: unknown): z.infer<S> {
     const parsed = this.schema.safeParse(value);
     if (!parsed.success) {
-      const faults = whatIsWrong(parsed.error);
+      const faults = describeRefusal(parsed.error);
       throw new StrategyError(
         `The request is missing something or has something wrong in it (${faults})`,
         400

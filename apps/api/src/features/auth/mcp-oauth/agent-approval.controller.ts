@@ -65,7 +65,7 @@ export class AgentApprovalController {
   // out is answered with the standard "sign in again" and the agent refreshes it, instead of failing in the middle of a tool. It also says whose
   // it is, so the app's own agent can keep its work with that person.
   @Get("whoami")
-  whoami(@Asking() { ownerId }: Caller) {
+  getWhoAmI(@Asking() { ownerId }: Caller) {
     return { ok: true, ownerId };
   }
 }

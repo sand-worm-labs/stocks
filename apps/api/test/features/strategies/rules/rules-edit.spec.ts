@@ -8,9 +8,9 @@ import { createLocalPipeline } from "@/features/strategies/design/local-pipeline
 import type { RuleSpec } from "@/features/strategies/rules/spec";
 import { MemoryStore as FileStore } from "../../../support/memory-store";
 import {
-  fixedRulesReason,
-  repeatedKinds,
-  repeatedReason,
+  explainFixedRules,
+  findRepeatedKinds,
+  explainRepeatedKinds,
 } from "@/features/strategies/rules/rules-edit";
 import {
   createStrategyService,
@@ -47,7 +47,7 @@ describe("editing a strategy's rules", () => {
       edited.summary.find(({ label }) => label === "Loss you can live with")
         ?.value
     ).toBe("−15%");
-    expect((await service.owned("u1", draft.id)).rules).toEqual(newRules);
+    expect((await service.getOwned("u1", draft.id)).rules).toEqual(newRules);
   });
 
   it("drops the loss row when the new rules have no portfolio stop", async () => {
@@ -129,7 +129,7 @@ describe("changing what a confirmed strategy invests in", () => {
 describe("adding one rule to a strategy's rules", () => {
   it("keeps the rules it had and puts the new one after them", async () => {
     const draft = await service.create("u1", BRIEF);
-    const before = (await service.owned("u1", draft.id)).rules;
+    const before = (await service.getOwned("u1", draft.id)).rules;
     const added = await service.addRule("u1", draft.id, {
       type: "stop-loss",
       limit: 0.1,
@@ -187,7 +187,7 @@ describe("adding one rule to a strategy's rules", () => {
       service.addRule("u1", draft.id, { type: "approval" }),
     ]);
 
-    const { rules } = await service.owned("u1", draft.id);
+    const { rules } = await service.getOwned("u1", draft.id);
     expect(rules.map(rule => rule.type).sort()).toEqual([
       "approval",
       "budget",
@@ -253,7 +253,7 @@ describe("removing a rule", () => {
     await expect(
       service.removeRule("u1", id, { type: "stop-loss" })
     ).rejects.toThrow(/nothing was removed/);
-    expect((await service.owned("u1", id)).rules).toEqual(FALLS);
+    expect((await service.getOwned("u1", id)).rules).toEqual(FALLS);
   });
 
   it("is for the owner only", async () => {
@@ -267,7 +267,7 @@ describe("removing a rule", () => {
 describe("repeatedKinds", () => {
   it("names the kinds that appear more than once", () => {
     expect(
-      repeatedKinds([
+      findRepeatedKinds([
         { type: "approval" },
         { type: "approval" },
         { type: "stop-loss", limit: 0.1 },
@@ -288,7 +288,7 @@ describe("an AI that sets the rules from the idea", () => {
     expect(draft.budget).toBe(2_000);
     expect(draft.stage).toBe("rules");
     expect(draft.assumption).toMatch(/your AI set/);
-    expect((await service.owned("u1", draft.id)).rules).toEqual(newRules);
+    expect((await service.getOwned("u1", draft.id)).rules).toEqual(newRules);
   });
 
   it("reads the idea itself when it is given no rules, as before", async () => {
@@ -341,7 +341,7 @@ describe("refusing a rule change", () => {
       { type: "budget", amount: 3_000 },
     ]);
 
-    await expect(editing).rejects.toThrow(repeatedReason(["budget"]));
+    await expect(editing).rejects.toThrow(explainRepeatedKinds(["budget"]));
   });
 
   it.each([
@@ -351,8 +351,8 @@ describe("refusing a rule change", () => {
   ] as const)(
     "says what a %s strategy is, not that it traded",
     (status, is) => {
-      expect(fixedRulesReason(status)).toContain(`This strategy ${is}`);
-      expect(fixedRulesReason(status)).toContain("make a revision");
+      expect(explainFixedRules(status)).toContain(`This strategy ${is}`);
+      expect(explainFixedRules(status)).toContain("make a revision");
     }
   );
 });

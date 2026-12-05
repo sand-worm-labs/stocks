@@ -1,10 +1,10 @@
 import { formatAmount } from "@/common/utils/format";
 import type { AgentBlock } from "@/features/agent/types/agent-message.types";
-import { ledgerOf } from "@/features/money/ledger";
+import { getLedger } from "@/features/money/ledger";
 import { LEDGER_KIND } from "@/features/money/trade.constants";
 import type { StrategyRecord } from "@/features/strategies/types/strategy-record";
 import { LINK, NOTE, TEXT } from "./conversation.constants";
-import { link, links, note, say } from "./replies";
+import { link, toLinks, note, say } from "./replies";
 
 // What happened to a strategy that the conversation should say, in the words the agent would have used when it happened. Each is kept once,
 // under its name, with the time it happened at, so the conversation reads in order from the idea on, wherever it was first opened.
@@ -15,7 +15,7 @@ export type Milestone = {
   at: Date;
 };
 
-const eventAt = (
+const findEventTime = (
   record: StrategyRecord,
   kind: StrategyRecord["events"][number]["kind"]
 ) => {
@@ -29,7 +29,7 @@ const day = new Intl.DateTimeFormat("en-GB", {
   timeZone: "UTC",
 });
 
-export function milestonesOf(record: StrategyRecord): Milestone[] {
+export function listMilestones(record: StrategyRecord): Milestone[] {
   const created = new Date(record.createdAt);
   const started = new Date(record.startedAt ?? record.updatedAt);
   const milestones: Milestone[] = [
@@ -48,12 +48,12 @@ export function milestonesOf(record: StrategyRecord): Milestone[] {
           worry.tone === "bad" ? "negative" : "warning"
         )
       );
-    blocks.push(links(link(LINK.openTheResults, "report", record.id)));
+    blocks.push(toLinks(link(LINK.openTheResults, "report", record.id)));
     // Never before the idea, and never after it went live, however the times were kept
     const at = new Date(
       Math.min(
         Math.max(
-          (eventAt(record, "ready") ?? created).getTime(),
+          (findEventTime(record, "ready") ?? created).getTime(),
           created.getTime() + 1
         ),
         started.getTime() - 1
@@ -67,7 +67,7 @@ export function milestonesOf(record: StrategyRecord): Milestone[] {
     milestones.push({
       key: "live",
       from: "agent",
-      blocks: [say(startedText(record))],
+      blocks: [say(describeStart(record))],
       at: started,
     });
   if (record.status === "closed" && record.closedAt) {
@@ -83,8 +83,8 @@ export function milestonesOf(record: StrategyRecord): Milestone[] {
   return milestones;
 }
 
-function startedText(record: StrategyRecord) {
-  const opening = ledgerOf(record).filter(
+function describeStart(record: StrategyRecord) {
+  const opening = getLedger(record).filter(
     ({ kind, at }) =>
       kind === LEDGER_KIND.buy &&
       Date.parse(at) <= Date.parse(record.startedAt ?? record.updatedAt) + 1000

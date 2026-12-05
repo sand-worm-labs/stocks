@@ -1,10 +1,10 @@
 import { formatCompactUsd } from "@/common/utils/format";
 import { findStocks } from "@/features/market/matching/find-stocks";
 import { isBuyable } from "@/features/market/stock";
-import { symbolsOf } from "@/features/strategies/language/evaluate";
+import { listSymbols } from "@/features/strategies/language/evaluate";
 import type { StrategyRecord } from "@/features/strategies/types/strategy-record";
 
-import { type FocusChange, minLiquidityOf, MOST_STOCKS } from "./assemble";
+import { type FocusChange, getMinLiquidity, MOST_STOCKS } from "./assemble";
 import type { Market } from "./pipeline.types";
 
 type Asked = {
@@ -14,7 +14,7 @@ type Asked = {
   minLiquidity: number;
 };
 
-function whyNot(item: string, { market, minLiquidity }: Asked) {
+function explainRefusal(item: string, { market, minLiquidity }: Asked) {
   const matches = findStocks(item, market);
   if (!matches.length) return "nothing on Base goes by that";
   const buyable = matches.filter(isBuyable);
@@ -28,28 +28,28 @@ function whyNot(item: string, { market, minLiquidity }: Asked) {
 }
 
 /// Each thing asked for that no stock held stands for, with the reason, so nothing is ever dropped without a word
-export function leftOut(asked: Asked) {
+export function findLeftOut(asked: Asked) {
   const { items, held, market } = asked;
   const isHeld = (item: string) =>
     findStocks(item, market).some(({ symbol }) => held.includes(symbol));
   return items
     .filter(item => !isHeld(item))
-    .map(item => `${item}: ${whyNot(item, asked)}`);
+    .map(item => `${item}: ${explainRefusal(item, asked)}`);
 }
 
 /// Why a change to the stocks changed none of them, said for each thing asked for
-export function whyUnchanged(
+export function explainNoChange(
   record: StrategyRecord,
   { include = [], add = [] }: FocusChange,
   market: Market
 ) {
-  const reasons = leftOut({
+  const reasons = findLeftOut({
     items: [...include, ...add],
-    held: symbolsOf(record.strategy.root),
+    held: listSymbols(record.strategy.root),
     market,
-    minLiquidity: minLiquidityOf(record),
+    minLiquidity: getMinLiquidity(record),
   });
-  const held = symbolsOf(record.strategy.root);
+  const held = listSymbols(record.strategy.root);
   const why = reasons.length
     ? reasons.join("; ")
     : add.length || include.length
@@ -65,13 +65,13 @@ export function focusReport(
   { include = [], add = [] }: FocusChange,
   market: Market
 ) {
-  const held = symbolsOf(after.strategy.root);
-  const had = symbolsOf(before.strategy.root);
-  const notAdded = leftOut({
+  const held = listSymbols(after.strategy.root);
+  const had = listSymbols(before.strategy.root);
+  const notAdded = findLeftOut({
     items: [...include, ...add],
     held,
     market,
-    minLiquidity: minLiquidityOf(after),
+    minLiquidity: getMinLiquidity(after),
   });
   const added = held.filter(symbol => !had.includes(symbol));
   const removed = had.filter(symbol => !held.includes(symbol));

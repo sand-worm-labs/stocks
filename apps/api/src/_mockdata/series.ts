@@ -27,7 +27,7 @@ export function makeGrowth(
     state = (state * 1_664_525 + 1_013_904_223) % 4_294_967_296;
     return state / 4_294_967_296;
   };
-  const returns = (months: number, total: number) => {
+  const generateReturns = (months: number, total: number) => {
     const steps = Array.from(
       { length: months },
       () => (next() - 0.5) * 2 * volatility
@@ -37,7 +37,7 @@ export function makeGrowth(
     return steps.map(step => step + shift);
   };
 
-  return [...returns(built, builtTotal), ...returns(held, heldTotal)].reduce(
+  return [...generateReturns(built, builtTotal), ...generateReturns(held, heldTotal)].reduce(
     (values, step) => [
       ...values,
       Number(((values.at(-1) ?? 100) * Math.exp(step)).toFixed(2)),

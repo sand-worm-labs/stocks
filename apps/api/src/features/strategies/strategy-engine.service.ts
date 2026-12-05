@@ -12,9 +12,9 @@ import { StocksService } from "@/features/market/stocks.service";
 import { YahooService } from "@/infrastructure/datasource/yahoo/yahoo.service";
 import { createStockChain } from "@/infrastructure/chain/stock-market";
 import {
-  pricesOfPools,
+  toPoolPrices,
   readPools,
-  walletSymbols,
+  listWalletSymbols,
 } from "@/features/money/venue-prices";
 import { createLocalPipeline } from "@/features/strategies/design/local-pipeline";
 import { ResearchFailure } from "@/features/research/research-failure";
@@ -58,7 +58,7 @@ function storeOver(strategies: StrategiesService): StrategyStore {
       const kept = await strategies.listRemoved(ownerId);
       return kept.map(read);
     },
-    removedBefore: cutoff => strategies.removedBefore(cutoff),
+    removedBefore: cutoff => strategies.findRemovedBefore(cutoff),
     purge: id => strategies.purge(id),
     async save(record) {
       try {
@@ -73,11 +73,11 @@ function storeOver(strategies: StrategiesService): StrategyStore {
 
 // Real daily prices for research. When Yahoo's side says why a stock can't be tested, that is what the person is told, since it is about
 // their stock.
-function pricesFrom(yahoo: YahooService): GetDailyPrices {
+function createPriceReader(yahoo: YahooService): GetDailyPrices {
   const logger = new Logger("Prices");
   return async (tickers, years = DEFAULT_YEARS) => {
     try {
-      return await yahoo.dailyPrices(tickers, years);
+      return await yahoo.getDailyPrices(tickers, years);
     } catch (error) {
       if (error instanceof UnprocessableEntityException)
         throw new ResearchFailure(error.message);
@@ -116,22 +116,22 @@ export class StrategyEngine
       pipeline: createLocalPipeline(reportMockData[1]!),
       producer: getProducer({
         market: () => stocks.source.getStocks(),
-        getPrices: pricesFrom(yahoo),
+        getPrices: createPriceReader(yahoo),
       }),
-      prices: () => stocks.prices(),
-      market: () => stocks.market(),
+      prices: () => stocks.readPrices(),
+      market: () => stocks.readMarket(),
     });
   }
 
   /// The test market's pools of the stocks that wallet strategies among these hold
-  pools(records: StrategyRecord[]) {
-    return readPools(this.chain, walletSymbols(records));
+  readPoolsOf(records: StrategyRecord[]) {
+    return readPools(this.chain, listWalletSymbols(records));
   }
 
   /// What those pools price the stocks at: how the strategies are valued
-  async poolPrices(records: StrategyRecord[]) {
-    const pools = await this.pools(records);
-    return pricesOfPools(pools);
+  async readPoolPrices(records: StrategyRecord[]) {
+    const readPoolsOf = await this.readPoolsOf(records);
+    return toPoolPrices(readPoolsOf);
   }
 
   /// Research that Sandworm does from here runs inside this process, so the ones still marked as going when it starts were stopped by the last
@@ -149,7 +149,7 @@ export class StrategyEngine
     );
     this.trashTimer.unref();
     const left = await this.strategies
-      .sandwormRunsInProgress()
+      .findSandwormRunsInProgress()
       .catch((error: unknown) => {
         this.logger.error(error);
         return [];

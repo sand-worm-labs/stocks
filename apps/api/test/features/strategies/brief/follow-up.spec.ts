@@ -1,7 +1,7 @@
 import {
-  answersIn,
+  readAnswers,
   HORIZON_ROW,
-  missingFields,
+  findMissingFields,
   NOT_SET,
   withRow,
 } from "@/features/strategies/brief/follow-up";
@@ -32,7 +32,7 @@ describe("an idea that gives no numbers", () => {
   });
 
   it("is asked for each of them", () => {
-    expect(missingFields(design)).toEqual([
+    expect(findMissingFields(design)).toEqual([
       "stocks",
       "budget",
       "horizon",
@@ -42,7 +42,7 @@ describe("an idea that gives no numbers", () => {
   });
 
   it("takes them all from one reply", () => {
-    const answers = answersIn(
+    const answers = readAnswers(
       "500 USDC to grow over 3 years, sell everything at −20%, max 30% per stock",
       design
     );
@@ -58,12 +58,12 @@ describe("an idea that gives no numbers", () => {
       rules: answers!.rules,
       summary: withRow(design.summary, HORIZON_ROW, answers!.horizon!),
     };
-    expect(missingFields(filled)).toEqual([]);
+    expect(findMissingFields(filled)).toEqual([]);
   });
 
   it("asks again only for what a reply left out", () => {
-    const answers = answersIn("500 USDC", design)!;
-    const missing = missingFields({
+    const answers = readAnswers("500 USDC", design)!;
+    const missing = findMissingFields({
       rules: answers.rules,
       summary: design.summary,
     });
@@ -72,9 +72,9 @@ describe("an idea that gives no numbers", () => {
   });
 
   it("leaves a question, and a rule already set, alone", () => {
-    expect(answersIn("what if it drops 20%?", design)).toBeUndefined();
+    expect(readAnswers("what if it drops 20%?", design)).toBeUndefined();
     expect(
-      answersIn("900 USDC", {
+      readAnswers("900 USDC", {
         ...design,
         rules: [{ type: "budget", amount: 500 }],
       })
@@ -83,10 +83,10 @@ describe("an idea that gives no numbers", () => {
 
   it("takes what to invest in and what it is for from a reply", () => {
     const empty = assembleDesign("200 usdc", draftFromIdea("200 usdc"), market);
-    expect(missingFields(empty)).toEqual(
+    expect(findMissingFields(empty)).toEqual(
       expect.arrayContaining(["stocks", "goal"])
     );
-    const answers = answersIn(
+    const answers = readAnswers(
       "put it in tesla and apple, to grow",
       empty,
       market

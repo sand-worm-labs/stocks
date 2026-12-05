@@ -4,7 +4,7 @@ import type { FastifyReply } from "fastify";
 
 export const NDJSON_TYPE = "application/x-ndjson";
 
-async function* linesOf(items: AsyncIterable<unknown>) {
+async function* toJsonLines(items: AsyncIterable<unknown>) {
   for await (const item of items) yield `${JSON.stringify(item)}\n`;
 }
 
@@ -18,5 +18,5 @@ export function streamLines(
     .header("Content-Type", NDJSON_TYPE)
     .header("Cache-Control", "no-cache, no-transform")
     .header("X-Accel-Buffering", "no")
-    .send(Readable.from(linesOf(items)));
+    .send(Readable.from(toJsonLines(items)));
 }

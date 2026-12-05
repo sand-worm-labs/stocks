@@ -3,7 +3,7 @@ import { ApiTags } from "@nestjs/swagger";
 
 import { Asking, Caller } from "@/core/decorators/asking.decorator";
 import { ForPeople } from "@/core/decorators/for-people.decorator";
-import { activityOf } from "./strategy-activity";
+import { listRecordActivity } from "./strategy-activity";
 
 import { StrategyEngine } from "@/features/strategies/strategy-engine.service";
 
@@ -18,7 +18,7 @@ export class ActivityController {
   async list(@Asking() { ownerId }: Caller) {
     const strategies = await this.engine.steps.list(ownerId);
     return strategies
-      .flatMap(activityOf)
+      .flatMap(listRecordActivity)
       .sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
   }
 }

@@ -5,7 +5,7 @@ import {
 } from "@/features/strategies/brief/brief.constants";
 import type { SettingField } from "@/features/strategies/brief/brief.types";
 import {
-  missingFields,
+  findMissingFields,
   type Settings,
 } from "@/features/strategies/brief/follow-up";
 import type { Market } from "@/features/strategies/design/pipeline.types";
@@ -21,7 +21,7 @@ import {
   PLAIN_WORDING,
 } from "./question.constants";
 
-const choice = (values: readonly string[]): QuestionInput => ({
+const toChoiceInput = (values: readonly string[]): QuestionInput => ({
   kind: "choice",
   options: values.map(value => ({
     value,
@@ -31,7 +31,7 @@ const choice = (values: readonly string[]): QuestionInput => ({
   allowsOther: true,
 });
 
-const percent = (suggestions: number[]): QuestionInput => ({
+const toPercentInput = (suggestions: number[]): QuestionInput => ({
   kind: "percent",
   min: LEAST_LIMIT,
   max: 1,
@@ -39,7 +39,7 @@ const percent = (suggestions: number[]): QuestionInput => ({
 });
 
 // How each thing is answered. Nothing for stocks when the market can't be read, as there would be none to pick.
-function inputFor(
+function buildInput(
   field: SettingField,
   market: Market
 ): QuestionInput | undefined {
@@ -52,13 +52,13 @@ function inputFor(
         suggestions: BUDGET_SUGGESTIONS,
       };
     case "goal":
-      return choice(BRIEF_GOALS);
+      return toChoiceInput(BRIEF_GOALS);
     case "horizon":
-      return choice(BRIEF_HORIZONS);
+      return toChoiceInput(BRIEF_HORIZONS);
     case "portfolio-stop":
-      return percent(LOSS_LIMIT_SUGGESTIONS);
+      return toPercentInput(LOSS_LIMIT_SUGGESTIONS);
     case "max-weight":
-      return percent(MAX_WEIGHT_SUGGESTIONS);
+      return toPercentInput(MAX_WEIGHT_SUGGESTIONS);
     case "stocks": {
       // Only what can be bought is offered: a pick that is then refused is a question asked for nothing
       const buyable = market.stocks.filter(isBuyable);
@@ -74,9 +74,9 @@ function inputFor(
 }
 
 /// A question for each thing the person has still to choose, written without a model: plain words, and nothing recommended
-export function questionsFor(settings: Settings, market: Market): Question[] {
-  return missingFields(settings).flatMap(field => {
-    const input = inputFor(field, market);
+export function buildQuestions(settings: Settings, market: Market): Question[] {
+  return findMissingFields(settings).flatMap(field => {
+    const input = buildInput(field, market);
     if (!input) return [];
     return [{ id: field, field, ...PLAIN_WORDING[field], input }];
   });

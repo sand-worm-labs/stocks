@@ -49,7 +49,7 @@ const UNIT_DUST = 1e-9;
 
 // How the strategy started: the money put in, and the stocks it bought with it. A strategy kept without a ledger (in a file, before it had
 // one) gets this made from what it holds, the way the API makes it when the strategy first goes live.
-export function openingLedger({
+export function buildOpeningLedger({
   funding,
   holdings,
   startedAt,
@@ -76,14 +76,14 @@ export function openingLedger({
   ];
 }
 
-export const ledgerOf = (record: StrategyRecord) =>
-  record.ledger ?? openingLedger(record);
+export const getLedger = (record: StrategyRecord) =>
+  record.ledger ?? buildOpeningLedger(record);
 
 type Price = (symbol: string) => number | undefined;
 
 // Money put in, and what is bought with it: spread over the stocks that still have room under the cap, in proportion to that room, with
 // what can't be placed left as cash. Each purchase pays the swap fee out of the money put in.
-export function depositLines(
+export function buildDepositLines(
   record: StrategyRecord,
   amount: number,
   room: { symbol: string; spend: number }[],
@@ -122,7 +122,7 @@ export function withdrawLine(
   amount: number,
   at: string
 ): LedgerLine {
-  const { cash } = positionsOf(ledgerOf(record));
+  const { cash } = positionsOf(getLedger(record));
   if (!(amount > 0)) throw new LedgerError("Take out an amount");
   if (amount > cash + DUST)
     throw new LedgerError(
@@ -132,7 +132,7 @@ export function withdrawLine(
 }
 
 // A share of one stock, or of every stock, sold at today's price; the swap fee comes off what is received.
-export function saleLines(
+export function buildSaleLines(
   record: StrategyRecord,
   symbols: string[],
   share: number,
@@ -141,7 +141,7 @@ export function saleLines(
 ): LedgerLine[] {
   if (!(share > 0 && share <= 1))
     throw new LedgerError("Choose how much to sell");
-  const { holdings } = positionsOf(ledgerOf(record));
+  const { holdings } = positionsOf(getLedger(record));
   const chosen = holdings.filter(({ symbol }) => symbols.includes(symbol));
   if (!chosen.length) throw new LedgerError("That isn't held");
 
@@ -168,6 +168,6 @@ export function withLines(
   record: StrategyRecord,
   lines: LedgerLine[]
 ): StrategyRecord {
-  const ledger = [...ledgerOf(record), ...lines];
+  const ledger = [...getLedger(record), ...lines];
   return { ...record, ledger, ...positionsOf(ledger) };
 }

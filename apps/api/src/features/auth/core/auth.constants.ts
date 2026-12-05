@@ -4,7 +4,7 @@ export const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7;
 
 // Every page needs a signed-in account except the sign-in page itself, so there is no list of protected pages to keep up to date.
 // Signing in is required unless AUTH_REQUIRED is set to "false", for working on the app without a wallet.
-export const authRequired = () => settings().auth.isRequired;
+export const isAuthRequired = () => settings().auth.isRequired;
 
 // The one person there is when sign-in is switched off. A real account id has this shape (a uuid), which is what the database keeps
 // strategies under, so working locally goes through the same code as everyone else.

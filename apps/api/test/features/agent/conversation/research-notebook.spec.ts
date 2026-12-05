@@ -1,4 +1,4 @@
-import { researchNotebookOf } from "@/features/agent/conversation/research-notebook";
+import { findResearchNotebook } from "@/features/agent/conversation/research-notebook";
 import type { AgentBlock } from "@/features/agent/types/agent-message.types";
 import type { ResearchRun } from "@/features/strategies/types/strategy-record";
 
@@ -20,7 +20,7 @@ describe("the research notebook of a conversation", () => {
   it("is the latest one worked in", () => {
     const blocks = [worked(linkTo("c")), worked(RESEARCH), worked()];
 
-    expect(researchNotebookOf(blocks)).toBe(RESEARCH);
+    expect(findResearchNotebook(blocks)).toBe(RESEARCH);
   });
 
   it("is never the one the backtest's report links to", () => {
@@ -28,13 +28,13 @@ describe("the research notebook of a conversation", () => {
     // The same notebook, linked at one of its blocks
     const blocks = [worked(RESEARCH), worked(`${BACKTEST}?block=1`)];
 
-    expect(researchNotebookOf(blocks, report)).toBe(RESEARCH);
+    expect(findResearchNotebook(blocks, report)).toBe(RESEARCH);
   });
 
   it("is never the one a backtest is filling now", () => {
     const running = run({ progress: [{ url: BACKTEST }, {}] });
 
-    expect(researchNotebookOf([worked(BACKTEST)], running)).toBeUndefined();
+    expect(findResearchNotebook([worked(BACKTEST)], running)).toBeUndefined();
   });
 
   it("is never one a backtest run was told in", () => {
@@ -46,6 +46,6 @@ describe("the research notebook of a conversation", () => {
     };
     const blocks = [worked(RESEARCH), told, worked(linkTo("b", "notebook"))];
 
-    expect(researchNotebookOf(blocks)).toBe(RESEARCH);
+    expect(findResearchNotebook(blocks)).toBe(RESEARCH);
   });
 });

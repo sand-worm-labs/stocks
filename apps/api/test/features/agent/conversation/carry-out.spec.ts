@@ -1,4 +1,4 @@
-import { carryOut } from "@/features/agent/conversation/carry-out";
+import { executeStep } from "@/features/agent/conversation/carry-out";
 import type { StrategyEngine } from "@/features/strategies/strategy-engine.service";
 
 // A confirmed tool never touches the strategy's own steps
@@ -6,7 +6,7 @@ const steps = {} as StrategyEngine["steps"];
 
 const confirmed = async (tool: string, result: string) => {
   const step = { kind: "tool" as const, tool, args: {} };
-  const answered = await carryOut(
+  const answered = await executeStep(
     steps,
     "owner",
     "s1",

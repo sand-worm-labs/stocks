@@ -3,13 +3,13 @@ import { findStocks } from "@/features/market/matching/find-stocks";
 import { SECTOR_WORDS, NOT_A_COMPANY, NOT_A_KIND } from "./brief.constants";
 import { parseBrief } from "./parse";
 import {
-  aiCoverage,
+  describeDesignCoverage,
   hasMarket,
   NO_STOCKS_DETAIL,
-  unavailableCoverage,
+  getUnavailableCoverage,
 } from "./ai-coverage";
 import { formatPercent } from "@/common/utils/format";
-import { symbolsOf } from "@/features/strategies/language/evaluate";
+import { listSymbols } from "@/features/strategies/language/evaluate";
 import type { Market } from "@/features/strategies/design/pipeline.types";
 import type { StrategyRecord } from "@/features/strategies/types/strategy-record";
 import { RULE_TYPE } from "@/features/strategies/rules/rules.constants";
@@ -42,7 +42,7 @@ const list = (items: string[]) =>
     : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
 
 // Examples a person gives for a kind of company: "(Exxon, Chevron and Shell)", "such as Tesla, Nvidia". Only what is written as a name.
-function namedExamples(text: string) {
+function findNamedExamples(text: string) {
   const lists = [
     ...text.matchAll(/\(([^()]{2,120})\)/g),
     ...text.matchAll(
@@ -63,7 +63,7 @@ function namedExamples(text: string) {
   );
 }
 
-function sectorWords(text: string) {
+function findSectorWords(text: string) {
   return SECTOR_WORDS.filter(word =>
     new RegExp(String.raw`\b${escape(word)}\b`, "i").test(text)
   );
@@ -73,7 +73,7 @@ function sectorWords(text: string) {
 const KIND_PATTERN =
   /\b((?:[a-z][\w&-]*\s+){0,2}[a-z][\w&-]*)\s+(?:companies|stocks|shares|firms|startups|businesses)\b/gi;
 
-export function kindsOf(text: string) {
+export function findCompanyKinds(text: string) {
   return Array.from(text.matchAll(KIND_PATTERN), ([, phrase = ""]) => {
     // "no technology companies" asks for no kind at all, least of all the one it refuses
     if (/\b(?:no|not|avoid|without)\b/i.test(phrase)) return "";
@@ -87,7 +87,7 @@ export function kindsOf(text: string) {
 }
 
 // Words too broad to read anywhere ("food tech"), which say what is meant right after "in": "500 in tech"
-const broadWords = (text: string) =>
+const findBroadWords = (text: string) =>
   Array.from(
     text.matchAll(
       /\b(?:in|into)\s+(tech|technology|healthcare)\b(?!\s+(?:\w+\s+)?(?:companies|stocks))/gi
@@ -96,15 +96,15 @@ const broadWords = (text: string) =>
   );
 
 // Everything the idea names that has to be found on Base: its themes, its kinds of company, and the companies it gives as examples
-export function namedBy(text: string) {
+export function findNamedItems(text: string) {
   const { include, avoid } = parseBrief(text);
   const avoided = new Set(avoid.items.map(item => item.toLowerCase()));
   const all = [
     ...include.items,
-    ...sectorWords(text),
-    ...namedExamples(text),
-    ...kindsOf(text),
-    ...broadWords(text),
+    ...findSectorWords(text),
+    ...findNamedExamples(text),
+    ...findCompanyKinds(text),
+    ...findBroadWords(text),
   ];
   const unique = all.filter(
     (item, i) =>
@@ -134,15 +134,15 @@ type Input = {
   maxShare?: number;
 };
 
-export function ideaCoverage({
+export function describeIdeaCoverage({
   brief,
   symbols,
   market,
   maxShare,
 }: Input): IdeaCoverage {
   // With no stocks to look in, every name would look missing: that is said as it is, not as "nothing matches"
-  if (!hasMarket(market)) return unavailableCoverage();
-  const named = namedBy(brief);
+  if (!hasMarket(market)) return getUnavailableCoverage();
+  const named = findNamedItems(brief);
   const couldntMatch = named.filter(item => !isFound(item, market));
   const listedOnly = [
     ...new Set(
@@ -242,16 +242,16 @@ export function ideaCoverage({
 }
 
 /// The coverage of a strategy that is made: what its idea named against what is on Base now, and what its rules will actually test
-export function coverageOf(
+export function describeRecordCoverage(
   record: StrategyRecord,
   market: Market
 ): IdeaCoverage {
   const maxShare = record.rules.find(
     rule => rule.type === RULE_TYPE.maxWeight
   )?.limit;
-  const symbols = symbolsOf(record.strategy.root);
+  const symbols = listSymbols(record.strategy.root);
   // A strategy the person's AI designed is judged on the stocks it chose; one read by fixed rules, on what its idea's words named
   if (record.focus?.by === "ai")
-    return aiCoverage({ focus: record.focus, symbols, market, maxShare });
-  return ideaCoverage({ brief: record.brief, symbols, market, maxShare });
+    return describeDesignCoverage({ focus: record.focus, symbols, market, maxShare });
+  return describeIdeaCoverage({ brief: record.brief, symbols, market, maxShare });
 }

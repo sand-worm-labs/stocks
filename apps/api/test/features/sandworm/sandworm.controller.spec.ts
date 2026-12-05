@@ -89,7 +89,7 @@ describe("the calls passed on to Sandworm", () => {
     const { reply } = answerWith();
     const query = { query: "query { me { id } }", variables: { a: 1 } };
 
-    expect(await controller.graphql(ME, query, reply)).toEqual({
+    expect(await controller.forwardGraphql(ME, query, reply)).toEqual({
       errors: [{ message: "No access" }],
     });
     expect(forward).toHaveBeenCalledWith("POST", "/graphql", query);

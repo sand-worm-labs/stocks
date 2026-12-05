@@ -22,9 +22,9 @@ import {
   type StrategyService,
 } from "@/features/strategies/lifecycle/strategy-lifecycle";
 import { ThinPoolError } from "@/features/strategies/lifecycle/strategy-error";
-import { offScheduleReason } from "@/features/strategies/rules/off-schedule";
+import { findOffScheduleReason } from "@/features/strategies/rules/off-schedule";
 import {
-  buyRefusal,
+  findBuyRefusal,
   limitPriceOf,
   testOnlyOf,
   type Listed,
@@ -44,8 +44,8 @@ import type { StrategyRecord } from "@/features/strategies/types/strategy-record
 import { USDC_DECIMALS } from "@/infrastructure/chain/chains";
 import { basketAbi } from "@/infrastructure/chain/stock-market.abi";
 import type { Pool, StockChain } from "@/infrastructure/chain/stock-market";
-import { reasonNotToBuy } from "@/features/money/price-guard";
-import { poolPriceOf, quoteSwap } from "@/features/money/swap-quote";
+import { findReasonNotToBuy } from "@/features/money/price-guard";
+import { computePoolPrice, quoteSwap } from "@/features/money/swap-quote";
 import { marketSymbol } from "@/features/money/venue-prices";
 import { RULE_TYPE } from "@/features/strategies/rules/rules.constants";
 
@@ -84,12 +84,12 @@ export const planSchema = z.discriminatedUnion("action", [
 export type PlanRequest = z.infer<typeof planSchema>;
 
 // What a strategy's trades are marked with on the chain, so a transaction can only be recorded for the strategy it was made for
-export const refOf = (strategyId: string): Hex =>
+export const toTradeRef = (strategyId: string): Hex =>
   keccak256(toBytes(strategyId));
 
 type Wanted = { symbol: string; token: Address; pool: Pool; amountIn: bigint };
 
-const usdcUnits = (value: number) =>
+const toUsdcUnits = (value: number) =>
   parseUnits(value.toFixed(USDC_DECIMALS), USDC_DECIMALS);
 const asUsdc = (value: bigint) => Number(formatUnits(value, USDC_DECIMALS));
 const asStock = (value: bigint) => Number(formatUnits(value, STOCK_DECIMALS));
@@ -101,7 +101,7 @@ const refuse = (
 };
 
 // The token and pool of each stock named, refused if the market has none for one of them
-async function marketOf(chain: StockChain, names: string[]) {
+async function findStockMarkets(chain: StockChain, names: string[]) {
   const tokens = await chain.tokens();
   return Promise.all(
     names.map(async symbol => {
@@ -145,12 +145,12 @@ async function spendOf(
   const held = positionsOf(record.ledger ?? []).holdings;
   if (!held.length) refuse("It holds nothing to add to", 409);
   // Valued at the pools' own prices, which is what the purchase is made at
-  const market = await marketOf(
+  const market = await findStockMarkets(
     chain,
     held.map(({ symbol }) => symbol)
   );
   const valued = held.map((holding, i) => {
-    const price = poolPriceOf(market[i]!.pool);
+    const price = computePoolPrice(market[i]!.pool);
     return { ...holding, value: holding.units * price };
   });
   const cap =
@@ -187,7 +187,7 @@ export function spreadOf(
   }));
 }
 
-async function buyLegs(
+async function planBuyLegs(
   chain: StockChain,
   record: StrategyRecord,
   request: Extract<PlanRequest, { action: typeof TRADE_SIDE.buy }>
@@ -195,12 +195,12 @@ async function buyLegs(
   if (request.amount < MIN_BUY_AMOUNT)
     refuse(`The least you can buy is ${MIN_BUY_AMOUNT} USDC`, 400);
   const spends = await spendOf(chain, record, request.amount, request.symbols);
-  const market = await marketOf(
+  const market = await findStockMarkets(
     chain,
     spends.map(({ symbol }) => symbol)
   );
   return market
-    .map((stock, i) => ({ ...stock, amountIn: usdcUnits(spends[i]!.spend) }))
+    .map((stock, i) => ({ ...stock, amountIn: toUsdcUnits(spends[i]!.spend) }))
     .filter(leg => leg.amountIn > 0n);
 }
 
@@ -219,7 +219,7 @@ async function sellLegs(
   const held = named ? all.filter(({ symbol }) => named.includes(symbol)) : all;
   if (!held.length) refuse("That isn't held");
 
-  const market = await marketOf(
+  const market = await findStockMarkets(
     chain,
     held.map(({ symbol }) => symbol)
   );
@@ -260,7 +260,7 @@ async function sellLegs(
 }
 
 // What the rules about buying are checked against: this buy, and what is already in
-function purchaseOf(
+function toPurchase(
   record: StrategyRecord,
   amount: number,
   quoted: { symbol: string; amountIn: bigint; amountOut: bigint }[]
@@ -277,7 +277,7 @@ function purchaseOf(
 }
 
 // The fewest tokens a buy may hand over: what the slippage allows, or more when a limit price asks for it
-function leastFor(
+function computeLeastOut(
   { rules }: StrategyRecord,
   symbol: string,
   amountIn: bigint,
@@ -294,19 +294,19 @@ function leastFor(
 // nothing else stands in the way, and their yes lifts that rule for this buy only. A stock with no pool on Base is asked about too.
 function checkBuyRules(
   rules: StrategyRecord["rules"],
-  purchase: Parameters<typeof buyRefusal>[1],
+  purchase: Parameters<typeof findBuyRefusal>[1],
   stocks: Listed[],
   isThinPoolAccepted = false
 ) {
   const isFloor = ({ type }: (typeof rules)[number]) =>
     type === RULE_TYPE.minLiquidity;
   const others = rules.filter(rule => !isFloor(rule));
-  const refusal = buyRefusal(others, purchase, stocks);
+  const refusal = findBuyRefusal(others, purchase, stocks);
   if (refusal) refuse(refusal, 409);
   if (isThinPoolAccepted) return;
 
   const floors = rules.filter(isFloor);
-  const thin = buyRefusal(floors, purchase, stocks);
+  const thin = findBuyRefusal(floors, purchase, stocks);
   if (thin) throw new ThinPoolError(thin);
 
   const testOnly = testOnlyOf(purchase, stocks);
@@ -329,7 +329,7 @@ export async function planTrade(
   // Each stock's daily prices and pool on the real market, asked for only when a rule reads them
   listed: () => Promise<Listed[]> = async () => []
 ) {
-  const record = await service.owned(ownerId, id);
+  const record = await service.getOwned(ownerId, id);
   if (record.status === "closed") refuse("This strategy is closed", 409);
   if (record.status === "live" && record.funding?.mode !== "live")
     refuse(
@@ -341,7 +341,7 @@ export async function planTrade(
   checkWallet(record, from);
   const waiting =
     request.action === TRADE_SIDE.buy
-      ? offScheduleReason(record.rules, now)
+      ? findOffScheduleReason(record.rules, now)
       : undefined;
   if (waiting) refuse(waiting, 409);
 
@@ -349,7 +349,7 @@ export async function planTrade(
     request.action === TRADE_SIDE.buy ? TRADE_SIDE.buy : TRADE_SIDE.sell;
   const wanted =
     request.action === TRADE_SIDE.buy
-      ? await buyLegs(chain, record, request)
+      ? await planBuyLegs(chain, record, request)
       : await sellLegs(chain, record, from, request);
   if (!wanted.length) refuse("There is nothing to trade");
   if (side === TRADE_SIDE.buy) {
@@ -361,9 +361,9 @@ export async function planTrade(
     );
     const pools = wanted.map(({ symbol, pool }) => ({
       symbol,
-      price: poolPriceOf(pool),
+      price: computePoolPrice(pool),
     }));
-    const reason = reasonNotToBuy(pools, market);
+    const reason = findReasonNotToBuy(pools, market);
     if (reason) refuse(reason, 409);
   }
 
@@ -378,7 +378,7 @@ export async function planTrade(
   // Checked on the quote, so a price rule is about what would really be paid
   if (request.action === TRADE_SIDE.buy) {
     const stocks = await listed();
-    const purchase = purchaseOf(record, request.amount, quoted);
+    const purchase = toPurchase(record, request.amount, quoted);
     checkBuyRules(record.rules, purchase, stocks, request.buyThinPool);
   }
 
@@ -428,7 +428,7 @@ export async function planTrade(
     side === TRADE_SIDE.buy
       ? quoted.map(leg => ({
           ...leg,
-          minOut: leastFor(record, leg.symbol, leg.amountIn, leg.minOut),
+          minOut: computeLeastOut(record, leg.symbol, leg.amountIn, leg.minOut),
         }))
       : quoted;
   const legs = bounded.map(({ token, amountIn, minOut }) => ({
@@ -439,7 +439,7 @@ export async function planTrade(
   const data = encodeFunctionData({
     abi: basketAbi,
     functionName: side,
-    args: [refOf(id), legs, deadline],
+    args: [toTradeRef(id), legs, deadline],
   });
   const trade = {
     to: TEST_MARKET.basket as Address,

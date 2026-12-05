@@ -4,36 +4,36 @@ import type { Intent } from "./understand";
 import { CHIP, LINK, NOTE, TEXT } from "./conversation.constants";
 import { MONEY_INTENTS } from "./understand.constants";
 import {
-  cashReply,
-  closedReply,
-  helpReply,
-  holdingsReply,
-  researchReply,
-  rulesReply,
-  standingReply,
+  buildCashReply,
+  buildClosedReply,
+  buildHelpReply,
+  buildHoldingsReply,
+  buildResearchReply,
+  buildRulesReply,
+  buildStandingReply,
 } from "./read-answers";
-import { link, links, note, offer, reply, say } from "./replies";
+import { link, toLinks, note, offer, reply, say } from "./replies";
 import {
   closeReply,
   confirmReply,
-  lockedReply,
-  moreOfReply,
+  buildLockedReply,
+  buildMoreOfReply,
   sellReply,
   takeOutCashReply,
 } from "./step-proposals";
 
 // Why money can't be moved yet, for a strategy that is not trading, with where to go next
-function notTradingReply({ record }: Context): Reply {
+function buildNotTradingReply({ record }: Context): Reply {
   if (record.status === "unbuildable") {
     return reply(
       say(TEXT.notTrading.unbuildable),
-      links(link(LINK.changeIt, "rules", record.id))
+      toLinks(link(LINK.changeIt, "rules", record.id))
     );
   }
   if (record.stage === "rules") {
     return reply(
       say(TEXT.notTrading.atRules),
-      links(link(LINK.editRules, "rules", record.id))
+      toLinks(link(LINK.editRules, "rules", record.id))
     );
   }
   if (record.stage === "researching") {
@@ -42,12 +42,12 @@ function notTradingReply({ record }: Context): Reply {
       : TEXT.notTrading.researching;
     return reply(
       say(said),
-      links(link(LINK.watchTheResearch, "portfolio", record.id))
+      toLinks(link(LINK.watchTheResearch, "portfolio", record.id))
     );
   }
   return reply(
     say(TEXT.notTrading.researched),
-    links(
+    toLinks(
       link(LINK.reviewAndTrade, "portfolio", record.id, "dark"),
       link(LINK.results, "report", record.id)
     )
@@ -63,7 +63,7 @@ function deleteReply({ record }: Context): Reply {
   }
   return reply(say(TEXT.delete.howTo));
 }
-const tradesFromWallet = ({ record }: Context) =>
+const isTradingFromWallet = ({ record }: Context) =>
   record.funding?.mode !== "testnet";
 
 /// What the agent says to one thing the person asked, from the strategy as it stands. What can be said at any stage is said; a step that moves
@@ -71,20 +71,20 @@ const tradesFromWallet = ({ record }: Context) =>
 export function answer(intent: Intent, context: Context): Reply {
   switch (intent.kind) {
     case "rules":
-      return rulesReply(context);
+      return buildRulesReply(context);
     case "research":
-      return researchReply(context);
+      return buildResearchReply(context);
     case "change-rules":
-      return lockedReply(context, "rules");
+      return buildLockedReply(context, "rules");
     case "change-stocks":
-      return lockedReply(context, "stocks");
+      return buildLockedReply(context, "stocks");
     case "delete":
       return deleteReply(context);
     case "confirm":
       return confirmReply(context);
     case "help":
     case "unknown":
-      return helpReply({
+      return buildHelpReply({
         isTrading: isTrading(context),
         isLocked: context.rules.isConfirmed,
       });
@@ -94,20 +94,20 @@ export function answer(intent: Intent, context: Context): Reply {
     const isMoney = MONEY_INTENTS.includes(intent.kind);
     return isMoney
       ? reply(say(TEXT.closedNothingToMove))
-      : closedReply(context);
+      : buildClosedReply(context);
   }
-  if (!isTrading(context)) return notTradingReply(context);
+  if (!isTrading(context)) return buildNotTradingReply(context);
 
   switch (intent.kind) {
     case "standing":
-      return standingReply(context);
+      return buildStandingReply(context);
     case "holdings":
-      return holdingsReply(context, intent.symbols);
+      return buildHoldingsReply(context, intent.symbols);
     case "cash":
-      return cashReply(context);
+      return buildCashReply(context);
   }
 
-  if (tradesFromWallet(context))
+  if (isTradingFromWallet(context))
     return reply(
       note(NOTE.fromYourWallet, TEXT.walletTrades, "warning"),
       offer(CHIP.howIsItDoing)
@@ -124,7 +124,7 @@ export function answer(intent: Intent, context: Context): Reply {
     case "sell":
       return sellReply(context, intent);
     case "more-of":
-      return moreOfReply(context, intent);
+      return buildMoreOfReply(context, intent);
     case "close":
       return closeReply(context);
   }

@@ -41,12 +41,12 @@ export type Intent =
 
 type Known = Pick<Stock, "symbol" | "name">;
 
-function percentIn(text: string) {
+function readPercent(text: string) {
   const found = PERCENT.exec(text);
   return found ? Number(found[1]) / 100 : undefined;
 }
 
-function amountIn(text: string) {
+function readAmount(text: string) {
   const found = MONEY.exec(text.replace(PERCENT, " "));
   if (!found) return undefined;
   const amount =
@@ -55,7 +55,7 @@ function amountIn(text: string) {
 }
 
 // A stock is named by its ticker or by the first word of its company's name ("Amazon", "AMZN"); the token's own "c" on the end is left off.
-function namesOf({ symbol, name }: Known) {
+function listStockWords({ symbol, name }: Known) {
   const ticker = symbol.replace(/c$/, "").toLowerCase();
   const company =
     name
@@ -71,9 +71,9 @@ function namesOf({ symbol, name }: Known) {
 const escape = (word: string) => word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /// The stocks a message names, each once, in the order they are named
-export function stocksNamed(text: string, stocks: Known[]) {
+export function findNamedStocks(text: string, stocks: Known[]) {
   const found = stocks.flatMap(stock =>
-    namesOf(stock).flatMap(word => {
+    listStockWords(stock).flatMap(word => {
       const at = text.search(new RegExp(`\\b${escape(word)}\\b`));
       return at === -1 ? [] : [{ stock, at, word }];
     })
@@ -87,18 +87,18 @@ export function stocksNamed(text: string, stocks: Known[]) {
 }
 
 function shareIn(text: string) {
-  const percent = percentIn(text);
+  const percent = readPercent(text);
   if (percent !== undefined) return Math.min(percent, 1);
   return SHARES.find(([words]) => words.test(text))?.[1];
 }
 
-export function understand(
+export function readIntent(
   message: string,
   { held, listed }: { held: Known[]; listed: Known[] }
 ): Intent {
   const text = message.toLowerCase();
-  const heldNamed = stocksNamed(text, held).map(({ stock }) => stock.symbol);
-  const anyNamed = stocksNamed(text, [...held, ...listed]);
+  const heldNamed = findNamedStocks(text, held).map(({ stock }) => stock.symbol);
+  const anyNamed = findNamedStocks(text, [...held, ...listed]);
   const outsider = anyNamed.find(
     ({ stock }) => !heldNamed.includes(stock.symbol)
   );
@@ -122,7 +122,7 @@ export function understand(
   }
 
   if (WORDS.takeOut.test(text))
-    return { kind: "take-out-cash", amount: amountIn(text) };
+    return { kind: "take-out-cash", amount: readAmount(text) };
 
   if (anyNamed.length && WORDS.buyMore.test(text)) {
     const [first] = heldNamed.length ? heldNamed : [undefined];
@@ -130,13 +130,13 @@ export function understand(
       kind: "more-of",
       symbol: first,
       named: first ? undefined : outsider?.word,
-      target: percentIn(text),
+      target: readPercent(text),
     };
   }
 
   if (WORDS.changeRules.test(text)) return { kind: "change-rules" };
   if (WORDS.addFunds.test(text) && !WORDS.rules.test(text))
-    return { kind: "add-funds", amount: amountIn(text) };
+    return { kind: "add-funds", amount: readAmount(text) };
   if (WORDS.rules.test(text)) return { kind: "rules" };
   if (WORDS.research.test(text)) return { kind: "research" };
   if (WORDS.cash.test(text)) return { kind: "cash" };

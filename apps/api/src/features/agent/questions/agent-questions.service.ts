@@ -6,22 +6,22 @@ import { StrategyError } from "@/features/strategies/lifecycle/strategy-lifecycl
 import { StrategyEngine } from "@/features/strategies/strategy-engine.service";
 import type { StrategyRecord } from "@/features/strategies/types/strategy-record";
 
-import { answeredText, filledReply } from "../conversation/filled-reply";
+import { describeAnswered, buildFilledReply } from "../conversation/filled-reply";
 import {
   moveCards,
-  rowOf,
-  timeAfter,
+  toRow,
+  getTimeAfter,
   toMessage,
 } from "../conversation/message-rows";
 import { say } from "../conversation/replies";
 import {
   isReadyForResearch,
-  summaryReply,
+  buildSummaryReply,
 } from "../conversation/summary-reply";
 import { AgentMessageRow } from "../entities/agent-message.entity";
 import type { AgentMessage, Reply } from "../types/agent-message.types";
 import type { Answer, QuestionSetStatus } from "../types/question.types";
-import { checkAnswers, stillAsked } from "./check-answers";
+import { checkAnswers, findStillAsked } from "./check-answers";
 import { asNow } from "./questions-now";
 
 // The cards of questions in a strategy's chat: the one still open, and what the person picked on it
@@ -38,7 +38,7 @@ export class AgentQuestions {
 
   /// The newest card still waiting for answers, with only what is still to be chosen; nothing when there is none
   async open(ownerId: string, strategyId: string) {
-    const record = await this.strategyOf(ownerId, strategyId);
+    const record = await this.getStrategy(ownerId, strategyId);
     const rows = await this.messages.find({
       where: { strategyId, author: "agent" },
       order: { createdAt: "DESC", id: "DESC" },
@@ -49,7 +49,7 @@ export class AgentQuestions {
     const isBeingLookedOver =
       record.status === "draft" && record.stage === "rules";
     const questions = isBeingLookedOver
-      ? stillAsked(row.questions.items, record)
+      ? findStillAsked(row.questions.items, record)
       : [];
     return { messageId: row.id, questions };
   }
@@ -61,7 +61,7 @@ export class AgentQuestions {
     messageId: string,
     given: Answer[]
   ): Promise<{ messages: AgentMessage[] }> {
-    const record = await this.strategyOf(ownerId, strategyId);
+    const record = await this.getStrategy(ownerId, strategyId);
     const row = await this.messages.findOneBy({
       id: messageId,
       strategyId,
@@ -70,7 +70,7 @@ export class AgentQuestions {
     if (!row?.questions)
       throw new StrategyError("That is no longer in the conversation", 404);
     // A second tab or a double click finds it settled, and is shown how it stands
-    if (row.questions.status !== "open") return this.shown(row.id, record);
+    if (row.questions.status !== "open") return this.showMessage(row.id, record);
     if (record.status !== "draft" || record.stage !== "rules")
       throw new StrategyError(
         "Its rules are confirmed, so they stay as they are",
@@ -78,13 +78,13 @@ export class AgentQuestions {
       );
 
     const { items } = row.questions;
-    const checked = checkAnswers(items, stillAsked(items, record), given);
+    const checked = checkAnswers(items, findStillAsked(items, record), given);
     if ("error" in checked) throw new StrategyError(checked.error, 422);
 
     const status = given.length ? "answered" : "skipped";
     const isFirst = await this.claim(messageId, "open", status);
-    if (!isFirst) return this.shown(messageId, record);
-    if (!given.length) return this.shown(messageId, record);
+    if (!isFirst) return this.showMessage(messageId, record);
+    if (!given.length) return this.showMessage(messageId, record);
     return this.apply(ownerId, strategyId, messageId, checked.answers);
   }
 
@@ -103,26 +103,26 @@ export class AgentQuestions {
         throw error;
       });
 
-    const card = await this.shown(messageId, filled);
+    const card = await this.showMessage(messageId, filled);
     const asked = await this.messages.save(
       this.messages.create({
         strategyId,
         ownerId,
         author: "user",
-        blocks: [say(answeredText(answers))],
+        blocks: [say(describeAnswered(answers))],
         createdAt: new Date(),
       })
     );
     const said = await this.keep(
       ownerId,
       strategyId,
-      filledReply(answers, filled),
+      buildFilledReply(answers, filled),
       [toMessage(asked)]
     );
     if (!isReadyForResearch(filled))
       return { messages: [...card.messages, toMessage(asked), said] };
 
-    const summary = await this.keep(ownerId, strategyId, summaryReply(filled), [
+    const summary = await this.keep(ownerId, strategyId, buildSummaryReply(filled), [
       said,
     ]);
     return { messages: [...card.messages, toMessage(asked), said, summary] };
@@ -135,13 +135,13 @@ export class AgentQuestions {
     after: AgentMessage[]
   ) {
     const row = this.messages.create(
-      rowOf(ownerId, strategyId, reply, timeAfter(after))
+      toRow(ownerId, strategyId, reply, getTimeAfter(after))
     );
     const kept = await this.messages.save(row);
     return toMessage(kept);
   }
 
-  private async shown(messageId: string, record: StrategyRecord) {
+  private async showMessage(messageId: string, record: StrategyRecord) {
     const row = await this.messages.findOneByOrFail({ id: messageId });
     return { messages: [asNow(toMessage(row), record)] };
   }
@@ -162,8 +162,8 @@ export class AgentQuestions {
     return claimed.length > 0;
   }
 
-  private async strategyOf(ownerId: string, strategyId: string) {
+  private async getStrategy(ownerId: string, strategyId: string) {
     const { steps } = this.engine;
-    return steps.settle(await steps.owned(ownerId, strategyId));
+    return steps.settle(await steps.getOwned(ownerId, strategyId));
   }
 }

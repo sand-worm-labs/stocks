@@ -2,4 +2,4 @@
 export const FREE_CREDIT_USD = 0.5;
 
 // How a person's key is named on OpenRouter, ahead of their id
-export const KEY_NAME_PREFIX = "stocks-user-";
+export const KEY_NAME_PREFIX = "sandworm-stocks-user-";

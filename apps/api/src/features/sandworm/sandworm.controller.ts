@@ -20,7 +20,7 @@ import { SandwormApi } from "@/features/auth/sandworm/sandworm-api.service";
 import { SandwormError } from "@/infrastructure/sandworm/sandworm.client";
 
 import { NotebookViewService } from "./notebook/notebook-view.service";
-import { sandwormPathOf } from "./sandworm-path";
+import { toSandwormPath } from "./sandworm-path";
 
 const idSchema = z.string().uuid();
 
@@ -48,20 +48,20 @@ export class SandwormController {
     @Param("workspaceId", new ZodPipe(idSchema)) workspaceId: string,
     @Param("documentId", new ZodPipe(idSchema)) documentId: string
   ) {
-    return this.notebooks.of(ownerId, { workspaceId, documentId });
+    return this.notebooks.readView(ownerId, { workspaceId, documentId });
   }
 
   // For the Stocks MCP server: how to open Sandworm's own MCP server as this person, so an agent has every Sandworm tool beside the Stocks ones
   // with no second sign-in
   @Get("mcp-access")
-  mcpAccess(@Asking() { ownerId }: Caller) {
-    return this.sandworm.mcpAccess(ownerId);
+  getMcpAccess(@Asking() { ownerId }: Caller) {
+    return this.sandworm.getMcpAccess(ownerId);
   }
 
   // GraphQL answers 200 with its errors inside, so that is passed on as it is
   @Post("graphql")
   @HttpCode(200)
-  async graphql(
+  async forwardGraphql(
     @Asking() { ownerId }: Caller,
     @Body(new ZodPipe(graphqlSchema)) body: z.infer<typeof graphqlSchema>,
     @Res({ passthrough: true }) reply: FastifyReply
@@ -77,7 +77,7 @@ export class SandwormController {
     @Req() request: FastifyRequest,
     @Res({ passthrough: true }) reply: FastifyReply
   ) {
-    const path = sandwormPathOf(request.url);
+    const path = toSandwormPath(request.url);
     if (!path) throw new SandwormError("That is not a call Sandworm has", 400);
     return this.pass(request.method, path, body, ownerId, reply);
   }

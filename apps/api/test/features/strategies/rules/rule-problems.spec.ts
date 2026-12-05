@@ -1,4 +1,4 @@
-import { problemWithRules } from "@/features/strategies/rules/rule-problems";
+import { findRulesProblem } from "@/features/strategies/rules/rule-problems";
 import type { RuleSpec } from "@/features/strategies/rules/spec";
 import type { StrategyRecord } from "@/features/strategies/types/strategy-record";
 
@@ -14,7 +14,7 @@ const record = {
 } as unknown as StrategyRecord; // only what the check reads
 
 const problem = (rule: RuleSpec) =>
-  problemWithRules([rule], record, "2026-12-04");
+  findRulesProblem([rule], record, "2026-12-04");
 
 describe("a rule that can't mean what it says", () => {
   it.each<RuleSpec>([

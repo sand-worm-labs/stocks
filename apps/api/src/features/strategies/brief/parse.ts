@@ -11,14 +11,14 @@ import type {
 
 const FLAGS = "gi";
 
-const spanOf = (match: RegExpMatchArray, group = 0): Span => {
+const getSpan = (match: RegExpMatchArray, group = 0): Span => {
   const text = match[group] ?? "";
   const start =
     (match.index ?? 0) + (group === 0 ? 0 : (match[0].indexOf(text) ?? 0));
   return { start, end: start + text.length };
 };
 
-const first = (pattern: RegExp, text: string) =>
+const findFirstMatch = (pattern: RegExp, text: string) =>
   text.match(new RegExp(pattern.source, pattern.flags.replace("g", "")));
 
 const toNumber = (digits: string, scale = "") => {
@@ -50,14 +50,14 @@ const splitList = (list: string) =>
 function readBudget(text: string): Found<number> | undefined {
   // "500 USDC", "500 dollars" and "500$", which is how many people write it
   const withUnit =
-    first(
+    findFirstMatch(
       new RegExp(
         String.raw`${AMOUNT}\s?(k|m|thousand|million)?\s?(?:(?:usdc|usd|dollars?|bucks)\b|\$)`,
         FLAGS
       ),
       text
     ) ??
-    first(
+    findFirstMatch(
       new RegExp(
         String.raw`\b(?:usdc|usd)\s${AMOUNT}(?:\s?(k|m|thousand|million)\b)?`,
         FLAGS
@@ -65,7 +65,7 @@ function readBudget(text: string): Found<number> | undefined {
       text
     ) ??
     // "put 100k in": a scale says it is money only after words that put money in, as "100k liquidity" is not
-    first(
+    findFirstMatch(
       new RegExp(
         String.raw`\b(?:put|invest|investing|with|grow)\s+${AMOUNT}\s?(k|thousand|million)\b(?!\s*\+|\s+(?:in\s+)?liquidity)`,
         FLAGS
@@ -75,10 +75,10 @@ function readBudget(text: string): Found<number> | undefined {
   if (withUnit)
     return {
       value: toNumber(withUnit[1] ?? "", withUnit[2]),
-      span: spanOf(withUnit),
+      span: getSpan(withUnit),
     };
 
-  const stated = first(
+  const stated = findFirstMatch(
     new RegExp(
       String.raw`budget(?:\s+of)?[:\s]+\$?\s?(${NUMBER})\s?(k|m)?`,
       FLAGS
@@ -88,10 +88,10 @@ function readBudget(text: string): Found<number> | undefined {
   if (stated)
     return {
       value: toNumber(stated[1] ?? "", stated[2]),
-      span: spanOf(stated),
+      span: getSpan(stated),
     };
 
-  const dollars = first(
+  const dollars = findFirstMatch(
     new RegExp(
       String.raw`\$\s?(${NUMBER})(?:\s?(k|m)\b)?(?![\dkKmM.,])(?!\s?\+|\s+(?:in\s+)?liquidity)`,
       FLAGS
@@ -99,7 +99,7 @@ function readBudget(text: string): Found<number> | undefined {
     text
   );
   return dollars
-    ? { value: toNumber(dollars[1] ?? "", dollars[2]), span: spanOf(dollars) }
+    ? { value: toNumber(dollars[1] ?? "", dollars[2]), span: getSpan(dollars) }
     : undefined;
 }
 
@@ -111,7 +111,7 @@ const YEARS_PER = {
   day: 1 / 365,
 } as const;
 
-function horizonFor(years: number, upTo?: number): Horizon {
+function getHorizon(years: number, upTo?: number): Horizon {
   if (years < 1) return "Under 1 year";
   if (upTo !== undefined || years < 3)
     return years >= 3 ? "3+ years" : "1–3 years";
@@ -133,7 +133,7 @@ const COUNT = String.raw`\d+(?:\.\d+)?|${Object.keys(NUMBER_WORDS).join("|")}`;
 const countOf = (word = "") => NUMBER_WORDS[word.toLowerCase()] ?? Number(word);
 
 function readHorizon(text: string): Found<Horizon> | undefined {
-  const range = first(
+  const range = findFirstMatch(
     new RegExp(
       String.raw`(\d+(?:\.\d+)?)\s?(?:to|[−–-])\s?(\d+(?:\.\d+)?)\s?(year|yr|month|week|day)s?\b`,
       FLAGS
@@ -144,12 +144,12 @@ function readHorizon(text: string): Found<Horizon> | undefined {
     const unit =
       YEARS_PER[range[3]?.toLowerCase() as keyof typeof YEARS_PER] ?? 1;
     return {
-      value: horizonFor(Number(range[1]) * unit, Number(range[2]) * unit),
-      span: spanOf(range),
+      value: getHorizon(Number(range[1]) * unit, Number(range[2]) * unit),
+      span: getSpan(range),
     };
   }
 
-  const single = first(
+  const single = findFirstMatch(
     new RegExp(
       String.raw`\b(${COUNT})\s?(\+)?\s?(year|yr|month|week|day)s?\b(?!\s+(?:old|ago))`,
       FLAGS
@@ -160,19 +160,19 @@ function readHorizon(text: string): Found<Horizon> | undefined {
     const unit =
       YEARS_PER[single[3]?.toLowerCase() as keyof typeof YEARS_PER] ?? 1;
     return {
-      value: horizonFor(countOf(single[1]) * unit),
-      span: spanOf(single),
+      value: getHorizon(countOf(single[1]) * unit),
+      span: getSpan(single),
     };
   }
 
-  const soon = first(
+  const soon = findFirstMatch(
     /\b(?:next|this)\s+(?:week|month|year)\b|\bshort[- ]term\b/gi,
     text
   );
-  if (soon) return { value: "Under 1 year", span: spanOf(soon) };
+  if (soon) return { value: "Under 1 year", span: getSpan(soon) };
 
-  const long = first(/\blong[- ]term\b/gi, text);
-  return long ? { value: "3+ years", span: spanOf(long) } : undefined;
+  const long = findFirstMatch(/\blong[- ]term\b/gi, text);
+  return long ? { value: "3+ years", span: getSpan(long) } : undefined;
 }
 
 // A fall that is a reason to buy, or one stock's own, is not what the person could lose of it all
@@ -186,17 +186,17 @@ const LOSS_PATTERNS = [
 
 function readLoss(text: string): Found<number> | undefined {
   const match = LOSS_PATTERNS.map(pattern =>
-    first(new RegExp(pattern, FLAGS), text)
+    findFirstMatch(new RegExp(pattern, FLAGS), text)
   ).find(found => found !== null && found !== undefined);
   if (!match) return undefined;
-  const span = spanOf(match, 1);
+  const span = getSpan(match, 1);
   if (NOT_THEIR_LOSS.test(text.slice(0, span.start))) return undefined;
   return { value: Number((match[1] ?? "").replace(/\D/g, "")), span };
 }
 
 /// The fall they say they couldn't take ("I'd panic at −20%"), as a fraction. It is about all their money, never one stock.
 export function readTolerance(text: string): number | undefined {
-  const match = first(
+  const match = findFirstMatch(
     new RegExp(
       String.raw`(?:panic|stomach)\D{0,25}?${SIGN}\s?(\d{1,3})\s?%`,
       FLAGS
@@ -228,7 +228,7 @@ function readGoal(text: string): Found<Goal> | undefined {
     const said = Array.from(text.matchAll(pattern)).find(
       match => !NEGATED.test(text.slice(0, match.index))
     );
-    return said ? [{ value: goal, span: spanOf(said, 1) }] : [];
+    return said ? [{ value: goal, span: getSpan(said, 1) }] : [];
   });
   return found.sort((a, b) => a.span.start - b.span.start)[0];
 }
@@ -248,13 +248,13 @@ const MAX_PER_STOCK_PATTERNS = [
 
 function readMaxPerStock(text: string): Found<number> | undefined {
   const match = MAX_PER_STOCK_PATTERNS.map(pattern =>
-    first(new RegExp(pattern, FLAGS), text)
+    findFirstMatch(new RegExp(pattern, FLAGS), text)
   ).find(found => found !== null && found !== undefined);
-  return match ? { value: Number(match[1]), span: spanOf(match) } : undefined;
+  return match ? { value: Number(match[1]), span: getSpan(match) } : undefined;
 }
 
 function readMinLiquidity(text: string) {
-  const match = first(
+  const match = findFirstMatch(
     new RegExp(
       String.raw`\$?\s?(${NUMBER})\s?(k|m)?\s?\+?\s*(?:in\s+)?liquidity`,
       FLAGS
@@ -277,14 +277,14 @@ function readAvoid(text: string): NamedList {
   const named: NamedList = { items: [], hits: [] };
 
   for (const match of Array.from(text.matchAll(pattern))) {
-    const listSpan = spanOf(match, 1);
+    const listSpan = getSpan(match, 1);
     const items = splitList(match[1] ?? "").filter(
       item => !AVOID_WORDS.includes(item.toLowerCase())
     );
     if (!isExclusion(items)) continue;
 
     if (!named.clause) {
-      named.clause = { list: listSpan, whole: spanOf(match), items };
+      named.clause = { list: listSpan, whole: getSpan(match), items };
     } else {
       for (const item of items) {
         const offset = text.indexOf(item, listSpan.start);
@@ -301,7 +301,7 @@ function readAvoid(text: string): NamedList {
 }
 
 function readInclude(text: string, avoid: NamedList): NamedList {
-  const explicit = first(
+  const explicit = findFirstMatch(
     new RegExp(
       String.raw`\b(?:include|including|focus(?:ed)?\s+on|exposure\s+to)\s+(${LIST})`,
       FLAGS
@@ -310,20 +310,20 @@ function readInclude(text: string, avoid: NamedList): NamedList {
   );
   const clause = explicit
     ? {
-        list: spanOf(explicit, 1),
-        whole: spanOf(explicit),
+        list: getSpan(explicit, 1),
+        whole: getSpan(explicit),
         items: splitList(explicit[1] ?? ""),
       }
     : undefined;
 
   const hits = BRIEF_THEMES.flatMap(theme => {
-    const match = first(
+    const match = findFirstMatch(
       new RegExp(String.raw`\b${theme.replace(" ", String.raw`\s`)}\b`, FLAGS),
       text
     );
     if (!match) return [];
 
-    const span = spanOf(match);
+    const span = getSpan(match);
     const isAvoided =
       avoid.clause &&
       span.start >= avoid.clause.whole.start &&

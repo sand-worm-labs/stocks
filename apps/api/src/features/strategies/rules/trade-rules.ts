@@ -87,24 +87,24 @@ const TRADE_RULE_TYPES: string[] = tradeRuleSchemas.map(
 export const isTradeRule = (spec: { type: string }): spec is TradeRule =>
   TRADE_RULE_TYPES.includes(spec.type);
 
-const usdc = (value: number) =>
+const formatUsdc = (value: number) =>
   `${value.toLocaleString("en-US", { maximumFractionDigits: 2 })} USDC`;
 
 // How much of a stock a sale is for, in words
 export const shareToSell = (share = 1) =>
   share === 1 ? "all" : formatPercent(share);
 
-export const tradingDays = (count: number) =>
+export const formatTradingDays = (count: number) =>
   `${count} trading ${count === 1 ? "day" : "days"}`;
 
 export function describeTradeRule(spec: TradeRule) {
   switch (spec.type) {
     case RULE_TYPE.maxPerBuy:
-      return `Max ${usdc(spec.amount)} per buy`;
+      return `Max ${formatUsdc(spec.amount)} per buy`;
     case RULE_TYPE.maxInvested:
-      return `Max ${usdc(spec.amount)} invested`;
+      return `Max ${formatUsdc(spec.amount)} invested`;
     case RULE_TYPE.limitBuy:
-      return `Buy ${spec.symbol} at ${usdc(spec.price)} or less`;
+      return `Buy ${spec.symbol} at ${formatUsdc(spec.price)} or less`;
     case RULE_TYPE.buyDip:
       return `Buy only ${formatPercent(spec.fall)} below the ${spec.days}-day high`;
     case RULE_TYPE.buyWhen:
@@ -112,7 +112,7 @@ export function describeTradeRule(spec: TradeRule) {
     case RULE_TYPE.trailingStop:
       return `Trailing stop ${formatPercent(spec.limit)}`;
     case RULE_TYPE.limitSell:
-      return `Sell ${spec.symbol} at ${usdc(spec.price)} or more`;
+      return `Sell ${spec.symbol} at ${formatUsdc(spec.price)} or more`;
     case RULE_TYPE.minHold:
       return `Hold at least ${spec.days} days`;
     case RULE_TYPE.sellBy:
@@ -120,6 +120,6 @@ export function describeTradeRule(spec: TradeRule) {
     case RULE_TYPE.sellWhen:
       return `Sell when ${describeCondition(spec.condition)}`;
     case RULE_TYPE.sellOnFall:
-      return `Sell ${shareToSell(spec.share)} of a stock that falls ${formatPercent(spec.fall)} in ${tradingDays(spec.days)}`;
+      return `Sell ${shareToSell(spec.share)} of a stock that falls ${formatPercent(spec.fall)} in ${formatTradingDays(spec.days)}`;
   }
 }

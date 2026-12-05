@@ -2,7 +2,7 @@ import type { Stock } from "@/features/market/types/market.types";
 import type { StrategyRecord } from "@/features/strategies/types/strategy-record";
 import type { Pool, StockChain } from "@/infrastructure/chain/stock-market";
 import { positionsOf } from "./ledger";
-import { poolPriceOf } from "./swap-quote";
+import { computePoolPrice } from "./swap-quote";
 
 // THE RULE: a holding is worth what it can be sold for, where it is held. A strategy bought from a wallet holds our test market's tokens, so
 // only that market's pools price it: never the real token's price on Base, which a test pool can be far from. Pricing it with anything else
@@ -13,9 +13,9 @@ export type PoolPrices = Record<string, number>;
 // The pools themselves, for what a sale of what is held would get
 export type Pools = Record<string, Pool>;
 
-export const pricesOfPools = (pools: Pools): PoolPrices =>
+export const toPoolPrices = (pools: Pools): PoolPrices =>
   Object.fromEntries(
-    Object.entries(pools).map(([symbol, pool]) => [symbol, poolPriceOf(pool)])
+    Object.entries(pools).map(([symbol, pool]) => [symbol, computePoolPrice(pool)])
   );
 
 type Priced = Pick<Stock, "symbol" | "name" | "price">;
@@ -31,12 +31,12 @@ export const isWalletStrategy = ({
   funding,
 }: Pick<StrategyRecord, "funding">) => funding?.mode === "live";
 
-const heldBy = (record: Pick<StrategyRecord, "ledger">) =>
+const listHeldSymbols = (record: Pick<StrategyRecord, "ledger">) =>
   positionsOf(record.ledger ?? []).holdings.map(({ symbol }) => symbol);
 
 // Each stock that a wallet's strategy among these holds, once
-export const walletSymbols = (records: StrategyRecord[]) => [
-  ...new Set(records.filter(isWalletStrategy).flatMap(heldBy)),
+export const listWalletSymbols = (records: StrategyRecord[]) => [
+  ...new Set(records.filter(isWalletStrategy).flatMap(listHeldSymbols)),
 ];
 
 async function readOne(
@@ -76,17 +76,17 @@ export async function readPools(
 }
 
 export const readPoolPrices = async (chain: StockChain, symbols: string[]) =>
-  pricesOfPools(await readPools(chain, symbols));
+  toPoolPrices(await readPools(chain, symbols));
 
 // The market as this strategy sees it: for a wallet's strategy, what it holds is priced by the pools, and has no price when its pool couldn't
 // be read (which leaves it at what was paid). Any other strategy sees the market as it is.
-export function stocksFor<T extends Priced>(
+export function priceStocks<T extends Priced>(
   record: StrategyRecord,
   stocks: T[],
   pools: PoolPrices
 ): (T | Priced)[] {
   if (!isWalletStrategy(record)) return stocks;
-  const held = new Set(heldBy(record));
+  const held = new Set(listHeldSymbols(record));
   const listed = new Set(stocks.map(({ symbol }) => symbol));
   const priced = stocks.map(stock =>
     held.has(stock.symbol) ? { ...stock, price: pools[stock.symbol] } : stock
@@ -98,7 +98,7 @@ export function stocksFor<T extends Priced>(
 }
 
 // The record with each holding's value set to what it can be sold for. Stored records keep what was paid, so this is done as they are read.
-export function valuedRecord(
+export function toValuedRecord(
   record: StrategyRecord,
   pools: PoolPrices
 ): StrategyRecord {

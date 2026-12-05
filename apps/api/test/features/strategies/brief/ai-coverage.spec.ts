@@ -1,4 +1,4 @@
-import { aiCoverage } from "@/features/strategies/brief/ai-coverage";
+import { describeDesignCoverage } from "@/features/strategies/brief/ai-coverage";
 import type {
   DesignFocus,
   Market,
@@ -29,12 +29,12 @@ const focus = (symbols: string[], include = ["social media"]): DesignFocus => ({
 describe("the coverage of a strategy the AI designed", () => {
   it("says nothing when the stocks it chose can be bought", () => {
     expect(
-      aiCoverage({ focus: focus(["METAc"]), symbols: ["METAc"], market })
+      describeDesignCoverage({ focus: focus(["METAc"]), symbols: ["METAc"], market })
     ).toMatchObject({ basis: "named" });
   });
 
   it("says Base has nothing for the idea only when the AI searched and found none", () => {
-    const coverage = aiCoverage({
+    const coverage = describeDesignCoverage({
       focus: focus([]),
       symbols: ["NVDAc"],
       market,
@@ -46,7 +46,7 @@ describe("the coverage of a strategy the AI designed", () => {
   });
 
   it("names a chosen stock that can no longer be bought", () => {
-    const coverage = aiCoverage({
+    const coverage = describeDesignCoverage({
       focus: focus(["METAc", "SNAPc"]),
       symbols: ["METAc"],
       market,
@@ -58,7 +58,7 @@ describe("the coverage of a strategy the AI designed", () => {
   });
 
   it("says the stocks couldn't be loaded, not that nothing matches, when Base can't be read", () => {
-    const coverage = aiCoverage({
+    const coverage = describeDesignCoverage({
       focus: focus([]),
       symbols: [],
       market: { stocks: [], categories: [] },

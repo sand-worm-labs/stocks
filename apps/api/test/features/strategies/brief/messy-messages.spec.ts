@@ -1,4 +1,4 @@
-import { answersIn, NOT_SET } from "@/features/strategies/brief/follow-up";
+import { readAnswers, NOT_SET } from "@/features/strategies/brief/follow-up";
 import { parseBrief } from "@/features/strategies/brief/parse";
 
 import { market } from "../../../support/pipeline-fixtures";
@@ -25,7 +25,7 @@ describe("a message that is not an answer", () => {
     "what is tesla",
     "i hate apple",
   ])("picks no stock from %j", said => {
-    expect(answersIn(said, nothingSet, market)?.include).toBeUndefined();
+    expect(readAnswers(said, nothingSet, market)?.include).toBeUndefined();
   });
 
   it.each([
@@ -36,16 +36,16 @@ describe("a message that is not an answer", () => {
     "take out the 3 weeks one",
     "ok now take the 20% stop off",
   ])("sets nothing from %j", said => {
-    expect(answersIn(said, nothingSet, market)).toBeUndefined();
+    expect(readAnswers(said, nothingSet, market)).toBeUndefined();
   });
 
   it("takes an age as no horizon", () => {
-    const answers = answersIn("i am 25 years old", nothingSet, market);
+    const answers = readAnswers("i am 25 years old", nothingSet, market);
     expect(answers?.horizon).toBeUndefined();
   });
 
   it("takes a number alone as the amount", () => {
-    expect(answersIn("100k", nothingSet, market)?.rules).toEqual([
+    expect(readAnswers("100k", nothingSet, market)?.rules).toEqual([
       { type: "budget", amount: 100_000 },
     ]);
   });

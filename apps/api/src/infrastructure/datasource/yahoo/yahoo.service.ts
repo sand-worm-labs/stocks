@@ -125,7 +125,7 @@ export class YahooService {
   constructor(@Inject(MARKET_FETCH) private readonly send: typeof fetch) {}
 
   /// A share's price and its month, for each ticker Yahoo knows; one it does not know is left out
-  async quotes(tickers: string[]): Promise<Record<string, Quote>> {
+  async fetchQuotes(tickers: string[]): Promise<Record<string, Quote>> {
     const unique = [...new Set(tickers)];
     const found = await Promise.all(
       unique.map(ticker => this.quoteCache.get(ticker))
@@ -160,20 +160,20 @@ export class YahooService {
     }
   }
 
-  async chartSymbol(ticker: string): Promise<string> {
+  async findChartSymbol(ticker: string): Promise<string> {
     return (await this.symbolCache.get(ticker)) ?? ticker;
   }
 
-  async history(ticker: string, window: HistoryWindow): Promise<PricePoint[]> {
+  async getHistory(ticker: string, window: HistoryWindow): Promise<PricePoint[]> {
     return (await this.historyCache.get(`${window}|${ticker}`)) ?? [];
   }
 
   /// Real daily prices for the stocks and the S&P 500 (as SPY) over the same days. A day any of them has no price for is left out of all, so
   /// every line in a test is looked at on the same days.
-  async dailyPrices(tickers: string[], years: number): Promise<DailyPrices> {
+  async getDailyPrices(tickers: string[], years: number): Promise<DailyPrices> {
     const wanted = [...new Set([...tickers, BENCHMARK])];
     const series = await Promise.all(
-      wanted.map(ticker => this.dailyCloses(ticker, years))
+      wanted.map(ticker => this.getDailyCloses(ticker, years))
     );
 
     const dates = [...(series[0]?.keys() ?? [])]
@@ -193,7 +193,7 @@ export class YahooService {
     return { dates, closes };
   }
 
-  private dailyCloses(ticker: string, years: number) {
+  private getDailyCloses(ticker: string, years: number) {
     return this.closesCache.get(`${years}|${ticker}`);
   }
 

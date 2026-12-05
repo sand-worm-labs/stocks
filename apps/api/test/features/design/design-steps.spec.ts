@@ -1,9 +1,9 @@
 import {
   applyStep,
   emptyDraft,
-  filledFrom,
+  fillFromFallback,
   stepFromAgent,
-  stepsOfDraft,
+  listDraftSteps,
 } from "@/features/design/design-steps";
 import { draftFromIdea } from "@/features/strategies/design/draft-from-idea";
 
@@ -113,14 +113,14 @@ describe("the draft the steps make", () => {
       type: "name",
       name: "Robots, slowly",
     });
-    const { missing, draft } = filledFrom(fromAi, fallback);
+    const { missing, draft } = fillFromFallback(fromAi, fallback);
     expect(draft.name).toBe("Robots, slowly");
     expect(missing.map(({ type }) => type)).not.toContain("name");
     expect(draft.rules).toEqual(fallback.rules);
   });
 
   it("is told for a draft read by fixed rules the way the AI tells one", () => {
-    const types = stepsOfDraft(
+    const types = listDraftSteps(
       draftFromIdea("Grow 500 USDC with robotics")
     ).map(({ type }) => type);
     expect(types[0]).toBe("name");
@@ -165,7 +165,7 @@ describe("the stocks the AI chose", () => {
       symbols: ["METAc"],
       reason: "",
     });
-    const { draft: complete } = filledFrom(
+    const { draft: complete } = fillFromFallback(
       draft,
       draftFromIdea("social stocks")
     );
@@ -173,7 +173,7 @@ describe("the stocks the AI chose", () => {
   });
 
   it("leave a design the AI wrote nothing of to the fixed rules", () => {
-    const { draft } = filledFrom(emptyDraft(), draftFromIdea("social stocks"));
+    const { draft } = fillFromFallback(emptyDraft(), draftFromIdea("social stocks"));
     expect(draft.by).toBe("rules");
   });
 });

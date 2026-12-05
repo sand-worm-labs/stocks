@@ -1,4 +1,4 @@
-import { symbolsOf } from "@/features/strategies/language/evaluate";
+import { listSymbols } from "@/features/strategies/language/evaluate";
 import { RULE_TYPE } from "@/features/strategies/rules/rules.constants";
 import type { StrategyRecord } from "@/features/strategies/types/strategy-record";
 
@@ -8,13 +8,13 @@ const IS_READY =
   "It is ready to deploy: nothing is bought until they press Buy and sign. Unless they have said no or not yet, end by pointing them to Buy in one sentence.";
 
 // Only the person can choose what is missing, so it is asked for and never filled in for them
-function askingWords(messageNumber: number) {
+function describeAsking(messageNumber: number) {
   if (messageNumber < MESSAGES_TO_DEPLOY)
     return "Ask in one question for everything still missing before it can be deployed.";
   return "It should be ready to deploy by now: ask only for the budget and stocks it still lacks, and once it has both make it ready with buy_without_research. Leave this if they have said no or not yet.";
 }
 
-function offeringWords(messageNumber: number) {
+function describeOffering(messageNumber: number) {
   if (messageNumber < MESSAGES_TO_DEPLOY)
     return "It has what deploying needs: answer them, then offer in one sentence to make it ready to buy now. Call buy_without_research only when they say yes.";
   if (messageNumber === MESSAGES_TO_DEPLOY)
@@ -26,7 +26,7 @@ function offeringWords(messageNumber: number) {
 // A budget and a stock are all that buying needs; the other settings can wait
 const canBeBought = (record: StrategyRecord) =>
   record.rules.some(rule => rule.type === RULE_TYPE.budget) &&
-  symbolsOf(record.strategy.root).length > 0;
+  listSymbols(record.strategy.root).length > 0;
 
 /// Where the chat is on the way to deploying, told to the model with the message it is answering. `messageNumber` counts the person's
 /// messages, this one included. Empty once there is nothing to deploy: it has traded, or its backtest is running.
@@ -38,7 +38,7 @@ export function deployPaceWords(record: StrategyRecord, messageNumber: number) {
   if (record.stage === "ready") return `${count} ${IS_READY}`;
 
   const next = canBeBought(record)
-    ? offeringWords(messageNumber)
-    : askingWords(messageNumber);
+    ? describeOffering(messageNumber)
+    : describeAsking(messageNumber);
   return `${count} ${next}`;
 }

@@ -37,7 +37,7 @@ export class SandwormApi {
 
   /// What the Stocks MCP server needs to open Sandworm's own MCP server as this person: where it is, and their login there, renewed if it has
   /// run out. Handed only to the MCP server, which is ours, and never put in a tool's answer.
-  async mcpAccess(userId: string) {
+  async getMcpAccess(userId: string) {
     const url = settings().sandworm.mcpUrl;
     if (!url)
       throw new SandwormError(

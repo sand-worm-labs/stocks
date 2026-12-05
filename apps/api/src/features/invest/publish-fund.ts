@@ -1,4 +1,4 @@
-import { encodeDeployData } from "viem";
+import type { Address } from "viem";
 
 import { RULE_TYPE } from "@/features/strategies/rules/rules.constants";
 import {
@@ -14,6 +14,7 @@ import { STRATEGY_FUND_BYTECODE } from "@/infrastructure/chain/strategy-fund.byt
 
 import type { Call } from "./call";
 import type { InvestMarket } from "./invest.constants";
+import { throughMaker } from "./make-through-maker";
 import type { PlanFundRequest } from "./invest.schema";
 import {
   notCarried,
@@ -29,7 +30,7 @@ export async function planFund(
   chain: StockChain,
   market: InvestMarket,
   record: StrategyRecord,
-  { symbol }: Pick<PlanFundRequest, "symbol">
+  { symbol, wallet }: Pick<PlanFundRequest, "symbol" | "wallet">
 ) {
   const stocks = vaultStocks(record);
   // A fund has no one person whose OK a buy would be, so asking first is not held to, and the manager is told
@@ -38,10 +39,12 @@ export async function planFund(
   const moreRules = vaultMoreRules(record.rules, stocks);
   const dropped = asked.approvalRequired ? [RULE_TYPE.approval] : [];
   const setups = await setupsOf(client, chain, market, stocks);
-  const data = encodeDeployData({
+  const made = throughMaker(market, {
+    functionName: "makeFund",
     abi: strategyFundAbi,
     bytecode: STRATEGY_FUND_BYTECODE,
     args: [
+      wallet as Address,
       record.name,
       symbol,
       market.callbackProxy,
@@ -51,8 +54,15 @@ export async function planFund(
       setups,
       moreRules,
     ],
+    details: {
+      ref: record.id,
+      name: record.name,
+      symbol,
+      stocks,
+      rules: record.rules,
+    },
   });
-  const calls: Call[] = [{ label: "Publish the fund", data }];
+  const calls: Call[] = [{ label: "Publish the fund", ...made }];
   return {
     chainId: TRADE_CHAIN.id,
     calls,

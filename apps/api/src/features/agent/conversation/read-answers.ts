@@ -1,38 +1,38 @@
 import { formatPercent } from "@/common/utils/format";
 import type { Fact, Reply } from "@/features/agent/types/agent-message.types";
-import { link, links, note, offer, reply, say } from "./replies";
+import { link, toLinks, note, offer, reply, say } from "./replies";
 import {
   type Position,
   type Standing,
-  standingOf,
+  computeStanding,
 } from "@/features/money/standing";
 import { LEDGER_KIND } from "@/features/money/trade.constants";
-import { movement, usdc } from "./strategy-facts";
+import { describeMovement, formatUsdc } from "./strategy-facts";
 import type { Context } from "./context";
 import { CHIP, LABEL, LINK, NOTE, TEXT } from "./conversation.constants";
 import { RULE_STATE } from "@/features/strategies/rules/rules.constants";
 
-const weightOf = (position: Position) =>
+const describeWeight = (position: Position) =>
   TEXT.holdings.weight(formatPercent(position.weight));
 
 function positionFact(position: Position): Fact {
   return {
     label: position.name,
-    term: `${position.symbol} · ${weightOf(position)}`,
-    value: `${usdc(position.value)} (${formatPercent(position.change, { signed: true })})`,
+    term: `${position.symbol} · ${describeWeight(position)}`,
+    value: `${formatUsdc(position.value)} (${formatPercent(position.change, { signed: true })})`,
   };
 }
 
-function holdingsBlock({ positions, cash }: Standing) {
+function buildHoldingsBlock({ positions, cash }: Standing) {
   const rows = positions.map(positionFact);
-  if (cash > 0) rows.push({ label: LABEL.cash, value: usdc(cash) });
+  if (cash > 0) rows.push({ label: LABEL.cash, value: formatUsdc(cash) });
   return { type: "facts" as const, title: LABEL.whatItHolds, rows };
 }
 
-const against = (standing: Standing) =>
-  movement(standing.change) === "level"
-    ? TEXT.standing.level(usdc(standing.invested))
-    : TEXT.standing.moved(movement(standing.change), usdc(standing.invested));
+const describeChange = (standing: Standing) =>
+  describeMovement(standing.change) === "level"
+    ? TEXT.standing.level(formatUsdc(standing.invested))
+    : TEXT.standing.moved(describeMovement(standing.change), formatUsdc(standing.invested));
 
 type RuleStanding = Context["rules"]["rules"][number]["standing"];
 
@@ -40,12 +40,12 @@ type RuleStanding = Context["rules"]["rules"][number]["standing"];
 const isOver = (standing: RuleStanding) =>
   Boolean(standing?.isBroken) || (standing?.closeness ?? 0) > 1;
 
-export function standingReply({ record, stocks, rules }: Context): Reply {
-  const standing = standingOf(record, stocks);
+export function buildStandingReply({ record, stocks, rules }: Context): Reply {
+  const standing = computeStanding(record, stocks);
   const text = TEXT.standing.summary(
     record.name,
-    usdc(standing.value),
-    against(standing)
+    formatUsdc(standing.value),
+    describeChange(standing)
   );
   const over = rules.rules.filter(rule => isOver(rule.standing));
   const warnings = over.map(({ id, label, standing: reading }) =>
@@ -55,11 +55,11 @@ export function standingReply({ record, stocks, rules }: Context): Reply {
       "warning"
     )
   );
-  return reply(say(text), holdingsBlock(standing), ...warnings);
+  return reply(say(text), buildHoldingsBlock(standing), ...warnings);
 }
 
 // What a closed strategy came to: what was put in and what was taken out, fees counted
-export function closedReply({ record }: Context): Reply {
+export function buildClosedReply({ record }: Context): Reply {
   const lines = record.ledger ?? [];
   const putIn = lines
     .filter(({ kind }) => kind === LEDGER_KIND.deposit)
@@ -77,33 +77,33 @@ export function closedReply({ record }: Context): Reply {
       )
     : "";
   const result =
-    putIn > 0 ? TEXT.closedResult(movement(takenOut / putIn - 1)) : "";
+    putIn > 0 ? TEXT.closedResult(describeMovement(takenOut / putIn - 1)) : "";
   return reply(
-    say(TEXT.closed(record.name, when, usdc(putIn), usdc(takenOut), result)),
-    links(
+    say(TEXT.closed(record.name, when, formatUsdc(putIn), formatUsdc(takenOut), result)),
+    toLinks(
       link(LINK.openTheResults, "report", record.id),
       link(LINK.activity, "activity", record.id)
     )
   );
 }
 
-export function holdingsReply(
+export function buildHoldingsReply(
   { record, stocks }: Context,
   symbols: string[]
 ): Reply {
-  const standing = standingOf(record, stocks);
+  const standing = computeStanding(record, stocks);
   const named = standing.positions.filter(({ symbol }) =>
     symbols.includes(symbol)
   );
   if (!named.length)
-    return reply(say(TEXT.holdings.all), holdingsBlock(standing));
+    return reply(say(TEXT.holdings.all), buildHoldingsBlock(standing));
 
   const lines = named.map(position =>
     TEXT.holdings.named(
       position.name,
-      weightOf(position),
-      usdc(position.value),
-      movement(position.change)
+      describeWeight(position),
+      formatUsdc(position.value),
+      describeMovement(position.change)
     )
   );
   return reply(
@@ -112,15 +112,15 @@ export function holdingsReply(
   );
 }
 
-export function cashReply({ record, stocks }: Context): Reply {
-  const { cash } = standingOf(record, stocks);
+export function buildCashReply({ record, stocks }: Context): Reply {
+  const { cash } = computeStanding(record, stocks);
   if (cash > 0)
-    return reply(say(TEXT.cash.some(usdc(cash))), offer(CHIP.takeOutCash));
+    return reply(say(TEXT.cash.some(formatUsdc(cash))), offer(CHIP.takeOutCash));
   return reply(say(TEXT.cash.none), offer(CHIP.whatDoIHold));
 }
 
 // What the idea named that can't be bought, said wherever the rules or the research are talked about, so it is never found out from the results
-function coverageNotes(
+function listCoverageNotes(
   { coverage }: Context,
   { isConfirmed }: { isConfirmed: boolean }
 ) {
@@ -138,12 +138,12 @@ function coverageNotes(
   ];
 }
 
-export function rulesReply(context: Context): Reply {
+export function buildRulesReply(context: Context): Reply {
   const { rules } = context;
   // Until they are confirmed the rules are on the page beside the chat, in the diagram, so they are not listed here again
   if (!rules.isConfirmed) {
     const where = rules.rules.length ? TEXT.rules.inDiagram : TEXT.rules.none;
-    return reply(say(where), ...coverageNotes(context, rules));
+    return reply(say(where), ...listCoverageNotes(context, rules));
   }
 
   const block = {
@@ -157,10 +157,10 @@ export function rulesReply(context: Context): Reply {
       detail: standing?.reading,
     })),
   };
-  return reply(say(TEXT.rules.locked), ...coverageNotes(context, rules), block);
+  return reply(say(TEXT.rules.locked), ...listCoverageNotes(context, rules), block);
 }
 
-export function researchReply(context: Context): Reply {
+export function buildResearchReply(context: Context): Reply {
   const { record } = context;
   const result = record.research?.result;
   if (!result) return reply(say(TEXT.research.none));
@@ -173,13 +173,13 @@ export function researchReply(context: Context): Reply {
   );
   return reply(
     say(result.headline),
-    ...coverageNotes(context, { isConfirmed: true }).slice(0, 1),
+    ...listCoverageNotes(context, { isConfirmed: true }).slice(0, 1),
     ...notes,
-    links(link(LINK.openTheResults, "report", record.id))
+    toLinks(link(LINK.openTheResults, "report", record.id))
   );
 }
 
-export function helpReply({
+export function buildHelpReply({
   isTrading,
   isLocked,
 }: {

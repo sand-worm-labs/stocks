@@ -7,7 +7,7 @@ import {
 } from "@/infrastructure/sandworm/sandworm.client";
 
 import { StrategyNotebook } from "../entities/strategy-notebook.entity";
-import { notebookAt, type Notebook } from "./notebook-at";
+import { findNotebookAt, type Notebook } from "./notebook-at";
 import {
   FOLDER,
   NOTEBOOK_TITLE,
@@ -38,16 +38,16 @@ export class StrategyNotebooks {
 
   async find(strategyId: string, kind: NotebookKind | typeof FOLDER) {
     const row = await this.rows.findOneBy({ strategyId, kind });
-    return row ? notebookAt(row.url) : undefined;
+    return row ? findNotebookAt(row.url) : undefined;
   }
 
-  async urls(strategyId: string) {
+  async listRows(strategyId: string) {
     return this.rows.findBy({ strategyId });
   }
 
   /// The strategy's notebook of this kind, made if it has none
   open(sandworm: NotebookMaker, strategy: Named, kind: NotebookKind) {
-    return this.inTurn(strategy.id, async () => {
+    return this.queueInTurn(strategy.id, async () => {
       const kept = await this.find(strategy.id, kind);
       return kept ?? this.make(sandworm, strategy, kind, NOTEBOOK_TITLE[kind]);
     });
@@ -55,7 +55,7 @@ export class StrategyNotebooks {
 
   /// A new notebook that takes the kept one's place, so a run starts on an empty page. The old one stays in the folder.
   renew(sandworm: NotebookMaker, strategy: Named, kind: NotebookKind) {
-    return this.inTurn(strategy.id, async () => {
+    return this.queueInTurn(strategy.id, async () => {
       const old = await this.find(strategy.id, kind);
       const today = new Date().toISOString().slice(0, 10);
       const title = NOTEBOOK_TITLE[kind];
@@ -100,7 +100,7 @@ export class StrategyNotebooks {
   }
 
   private async keep(strategyId: string, kind: string, url: string) {
-    const notebook = notebookAt(url);
+    const notebook = findNotebookAt(url);
     if (!notebook)
       throw new SandwormError("Sandworm gave no link to the notebook it made");
     await this.rows.upsert({ strategyId, kind, url }, ["strategyId", "kind"]);
@@ -108,7 +108,7 @@ export class StrategyNotebooks {
   }
 
   // One at a time for each strategy: two asking at once would each make a folder
-  private inTurn<T>(strategyId: string, work: () => Promise<T>) {
+  private queueInTurn<T>(strategyId: string, work: () => Promise<T>) {
     const before = this.turns.get(strategyId) ?? Promise.resolve();
     const turn = before.catch(() => undefined).then(work);
     this.turns.set(strategyId, turn);

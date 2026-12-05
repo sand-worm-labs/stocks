@@ -1,7 +1,7 @@
-import { questionsFor } from "@/features/agent/questions/build-questions";
+import { buildQuestions } from "@/features/agent/questions/build-questions";
 import {
   checkAnswers,
-  stillAsked,
+  findStillAsked,
 } from "@/features/agent/questions/check-answers";
 import { asNow } from "@/features/agent/questions/questions-now";
 import type { AgentMessage } from "@/features/agent/types/agent-message.types";
@@ -13,7 +13,7 @@ import { market } from "../../../support/pipeline-fixtures";
 
 const IDEA = "put it somewhere";
 const design = assembleDesign(IDEA, draftFromIdea(IDEA), market);
-const items = questionsFor(design, market);
+const items = buildQuestions(design, market);
 const asked = (field: string) => items.find(each => each.field === field)!;
 
 const check = (questionId: string, value: string | number | string[]) =>
@@ -37,7 +37,7 @@ describe("the questions built without a model", () => {
   });
 
   it("leaves out stocks when there are none to pick", () => {
-    const none = questionsFor(design, { ...market, stocks: [] });
+    const none = buildQuestions(design, { ...market, stocks: [] });
     expect(none.map(({ field }) => field)).not.toContain("stocks");
   });
 
@@ -46,7 +46,7 @@ describe("the questions built without a model", () => {
       ...design,
       rules: [{ type: "budget" as const, amount: 50 }],
     };
-    expect(stillAsked(items, settled).map(({ id }) => id)).not.toContain(
+    expect(findStillAsked(items, settled).map(({ id }) => id)).not.toContain(
       "budget"
     );
   });

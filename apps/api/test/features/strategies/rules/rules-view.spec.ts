@@ -6,7 +6,7 @@ import { reportMockData } from "@/_mockdata/reports";
 import { BRIEF, market } from "../../../support/pipeline-fixtures";
 import { createLocalPipeline } from "@/features/strategies/design/local-pipeline";
 import { MemoryStore as FileStore } from "../../../support/memory-store";
-import { rulesView } from "@/features/strategies/rules/rules-view";
+import { buildRulesView } from "@/features/strategies/rules/rules-view";
 import {
   createStrategyService,
   type StrategyService,
@@ -28,7 +28,7 @@ beforeEach(async () => {
 describe("a strategy's rules as its page shows them", () => {
   it("says each rule in words with the setting behind it, and that they are not confirmed yet", async () => {
     const draft = await service.create("u1", BRIEF);
-    const view = rulesView(draft, []);
+    const view = buildRulesView(draft, []);
 
     expect(view.isConfirmed).toBe(false);
     expect(view.rules.length).toBeGreaterThan(0);
@@ -45,7 +45,7 @@ describe("a strategy's rules as its page shows them", () => {
   it("is confirmed once the rules are locked", async () => {
     const draft = await service.create("u1", BRIEF);
     const locked = await service.confirmRules("u1", draft.id);
-    expect(rulesView(locked, []).isConfirmed).toBe(true);
+    expect(buildRulesView(locked, []).isConfirmed).toBe(true);
   });
 
   it("says how close each rule is to its limit once it is trading", async () => {
@@ -54,7 +54,7 @@ describe("a strategy's rules as its page shows them", () => {
     const ready = await service.finishResearch("u1", draft.id);
     const live = await service.goLive("u1", ready.id, 400, { mode: "testnet" });
 
-    const view = rulesView(live, []);
+    const view = buildRulesView(live, []);
     const measured = view.rules.filter(({ standing }) => standing);
     expect(measured.length).toBeGreaterThan(0);
     expect(measured[0]?.standing).toMatchObject({

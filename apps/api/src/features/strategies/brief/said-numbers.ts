@@ -33,14 +33,14 @@ const SPELLED = new RegExp(
 );
 
 // Every number the words could mean, a percentage as its fraction too
-function numbersIn(text: string) {
-  const scaled = (value: number, scale = "") =>
+function readNumbers(text: string) {
+  const applyScale = (value: number, scale = "") =>
     value * (SCALES[scale.toLowerCase()] ?? 1);
   const written = Array.from(text.matchAll(DIGITS), ([, digits = "", scale]) =>
-    scaled(Number(digits.replace(/,/g, "")), scale)
+    applyScale(Number(digits.replace(/,/g, "")), scale)
   );
   const spelled = Array.from(text.matchAll(SPELLED), ([, word = "", scale]) =>
-    scaled(WORDS[word.toLowerCase()] ?? 0, scale)
+    applyScale(WORDS[word.toLowerCase()] ?? 0, scale)
   );
   const shares = Object.entries(SHARES).flatMap(([word, share]) =>
     new RegExp(String.raw`\b${word}\b`, "i").test(text) ? [share] : []
@@ -50,7 +50,7 @@ function numbersIn(text: string) {
 }
 
 // The numbers of a rule that a person has to have chosen. A pause or a number of days has a usual value of its own.
-function chosenNumbers(rule: RuleSpec) {
+function collectChosenNumbers(rule: RuleSpec) {
   const { amount, limit, price, fall } = rule as Partial<
     Record<"amount" | "limit" | "price" | "fall", number>
   >; // each kind of rule has some of these and not others
@@ -59,8 +59,8 @@ function chosenNumbers(rule: RuleSpec) {
 
 /// Whether the idea said the numbers a rule holds it to. A model that fills one in has chosen for the person.
 export function isSaidIn(rule: RuleSpec, brief: string) {
-  const said = numbersIn(brief);
-  return chosenNumbers(rule).every(value =>
+  const said = readNumbers(brief);
+  return collectChosenNumbers(rule).every(value =>
     said.some(number => Math.abs(number - value) < 1e-6)
   );
 }

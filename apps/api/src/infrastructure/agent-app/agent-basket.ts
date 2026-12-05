@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { AgentAppError, waitSignal } from "./agent-app";
-import { modelKeyHeader, SANDWORM_TOKEN_HEADER } from "./agent-app.constants";
+import { buildModelKeyHeader, SANDWORM_TOKEN_HEADER } from "./agent-app.constants";
 
 // What choosing a basket's stocks needs: a token to act as the person with, their login on Sandworm, what they asked, the
 // model, and the stocks the basket holds now
@@ -37,7 +37,7 @@ export async function askAgentBasket(
       "Content-Type": "application/json",
       Authorization: `Bearer ${token}`,
       [SANDWORM_TOKEN_HEADER]: sandwormToken,
-      ...modelKeyHeader(modelKey),
+      ...buildModelKeyHeader(modelKey),
     },
     body: JSON.stringify(body),
     signal: waitSignal(),

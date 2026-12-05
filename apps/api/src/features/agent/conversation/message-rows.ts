@@ -34,7 +34,7 @@ export function moveCards(
 }
 
 // The cards a message keeps apart from its blocks, as blocks after them
-function cardsOf({ id, proposal, questions }: AgentMessageRow): AgentBlock[] {
+function listCards({ id, proposal, questions }: AgentMessageRow): AgentBlock[] {
   const cards: AgentBlock[] = [];
   if (questions) cards.push({ type: "questions", id, ...questions });
   if (proposal)
@@ -53,20 +53,20 @@ export function toMessage(row: AgentMessageRow): AgentMessage {
   return {
     id: row.id,
     from: row.author,
-    blocks: [...row.blocks, ...cardsOf(row)],
+    blocks: [...row.blocks, ...listCards(row)],
     at: row.createdAt.toISOString(),
   };
 }
 
 /// The row for something the agent said. A step it asks the person to confirm starts out pending.
 // Messages are read back in the order of their times
-export function timeAfter(messages: AgentMessage[]) {
+export function getTimeAfter(messages: AgentMessage[]) {
   return new Date(
     Math.max(Date.now(), ...messages.map(({ at }) => Date.parse(at) + 1))
   );
 }
 
-export function rowOf(
+export function toRow(
   ownerId: string,
   strategyId: string,
   said: Reply,

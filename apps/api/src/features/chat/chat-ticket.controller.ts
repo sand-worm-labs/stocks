@@ -12,7 +12,7 @@ import { settings } from "@/config/settings";
 export class ChatTicketController {
   // A pass the realtime server takes for a minute, saying who is joining
   @Get("ticket")
-  async ticket(@Asking() { ownerId }: Caller) {
+  async issueTicket(@Asking() { ownerId }: Caller) {
     return {
       ticket: await signChatTicket(ownerId),
       url: settings().realtimeUrl,

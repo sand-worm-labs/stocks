@@ -31,7 +31,7 @@ export class ModelKeys {
 
     try {
       const kept = await this.keys.findOneBy({ userId: ownerId });
-      if (kept) return await this.opened(kept);
+      if (kept) return await this.openKey(kept);
       return await this.make(managementKey, ownerId);
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error);
@@ -41,7 +41,7 @@ export class ModelKeys {
   }
 
   // A key that can't be opened is not replaced: a new one would give the free credit again and lose what they bought
-  private async opened({ sealed }: ModelKeyRow) {
+  private async openKey({ sealed }: ModelKeyRow) {
     const key = await open<string>(sealed);
     if (!key) throw new Error("The kept key can't be opened with AUTH_SECRET");
     return key;
@@ -68,6 +68,6 @@ export class ModelKeys {
     await deleteKey(managementKey, made.hash).catch((error: unknown) => {
       this.log.warn(`A spare AI key was left behind: ${String(error)}`);
     });
-    return this.opened(kept);
+    return this.openKey(kept);
   }
 }

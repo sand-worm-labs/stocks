@@ -27,7 +27,7 @@ describe("the market endpoints", () => {
   beforeEach(() => jest.resetAllMocks());
 
   it("reads a comma list, trimmed, with the empty ones dropped", () => {
-    controller().quotes(" AAPL, NVDA ,,");
+    controller().listQuotes(" AAPL, NVDA ,,");
     expect(yahoo.quotes).toHaveBeenCalledWith(["AAPL", "NVDA"]);
   });
 
@@ -35,7 +35,7 @@ describe("the market endpoints", () => {
     expect(() => controller().fundHistory("SPY", "year")).toThrow(
       BadRequestException
     );
-    expect(() => controller().tokenHistory("x", "hour")).toThrow(
+    expect(() => controller().getTokenHistory("x", "hour")).toThrow(
       BadRequestException
     );
   });
@@ -49,41 +49,41 @@ describe("the market endpoints", () => {
 
   it("limits how many tickers and tokens one call may ask about", () => {
     expect(() =>
-      controller().quotes(
+      controller().listQuotes(
         Array.from({ length: 61 }, (_, i) => `T${i}`).join(",")
       )
     ).toThrow(BadRequestException);
     expect(() =>
-      controller().pools(
+      controller().listPools(
         Array.from({ length: 201 }, (_, i) => `0x${i}`).join(",")
       )
     ).toThrow(BadRequestException);
   });
 
   it("checks the tickers and years of daily prices", () => {
-    expect(() => controller().dailyPrices(undefined)).toThrow(
+    expect(() => controller().listDailyPrices(undefined)).toThrow(
       BadRequestException
     );
-    expect(() => controller().dailyPrices("AAPL", "0")).toThrow(
+    expect(() => controller().listDailyPrices("AAPL", "0")).toThrow(
       BadRequestException
     );
-    expect(() => controller().dailyPrices("AAPL", "11")).toThrow(
+    expect(() => controller().listDailyPrices("AAPL", "11")).toThrow(
       BadRequestException
     );
-    expect(() => controller().dailyPrices("AAPL", "x")).toThrow(
+    expect(() => controller().listDailyPrices("AAPL", "x")).toThrow(
       BadRequestException
     );
 
-    controller().dailyPrices("AAPL,NVDA");
+    controller().listDailyPrices("AAPL,NVDA");
     expect(yahoo.dailyPrices).toHaveBeenCalledWith(["AAPL", "NVDA"], 3);
   });
 
   it("wraps a symbol and a price in an object, so a missing one is plain", async () => {
     yahoo.chartSymbol.mockResolvedValue("NASDAQ:META");
     coingecko.ethPrice.mockResolvedValue(undefined);
-    expect(await controller().chartSymbol("META")).toEqual({
+    expect(await controller().getChartSymbol("META")).toEqual({
       symbol: "NASDAQ:META",
     });
-    expect(await controller().ethPrice()).toEqual({ usd: undefined });
+    expect(await controller().getEthPrice()).toEqual({ usd: undefined });
   });
 });

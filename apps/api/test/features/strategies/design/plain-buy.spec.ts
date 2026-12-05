@@ -1,7 +1,7 @@
-import { buyOrders } from "@/features/strategies/design/buy-orders";
+import { buildBuyOrders } from "@/features/strategies/design/buy-orders";
 import type { Market } from "@/features/strategies/design/pipeline.types";
 import {
-  plainBuyDesign,
+  buildPlainBuyDesign,
   readPlainBuy,
 } from "@/features/strategies/design/plain-buy";
 
@@ -47,12 +47,12 @@ describe("readPlainBuy", () => {
 
 describe("buyOrders", () => {
   it("splits the budget equally", () => {
-    const design = plainBuyDesign("buy $100 of Nvidia and Apple", {
+    const design = buildPlainBuyDesign("buy $100 of Nvidia and Apple", {
       symbols: ["NVDAc", "AAPLc"],
       amount: 100,
     });
 
-    const orders = buyOrders(design, market);
+    const orders = buildBuyOrders(design, market);
 
     expect(orders.map(({ symbol, spend }) => [symbol, spend])).toEqual([
       ["NVDAc", 50],

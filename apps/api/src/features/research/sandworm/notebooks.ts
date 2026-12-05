@@ -2,7 +2,7 @@ import type { NotebookCell } from "@/infrastructure/sandworm/sandworm.client";
 import {
   REPORT_SECTIONS,
   type SectionId,
-  sectionTitle,
+  getSectionTitle,
 } from "@/features/research/report-outline";
 
 // What a notebook says when it is done: one line of JSON after this marker, printed by a python cell. It is how a notebook hands its
@@ -242,12 +242,12 @@ chart(fig, title="${title}", source="Source: Yahoo Finance daily closes, the tes
 print("${RESULT_MARKER}" + json.dumps({"kind": "${kind}", "idx": idx, "strategy": [round(${strategy}[i], ${digits}) for i in idx], "bench": [round(${benchmark}[i], ${digits}) for i in idx]}, separators=(",", ":")))
 `;
 
-const python = (title: string, content: string): NotebookCell => ({
+const createPythonCell = (title: string, content: string): NotebookCell => ({
   type: "python",
   title,
   content,
 });
-const markdown = (title: string, content: string): NotebookCell => ({
+const createMarkdownCell = (title: string, content: string): NotebookCell => ({
   type: "markdown",
   title,
   content,
@@ -257,8 +257,8 @@ const stopOf = (inputs: ResearchInputs) =>
   inputs.stop === null ? "None" : String(inputs.stop);
 
 // The cell that checks the result against what the person asked for, in the plain words the report uses
-const limitsCell = (inputs: ResearchInputs, maxShare?: number) =>
-  python(
+const buildLimitsCell = (inputs: ResearchInputs, maxShare?: number) =>
+  createPythonCell(
     "Against your limits",
     `STOP, MAX_SHARE = ${stopOf(inputs)}, ${maxShare ?? "None"}
 if STOP:
@@ -272,8 +272,8 @@ else:
     print(f"The biggest holding is {biggest} at {w[biggest] * 100:.1f}% of the money.")`
   );
 
-const poolsCell = (stocks: NonNullable<NotebookContext["stocks"]>) =>
-  python(
+const buildPoolsCell = (stocks: NonNullable<NotebookContext["stocks"]>) =>
+  createPythonCell(
     "Pools and price impact",
     `POOLS = json.loads(r'''${JSON.stringify(stocks)}''')
 print(f"{'Stock':<10}{'Pool size (USD)':>18}{'This order, as a share of the pool':>38}")
@@ -281,7 +281,7 @@ for p in POOLS:
     print(f"{p['symbol']:<10}{p['liquidity']:>18,.0f}{p['impact'] * 100:>37.2f}%")`
   );
 
-const ownCell = python(
+const ownCell = createPythonCell(
   "Each stock on its own",
   `print(f"{'Stock':<10}{'Money in it':>14}{'Its own return a year':>24}{'Its own worst fall':>22}")
 for a in rk["alone"]:
@@ -290,7 +290,7 @@ for a in rk["alone"]:
 
 // The real daily closes of the shares each token follows (Yahoo Finance), the S&P 500 as SPY, and the plan's weights, as the first cell of a
 // notebook that tests the plan. Everything after it reads `DATA`.
-export function pricesCell(inputs: ResearchInputs): NotebookCell {
+export function buildPricesCell(inputs: ResearchInputs): NotebookCell {
   const data = JSON.stringify({
     dates: inputs.dates,
     closes: inputs.closes,
@@ -307,15 +307,15 @@ export function pricesCell(inputs: ResearchInputs): NotebookCell {
   };
 }
 
-const percent = (fraction: number) => `${Math.round(fraction * 100)}%`;
+const formatPercent = (fraction: number) => `${Math.round(fraction * 100)}%`;
 
 // The cell a person starts at: what this is, what was asked, what is tested, and the parts that follow, which are the parts of the report
 function startHere(inputs: ResearchInputs, context: NotebookContext) {
   const held = Object.entries(inputs.weights)
-    .map(([symbol, weight]) => `${symbol} ${percent(weight)}`)
+    .map(([symbol, weight]) => `${symbol} ${formatPercent(weight)}`)
     .join(", ");
   const parts = REPORT_SECTIONS.map(
-    ({ id, title, reads }) => `- **${sectionTitle(id)}**: ${reads || title}`
+    ({ id, title, reads }) => `- **${getSectionTitle(id)}**: ${reads || title}`
   ).join("\n");
   const notes = (context.notes ?? []).map(note => `> ${note}`).join("\n");
 
@@ -337,33 +337,33 @@ function startHere(inputs: ResearchInputs, context: NotebookContext) {
 
 // The notebook of one strategy's research: one notebook, laid out as the report is, so the report reads as a summary of it and each part of the
 // report has its block here. Every part is given the same real prices and holds the same test, so a number in one can be checked in another.
-export function researchNotebook(
+export function buildResearchNotebook(
   inputs: ResearchInputs,
   context: NotebookContext = {}
 ): NotebookPlan {
   const cells: NotebookCell[] = [
-    markdown("Start here", startHere(inputs, context)),
-    pricesCell(inputs),
-    python("The test", THE_TEST),
+    createMarkdownCell("Start here", startHere(inputs, context)),
+    buildPricesCell(inputs),
+    createPythonCell("The test", THE_TEST),
   ];
   const sections: NotebookPlan["sections"] = {};
   // Each part starts with its heading, which is the block a link from the report goes to
-  const part = (id: SectionId, ...body: NotebookCell[]) => {
+  const addPart = (id: SectionId, ...body: NotebookCell[]) => {
     sections[id] = cells.length;
     const { reads } = REPORT_SECTIONS.find(section => section.id === id) ?? {
       reads: "",
     };
     cells.push(
-      markdown(sectionTitle(id), `## ${sectionTitle(id)}\n${reads}`),
+      createMarkdownCell(getSectionTitle(id), `## ${getSectionTitle(id)}\n${reads}`),
       ...body
     );
   };
 
-  part("answer", python("The answer", THE_ANSWER));
-  part("numbers", python("Key numbers", KEY_NUMBERS));
-  part(
+  addPart("answer", createPythonCell("The answer", THE_ANSWER));
+  addPart("numbers", createPythonCell("Key numbers", KEY_NUMBERS));
+  addPart(
     "growth",
-    python(
+    createPythonCell(
       "Growth of 1 USDC",
       CHART(
         "Growth of 1 USDC: this strategy vs the S&P 500",
@@ -374,10 +374,10 @@ export function researchNotebook(
       )
     )
   );
-  part("checks", limitsCell(inputs, context.maxShare));
-  part(
+  addPart("checks", buildLimitsCell(inputs, context.maxShare));
+  addPart(
     "drawdown",
-    python(
+    createPythonCell(
       "Drop from the high",
       CHART(
         "Drop from the highest value, % (strategy vs S&P 500)",
@@ -388,22 +388,22 @@ export function researchNotebook(
       )
     )
   );
-  part("risk", python("Worst month and risk", MONTHS_AND_RISK));
-  part(
+  addPart("risk", createPythonCell("Worst month and risk", MONTHS_AND_RISK));
+  addPart(
     "buyable",
     ...(context.stocks?.length
-      ? [poolsCell(context.stocks)]
+      ? [buildPoolsCell(context.stocks)]
       : [
-          markdown(
+          createMarkdownCell(
             "Pools",
             "How deep each pool is was not available for this run."
           ),
         ])
   );
-  part("stocks", ownCell);
-  part(
+  addPart("stocks", ownCell);
+  addPart(
     "sources",
-    markdown(
+    createMarkdownCell(
       "How the test works",
       `${about}\n\n**Prices:** daily closes from Yahoo Finance, from ${inputs.dates[0]} to ${inputs.dates.at(-1)}; the S&P 500 is ${inputs.benchmark}.\n\n**What it can't tell you:** nothing here says what will happen next.`
     )

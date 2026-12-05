@@ -9,7 +9,7 @@ export const priceGap = (poolPrice: number, marketPrice: number) =>
   poolPrice / marketPrice - 1;
 
 // Why these can't be bought now, or nothing when every pool is close to the market
-export function reasonNotToBuy(
+export function findReasonNotToBuy(
   pools: { symbol: string; price: number }[],
   market: Record<string, number>
 ): string | undefined {

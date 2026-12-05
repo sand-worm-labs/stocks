@@ -21,7 +21,7 @@ describe("the list of tokenized stocks on Base", () => {
         ],
       })
     );
-    const listings = await new TokenizedStocksService(send).listings();
+    const listings = await new TokenizedStocksService(send).listListings();
 
     expect(listings).toHaveLength(2);
     expect(listings[0]).toMatchObject({
@@ -40,7 +40,7 @@ describe("the list of tokenized stocks on Base", () => {
         ? json({ tokens: [token("B")] })
         : json({ tokens: [token("A")], next_page_token: "two" })
     );
-    const listings = await new TokenizedStocksService(send).listings();
+    const listings = await new TokenizedStocksService(send).listListings();
 
     expect(listings.map(({ symbol }) => symbol)).toEqual(["A", "B"]);
     expect(calls).toHaveLength(2);
@@ -50,13 +50,13 @@ describe("the list of tokenized stocks on Base", () => {
   it("keeps one look at the list for everyone asking", async () => {
     const { send, calls } = fakeFetch(() => json({ tokens: [token("A")] }));
     const service = new TokenizedStocksService(send);
-    await service.listings();
-    await service.listings();
+    await service.listListings();
+    await service.listListings();
     expect(calls).toHaveLength(1);
   });
 
   it("gives nothing, not a made-up list, when Coinbase cannot be reached", async () => {
     const { send } = fakeFetch(() => json({}, 503));
-    expect(await new TokenizedStocksService(send).listings()).toEqual([]);
+    expect(await new TokenizedStocksService(send).listListings()).toEqual([]);
   });
 });

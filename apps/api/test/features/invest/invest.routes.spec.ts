@@ -3,6 +3,10 @@ import { Test } from "@nestjs/testing";
 import { randomUUID } from "node:crypto";
 import { DataSource } from "typeorm";
 
+import { draftRef } from "@/features/baskets/deployed-ref";
+import { TRADE_CHAIN } from "@/features/strategies/trading/trade.constants";
+import type { Deployed } from "@/infrastructure/indexer/indexer.types";
+
 import { marketFetch } from "../../support/market-fixture";
 import { ownDatabase } from "../../support/own-database";
 import { stubEnv, unstubAllEnvs } from "../../support/env";
@@ -15,6 +19,49 @@ const SITE = {
   origin: "http://stocks.test",
 };
 const at = (digit: string) => `0x${digit.repeat(40)}`;
+const MY_WALLET = at("a");
+const THEIR_WALLET = at("b");
+const TOKEN = at("c");
+
+const basket = (
+  name: string,
+  curator: string,
+  isPrivate: boolean,
+  address: string,
+  draftId = name
+) => ({
+  address,
+  curator,
+  name,
+  symbol: "CHIP",
+  ref: draftRef(draftId),
+  isPrivate,
+  weighting: 0,
+  stocks: [TOKEN],
+  weights: [],
+  createdAt: 1,
+});
+
+const strategy = (
+  name: string,
+  kind: "vault" | "fund",
+  owner: string,
+  address: string,
+  block: number
+) => ({
+  address,
+  kind,
+  owner,
+  details: JSON.stringify({
+    ref: `${name}-strategy`,
+    name,
+    stocks: ["NVDAc"],
+    rules: [],
+  }),
+  stocks: [TOKEN],
+  block,
+  createdAt: 1,
+});
 
 // The invest routes that need no chain, on the real app with a real database. Set TEST_DATABASE_URL to run it.
 const url = process.env.TEST_DATABASE_URL;
@@ -22,6 +69,7 @@ const url = process.env.TEST_DATABASE_URL;
   let app: NestFastifyApplication;
   let mine: string;
   let deployedId: string;
+  const deployed: Deployed = { baskets: [], vaults: [] };
 
   const call = (method: "GET" | "DELETE", path: string) =>
     app.inject({
@@ -49,16 +97,19 @@ const url = process.env.TEST_DATABASE_URL;
       await import("@/infrastructure/datasource/datasource.constants");
     const { Basket } =
       await import("@/features/baskets/entities/basket.entity");
-    const { PublishedFund } =
-      await import("@/features/invest/entities/published-fund.entity");
-    const { PrivateVault } =
-      await import("@/features/invest/entities/private-vault.entity");
+    const { Wallet } =
+      await import("@/features/accounts/entities/wallet.entity");
+    const { IndexerService } =
+      await import("@/infrastructure/indexer/indexer.service");
     const tokens = await import("@/features/auth/core/token");
 
     const module = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(TEST_MARKET_READER)
       // No chain in a test: nothing is on the test market
       .useValue(async () => () => false)
+      .overrideProvider(IndexerService)
+      // No indexer in a test: what is deployed is what the test says is
+      .useValue({ deployed: async () => deployed, forget: () => {} })
       .overrideProvider(MARKET_FETCH)
       .useValue(marketFetch())
       .compile();
@@ -72,54 +123,36 @@ const url = process.env.TEST_DATABASE_URL;
     mine = await tokens.signSession(ME);
 
     const baskets = app.get(DataSource).getRepository(Basket);
-    const funds = app.get(DataSource).getRepository(PublishedFund);
+    const wallets = app.get(DataSource).getRepository(Wallet);
     await baskets.clear();
-    await funds.clear();
-    const vaults = app.get(DataSource).getRepository(PrivateVault);
-    await vaults.clear();
-    const keep = async (
-      name: string,
-      ownerId: string,
-      visibility: "private" | "public",
-      address: string | null
-    ) => {
-      const id = randomUUID();
-      await baskets.save({
-        id,
-        ownerId,
-        name,
-        symbol: "CHIP",
-        visibility,
-        weighting: "equal",
-        stocks: [{ symbol: "NVDAc" }, { symbol: "AAPLc" }],
-        address,
-      });
-      return id;
-    };
-    deployedId = await keep("My private one", ME, "private", at("1"));
-    await keep("My draft", ME, "private", null);
-    await keep("Their public one", THEM, "public", at("2"));
-    await keep("Their private one", THEM, "private", at("3"));
-    await funds.insert({
-      address: at("4"),
-      ownerId: THEM,
-      strategyId: "their-strategy",
-      name: "Their fund",
-      symbol: "FUND",
-      stocks: ["NVDAc"],
-      manager: at("5"),
-      block: 123,
+    await wallets.clear();
+    await wallets.insert({
+      userId: ME,
+      chainId: TRADE_CHAIN.id,
+      address: MY_WALLET,
     });
-    const vault = {
-      strategyId: "a-strategy",
-      stocks: ["NVDAc"],
-      wallet: at("5"),
-      block: 456,
-    };
-    await vaults.insert([
-      { ...vault, address: at("6"), ownerId: ME, name: "My vault" },
-      { ...vault, address: at("7"), ownerId: THEM, name: "Their vault" },
-    ]);
+    deployedId = randomUUID();
+    await baskets.save({
+      id: deployedId,
+      ownerId: ME,
+      name: "My private one",
+      symbol: "CHIP",
+      visibility: "private",
+      weighting: "equal",
+      stocks: [{ symbol: "NVDAc" }],
+    });
+    deployed.baskets = [
+      basket("My private one", MY_WALLET, true, at("1"), deployedId),
+      basket("Their public one", THEIR_WALLET, false, at("2")),
+      basket("Their private one", THEIR_WALLET, true, at("3")),
+    ];
+    deployed.vaults = [
+      strategy("Their fund", "fund", THEIR_WALLET, at("4"), 123),
+      strategy("My vault", "vault", MY_WALLET, at("6"), 456),
+      strategy("Their vault", "vault", THEIR_WALLET, at("7"), 456),
+      // Anyone can call the maker with anything: this one is not the app's
+      { ...strategy("Junk", "fund", THEIR_WALLET, at("8"), 9), details: "{" },
+    ];
   }, 60_000);
 
   afterAll(async () => {

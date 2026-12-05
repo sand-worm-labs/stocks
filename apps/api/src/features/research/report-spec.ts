@@ -1,5 +1,5 @@
 import type { RuleSpec } from "@/features/strategies/rules/spec";
-import { REPORT_SECTIONS, sectionTitle } from "./report-outline";
+import { REPORT_SECTIONS, getSectionTitle } from "./report-outline";
 import { RULE_TYPE } from "@/features/strategies/rules/rules.constants";
 
 // What a person cares about, read from how they put it. It decides which four numbers lead their report, so a person who said they'd panic
@@ -17,7 +17,7 @@ const SIGNALS: Record<Priority, RegExp> = {
     /\b(diversif|spread|no more than|max(imum)? \d+%|cap|any one|single stock|concentrat)\b/i,
 };
 
-export function prioritiesOf(brief: string, rules: RuleSpec[]): Priority[] {
+export function findPriorities(brief: string, rules: RuleSpec[]): Priority[] {
   const found = (Object.keys(SIGNALS) as Priority[]).filter(priority =>
     SIGNALS[priority].test(brief)
   );
@@ -76,7 +76,7 @@ export function rankKpis(priorities: Priority[]): KpiId[] {
 }
 
 // The four that lead the report
-export const kpisFor = (priorities: Priority[]) =>
+export const pickKpis = (priorities: Priority[]) =>
   rankKpis(priorities).slice(0, 4);
 
 const READS: Record<Priority, string> = {
@@ -88,9 +88,9 @@ const READS: Record<Priority, string> = {
 };
 
 // The parts of the report as an agent is told them, numbered as the report numbers them
-const outline = () =>
+const describeOutline = () =>
   REPORT_SECTIONS.map(
-    ({ id, reads }) => `- ${sectionTitle(id)} (id: ${id}): ${reads}`
+    ({ id, reads }) => `- ${getSectionTitle(id)} (id: ${id}): ${reads}`
   ).join("\n");
 
 // The instructions a researcher is given with the person's own words, so the report comes back in the shape the app shows. They are
@@ -104,7 +104,7 @@ export function reportInstructions(priorities: Priority[], kpis: KpiId[]) {
     "Report structure. Test the plan on real daily prices against the S&P 500 (SPY), after trading costs and with the rules' stop.",
     `The person cares about: ${cares}. Lead with these four numbers: ${kpis.join(", ")}.`,
     "One notebook for the test, and only one: get it with `open_strategy_notebook` (kind backtest), which puts it in the strategy's folder, and never make one yourself. The notebook is the report with its working shown, so lay it out as the report is.",
-    `Start with a cell titled "Start here": the person's idea, their rules, what is tested and what couldn't be (see \`coverage\`). Then the parts below, in this order. Each part is a markdown cell whose title is exactly the one given and whose text says what it shows, followed by the cells for it. Say in words, in a printed line, what each cell found.\n${outline()}`,
+    `Start with a cell titled "Start here": the person's idea, their rules, what is tested and what couldn't be (see \`coverage\`). Then the parts below, in this order. Each part is a markdown cell whose title is exactly the one given and whose text says what it shows, followed by the cells for it. Say in words, in a printed line, what each cell found.\n${describeOutline()}`,
     "Have the notebook print lines of `STOCKS_RESULT {json}` for what it found, each under 3,000 characters, next to the words a person reads. The report is made from those lines.",
     'Give the strategy a name. Read the person\'s idea and choose a short, specific name that says what the strategy is, in plain words, such as "Steady dividend payers" or "Four growth stocks aiming for 20%": under 60 characters, no quotes, no "strategy" or "portfolio" in it. Pass it as `name` when you submit. A name the person already chose is never replaced.',
     "Tell the person what you are doing as you work, with `log_research`: each cell you write or run, and a line on what you found. They follow it from the strategy's own chat, as they can in Sandworm.",

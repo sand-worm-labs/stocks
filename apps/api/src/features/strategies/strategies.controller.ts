@@ -20,10 +20,10 @@ import { ForPeople } from "@/core/decorators/for-people.decorator";
 import { ZodPipe } from "@/core/pipes/zod.pipe";
 import { SandwormSession } from "@/features/auth/sandworm/sandworm-session.service";
 import { StocksService } from "@/features/market/stocks.service";
-import { activityOf } from "@/features/activity/strategy-activity";
-import { coverageOf } from "@/features/strategies/brief/idea-coverage";
-import { symbolsOf } from "@/features/strategies/language/evaluate";
-import { appOrigin } from "@/features/auth/core/request";
+import { listRecordActivity } from "@/features/activity/strategy-activity";
+import { describeRecordCoverage } from "@/features/strategies/brief/idea-coverage";
+import { listSymbols } from "@/features/strategies/language/evaluate";
+import { getAppOrigin } from "@/features/auth/core/request";
 import { signReportShare } from "@/features/auth/core/token";
 import { packForIdea } from "@/features/research/idea-pack";
 import { isSandwormLink } from "@/features/research/sandworm-link";
@@ -32,31 +32,31 @@ import {
   MOST_THINKING,
 } from "@/features/research/types/research-chat.types";
 import type { RulesSetBy } from "@/features/strategies/rules/rules-edit";
-import { ruleAnswer } from "@/features/strategies/rules/rule-changes";
+import { buildRuleAnswer } from "@/features/strategies/rules/rule-changes";
 import { ruleSchema, rulesSchema } from "@/features/strategies/rules/spec";
-import { rulesView } from "@/features/strategies/rules/rules-view";
+import { buildRulesView } from "@/features/strategies/rules/rules-view";
 import { RULE_TYPE } from "@/features/strategies/rules/rules.constants";
 import { checkPrices } from "@/features/money/price-checks";
 import {
   isWalletStrategy,
-  pricesOfPools,
-  stocksFor,
-  valuedRecord,
+  toPoolPrices,
+  priceStocks,
+  toValuedRecord,
 } from "@/features/money/venue-prices";
 import {
   BRIEF_MAX_LENGTH,
   StrategyError,
 } from "@/features/strategies/lifecycle/strategy-lifecycle";
 import {
-  attentionAcross,
-  statusOf,
+  findAttentionAcross,
+  summarizeStatus,
 } from "@/features/strategies/lifecycle/strategy-attention";
 import {
-  brief,
+  toBriefView,
   isInResearch,
-  listed,
+  toListedView,
   report,
-  trashed,
+  toTrashedView,
 } from "@/features/strategies/lifecycle/strategy-view";
 import {
   changeFunds,
@@ -171,14 +171,14 @@ export class StrategiesController {
   @Get()
   async list(@Asking() { ownerId }: Caller) {
     const records = await this.engine.steps.list(ownerId);
-    return records.map(listed);
+    return records.map(toListedView);
   }
 
   // What this person has deleted, which is kept for 30 days and can be put back
   @Get("trash")
-  async trash(@Asking() { ownerId }: Caller) {
+  async listTrash(@Asking() { ownerId }: Caller) {
     const records = await this.engine.steps.listRemoved(ownerId);
-    return records.map(trashed);
+    return records.map(toTrashedView);
   }
 
   @Post()
@@ -193,16 +193,16 @@ export class StrategiesController {
       isDesignedLive: isDesignedLive && !rules,
     });
     // What the idea turned into, so an agent can tell the person at once if what they asked for isn't on Base
-    const market = await this.stocks.market();
+    const getIdeaMarket = await this.stocks.readMarket();
     return {
       id: record.id,
       name: record.name,
-      coverage: coverageOf(record, market),
+      coverage: describeRecordCoverage(record, getIdeaMarket),
     };
   }
 
   @Get("research")
-  async researching(@Asking() { ownerId }: Caller) {
+  async listResearching(@Asking() { ownerId }: Caller) {
     const records = await this.engine.steps.list(ownerId);
     const strategies = records
       .filter(isInResearch)
@@ -212,54 +212,54 @@ export class StrategiesController {
 
   // Strategies whose rules are confirmed and that are waiting for someone to do the research and hand it back
   @Get("waiting")
-  async waiting(@Asking() { ownerId }: Caller) {
+  async listWaiting(@Asking() { ownerId }: Caller) {
     const records = await this.engine.steps.waitingForResearch(ownerId);
-    const market = await this.stocks.market();
+    const getIdeaMarket = await this.stocks.readMarket();
     return records.map(record => ({
-      ...brief(record),
-      coverage: coverageOf(record, market),
+      ...toBriefView(record),
+      coverage: describeRecordCoverage(record, getIdeaMarket),
     }));
   }
 
   // Which strategies need something from this person or their agent, so a session that starts cold knows where to begin
   @Get("attention")
-  async attention(@Asking() { ownerId }: Caller) {
+  async listAttention(@Asking() { ownerId }: Caller) {
     const records = await this.engine.steps.list(ownerId);
-    const market = await this.stocks.market();
-    const pools = await this.engine.poolPrices(records);
-    return attentionAcross(records, market.stocks, new Date(), pools);
+    const getIdeaMarket = await this.stocks.readMarket();
+    const pools = await this.engine.readPoolPrices(records);
+    return findAttentionAcross(records, getIdeaMarket.stocks, new Date(), pools);
   }
 
   @Get(":id")
-  async one(@Asking() { ownerId }: Caller, @Param("id") id: string) {
-    const record = await this.engine.steps.owned(ownerId, id);
-    const pools = await this.engine.pools([record]);
-    const market = await this.stocks.prices();
+  async getOne(@Asking() { ownerId }: Caller, @Param("id") id: string) {
+    const record = await this.engine.steps.getOwned(ownerId, id);
+    const pools = await this.engine.readPoolsOf([record]);
+    const getIdeaMarket = await this.stocks.readPrices();
     const held =
       record.status === "live" && isWalletStrategy(record)
         ? record.holdings
         : [];
     // What is wrong with a price goes with the figures, so an agent can't pass them on as sound
     return {
-      ...report(valuedRecord(record, pricesOfPools(pools))),
-      priceChecks: checkPrices(held, pools, market),
+      ...report(toValuedRecord(record, toPoolPrices(pools))),
+      priceChecks: checkPrices(held, pools, getIdeaMarket),
     };
   }
 
   // A strategy in a few lines: where it is, what it is worth, how it is spread and what to do next. `:id` alone gives all of it.
   @Get(":id/status")
-  async status(@Asking() { ownerId }: Caller, @Param("id") id: string) {
-    const record = await this.engine.steps.owned(ownerId, id);
-    const market = await this.stocks.market();
-    const pools = await this.engine.poolPrices([record]);
-    return statusOf(record, stocksFor(record, market.stocks, pools));
+  async getStatus(@Asking() { ownerId }: Caller, @Param("id") id: string) {
+    const record = await this.engine.steps.getOwned(ownerId, id);
+    const getIdeaMarket = await this.stocks.readMarket();
+    const pools = await this.engine.readPoolPrices([record]);
+    return summarizeStatus(record, priceStocks(record, getIdeaMarket.stocks, pools));
   }
 
   // What the market on Base holds for the strategy's idea, found by what each stock is: for whoever researches it
   @Get(":id/market")
-  async market(@Asking() { ownerId }: Caller, @Param("id") id: string) {
-    const record = await this.engine.steps.owned(ownerId, id);
-    return packForIdea(record.brief, await this.stocks.market());
+  async getIdeaMarket(@Asking() { ownerId }: Caller, @Param("id") id: string) {
+    const record = await this.engine.steps.getOwned(ownerId, id);
+    return packForIdea(record.brief, await this.stocks.readMarket());
   }
 
   @Patch(":id")
@@ -374,31 +374,31 @@ export class StrategiesController {
   }
 
   @Get(":id/activity")
-  async activity(@Asking() { ownerId }: Caller, @Param("id") id: string) {
-    const record = await this.engine.steps.owned(ownerId, id);
-    return activityOf(record).sort(
+  async listActivity(@Asking() { ownerId }: Caller, @Param("id") id: string) {
+    const record = await this.engine.steps.getOwned(ownerId, id);
+    return listRecordActivity(record).sort(
       (a, b) => Date.parse(b.at) - Date.parse(a.at)
     );
   }
 
   // What was asked for and the rules it was turned into, with how the report should come out: what research is built to
   @Get(":id/brief")
-  async brief(@Asking() { ownerId }: Caller, @Param("id") id: string) {
-    const record = await this.engine.steps.owned(ownerId, id);
-    const market = await this.stocks.market();
-    return { ...brief(record), coverage: coverageOf(record, market) };
+  async getBrief(@Asking() { ownerId }: Caller, @Param("id") id: string) {
+    const record = await this.engine.steps.getOwned(ownerId, id);
+    const getIdeaMarket = await this.stocks.readMarket();
+    return { ...toBriefView(record), coverage: describeRecordCoverage(record, getIdeaMarket) };
   }
 
   @Get(":id/rules")
-  async rules(@Asking() { ownerId }: Caller, @Param("id") id: string) {
-    const record = await this.engine.steps.owned(ownerId, id);
-    const market = await this.stocks.market();
+  async getRules(@Asking() { ownerId }: Caller, @Param("id") id: string) {
+    const record = await this.engine.steps.getOwned(ownerId, id);
+    const getIdeaMarket = await this.stocks.readMarket();
     // Only a trading strategy has anything to be measured against today's prices
-    const stocks = record.status === "live" ? market.stocks : [];
-    const pools = await this.engine.poolPrices([record]);
+    const stocks = record.status === "live" ? getIdeaMarket.stocks : [];
+    const pools = await this.engine.readPoolPrices([record]);
     return {
-      ...rulesView(valuedRecord(record, pools), stocks),
-      coverage: coverageOf(record, market),
+      ...buildRulesView(toValuedRecord(record, pools), stocks),
+      coverage: describeRecordCoverage(record, getIdeaMarket),
     };
   }
 
@@ -409,14 +409,14 @@ export class StrategiesController {
     @Param("id") id: string,
     @Body(new ZodPipe(editSchema)) body: z.infer<typeof editSchema>
   ) {
-    const before = await this.engine.steps.owned(ownerId, id);
+    const before = await this.engine.steps.getOwned(ownerId, id);
     const record = await this.engine.steps.editRules(
       ownerId,
       id,
       body.rules,
       setBy(isAgent)
     );
-    return ruleAnswer(before, record);
+    return buildRuleAnswer(before, record);
   }
 
   // What a draft is for and what it invests in, said after the idea
@@ -426,10 +426,10 @@ export class StrategiesController {
     @Param("id") id: string,
     @Body(new ZodPipe(focusSchema)) body: z.infer<typeof focusSchema>
   ) {
-    const before = await this.engine.steps.owned(ownerId, id);
+    const before = await this.engine.steps.getOwned(ownerId, id);
     const record = await this.engine.steps.setFocus(ownerId, id, body);
-    const market = await this.stocks.market();
-    const report = focusReport(before, record, body, market);
+    const getIdeaMarket = await this.stocks.readMarket();
+    const report = focusReport(before, record, body, getIdeaMarket);
     return { id: record.id, summary: record.summary, ...report };
   }
 
@@ -441,14 +441,14 @@ export class StrategiesController {
     @Param("id") id: string,
     @Body(new ZodPipe(addSchema)) body: z.infer<typeof addSchema>
   ) {
-    const before = await this.engine.steps.owned(ownerId, id);
+    const before = await this.engine.steps.getOwned(ownerId, id);
     const record = await this.engine.steps.addRule(
       ownerId,
       id,
       body.rule,
       setBy(isAgent)
     );
-    return ruleAnswer(before, record);
+    return buildRuleAnswer(before, record);
   }
 
   // Takes out the rules named, and no others
@@ -459,14 +459,14 @@ export class StrategiesController {
     @Param("id") id: string,
     @Body(new ZodPipe(removeSchema)) body: z.infer<typeof removeSchema>
   ) {
-    const before = await this.engine.steps.owned(ownerId, id);
+    const before = await this.engine.steps.getOwned(ownerId, id);
     const record = await this.engine.steps.removeRule(
       ownerId,
       id,
       body.rule,
       setBy(isAgent)
     );
-    return ruleAnswer(before, record);
+    return buildRuleAnswer(before, record);
   }
 
   @Post(":id/confirm")
@@ -500,7 +500,7 @@ export class StrategiesController {
 
   @Post(":id/ready")
   @HttpCode(200)
-  async ready(@Asking() { ownerId }: Caller, @Param("id") id: string) {
+  async markReady(@Asking() { ownerId }: Caller, @Param("id") id: string) {
     const { stage, research } = await this.engine.steps.finishResearch(
       ownerId,
       id
@@ -516,7 +516,7 @@ export class StrategiesController {
   // The research for a strategy that is waiting for it, handed back by whoever did it. Once per strategy, and only while it is waiting.
   @Post(":id/research")
   @HttpCode(200)
-  async handBack(
+  async handBackResearch(
     @Asking() { ownerId }: Caller,
     @Param("id") id: string,
     @Body(new ZodPipe(handBackSchema)) body: z.infer<typeof handBackSchema>
@@ -540,7 +540,7 @@ export class StrategiesController {
     @Param("id") id: string,
     @Body(new ZodPipe(logSchema)) body: z.infer<typeof logSchema>
   ) {
-    const { research } = await this.engine.steps.owned(ownerId, id);
+    const { research } = await this.engine.steps.getOwned(ownerId, id);
     if (research?.mode !== "waiting" || research.result)
       throw new StrategyError("It isn't waiting for research", 409);
     if (body.notebookUrl && !isSandwormLink(body.notebookUrl))
@@ -561,12 +561,12 @@ export class StrategiesController {
     @Param("id") id: string,
     @Req() request: FastifyRequest
   ) {
-    const { research } = await this.engine.steps.owned(ownerId, id);
+    const { research } = await this.engine.steps.getOwned(ownerId, id);
     if (!research?.result)
       throw new StrategyError("There is no report to share yet", 409);
 
     const token = await signReportShare(id);
-    return { url: `${appOrigin(request.headers)}/share/${token}` };
+    return { url: `${getAppOrigin(request.headers)}/share/${token}` };
   }
 
   // What buying, selling or closing would do with the pools as they are, and the transactions the person's wallet has to send for it.
@@ -581,13 +581,13 @@ export class StrategiesController {
     return planTrade(
       this.engine.steps,
       this.engine.chain,
-      () => this.stocks.prices(),
+      () => this.stocks.readPrices(),
       ownerId,
       id,
       body,
       new Date(),
       async () => {
-        const { stocks } = await this.stocks.market();
+        const { stocks } = await this.stocks.readMarket();
         return stocks;
       }
     );

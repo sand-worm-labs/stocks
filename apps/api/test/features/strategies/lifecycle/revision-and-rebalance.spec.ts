@@ -5,13 +5,13 @@ import { join } from "node:path";
 import { reportMockData } from "@/_mockdata/reports";
 import { researchResultSchema } from "@/features/research/research-result";
 import { createLocalPipeline } from "@/features/strategies/design/local-pipeline";
-import { universeOf } from "@/features/strategies/design/universe";
+import { getUniverse } from "@/features/strategies/design/universe";
 import {
   StrategyError,
   createStrategyService,
   type StrategyService,
 } from "@/features/strategies/lifecycle/strategy-lifecycle";
-import { ledgerOf, positionsOf } from "@/features/money/ledger";
+import { getLedger, positionsOf } from "@/features/money/ledger";
 import { MemoryStore } from "../../../support/memory-store";
 import { stubEnv, unstubAllEnvs } from "../../../support/env";
 import { BRIEF, market } from "../../../support/pipeline-fixtures";
@@ -82,7 +82,7 @@ const refused = (work: Promise<unknown>, status: number, words: RegExp) =>
 describe("revising a strategy that has results", () => {
   it("makes a new draft with the stock taken out, and leaves the first exactly as it was", async () => {
     const base = await ready();
-    const [first] = universeOf(base.strategy);
+    const [first] = getUniverse(base.strategy);
 
     const revision = await service.revise("u1", base.id, { remove: [first!] });
 
@@ -98,19 +98,19 @@ describe("revising a strategy that has results", () => {
         changes: [{ kind: "remove", symbol: first }],
       },
     });
-    expect(universeOf(revision.strategy)).not.toContain(first);
-    expect(await service.owned("u1", base.id)).toMatchObject({
+    expect(getUniverse(revision.strategy)).not.toContain(first);
+    expect(await service.getOwned("u1", base.id)).toMatchObject({
       stage: "ready",
       research: base.research,
     });
-    expect(universeOf((await service.owned("u1", base.id)).strategy)).toContain(
+    expect(getUniverse((await service.getOwned("u1", base.id)).strategy)).toContain(
       first
     );
   });
 
   it("says a change made after seeing results was made with hindsight, in the words the person reads and in a field an agent can read", async () => {
     const base = await ready();
-    const [first] = universeOf(base.strategy);
+    const [first] = getUniverse(base.strategy);
     const revision = await service.revise("u1", base.id, { remove: [first!] });
 
     expect(revision.basedOn?.afterResults).toBe(true);
@@ -141,13 +141,13 @@ describe("revising a strategy that has results", () => {
     const base = await ready();
     const outside = market.stocks.find(
       ({ symbol }) =>
-        !universeOf(base.strategy).includes(symbol) && symbol !== "OPENc"
+        !getUniverse(base.strategy).includes(symbol) && symbol !== "OPENc"
     )!;
 
     const revision = await service.revise("u1", base.id, {
       add: [outside.symbol.toLowerCase()],
     });
-    expect(universeOf(revision.strategy)).toContain(outside.symbol);
+    expect(getUniverse(revision.strategy)).toContain(outside.symbol);
 
     await refused(
       service.revise("u1", base.id, { add: ["OPENc"] }),
@@ -160,7 +160,7 @@ describe("revising a strategy that has results", () => {
       /isn't a stock on Base/
     );
     await refused(
-      service.revise("u1", base.id, { add: [universeOf(base.strategy)[0]!] }),
+      service.revise("u1", base.id, { add: [getUniverse(base.strategy)[0]!] }),
       422,
       /already one of its stocks/
     );
@@ -168,7 +168,7 @@ describe("revising a strategy that has results", () => {
 
   it("refuses to take out what it was not about, to leave it with nothing, and to remove and add the same stock", async () => {
     const base = await ready();
-    const all = universeOf(base.strategy);
+    const all = getUniverse(base.strategy);
     await refused(
       service.revise("u1", base.id, { remove: ["METAc"] }),
       422,
@@ -225,7 +225,7 @@ describe("revising a strategy that has results", () => {
 describe("a revision beside the strategy it was made from", () => {
   it("waits until the revision has its own results, and then puts the numbers side by side with the caution", async () => {
     const base = await ready();
-    const [first] = universeOf(base.strategy);
+    const [first] = getUniverse(base.strategy);
     const revision = await service.revise("u1", base.id, { remove: [first!] });
     expect(await service.compare("u1", revision.id)).toMatchObject({
       ready: false,
@@ -246,7 +246,7 @@ describe("a revision beside the strategy it was made from", () => {
       reason: expect.stringMatching(/no research to compare with/),
     });
     await store.save({
-      ...(await service.owned("u1", base.id)),
+      ...(await service.getOwned("u1", base.id)),
       research: {
         startedAt: "2026-11-01T00:00:00Z",
         mode: "waiting",
@@ -272,9 +272,9 @@ describe("putting a trading strategy back inside its band and its cap", () => {
   it("previews what it would trade without trading, and says a strategy already inside them needs nothing", async () => {
     const strategy = await live();
     const { plan } = await service.previewRebalance("u1", strategy.id);
-    const after = await service.owned("u1", strategy.id);
+    const after = await service.getOwned("u1", strategy.id);
     expect(after.revision).toBe(strategy.revision);
-    expect(ledgerOf(after)).toHaveLength(ledgerOf(strategy).length);
+    expect(getLedger(after)).toHaveLength(getLedger(strategy).length);
     expect(plan.isNeeded).toBe(plan.trades.length > 0);
   });
 
@@ -290,8 +290,8 @@ describe("putting a trading strategy back inside its band and its cap", () => {
       strategy.id,
       preview.approval
     );
-    const after = await service.owned("u1", strategy.id);
-    const held = positionsOf(ledgerOf(after));
+    const after = await service.getOwned("u1", strategy.id);
+    const held = positionsOf(getLedger(after));
     const value =
       held.cash +
       held.holdings.reduce(
@@ -365,7 +365,7 @@ describe("putting a trading strategy back inside its band and its cap", () => {
 describe("switching to a revision", () => {
   async function revisionReady() {
     const strategy = await live();
-    const [first] = universeOf(strategy.strategy);
+    const [first] = getUniverse(strategy.strategy);
     const revision = await service.revise("u1", strategy.id, {
       remove: [first!],
     });
@@ -383,8 +383,8 @@ describe("switching to a revision", () => {
 
     const done = await service.applySwitch("u1", revision.id, preview.approval);
 
-    expect((await service.owned("u1", strategy.id)).status).toBe("closed");
-    expect((await service.owned("u1", revision.id)).status).toBe("live");
+    expect((await service.getOwned("u1", strategy.id)).status).toBe("closed");
+    expect((await service.getOwned("u1", revision.id)).status).toBe("live");
     expect(done.started).toBeGreaterThan(0);
     expect(done.takenOut).toBeGreaterThan(0);
   });
@@ -416,7 +416,7 @@ describe("switching to a revision", () => {
       400,
       /Preview this first/
     );
-    expect((await service.owned("u1", strategy.id)).status).toBe("live");
-    expect((await service.owned("u1", revision.id)).status).toBe("draft");
+    expect((await service.getOwned("u1", strategy.id)).status).toBe("live");
+    expect((await service.getOwned("u1", revision.id)).status).toBe("draft");
   });
 });

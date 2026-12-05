@@ -1,5 +1,5 @@
 import { isSaidIn } from "@/features/strategies/brief/said-numbers";
-import { questionsFor } from "@/features/agent/questions/build-questions";
+import { buildQuestions } from "@/features/agent/questions/build-questions";
 import type { Question } from "@/features/agent/types/question.types";
 import { readTolerance } from "@/features/strategies/brief/parse";
 import { assembleDesign } from "@/features/strategies/design/assemble";
@@ -11,14 +11,14 @@ import type {
 
 import type { ToolStep } from "@/features/agent/types/agent-message.types";
 
-import { activityOf } from "./design-activity";
+import { toToolStep } from "./design-activity";
 import { FALLBACK_REASON } from "./design.constants";
 import {
   applyStep,
   asTheIdeaSays,
-  changesDraft,
+  isDraftChange,
   emptyDraft,
-  filledFrom,
+  fillFromFallback,
   stepFromAgent,
   type PartialDraft,
 } from "./design-steps";
@@ -66,7 +66,7 @@ async function fromAgent(
       // A number the idea never gave is not the person's rule, so it is not set and they are asked instead
       const isInvented =
         step.type === "rule" && !isSaidIn(step.rule, deps.brief);
-      if (isInvented || !changesDraft(draft, step)) continue;
+      if (isInvented || !isDraftChange(draft, step)) continue;
       draft = applyStep(draft, step);
       publish(step);
     }
@@ -92,7 +92,7 @@ export async function produceDesign(
 ) {
   const activity: ToolStep[] = [];
   const publish = (step: DesignStep) => {
-    const line = activityOf(step);
+    const line = toToolStep(step);
     if (line) activity.push(line);
     publishStep(step);
   };
@@ -102,7 +102,7 @@ export async function produceDesign(
 
   const fallback = draftFromIdea(deps.brief);
   const tolerance = readTolerance(deps.brief);
-  const { missing, draft } = filledFrom(fromAi.draft, fallback, tolerance);
+  const { missing, draft } = fillFromFallback(fromAi.draft, fallback, tolerance);
   // The person is told the AI didn't write it all only when part of what they see came from the fixed rules
   if (missing.length && (fromAi.fallback || isIncomplete(fromAi.draft))) {
     publish({
@@ -115,7 +115,7 @@ export async function produceDesign(
   const market = await deps.market();
   const design = assembleDesign(deps.brief, draft, market);
   await deps.finish(design);
-  const questions = questionsFor(design, market);
+  const questions = buildQuestions(design, market);
   await deps.keepReply({
     said: fromAi.draft.said.trim(),
     steps: activity,

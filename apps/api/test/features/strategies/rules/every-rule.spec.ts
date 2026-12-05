@@ -4,9 +4,9 @@ import { join } from "node:path";
 import { RULE_TYPE } from "@/features/strategies/rules/rules.constants";
 import {
   describeRule,
-  ruleOf,
+  toRule,
   ruleSchema,
-  specOf,
+  toSpec,
   type RuleSpec,
 } from "@/features/strategies/rules/spec";
 
@@ -27,7 +27,7 @@ describe("one rule of every type, as an agent sends it", () => {
   it("is taken, kept as it was and put in words", () => {
     for (const rule of rules) {
       expect(ruleSchema.parse(rule)).toEqual(rule);
-      expect(specOf(ruleOf(rule, 1))).toEqual(rule);
+      expect(toSpec(toRule(rule, 1))).toEqual(rule);
       expect(describeRule(rule)).not.toMatch(/undefined|NaN|\[object/);
     }
   });

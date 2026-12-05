@@ -51,7 +51,7 @@ const WORDS: Record<
   }),
 };
 
-export const activityOf = (record: StrategyRecord) =>
+export const listEventActivity = (record: StrategyRecord) =>
   record.events.map(({ kind, at }) => ({
     kind: ACTIVITY_OF_EVENT[kind],
     at,

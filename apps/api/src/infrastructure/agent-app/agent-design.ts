@@ -1,10 +1,11 @@
 import { AgentAppError, waitSignal } from "./agent-app";
-import { SANDWORM_TOKEN_HEADER } from "./agent-app.constants";
+import { modelKeyHeader, SANDWORM_TOKEN_HEADER } from "./agent-app.constants";
 
 // What designing a strategy needs: a token to act as the person with, their login on Sandworm, the idea and the model they chose
 export type AgentDesignAsk = {
   token: string;
   sandwormToken: string;
+  modelKey?: string;
   idea: string;
   model: string;
   // Aborted when the person stops the design
@@ -50,13 +51,14 @@ export async function* streamAgentDesign(
   ask: AgentDesignAsk,
   send: typeof fetch = fetch
 ): AsyncGenerator<unknown> {
-  const { token, sandwormToken, idea, model, stop } = ask;
+  const { token, sandwormToken, modelKey, idea, model, stop } = ask;
   const response = await send(`${baseUrl}/design`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       Authorization: `Bearer ${token}`,
       [SANDWORM_TOKEN_HEADER]: sandwormToken,
+      ...modelKeyHeader(modelKey),
     },
     body: JSON.stringify({ idea, model }),
     signal: waitSignal(stop),

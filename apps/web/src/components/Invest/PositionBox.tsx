@@ -7,6 +7,7 @@ type PositionBoxProps = {
   onClaim: () => void;
   onCancel: () => void;
   onLeave: () => void;
+  onAllow: (amount: number) => void;
 };
 
 const SMALL = buttonVariants({
@@ -22,8 +23,10 @@ export function PositionBox({
   onClaim,
   onCancel,
   onLeave,
+  onAllow,
 }: PositionBoxProps) {
   const { hasShares, value, waiting = 0, toCollect = 0 } = position;
+  const { toAllow = 0 } = position;
   if (!hasShares && !waiting && !toCollect) return null;
 
   const row = (
@@ -50,6 +53,13 @@ export function PositionBox({
           value === undefined ? "" : `${value.toFixed(2)} USDC`,
           "Take out",
           onLeave
+        )}
+      {toAllow > 0 &&
+        row(
+          "Waiting for your OK",
+          `${toAllow.toFixed(2)} USDC`,
+          "Allow buying",
+          () => onAllow(toAllow)
         )}
       {toCollect > 0 &&
         row("Ready", `${toCollect.toFixed(2)} USDC`, "Collect", onClaim)}

@@ -13,12 +13,18 @@ type Inputs = {
   pools: Map<string, PoolQuote>;
   // By the share's ticker
   profiles: Map<string, CompanyProfile>;
+  isOnTestMarket?: (symbol: string) => boolean;
 };
 
 // A stock in the universe: what the sources list, put together with how each token trades on Base and what company it is. One stock listed by
-// two sources is one stock (the first to list it names it); a stock with no pool is listed but cannot be bought, and one the world has not
-// listed on an exchange is pre-IPO.
-export function buildStocks({ listings, pools, profiles }: Inputs): Stock[] {
+// two sources is one stock (the first to list it names it); a stock with no pool on Base can be bought only if our test market has it, and
+// one the world has not listed on an exchange is pre-IPO.
+export function buildStocks({
+  listings,
+  pools,
+  profiles,
+  isOnTestMarket = () => false,
+}: Inputs): Stock[] {
   const byTicker = new Map<string, Stock>();
 
   for (const listing of listings) {
@@ -28,12 +34,25 @@ export function buildStocks({ listings, pools, profiles }: Inputs): Stock[] {
       seen.sources = [...(seen.sources ?? []), listing.source];
       continue;
     }
-    byTicker.set(
-      ticker,
-      stockFrom(listing, pools.get(listing.address), profiles.get(ticker))
+    const stock = stockFrom(
+      listing,
+      pools.get(listing.address),
+      profiles.get(ticker)
     );
+    byTicker.set(ticker, markTestOnly(stock, isOnTestMarket));
   }
   return [...byTicker.values()];
+}
+
+// A stock needs a price to be bought, so one with none stays listed only
+function markTestOnly(
+  stock: Stock,
+  isOnTestMarket: (symbol: string) => boolean
+): Stock {
+  const hasBasePool = stock.liquidity !== undefined;
+  if (hasBasePool || !stock.price || !isOnTestMarket(stock.symbol))
+    return stock;
+  return { ...stock, isTestOnly: true };
 }
 
 function stockFrom(

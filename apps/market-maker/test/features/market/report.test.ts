@@ -3,7 +3,7 @@ import {
   formatDuration,
   formatReport,
   reportAsJson,
-  tradesLeft,
+  estimateTradesLeft,
   type Snapshot,
 } from "../../../src/features/market/report.js";
 
@@ -26,12 +26,14 @@ function snapshot(changes: Partial<Snapshot> = {}): Snapshot {
 
 describe("tradesLeft", () => {
   it("says how many more trades the ETH left pays for, at what the trades so far have cost", () => {
-    expect(tradesLeft(snapshot())).toBe(2250);
+    expect(estimateTradesLeft(snapshot())).toBe(2250);
   });
 
   it("has nothing to say before a trade has been made, or when nothing has been spent", () => {
-    expect(tradesLeft(snapshot({ trades: 0 }))).toBeUndefined();
-    expect(tradesLeft(snapshot({ balanceNow: 10n * ETH }))).toBeUndefined();
+    expect(estimateTradesLeft(snapshot({ trades: 0 }))).toBeUndefined();
+    expect(
+      estimateTradesLeft(snapshot({ balanceNow: 10n * ETH }))
+    ).toBeUndefined();
   });
 });
 

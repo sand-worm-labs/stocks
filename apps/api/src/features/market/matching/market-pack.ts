@@ -14,9 +14,11 @@ export type PackStock = {
   // The token's contract on Base
   address?: string;
   price?: number;
-  // What the deepest pool on Base holds, in USD. Missing when there is no pool, so the stock cannot be bought yet.
+  // What the deepest pool on Base holds, in USD. Missing when there is no pool there.
   liquidity?: number;
   isBuyable: boolean;
+  // Buyable only with test money: there is no pool on Base
+  isTestOnly?: boolean;
   isPreIpo: boolean;
   // Why it is here: what in the idea it matches
   why: string;
@@ -55,6 +57,7 @@ function packStock(stock: Stock, why: string): PackStock {
     price: stock.price,
     liquidity: stock.liquidity,
     isBuyable: isBuyable(stock),
+    isTestOnly: stock.isTestOnly,
     isPreIpo: !!stock.preIpo,
     why,
   };

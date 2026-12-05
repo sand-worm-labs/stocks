@@ -58,6 +58,10 @@ const schema = z.object({
   // Where the browser connects for chat
   REALTIME_WS_URL: z.string().url().optional(),
 
+  // OpenRouter's management key. With it each person gets their own key for their AI, with their credit as its limit. Without it the
+  // agent app runs the model on what it has of its own.
+  OPENROUTER_MANAGEMENT_KEY: z.string().optional(),
+
   COINGECKO_API_KEY: z.string().optional(),
   MARKET_CACHE_DIR: z.string().optional(),
 });
@@ -104,6 +108,7 @@ export function settings() {
       ownerId: env.STOCKS_AGENT_OWNER_ID,
     },
     agentApp: { url: env.AGENT_APP_URL },
+    openrouter: { managementKey: env.OPENROUTER_MANAGEMENT_KEY },
     sandworm: {
       apiUrl: env.SANDWORM_API_URL,
       webUrl: env.SANDWORM_WEB_URL,

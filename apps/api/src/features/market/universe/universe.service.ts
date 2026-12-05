@@ -4,10 +4,15 @@ import { TtlCache } from "@/infrastructure/datasource/cache/ttl-cache";
 import { DexScreenerService } from "@/infrastructure/datasource/dexscreener/dexscreener.service";
 import type { Stock } from "@/features/market/types/market.types";
 import { underlyingTicker } from "@/features/market/stock";
+import type { testMarket } from "@/features/market/test-market";
 
 import { StockProfilesService } from "../profiles/stock-profiles.service";
 import { buildStocks } from "./build-stocks";
-import { LISTING_SOURCES, type ListingSource } from "./universe.types";
+import {
+  LISTING_SOURCES,
+  type ListingSource,
+  TEST_MARKET_READER,
+} from "./universe.types";
 
 // How long a look at how every token trades is shared between everyone asking
 const KEPT_MS = 60_000;
@@ -25,7 +30,9 @@ export class UniverseService {
   constructor(
     @Inject(LISTING_SOURCES) private readonly sources: ListingSource[],
     private readonly pools: DexScreenerService,
-    private readonly profiles: StockProfilesService
+    private readonly profiles: StockProfilesService,
+    @Inject(TEST_MARKET_READER)
+    private readonly readTestMarket: ReturnType<typeof testMarket>
   ) {}
 
   /// The stocks as they stand. Nothing when no source can be reached (and none has ever been): an empty list is the truth, not a made-up one.
@@ -38,9 +45,10 @@ export class UniverseService {
       this.sources.map(source => source.listings())
     );
     const listings = lists.flat();
-    const [pools, profiles] = await Promise.all([
+    const [pools, profiles, isOnTestMarket] = await Promise.all([
       this.pools.quotes(listings.map(({ address }) => address)),
       this.profiles.known(),
+      this.readTestMarket(),
     ]);
 
     this.profiles.fillMissing(
@@ -53,6 +61,7 @@ export class UniverseService {
       listings,
       pools: new Map(pools.map(pool => [pool.address, pool])),
       profiles,
+      isOnTestMarket,
     });
   }
 }

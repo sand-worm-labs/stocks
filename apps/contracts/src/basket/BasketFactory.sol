@@ -22,7 +22,12 @@ contract BasketFactory {
     mapping(address => bool) public isBasket;
 
     event BasketCreated(
-        address indexed basket, address indexed curator, address indexed keeper, string name, string symbol
+        address indexed basket,
+        address indexed curator,
+        address indexed keeper,
+        string name,
+        string symbol,
+        bytes32 ref
     );
 
     error NoStocks();
@@ -37,10 +42,13 @@ contract BasketFactory {
     /// thousands is made in several of them.
     /// @param customWeights For a `Custom` basket, the number for each of those stocks, in the same order (300 and 100 are three quarters and a quarter).
     /// Empty for any other kind of basket.
-    function create(BasketSettings memory settings, address[] calldata stocks, uint256[] calldata customWeights)
-        external
-        returns (Basket basket)
-    {
+    /// @param ref What the maker calls this basket, only announced: how an app tells which of its drafts was made
+    function create(
+        BasketSettings memory settings,
+        address[] calldata stocks,
+        uint256[] calldata customWeights,
+        bytes32 ref
+    ) external returns (Basket basket) {
         if (stocks.length == 0) revert NoStocks();
         settings.curator = msg.sender;
         if (settings.keeper == address(0)) settings.keeper = msg.sender;
@@ -51,7 +59,7 @@ contract BasketFactory {
         baskets.push(address(basket));
         isBasket[address(basket)] = true;
         madeBy[msg.sender].push(address(basket));
-        emit BasketCreated(address(basket), msg.sender, settings.keeper, settings.name, settings.symbol);
+        emit BasketCreated(address(basket), msg.sender, settings.keeper, settings.name, settings.symbol, ref);
     }
 
     function count() external view returns (uint256) {

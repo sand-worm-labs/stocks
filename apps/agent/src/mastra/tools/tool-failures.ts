@@ -18,7 +18,7 @@ export function reportFailures<Tool extends object>(
     if (!execute) return [key, tool] as const;
 
     let failures = 0;
-    const reported = async (input: never, context: never) => {
+    const runAndReport = async (input: never, context: never) => {
       if (failures >= MAX_TOOL_FAILURES) return GIVEN_UP;
       try {
         return await execute(input, context);
@@ -35,7 +35,7 @@ export function reportFailures<Tool extends object>(
       }
     };
 
-    const watched = withExecute(tool, reported);
+    const watched = withExecute(tool, runAndReport);
     return [key, watched] as const;
   });
   return Object.fromEntries(entries);

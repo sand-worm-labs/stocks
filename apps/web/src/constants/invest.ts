@@ -13,12 +13,14 @@ export const OFFER_LABEL: Record<OfferKind, string> = {
   basket: "Basket",
   etf: "ETF",
   fund: "Strategy",
+  vault: "Private vault",
 };
 
 export const FILTER_OF_KIND: Record<OfferKind, InvestFilter> = {
   basket: "baskets",
   etf: "etfs",
   fund: "strategies",
+  vault: "strategies",
 };
 
 export const isInvestFilter = (value?: string): value is InvestFilter =>

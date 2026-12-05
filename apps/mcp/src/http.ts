@@ -45,7 +45,10 @@ async function readJson(request: IncomingMessage): Promise<unknown> {
 
 // How a client of this server finds out where to sign in (RFC 9728): the app is the authorization server, so a person signs in there, in the
 // same window they know, and the agent is given a token of its own
-const protectedResource = ({ publicUrl, webPublicUrl }: HttpConfig) => ({
+const describeProtectedResource = ({
+  publicUrl,
+  webPublicUrl,
+}: HttpConfig) => ({
   resource: `${publicUrl}/mcp`,
   authorization_servers: [webPublicUrl],
   bearer_methods_supported: ["header"],
@@ -53,7 +56,7 @@ const protectedResource = ({ publicUrl, webPublicUrl }: HttpConfig) => ({
 });
 
 // The standard answer to a request that isn't signed in: 401, and where to read how to sign in
-const unauthorized = (
+const sendUnauthorized = (
   response: ServerResponse,
   config: HttpConfig,
   reason: string
@@ -68,7 +71,7 @@ const unauthorized = (
   );
 
 // A connection that closes before it is answered is a caller who stopped: their calls to the app are given up
-function whenCallerLeaves(response: ServerResponse) {
+function abortWhenCallerLeaves(response: ServerResponse) {
   const left = new AbortController();
   response.on("close", () => {
     if (!response.writableFinished) left.abort();
@@ -85,15 +88,15 @@ async function handleMcp(
 ) {
   const token = request.headers.authorization?.replace(/^Bearer /i, "");
   if (!token)
-    return unauthorized(response, config, "Sign in to Sandworm Stocks");
+    return sendUnauthorized(response, config, "Sign in to Sandworm Stocks");
 
-  const callerLeft = whenCallerLeaves(response);
+  const callerLeft = abortWhenCallerLeaves(response);
   const api = createApi(config.apiUrl, token, config.fetchImpl, callerLeft);
   try {
     await api.get("/oauth/whoami");
   } catch (error) {
     if (error instanceof ApiError && error.status === 401)
-      return unauthorized(
+      return sendUnauthorized(
         response,
         config,
         "That sign-in isn't valid any more"
@@ -122,7 +125,7 @@ export function createHandler(config: HttpConfig) {
 
     if (pathname === "/health") return send(response, 200, { ok: true });
     if (pathname.startsWith("/.well-known/oauth-protected-resource"))
-      return send(response, 200, protectedResource(config), {
+      return send(response, 200, describeProtectedResource(config), {
         "Access-Control-Allow-Origin": "*",
       });
     if (pathname !== "/mcp") return send(response, 404, { error: "Not found" });

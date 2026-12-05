@@ -24,7 +24,7 @@ contract StrategyFundTest is VaultFixture {
         StrategyVault.StockSetup[] memory setups = new StrategyVault.StockSetup[](2);
         setups[0] = StrategyVault.StockSetup(address(nvda), address(nvdaPool), address(router), 10);
         setups[1] = StrategyVault.StockSetup(address(aapl), address(aaplPool), address(router), 10);
-        return new StrategyFund("Steady", "STDY", callbackProxy, address(usdc), executor, rules, setups);
+        return new StrategyFund(address(this), "Steady", "STDY", callbackProxy, address(usdc), executor, rules, setups, noMoreRules());
     }
 
     function _give(address person) private {

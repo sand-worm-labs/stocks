@@ -1,4 +1,4 @@
-export function inBatches<T>(items: T[], size: number): T[][] {
+export function splitIntoBatches<T>(items: T[], size: number): T[][] {
   const batches: T[][] = [];
   for (let start = 0; start < items.length; start += size) {
     batches.push(items.slice(start, start + size));
@@ -12,7 +12,7 @@ export async function mapInBatches<T, R>(
   work: (item: T) => Promise<R>
 ): Promise<R[]> {
   const results: R[] = [];
-  for (const batch of inBatches(items, size))
+  for (const batch of splitIntoBatches(items, size))
     results.push(...(await Promise.all(batch.map(work))));
   return results;
 }

@@ -24,6 +24,11 @@ export const investSchema = z.discriminatedUnion("action", [
     amount: z.number().min(MIN_INVEST_USDC).max(DEPOSIT_CEILING_USDC),
   }),
   z.object({ action: z.literal(INVEST_ACTION.claim), wallet }),
+  z.object({
+    action: z.literal(INVEST_ACTION.approve),
+    wallet,
+    amount: z.number().min(0).max(DEPOSIT_CEILING_USDC),
+  }),
   z.object({ action: z.literal(INVEST_ACTION.cancel), wallet }),
   // `share` is the part of what they hold, all of it when left out
   z.object({
@@ -41,7 +46,11 @@ export const planFundSchema = z.object({
   symbol: fundSymbol,
 });
 export const publishFundSchema = planFundSchema.extend({ hash });
+export const planVaultSchema = planFundSchema.omit({ symbol: true });
+export const createVaultSchema = planVaultSchema.extend({ hash });
 
 export type InvestRequest = z.infer<typeof investSchema>;
 export type PlanFundRequest = z.infer<typeof planFundSchema>;
 export type PublishFundRequest = z.infer<typeof publishFundSchema>;
+export type PlanVaultRequest = z.infer<typeof planVaultSchema>;
+export type CreateVaultRequest = z.infer<typeof createVaultSchema>;

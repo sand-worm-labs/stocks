@@ -24,7 +24,8 @@ What the app's Invest page needs, on the same market (`src/features/invest/`, `s
 | Command | What it does |
 | --- | --- |
 | `pnpm invest-setup` | Deploys the stock registry and the basket factory (`apps/contracts`, run `forge build` first), records them in `investing.json`, and lists every stock of the market. Run again, it only lists what is missing. `DRY_RUN=false` to send. |
-| `pnpm invest-keep` | **Keep this running while people invest.** Every `KEEP_POLL_SECONDS` (15) it runs a round of each basket with money waiting, buys each published fund's new money into its stocks, and sells what a fund's stop rules say to. It asks the API (`STOCKS_API_URL`) which funds there are. |
+| `pnpm invest-keep` | **Keep this running while people invest.** Every `KEEP_POLL_SECONDS` (15) it runs a round of each basket with money waiting, buys the new money in each published fund and private vault into its stocks (a large amount in pieces over several rounds, so the pool's price doesn't move past its slippage), and sells what its stop rules say to. For a vault with the newer rules it also records each stock's new highs, leaves money alone on a day or at a price the rules don't buy at, and sends the answers to the rules that need price history (yes or no, one signal for each rule) to the vault's **reactive contract** on Reactive Lasna (`REACTIVE_RPC_URL`), which passes them on to the vault. For that the wallet needs REACT, and has to be the reactive contract's `sender`; a vault that names no reactive contract gets no signals. It asks the API (`STOCKS_API_URL`) which funds and vaults there are, and what each signal should say. |
+| `DRY_RUN=false pnpm tsx src/invest.ts once` | One round of the same, then stops. |
 
 Deploying again means changing `INVEST_MARKET` in `apps/api/src/features/invest/invest.constants.ts`. Do not run it beside `market-keep` with the same wallet: they would fight over transaction numbers.
 

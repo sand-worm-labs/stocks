@@ -20,13 +20,31 @@ import { getOffer, planInvestment } from "@/lib/invest/client";
 import { splitOf } from "@/lib/money/split";
 import { errorMessage } from "@/lib/strategies/client";
 import { headerIconButtonClassName } from "@/styles/interactive";
-import type { Offer, OfferDetail } from "@/types/invest";
+import type {
+  InvestRequest,
+  Offer,
+  OfferDetail,
+  OfferKind,
+} from "@/types/invest";
 
 import { ConnectToInvest } from "./ConnectToInvest";
 import { PositionBox } from "./PositionBox";
 
 const QUICK = [25, 100, 250];
 const MOST_STOCKS_LISTED = 8;
+const TWO_STEPS =
+  "Two steps: put the money in, then collect your shares once it has been processed, usually within a minute.";
+const FOOTNOTE: Record<OfferKind, string> = {
+  basket: TWO_STEPS,
+  etf: TWO_STEPS,
+  fund: "Your money goes into the fund's vault, and is bought into its stocks shortly after.",
+  vault:
+    "Your money goes into your own vault, and is bought into its stocks shortly after. Its stop rules sell for you.",
+};
+// `Omit` over a union would keep only what every request has
+type DistributiveOmit<T, K extends keyof T> = T extends unknown
+  ? Omit<T, K>
+  : never;
 // The contracts' ceiling until they are audited
 const CEILING = 1_000;
 
@@ -42,6 +60,12 @@ export function OfferDialog({
   const [problem, setProblem] = useState<string>();
   const [amount, setAmount] = useState("");
   const isFund = offer.kind === "fund";
+  const isVault = offer.kind === "vault";
+  // A vault answers to the wallet that made it and no other
+  const isWrongWallet =
+    isVault &&
+    !!address &&
+    address.toLowerCase() !== offer.wallet?.toLowerCase();
 
   const read = useCallback(
     () =>
@@ -55,17 +79,12 @@ export function OfferDialog({
   }, [read]);
 
   const send = async (
-    action: "invest" | "claim" | "cancel" | "leave",
+    request: DistributiveOmit<InvestRequest, "wallet">,
     done: string
   ) => {
     try {
       await run(wallet =>
-        planInvestment(
-          offer.address,
-          action === "invest"
-            ? { action, wallet, amount: Number(amount) }
-            : { action, wallet }
-        )
+        planInvestment(offer.address, { ...request, wallet })
       );
       toast.success(done);
       setAmount("");
@@ -87,8 +106,8 @@ export function OfferDialog({
           <div className="flex min-w-0 flex-1 flex-col">
             <DialogTitle>{offer.name}</DialogTitle>
             <DialogDescription>
-              {offer.symbol} · {offer.stocks.length} stocks · test money on Base
-              Sepolia
+              {offer.symbol ?? "Private vault"} · {offer.stocks.length} stocks ·
+              test money on Base Sepolia
             </DialogDescription>
             {detail?.worth !== undefined && (
               <p className="text-ink-400 text-sm tabular-nums">
@@ -106,9 +125,17 @@ export function OfferDialog({
           <PositionBox
             position={detail.position}
             isBusy={isSending}
-            onClaim={() => send("claim", "Shares collected")}
-            onCancel={() => send("cancel", "Money taken back")}
-            onLeave={() => send("leave", "Taken out to your wallet")}
+            onClaim={() => send({ action: "claim" }, "Shares collected")}
+            onCancel={() => send({ action: "cancel" }, "Money taken back")}
+            onLeave={() =>
+              send({ action: "leave" }, "Taken out to your wallet")
+            }
+            onAllow={allowed =>
+              send(
+                { action: "approve", amount: allowed },
+                "Allowed. It is bought into the stocks shortly"
+              )
+            }
           />
         )}
 
@@ -160,17 +187,25 @@ export function OfferDialog({
           )}
         </ul>
 
+        {isWrongWallet && (
+          <p className="text-sm font-medium">
+            Connect {offer.wallet?.slice(0, 6)}…{offer.wallet?.slice(-4)}, the
+            wallet that made this vault.
+          </p>
+        )}
         {address ? (
           <button
             type="button"
-            disabled={!isValid || isSending}
+            disabled={!isValid || isSending || isWrongWallet}
             aria-busy={isSending}
             onClick={() =>
               send(
-                "invest",
+                { action: "invest", amount: Number(amount) },
                 isFund
                   ? "Invested"
-                  : "Money is in. Collect your shares in a minute"
+                  : isVault
+                    ? "Money is in. It is bought into the stocks shortly"
+                    : "Money is in. Collect your shares in a minute"
               )
             }
             className={buttonVariants({
@@ -189,11 +224,8 @@ export function OfferDialog({
         )}
 
         <p className="text-ink-400 text-xs leading-5">
-          {isFund
-            ? "Your money goes into the fund's vault, and is bought into its stocks shortly after."
-            : "Two steps: put the money in, then collect your shares once it has been processed, usually within a minute."}{" "}
-          Taking out sends you the stocks themselves and any USDC, not only
-          cash. Unaudited contracts, test money only.
+          {FOOTNOTE[offer.kind]} Taking out sends you the stocks themselves and
+          any USDC, not only cash. Unaudited contracts, test money only.
         </p>
       </DialogContent>
     </Dialog>

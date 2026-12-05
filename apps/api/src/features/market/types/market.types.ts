@@ -17,6 +17,8 @@ export type Stock = {
   series?: number[];
   // Not listed on an exchange yet, so there is no share price to test against
   preIpo?: boolean;
+  // No pool on Base, but our test market has one, so it can be bought with test money
+  isTestOnly?: boolean;
   // What the token is and where it came from. Missing on a stock the app was handed without a source.
   address?: string;
   isin?: string;

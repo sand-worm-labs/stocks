@@ -16,9 +16,10 @@ import { useWalletCalls } from "@/hooks/use-wallet-calls";
 import { tradeError } from "@/hooks/use-wallet-trade";
 import { planFund, publishFund } from "@/lib/invest/client";
 import { headerIconButtonClassName } from "@/styles/interactive";
-import type { FundPlan, OwnStrategy } from "@/types/invest";
+import type { OwnStrategy, VaultPlan } from "@/types/invest";
 
 import { ConnectToInvest } from "./ConnectToInvest";
+import { VaultTerms } from "./VaultTerms";
 
 const MAIN = buttonVariants({
   intent: "primary",
@@ -38,7 +39,7 @@ export function PublishFundDialog({
 }) {
   const { run, step, isSending, address } = useWalletCalls();
   const [symbol, setSymbol] = useState("");
-  const [plan, setPlan] = useState<FundPlan>();
+  const [plan, setPlan] = useState<VaultPlan>();
   const [isChecking, setIsChecking] = useState(false);
   const isSymbolValid = /^[A-Za-z0-9]{2,11}$/.test(symbol);
   const strategyId = strategy.id;
@@ -97,22 +98,7 @@ export function PublishFundDialog({
           />
         </label>
 
-        {plan && (
-          <div className="bg-hover-bg flex flex-col gap-1.5 rounded-2xl p-4 text-sm dark:bg-white/5">
-            <p>
-              {plan.stocks.join(", ")} in equal parts, up to {plan.mostUsdc}{" "}
-              test USDC in all.
-            </p>
-            {plan.notCarried.length > 0 && (
-              <p className="font-medium">
-                Not held to by the fund: {plan.notCarried.join(", ")}.
-              </p>
-            )}
-            <p className="text-ink-400">
-              Its stocks and rules can never be changed.
-            </p>
-          </div>
-        )}
+        {plan && <VaultTerms plan={plan} holder="fund" />}
 
         {!address && <ConnectToInvest />}
         {address && !plan && (

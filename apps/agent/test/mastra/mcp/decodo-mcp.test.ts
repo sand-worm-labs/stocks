@@ -3,12 +3,12 @@ import { describe, expect, it } from "vitest";
 import { instructionsFor } from "../../../src/mastra/instructions/chat";
 import {
   connectWebSearch,
-  readingTools,
+  pickReadingTools,
 } from "../../../src/mastra/mcp/decodo-mcp";
 
 describe("web search", () => {
   it("gives only the tools that search and read", () => {
-    const given = readingTools({
+    const given = pickReadingTools({
       web_search: 1,
       web_scrape_as_markdown: 2,
       web_scraping_browser_click: 3,

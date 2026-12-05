@@ -20,12 +20,10 @@ export const basketAbi = parseAbi([
   "function step(uint256 count)",
 ]);
 
-export const fundAbi = parseAbi([
-  "function vault() view returns (address)",
-  "event Invested(address indexed person, uint256 amount, uint256 shares)",
-]);
+export const fundAbi = parseAbi(["function vault() view returns (address)"]);
 
 export const vaultAbi = parseAbi([
+  "event Deposited(uint256 amount)",
   "function executor() view returns (address)",
   "function stockCount() view returns (uint256)",
   "function stockList(uint256 position) view returns (address)",
@@ -33,4 +31,24 @@ export const vaultAbi = parseAbi([
   "function buy(address token, uint256 usdcIn, uint256 minOut)",
   "function exitStock(address token)",
   "function exitAll()",
+  // Only a vault with every rule in it has these
+  "function VERSION() view returns (uint256)",
+  "function signalOf(address stock, uint8 code) view returns (uint64 asOf, uint64 soldAt, bool isYes, bool hasSold)",
+  "function reactive() view returns (address)",
+  "function buyNeedsSignal() view returns (bool)",
+  "function sellsOnSignal() view returns (bool)",
+  "function fallSellBps() view returns (uint16)",
+  "function owed(address stock) view returns (uint256)",
+  "function approvedToBuy() view returns (uint256)",
+  "function maxInvested() view returns (uint256)",
+  "function costBasis(address stock) view returns (uint256)",
+  "function highWatermark() view returns (uint256)",
+  "function totalValue() view returns (uint256)",
+  "function trailingStopBps() view returns (uint16)",
+  "function poke()",
+]);
+
+// The contract on the Reactive Network that a vault names, and that signals go to
+export const vaultReactiveAbi = parseAbi([
+  "function sendSignal(address stock, uint8 code, int256 value, uint64 asOf)",
 ]);

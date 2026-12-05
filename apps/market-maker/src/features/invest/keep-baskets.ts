@@ -16,10 +16,10 @@ const IDLE = 0;
 // A round turns waiting deposits into shares and the cash into stocks
 async function runRound(chain: Testnet, basket: Address) {
   const read = { address: basket, abi: basketAbi } as const;
-  const phaseNow = () =>
+  const readPhase = () =>
     chain.testnet.readContract({ ...read, functionName: "phase" });
 
-  if ((await phaseNow()) === IDLE) {
+  if ((await readPhase()) === IDLE) {
     const [pending, lastRoundAt, interval] = await Promise.all([
       chain.testnet.readContract({ ...read, functionName: "pendingUsdc" }),
       chain.testnet.readContract({ ...read, functionName: "lastRoundAt" }),
@@ -33,7 +33,7 @@ async function runRound(chain: Testnet, basket: Address) {
   }
 
   // A round left open by an earlier stop is carried on from where it was
-  while ((await phaseNow()) !== IDLE)
+  while ((await readPhase()) !== IDLE)
     await send(chain, { ...read, functionName: "step", args: [PAGE] });
   log(`${basket}: round done`);
 }

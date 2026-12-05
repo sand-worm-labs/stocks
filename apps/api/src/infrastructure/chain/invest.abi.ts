@@ -28,7 +28,9 @@ export const indexBasketAbi = parseAbi([
 export const strategyFundAbi = parseAbi([
   "struct Rules { uint256 budget; uint16 maxWeightBps; uint256 minPoolDepth; uint16 maxSlippageBps; uint16 stopLossBps; uint16 takeProfitBps; uint16 portfolioStopBps; uint32 pauseSeconds; bool approvalRequired; }",
   "struct StockSetup { address token; address pool; address router; int24 tickSpacing; }",
-  "constructor(string name_, string symbol_, address callbackSender, address usdc_, address executor, Rules rules, StockSetup[] setups)",
+  "struct Schedule { uint8 every; uint8 interval; uint8 weekdays; uint8 day; uint8 month; uint32 from; }",
+  "struct MoreRules { uint256 maxPerBuy; uint256 maxInvested; uint16 trailingStopBps; uint32 minHoldSeconds; uint64 sellAfter; bool buyNeedsSignal; bool sellsOnSignal; uint16 fallSellBps; Schedule schedule; uint256[] limitBuy; uint256[] limitSell; }",
+  "constructor(string name_, string symbol_, address callbackSender, address usdc_, address executor, Rules rules, StockSetup[] setups, MoreRules more)",
   "function vault() view returns (address)",
   "function totalSupply() view returns (uint256)",
   "function balanceOf(address) view returns (uint256)",
@@ -36,6 +38,23 @@ export const strategyFundAbi = parseAbi([
   "function leave(uint256 shares)",
 ]);
 
-export const fundVaultAbi = parseAbi([
+// The vault a fund holds, and the same contract deployed on its own as a person's private vault
+export const strategyVaultAbi = parseAbi([
+  "struct Rules { uint256 budget; uint16 maxWeightBps; uint256 minPoolDepth; uint16 maxSlippageBps; uint16 stopLossBps; uint16 takeProfitBps; uint16 portfolioStopBps; uint32 pauseSeconds; bool approvalRequired; }",
+  "struct StockSetup { address token; address pool; address router; int24 tickSpacing; }",
+  "struct Schedule { uint8 every; uint8 interval; uint8 weekdays; uint8 day; uint8 month; uint32 from; }",
+  "struct MoreRules { uint256 maxPerBuy; uint256 maxInvested; uint16 trailingStopBps; uint32 minHoldSeconds; uint64 sellAfter; bool buyNeedsSignal; bool sellsOnSignal; uint16 fallSellBps; Schedule schedule; uint256[] limitBuy; uint256[] limitSell; }",
+  "constructor(address callbackSender, address usdc_, address executor_, Rules rules_, StockSetup[] setups, MoreRules more)",
+  "function owner() view returns (address)",
+  "function rules() view returns (uint256 budget, uint16 maxWeightBps, uint256 minPoolDepth, uint16 maxSlippageBps, uint16 stopLossBps, uint16 takeProfitBps, uint16 portfolioStopBps, uint32 pauseSeconds, bool approvalRequired)",
+  "function stockCount() view returns (uint256)",
+  "function stockList(uint256 position) view returns (address)",
   "function totalValue() view returns (uint256)",
+  "function deposit(uint256 amount)",
+  "function VERSION() view returns (uint256)",
+  "function maxPerBuy() view returns (uint256)",
+  "function approvedToBuy() view returns (uint256)",
+  "function owed(address stock) view returns (uint256)",
+  "function approveBuying(uint256 amount)",
+  "function withdrawPart(uint256 part, uint256 whole, address to)",
 ]);

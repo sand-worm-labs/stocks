@@ -8,7 +8,12 @@
     "dev": "./scripts/start-dev.sh",
     "build": "turbo run build",
     "start": "./scripts/start-dev.sh --built",
-    "stop": "docker compose down"
+    "stop": "docker compose down",
+    "quality:setup": "pnpm --dir tools/quality install --ignore-workspace",
+    "quality": "pnpm quality:functions && pnpm quality:copies",
+    "quality:functions": "tools/quality/node_modules/.bin/eslint -c tools/quality/eslint.config.mjs --suppressions-location tools/quality/suppressions.json apps/agent/src apps/api/src apps/market-maker/src apps/mcp/src apps/web/src",
+    "quality:copies": "tools/quality/node_modules/.bin/jscpd --config tools/quality/jscpd.json apps/agent/src apps/api/src apps/market-maker/src apps/mcp/src apps/web/src",
+    "quality:unused": "tools/quality/node_modules/.bin/knip --directory apps/web"
   },
   "devDependencies": {
     "turbo": "^2.9.14"

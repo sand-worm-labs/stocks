@@ -299,6 +299,35 @@ describe("planning a purchase from a wallet", () => {
     ).rejects.toThrow(/doesn't allow this buy/);
   });
 
+  it("asks before buying a stock that has no pool on Base, with or without a liquidity rule", async () => {
+    const { record, tokens, chain, id } = await setUp();
+    const testOnly = async () =>
+      (await marketStocks()).map(stock => ({
+        ...stock,
+        liquidity: undefined,
+        isTestOnly: true,
+      }));
+    const buy = (buyThinPool?: boolean) =>
+      planTrade(
+        { ...service, owned: async () => record },
+        chain,
+        marketOf({ tokens } as ReturnType<typeof fakeChain>),
+        "u1",
+        id,
+        { action: "buy", wallet: ME, amount: 100, buyThinPool },
+        NOW,
+        testOnly
+      );
+
+    await expect(buy()).rejects.toMatchObject({
+      code: "thin-pool",
+      message: expect.stringMatching(/No pool on Base/),
+    });
+    await expect(buy(true)).resolves.toMatchObject({
+      legs: expect.any(Array),
+    });
+  });
+
   it("never lets a buy fill above a limit price", async () => {
     const { plan, record } = await setUp();
     const symbol = record.orders![0]!.symbol;

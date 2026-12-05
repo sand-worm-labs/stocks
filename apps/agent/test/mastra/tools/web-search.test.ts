@@ -1,6 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { exaSearches, exaTools } from "../../../src/mastra/tools/web-search";
+import {
+  createExaSearches,
+  createExaTools,
+} from "../../../src/mastra/tools/web-search";
 
 type Run = { execute: (input: unknown) => Promise<unknown> };
 
@@ -17,7 +20,7 @@ const PAGE = {
 describe("searching with Exa", () => {
   it("gives each page with its address and date, the key only in a header", async () => {
     const call = answering({ results: [PAGE] });
-    const search = exaTools("secret", call).web_search as unknown as Run;
+    const search = createExaTools("secret", call).web_search as unknown as Run;
 
     const found = await search.execute({ query: "orders" });
 
@@ -31,8 +34,8 @@ describe("searching with Exa", () => {
   });
 
   it("says a page couldn't be read, and says why a search failed", async () => {
-    const empty = exaTools("k", answering({ results: [] }));
-    const refused = exaTools("k", answering({ error: "no" }, 401));
+    const empty = createExaTools("k", answering({ results: [] }));
+    const refused = createExaTools("k", answering({ error: "no" }, 401));
     const read = empty.web_scrape_as_markdown as unknown as Run;
     const search = refused.web_search as unknown as Run;
 
@@ -49,7 +52,7 @@ describe("deep search", () => {
   it("asks Exa for a deep search of the question, each page its own", async () => {
     const call = answering({ results: [PAGE] });
 
-    const found = await exaSearches("k", { call }).searchDeeply("How?");
+    const found = await createExaSearches("k", { call }).searchDeeply("How?");
 
     expect(found).toHaveLength(1);
     expect(found[0]).toContain("https://a.com/x");

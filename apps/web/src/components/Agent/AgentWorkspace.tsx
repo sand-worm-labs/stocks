@@ -40,6 +40,7 @@ import { AgentHeader } from "./AgentHeader";
 import { AgentMessageView } from "./AgentMessageView";
 import { AgentSuggestions } from "./AgentSuggestions";
 import { AgentThinking } from "./AgentThinking";
+import { OutOfCreditDialog } from "./OutOfCreditDialog";
 import { WalletQuestionCard } from "./questions/WalletQuestionCard";
 import { QueuedMessages } from "./QueuedMessages";
 import { ThreadStatus } from "./ThreadStatus";
@@ -146,13 +147,19 @@ function StoredAgent({
     [strategyId, reload]
   );
   return (
-    <AgentPanel
-      addToResearch={addToResearch}
-      script={{ ...script, messages: [] }}
-      intro={script.messages}
-      conversation={{ ...thread, answer, decide }}
-      actions={actions}
-    />
+    <>
+      <AgentPanel
+        addToResearch={addToResearch}
+        script={{ ...script, messages: [] }}
+        intro={script.messages}
+        conversation={{ ...thread, answer, decide }}
+        actions={actions}
+      />
+      <OutOfCreditDialog
+        open={thread.isOutOfCredit}
+        onClose={thread.closeOutOfCredit}
+      />
+    </>
   );
 }
 

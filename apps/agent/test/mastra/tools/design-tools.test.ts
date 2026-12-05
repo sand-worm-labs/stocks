@@ -4,7 +4,7 @@ import type { DesignEvent } from "../../../src/mastra/tools/design-events";
 import type { MarketStock } from "../../../src/lib/market";
 import {
   checkChosen,
-  designTools,
+  createDesignTools,
 } from "../../../src/mastra/tools/design-tools";
 
 const stock = (
@@ -30,7 +30,7 @@ const BASE = [
 describe("the design tools", () => {
   const run = (market: () => Promise<MarketStock[]> = async () => BASE) => {
     const events: DesignEvent[] = [];
-    const tools = designTools(event => events.push(event), market);
+    const tools = createDesignTools(event => events.push(event), market);
     // The tools are called as the framework calls them; the second argument is the framework's context, which these don't read
     const call = <Input>(
       tool: { execute?: (input: Input, context: never) => Promise<unknown> },
@@ -82,7 +82,7 @@ describe("choosing the stocks", () => {
 describe("the stock tools", () => {
   const run = (market: () => Promise<MarketStock[]> = async () => BASE) => {
     const events: DesignEvent[] = [];
-    const tools = designTools(event => events.push(event), market);
+    const tools = createDesignTools(event => events.push(event), market);
     const call = <Input>(
       tool: { execute?: (input: Input, context: never) => Promise<unknown> },
       input: Input

@@ -1,4 +1,4 @@
-import { pricePoint, toSqrtPriceX96, type PriceSides } from "./pool-math.js";
+import { getPricePoint, toSqrtPriceX96, type PriceSides } from "./pool-math.js";
 
 export type Swap = {
   isToken0In: boolean;
@@ -19,11 +19,11 @@ export function swapToPrice(
   if (x <= 0 || y <= 0 || !Number.isFinite(targetPrice) || targetPrice <= 0)
     return undefined;
 
-  const g = 1 / (1 - feeBps / 10_000);
+  const grossUp = 1 / (1 - feeBps / 10_000);
   const isToken0In = targetPrice < y / x;
   const amountIn = isToken0In
-    ? token0In(x, y, g, targetPrice)
-    : token1In(x, y, g, targetPrice);
+    ? solveToken0In(x, y, grossUp, targetPrice)
+    : solveToken1In(x, y, grossUp, targetPrice);
   if (!(amountIn >= 1)) return undefined;
 
   const limit = targetPrice * (isToken0In ? 1 - LIMIT_ROOM : 1 + LIMIT_ROOM);
@@ -34,23 +34,37 @@ export function swapToPrice(
   };
 }
 
-function token1In(x: number, y: number, g: number, target: number): number {
-  const a =
-    (-y * (1 + g) +
-      Math.sqrt((y * (1 + g)) ** 2 - 4 * g * (y * y - target * x * y))) /
-    (2 * g);
-  return a * g;
+function solveToken1In(
+  x: number,
+  y: number,
+  grossUp: number,
+  target: number
+): number {
+  const received =
+    (-y * (1 + grossUp) +
+      Math.sqrt(
+        (y * (1 + grossUp)) ** 2 - 4 * grossUp * (y * y - target * x * y)
+      )) /
+    (2 * grossUp);
+  return received * grossUp;
 }
 
-function token0In(x: number, y: number, g: number, target: number): number {
-  const b =
-    (-x * (1 + g) +
-      Math.sqrt((x * (1 + g)) ** 2 - 4 * g * (x * x - (x * y) / target))) /
-    (2 * g);
-  return b * g;
+function solveToken0In(
+  x: number,
+  y: number,
+  grossUp: number,
+  target: number
+): number {
+  const received =
+    (-x * (1 + grossUp) +
+      Math.sqrt(
+        (x * (1 + grossUp)) ** 2 - 4 * grossUp * (x * x - (x * y) / target)
+      )) /
+    (2 * grossUp);
+  return received * grossUp;
 }
 
-export function legsToward(
+export function splitIntoLegs(
   now: number,
   target: number,
   count: number,
@@ -70,9 +84,9 @@ export function legsToward(
   return [...legs, target];
 }
 
-export function targetRawPrice(
+export function getTargetRawPrice(
   priceUsd: number,
   sides: PriceSides
 ): number | undefined {
-  return pricePoint(priceUsd, sides)?.rawPrice;
+  return getPricePoint(priceUsd, sides)?.rawPrice;
 }

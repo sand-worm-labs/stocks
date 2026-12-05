@@ -13,11 +13,12 @@ export const loadThread = (strategyId: string) =>
 // off the table.
 // The model the person chose goes with every message, as it is kept on this device
 export const sendMessage = (strategyId: string, text: string, model: string) =>
-  call<{ messages: AgentMessage[]; superseded: string[] }>(
-    `${addressOf(strategyId)}/messages`,
-    "POST",
-    { text, model }
-  );
+  call<{
+    messages: AgentMessage[];
+    superseded: string[];
+    // The person's AI credit is used up, which is why this wasn't answered
+    isOutOfCredit?: boolean;
+  }>(`${addressOf(strategyId)}/messages`, "POST", { text, model });
 
 // Gives up the answer being worked on. The message that asked for it then comes back saying it was stopped.
 export const stopAnswer = (strategyId: string) =>

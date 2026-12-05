@@ -1,0 +1,14 @@
+{
+  "name": "@sandworm/stocks-quality",
+  "private": true,
+  "type": "module",
+  "description": "Checks that keep the code readable: function names and size, copy-paste and unused code. Installed on its own.",
+  "devDependencies": {
+    "eslint": "^9.39.0",
+    "eslint-plugin-sonarjs": "^4.0.0",
+    "jscpd": "^4.0.0",
+    "knip": "^5.0.0",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.57.0"
+  }
+}

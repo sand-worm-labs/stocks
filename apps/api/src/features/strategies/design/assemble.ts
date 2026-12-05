@@ -124,7 +124,10 @@ function readFrom(brief: string, draft: DesignDraft, market: Market) {
     minLiquidity ?? PICKING_LIQUIDITY
   );
   const both = new Set([...outright, ...byTheme]);
-  return [...both].slice(0, MOST_STOCKS);
+  if (both.size || minLiquidity !== undefined)
+    return [...both].slice(0, MOST_STOCKS);
+  // Every stock of the theme is thin or only on the test market. They are taken all the same: the person is asked before buying one.
+  return pickStocks(draft.include, draft.avoid, market, maxShare);
 }
 
 /// A whole design from its draft, whoever wrote the draft. The stocks are always chosen here, from what can really be bought on Base and

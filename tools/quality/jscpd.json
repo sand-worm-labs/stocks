@@ -1,0 +1,6 @@
+{
+  "minTokens": 70,
+  "threshold": 4.2,
+  "reporters": ["console"],
+  "ignore": ["**/migrations/**", "**/*.abi.ts", "**/*bytecode.ts"]
+}

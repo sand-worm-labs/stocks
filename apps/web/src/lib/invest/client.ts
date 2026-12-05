@@ -1,9 +1,9 @@
 import { call } from "@/lib/strategies/client";
 import type {
-  FundPlan,
   InvestRequest,
   Offer,
   OfferDetail,
+  VaultPlan,
   WalletPlan,
 } from "@/types/invest";
 
@@ -30,7 +30,15 @@ export const confirmBasketDeploy = (id: string, wallet: string, hash: string) =>
 type FundRequest = { wallet: string; strategyId: string; symbol: string };
 
 export const planFund = (request: FundRequest) =>
-  call<FundPlan>("/api/invest/funds/plan", "POST", request);
+  call<VaultPlan>("/api/invest/funds/plan", "POST", request);
 
 export const publishFund = (request: FundRequest & { hash: string }) =>
   call<{ address: string }>("/api/invest/funds", "POST", request);
+
+type VaultRequest = { wallet: string; strategyId: string };
+
+export const planVault = (request: VaultRequest) =>
+  call<VaultPlan>("/api/invest/vaults/plan", "POST", request);
+
+export const createVault = (request: VaultRequest & { hash: string }) =>
+  call<{ address: string }>("/api/invest/vaults", "POST", request);

@@ -4,9 +4,9 @@ import { asUsdc, basketWorth, partOfWorth } from "@/features/money/shares";
 import { marketSymbol } from "@/features/money/venue-prices";
 import { TEST_MARKET } from "@/features/strategies/trading/trade.constants";
 import {
-  fundVaultAbi,
   indexBasketAbi,
   strategyFundAbi,
+  strategyVaultAbi,
 } from "@/infrastructure/chain/invest.abi";
 import type { InvestClient } from "@/infrastructure/chain/invest-chain";
 import type { StockChain } from "@/infrastructure/chain/stock-market";
@@ -41,7 +41,7 @@ export async function readFund(
   const value = await client
     .readContract({
       address: vault,
-      abi: fundVaultAbi,
+      abi: strategyVaultAbi,
       functionName: "totalValue",
     })
     .catch(() => undefined);

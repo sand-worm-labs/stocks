@@ -11,7 +11,9 @@ import { StocksService } from "./stocks.service";
 import { TokenizedStocksService } from "@/infrastructure/datasource/coinbase/tokenized-stocks.service";
 import { StockProfilesService } from "./profiles/stock-profiles.service";
 import { UniverseService } from "./universe/universe.service";
-import { LISTING_SOURCES } from "./universe/universe.types";
+import { LISTING_SOURCES, TEST_MARKET_READER } from "./universe/universe.types";
+import { testMarket } from "./test-market";
+import { createStockChain } from "@/infrastructure/chain/stock-market";
 import { YahooService } from "@/infrastructure/datasource/yahoo/yahoo.service";
 
 @Module({
@@ -28,6 +30,10 @@ import { YahooService } from "@/infrastructure/datasource/yahoo/yahoo.service";
       provide: LISTING_SOURCES,
       useFactory: (coinbase: TokenizedStocksService) => [coinbase],
       inject: [TokenizedStocksService],
+    },
+    {
+      provide: TEST_MARKET_READER,
+      useFactory: () => testMarket(createStockChain()),
     },
     StockProfilesService,
     UniverseService,

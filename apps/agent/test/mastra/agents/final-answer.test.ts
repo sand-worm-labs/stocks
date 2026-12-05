@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { CUT_SHORT } from "../../../src/constants";
-import { finalAnswer } from "../../../src/mastra/agents/final-answer";
+import { getFinalAnswer } from "../../../src/mastra/agents/final-answer";
 
 const step = (text: string, ...tools: string[]) => ({
   text,
@@ -15,7 +15,7 @@ describe("what the person reads of a turn", () => {
       step("I will add it now.", "stocks_add_rule"),
       step("I added the rule."),
     ];
-    expect(finalAnswer(steps)).toBe("I added the rule.");
+    expect(getFinalAnswer(steps)).toBe("I added the rule.");
   });
 
   it("says an answer written twice once, the fuller one", () => {
@@ -27,17 +27,17 @@ describe("what the person reads of a turn", () => {
       ),
       step("I added the findings."),
     ];
-    expect(finalAnswer(steps)).toBe(
+    expect(getFinalAnswer(steps)).toBe(
       "Here are the five findings, each with its link."
     );
   });
 
   it("says it didn't finish, never the line before a step, when nothing followed it", () => {
     const steps = [step("I'll add it.", "stocks_add_rule"), step("")];
-    expect(finalAnswer(steps)).toBe(CUT_SHORT);
+    expect(getFinalAnswer(steps)).toBe(CUT_SHORT);
   });
 
   it("is empty when nothing was said", () => {
-    expect(finalAnswer([step("")])).toBe("");
+    expect(getFinalAnswer([step("")])).toBe("");
   });
 });

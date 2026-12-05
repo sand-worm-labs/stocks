@@ -10,8 +10,8 @@ import {StrategyVault} from "../vault/StrategyVault.sol";
 /// basket needs none of this: it already takes anyone's money.
 /// @dev The vault's rules and ceilings hold as they do for one person, so its budget is the most the whole fund can be made up to. Leaving pays a
 /// part of everything the vault holds, in kind: it needs no price and no one's OK. The manager chooses who trades, so investors trust that choice as
-/// far as the vault's rules do not limit it. The vault's reactive callbacks are tied to this contract as its deployer, so no reactive contract of the
-/// manager's can reach them: exits are called by the executor. UNAUDITED: a deposit is priced at the pools' prices now, which the vault only trusts
+/// far as the vault's rules do not limit it. The manager may name a reactive contract to run the vault's rules; it can do nothing the rules do not
+/// already allow. UNAUDITED: a deposit is priced at the pools' prices now, which the vault only trusts
 /// to within about 2% of their average, so someone moving a price can gain up to that from the others.
 contract StrategyFund is BasketShares {
     using SafeToken for IERC20Minimal;
@@ -36,20 +36,23 @@ contract StrategyFund is BasketShares {
     error NoShares();
 
     /// @param rules Fixed for the life of the fund. Trades cannot wait for an approval: there is no one person whose OK it would be.
+    /// @param manager_ Who runs the fund. First, so that a factory can check it is the one asking
     constructor(
+        address manager_,
         string memory name_,
         string memory symbol_,
         address callbackSender,
         address usdc_,
         address executor,
         StrategyVault.Rules memory rules,
-        StrategyVault.StockSetup[] memory setups
+        StrategyVault.StockSetup[] memory setups,
+        StrategyVault.MoreRules memory more
     ) {
         if (rules.approvalRequired) revert NeedsNoApproval();
         _setNameAndSymbol(name_, symbol_);
-        manager = msg.sender;
+        manager = manager_;
         usdc = IERC20Minimal(usdc_);
-        vault = new StrategyVault(callbackSender, usdc_, executor, rules, setups);
+        vault = new StrategyVault(address(this), callbackSender, usdc_, executor, rules, setups, more);
     }
 
     /// @notice Puts USDC in for shares at what the vault is worth now
@@ -78,6 +81,12 @@ contract StrategyFund is BasketShares {
     function setExecutor(address executor) external {
         if (msg.sender != manager) revert NotTheManager();
         vault.setExecutor(executor);
+    }
+
+    /// @notice Names the reactive contract that runs the vault's rules: see `StrategyVault.setReactive`
+    function setReactive(address reactive) external {
+        if (msg.sender != manager) revert NotTheManager();
+        vault.setReactive(reactive);
     }
 
     /// @dev The first deposit makes one share for each unit of USDC, less the ones locked

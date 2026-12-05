@@ -12,10 +12,11 @@ import {
   OFFER_LABEL,
 } from "@/constants/invest";
 import { useInvestLists } from "@/hooks/use-invest-lists";
-import type { Offer, OwnStrategy } from "@/types/invest";
+import type { Offer, OfferKind, OwnStrategy } from "@/types/invest";
 
 import { DraftActions } from "./DraftActions";
 import { InvestCard } from "./InvestCard";
+import { MakeVaultDialog } from "./MakeVaultDialog";
 import { OfferDialog } from "./OfferDialog";
 import { PublishFundDialog } from "./PublishFundDialog";
 
@@ -30,6 +31,11 @@ const SECOND = buttonVariants({
   className: "h-10 px-5",
 });
 
+function detailOf({ kind, isMine }: Offer) {
+  if (kind === "vault") return "Only yours";
+  return isMine ? "Made by you" : "Open to everyone";
+}
+
 export function InvestList({
   strategies,
   initialFilter,
@@ -40,6 +46,7 @@ export function InvestList({
   const [filter, setFilter] = useState(initialFilter);
   const [opened, setOpened] = useState<Offer>();
   const [publishing, setPublishing] = useState<OwnStrategy>();
+  const [vaulting, setVaulting] = useState<OwnStrategy>();
   const { offers, drafts, problem, refresh } = useInvestLists();
 
   const isShown = (kind: InvestFilter) => filter === "all" || filter === kind;
@@ -50,6 +57,11 @@ export function InvestList({
     isShown(visibility === "public" ? "etfs" : "baskets")
   );
   const shownStrategies = isShown("strategies") ? strategies : [];
+  // A strategy becomes at most one vault and one fund
+  const hasMade = (strategyId: string, kind: OfferKind) =>
+    offers?.some(
+      offer => offer.strategyId === strategyId && offer.kind === kind
+    );
   const isEmpty =
     !shownOffers.length && !shownDrafts.length && !shownStrategies.length;
 
@@ -74,7 +86,7 @@ export function InvestList({
             key={offer.address}
             name={offer.name}
             kind={OFFER_LABEL[offer.kind]}
-            detail={offer.isMine ? "Made by you" : "Open to everyone"}
+            detail={detailOf(offer)}
             symbols={offer.stocks.map(({ symbol }) => symbol)}
             actions={
               <button
@@ -103,14 +115,23 @@ export function InvestList({
             key={strategy.id}
             name={strategy.name}
             kind="Strategy"
-            detail="Yours alone"
+            detail="Your strategy"
             symbols={strategy.symbols}
             actions={
               <>
                 <Link href={`/strategies/${strategy.id}`} className={BUTTON}>
                   Invest
                 </Link>
-                {!offers?.some(offer => offer.strategyId === strategy.id) && (
+                {offers && !hasMade(strategy.id, "vault") && (
+                  <button
+                    type="button"
+                    onClick={() => setVaulting(strategy)}
+                    className={SECOND}
+                  >
+                    Private vault
+                  </button>
+                )}
+                {offers && !hasMade(strategy.id, "fund") && (
                   <button
                     type="button"
                     onClick={() => setPublishing(strategy)}
@@ -127,6 +148,13 @@ export function InvestList({
 
       {opened && (
         <OfferDialog offer={opened} onClose={() => setOpened(undefined)} />
+      )}
+      {vaulting && (
+        <MakeVaultDialog
+          strategy={vaulting}
+          onClose={() => setVaulting(undefined)}
+          onMade={refresh}
+        />
       )}
       {publishing && (
         <PublishFundDialog

@@ -43,6 +43,7 @@ import { note, offer, reply, say } from "./conversation/replies";
 import { asNow } from "./questions/questions-now";
 import type { Question } from "./types/question.types";
 import { standingOf } from "@/features/money/standing";
+import { deployPaceWords } from "./conversation/deploy-pace";
 import { standingWords } from "./conversation/standing-words";
 import { stageOf, suggestionsOf } from "./conversation/suggestions";
 import { isReadyForResearch, summaryReply } from "./conversation/summary-reply";
@@ -200,13 +201,18 @@ export class AgentThread {
       const record = await this.strategyOf(ownerId, strategyId);
       return stageOf(record);
     };
-    const whenModelFails = () =>
-      this.noModelAnswer(ownerId, strategyId, text, TEXT.modelFailed);
+    const whenModelFails = (isOutOfCredit: boolean) => {
+      const why = isOutOfCredit ? TEXT.outOfCredit : TEXT.modelFailed;
+      return this.noModelAnswer(ownerId, strategyId, text, why);
+    };
     const record = await this.strategyOf(ownerId, strategyId);
+    const messageNumber = await this.messageNumber(strategyId, isIdea);
+    const pace = deployPaceWords(record, messageNumber);
+    const standing = [standingWords(record), pace].filter(Boolean).join(" ");
     return this.modelChat.say(
       {
         backtest: record.research,
-        standing: standingWords(record),
+        standing,
         agentUrl,
         ownerId,
         sandwormToken,
@@ -218,6 +224,12 @@ export class AgentThread {
       whenModelFails,
       stageNow
     );
+  }
+
+  // Which of the person's messages is being answered. The idea is kept before it is answered, any other message after.
+  private async messageNumber(strategyId: string, isAlreadyKept: boolean) {
+    const kept = await this.messages.countBy({ strategyId, author: "user" });
+    return isAlreadyKept ? kept : kept + 1;
   }
 
   // Sets what the person's words give of what their strategy still lacks, and says what that was and what is left to give

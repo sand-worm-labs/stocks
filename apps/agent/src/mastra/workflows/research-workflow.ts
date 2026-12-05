@@ -56,7 +56,7 @@ function note(steps: ResearchSteps, message: string, error: unknown) {
 }
 
 // A planner that can't be asked still leaves the question, or what is missing, to search for
-async function queriesFor(steps: ResearchSteps, state: State) {
+async function planQueries(steps: ResearchSteps, state: State) {
   const { question, gaps, searched, round } = state;
   const fallback = round === 0 ? [question] : gaps;
   const planned = await steps
@@ -93,7 +93,7 @@ async function searchAll(
   return { found, reason };
 }
 
-async function verdictOn(
+async function judgeAnswers(
   steps: ResearchSteps,
   question: string,
   answers: string[][]
@@ -116,7 +116,7 @@ async function verdictOn(
 async function searchRound(steps: ResearchSteps, state: State): Promise<State> {
   if (steps.signal.aborted) return { ...state, isDone: true };
 
-  const queries = await queriesFor(steps, state);
+  const queries = await planQueries(steps, state);
   const { found, reason } = await searchAll(steps, state, queries);
   const searched = [...state.searched, ...queries];
   const answers = [...state.answers, ...found];
@@ -125,7 +125,7 @@ async function searchRound(steps: ResearchSteps, state: State): Promise<State> {
   if (reason && !pagesOf(answers).length)
     return { ...after, failure: reason, isDone: true };
 
-  const verdict = await verdictOn(steps, state.question, answers);
+  const verdict = await judgeAnswers(steps, state.question, answers);
   const { isSufficient, isChecked } = verdict;
   const gaps = isSufficient ? [] : verdict.gaps.slice(0, MAX_RESEARCH_GAPS);
   log.info("Searched a round", {

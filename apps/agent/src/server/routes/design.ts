@@ -69,6 +69,7 @@ export async function handleDesign(
     ownerId,
     token: credentials.token,
     sandwormToken: credentials.sandwormToken,
+    modelKey: credentials.modelKey,
     ...parsed.data,
   };
   try {

@@ -1,15 +1,26 @@
 import { marketSymbol } from "@/features/money/venue-prices";
 import type { StockChain } from "@/infrastructure/chain/stock-market";
 
-// Whether our test market has a pool for the stock, which is one answer to "where can this be bought" when Base itself has none
-export async function hasTestPool(
-  chain: Pick<StockChain, "tokens" | "pool">,
-  symbol: string
-) {
-  const tokens = await chain.tokens();
-  const token = tokens.get(marketSymbol(symbol));
-  if (!token) return false;
+// A slow chain must not hold up the list of stocks
+const ANSWER_WITHIN_MS = 8_000;
 
-  const pool = await chain.pool(token);
-  return pool !== undefined;
+export type TestMarketHas = (symbol: string) => boolean;
+
+const NONE: TestMarketHas = () => false;
+
+// Which stocks our test market has, asked each time the list of stocks is made. When the chain can't be read there are none, so only
+// stocks with a pool on Base can be bought.
+export function testMarket(chain: Pick<StockChain, "tokens">) {
+  return async (): Promise<TestMarketHas> => {
+    let timer: NodeJS.Timeout | undefined;
+    const gaveUp = new Promise<undefined>(resolve => {
+      timer = setTimeout(() => resolve(undefined), ANSWER_WITHIN_MS);
+    });
+    const read = chain.tokens().catch(() => undefined);
+    const tokens = await Promise.race([read, gaveUp]);
+    clearTimeout(timer);
+
+    if (!tokens) return NONE;
+    return symbol => tokens.has(marketSymbol(symbol));
+  };
 }

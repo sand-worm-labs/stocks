@@ -4,10 +4,10 @@ import type { Config } from "../../config";
 import { logger } from "../../lib/log";
 import { modelFor, providerOptionsFor, type ModelChoice } from "../model";
 import type { Emit } from "../tools/design-events";
-import { designInstructions, ideaMessage } from "../instructions/design";
+import { designInstructions, buildIdeaMessage } from "../instructions/design";
 import { connectSearch } from "../tools/web-search";
 import { readMarket, type MarketStock } from "../../lib/market";
-import { designTools } from "../tools/design-tools";
+import { createDesignTools } from "../tools/design-tools";
 
 const log = logger("design");
 
@@ -19,7 +19,7 @@ export type DesignRun = ModelChoice & {
 };
 
 // The stocks on Base, read once a run when a tool first asks. A failed read is asked again by the next tool.
-function marketOnce(config: Config, token: string) {
+function createMarketReader(config: Config, token: string) {
   let read: Promise<MarketStock[]> | undefined;
   return () => {
     read ??= readMarket(config.apiUrl, token).catch((error: unknown) => {
@@ -31,6 +31,34 @@ function marketOnce(config: Config, token: string) {
     });
     return read;
   };
+}
+
+type Web = Awaited<ReturnType<typeof connectSearch>>;
+
+// The agent for one run: its own tools for the person's login, and web search when there is any
+function createDesigner(config: Config, run: DesignRun, web: Web, emit: Emit) {
+  const canSearch = Object.keys(web.tools).length > 0;
+  const tools = createDesignTools(emit, createMarketReader(config, run.token));
+  return new Agent({
+    id: "stocks-designer",
+    name: "Strategy designer",
+    description: "Designs a strategy from one person's idea, step by step.",
+    defaultOptions: { maxSteps: config.maxSteps },
+    instructions: designInstructions(canSearch),
+    model: modelFor(config, run),
+    tools: { ...tools, ...web.tools },
+  });
+}
+
+type Stream = Awaited<ReturnType<Agent["stream"]>>;
+
+// The model's words as they arrive; its failure is thrown
+async function emitWords(output: Stream, emit: Emit) {
+  for await (const chunk of output.fullStream) {
+    if (chunk.type === "text-delta")
+      emit({ type: "text", text: chunk.payload.text });
+    if (chunk.type === "error") throw chunk.payload.error;
+  }
 }
 
 /// Designs a strategy from the idea, passing each word and step to `emit` as
@@ -48,27 +76,12 @@ export async function runDesign(
 
   const web = await connectSearch(config, run.requestId);
   try {
-    const canSearch = Object.keys(web.tools).length > 0;
-    const tools = designTools(emit, marketOnce(config, run.token));
-    const agent = new Agent({
-      id: "stocks-designer",
-      name: "Strategy designer",
-      description: "Designs a strategy from one person's idea, step by step.",
-      defaultOptions: { maxSteps: config.maxSteps },
-      instructions: designInstructions(canSearch),
-      model: modelFor(config, run),
-      tools: { ...tools, ...web.tools },
-    });
-    const output = await agent.stream(ideaMessage(run.idea), {
+    const designer = createDesigner(config, run, web, emit);
+    const output = await designer.stream(buildIdeaMessage(run.idea), {
       abortSignal: signal,
       providerOptions: providerOptionsFor(run),
     });
-
-    for await (const chunk of output.fullStream) {
-      if (chunk.type === "text-delta")
-        emit({ type: "text", text: chunk.payload.text });
-      if (chunk.type === "error") throw chunk.payload.error;
-    }
+    await emitWords(output, emit);
     // A stopped stream just ends, and must not be told as a finished design
     signal.throwIfAborted();
   } finally {

@@ -14,7 +14,7 @@ const log = logger("web-search");
 const NO_SEARCH = { tools: {}, close: () => Promise.resolve() };
 
 /// The server's tools that only search and read, out of all it has
-export function readingTools<Tool>(tools: Record<string, Tool>) {
+export function pickReadingTools<Tool>(tools: Record<string, Tool>) {
   const wanted = WEB_SEARCH_TOOLS.map(
     name => `${WEB_SEARCH_SERVER_NAME}_${name}`
   );
@@ -46,7 +46,7 @@ export async function connectWebSearch(
   // A server that can't be reached gives an empty list as often as an error, so both are looked for. The error is not logged: it can
   // carry what was sent, which has the key in it.
   const listed = await client.listTools().catch(() => ({}));
-  const tools = readingTools(listed);
+  const tools = pickReadingTools(listed);
   if (Object.keys(tools).length === 0) {
     log.warn("Web search could not be reached", { requestId });
     await client.disconnect().catch(() => undefined);

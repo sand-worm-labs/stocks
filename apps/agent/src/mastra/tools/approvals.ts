@@ -7,7 +7,7 @@ import {
   TOOL_PREFIX,
 } from "../../constants";
 import { logger } from "../../lib/log";
-import { isSandwormRisk, waitsForConfirm } from "../mcp/stocks-mcp";
+import { isSandwormRisk, shouldWaitForConfirm } from "../mcp/stocks-mcp";
 
 const log = logger("approvals");
 
@@ -30,7 +30,7 @@ const humanize = (words: string) => {
   return spaced.charAt(0).toUpperCase() + spaced.slice(1).toLowerCase();
 };
 
-const shown = (value: unknown) => {
+const formatArgValue = (value: unknown) => {
   const text = typeof value === "string" ? value : JSON.stringify(value);
   return text.length > CARD_VALUE_CHARS
     ? `${text.slice(0, CARD_VALUE_CHARS)}…`
@@ -38,31 +38,35 @@ const shown = (value: unknown) => {
 };
 
 // Secrets are named on a card, never shown
-const namesOnly = (variables: unknown) =>
+const listVariableNames = (variables: unknown) =>
   Array.isArray(variables)
     ? variables.map(each => (each as { name?: unknown }).name).join(", ")
     : "";
 
-const shownArgs = (tool: string, args: Record<string, unknown>) =>
+const hideSecretValues = (tool: string, args: Record<string, unknown>) =>
   tool === SECRET_SETTING_TOOL
-    ? { ...args, variables: namesOnly(args.variables) }
+    ? { ...args, variables: listVariableNames(args.variables) }
     : args;
 
 /// What the person is asked to confirm, spelled out from the call itself and
 /// never from what the model says about it, so the card can't differ from what
 /// would be done
 export function summarize(tool: string, args: Record<string, unknown>) {
-  const given = Object.entries(shownArgs(tool, args))
+  const given = Object.entries(hideSecretValues(tool, args))
     .filter(([, value]) => value !== undefined && value !== null)
-    .map(([label, value]) => ({ label: humanize(label), value: shown(value) }));
+    .map(([label, value]) => ({
+      label: humanize(label),
+      value: formatArgValue(value),
+    }));
   const effect = STOCKS_ASKS_FIRST.get(tool);
   const said = effect ? [{ label: "What happens", value: effect }] : [];
   const rows = [...said, ...given].slice(0, MAX_CARD_ROWS);
   return { title: humanize(tool), rows };
 }
 
-const sameCall = (a: Proposal, b: Proposal) =>
-  a.tool === b.tool && JSON.stringify(a.args) === JSON.stringify(b.args);
+const isSameCall = (first: Proposal, second: Proposal) =>
+  first.tool === second.tool &&
+  JSON.stringify(first.args) === JSON.stringify(second.args);
 
 /// The tools as the model gets them: every one, but a tool that moves money or
 /// removes something only records what it was asked to do. `proposals` fills
@@ -74,7 +78,7 @@ export function gateDestructive<Tool extends object>(
   proposals: Proposal[]
 ) {
   const entries = Object.entries(tools).map(([key, tool]) => {
-    if (!waitsForConfirm(key, tool)) return [key, tool] as const;
+    if (!shouldWaitForConfirm(key, tool)) return [key, tool] as const;
 
     const propose = async (input: Record<string, unknown>) => {
       // `request` is the model's retelling of what the person said, which is no part of the step
@@ -87,7 +91,7 @@ export function gateDestructive<Tool extends object>(
         args,
         ...summarize(nameOf(key), args),
       };
-      const isRepeat = proposals.some(each => sameCall(each, proposal));
+      const isRepeat = proposals.some(each => isSameCall(each, proposal));
       if (!isRepeat) proposals.push(proposal);
       log.info("A step is waiting for the person", {
         tool: proposal.tool,

@@ -48,6 +48,7 @@ export async function handleBasket(
       ownerId,
       token: credentials.token,
       sandwormToken: credentials.sandwormToken,
+      modelKey: credentials.modelKey,
       ...parsed.data,
     };
     const basket = await draftBasket(config, run, signal);

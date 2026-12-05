@@ -9,6 +9,7 @@ import { USDC_DECIMALS } from "@/infrastructure/chain/chains";
 import {
   indexBasketAbi,
   strategyFundAbi,
+  strategyVaultAbi,
 } from "@/infrastructure/chain/invest.abi";
 import type { InvestClient } from "@/infrastructure/chain/invest-chain";
 import type { StockChain } from "@/infrastructure/chain/stock-market";
@@ -22,6 +23,7 @@ import {
   type OfferKind,
 } from "./invest.constants";
 import type { InvestRequest } from "./invest.schema";
+import { readVault } from "./private-vault";
 import { readDeposits, readFund } from "./read-position";
 
 export type Target = {
@@ -84,8 +86,32 @@ async function investInBasket(making: Making, amount: bigint): Promise<Call[]> {
   return [...approval, { label: "Put the money in", to: target.address, data }];
 }
 
+// A contract whose rules cap one buy refuses a larger deposit, so it is said before anything is signed. One made before there was such a rule
+// has nothing to ask.
+async function checkPerBuy(
+  client: InvestClient,
+  vault: Address,
+  amount: bigint
+) {
+  const most = await client
+    .readContract({
+      address: vault,
+      abi: strategyVaultAbi,
+      functionName: "maxPerBuy",
+    })
+    .catch(() => 0n);
+  if (most && amount > most)
+    refuse(`Its rules take at most ${asUsdc(most)} USDC at a time`);
+}
+
 async function investInFund(making: Making, amount: bigint): Promise<Call[]> {
   const { client, target } = making;
+  const vault = await client.readContract({
+    address: target.address,
+    abi: strategyFundAbi,
+    functionName: "vault",
+  });
+  await checkPerBuy(client, vault, amount);
   const { value, supply } = await readFund(client, target.address);
   if (value === undefined)
     return refuse(
@@ -102,6 +128,81 @@ async function investInFund(making: Making, amount: bigint): Promise<Call[]> {
   return [...approval, { label: "Invest", to: target.address, data }];
 }
 
+// A private vault takes money from the wallet that made it and no other
+async function ownedVault({ client, target, wallet }: Making) {
+  const read = { address: target.address, abi: strategyVaultAbi } as const;
+  const owner = await client.readContract({ ...read, functionName: "owner" });
+  if (!sameAddress(owner, wallet))
+    refuse(`Connect ${owner}, the wallet that made this vault`);
+}
+
+async function investInVault(making: Making, amount: bigint): Promise<Call[]> {
+  const { client, target } = making;
+  await ownedVault(making);
+  const { value } = await readVault(client, target.address);
+  if (value === undefined)
+    return refuse(
+      "A price in it can't be trusted just now. Try again in a while",
+      503
+    );
+  const [budget] = await client.readContract({
+    address: target.address,
+    abi: strategyVaultAbi,
+    functionName: "rules",
+  });
+  if (value + amount > budget) {
+    const room = budget > value ? asUsdc(budget - value) : 0;
+    refuse(`This vault takes ${room} more USDC under its budget`);
+  }
+  await checkPerBuy(client, target.address, amount);
+
+  const approval = await approvalFor(making, amount);
+  const data = encodeFunctionData({
+    abi: strategyVaultAbi,
+    functionName: "deposit",
+    args: [amount],
+  });
+  return [...approval, { label: "Put the money in", to: target.address, data }];
+}
+
+// The OK a vault waits for before it buys, when its strategy says to ask first
+async function approveVault(making: Making, amount: bigint): Promise<Call[]> {
+  const { client, target } = making;
+  if (target.kind !== OFFER_KIND.vault)
+    refuse("Only a private vault asks before buying");
+  await ownedVault(making);
+  const [, , , , , , , , isAsking] = await client.readContract({
+    address: target.address,
+    abi: strategyVaultAbi,
+    functionName: "rules",
+  });
+  if (!isAsking) refuse("This vault doesn't ask before buying");
+
+  const data = encodeFunctionData({
+    abi: strategyVaultAbi,
+    functionName: "approveBuying",
+    args: [amount],
+  });
+  return [{ label: "Allow buying", to: target.address, data }];
+}
+
+// The vault has no shares: the owner takes a part of everything it holds
+async function leaveVault(making: Making, share: number): Promise<Call[]> {
+  const { client, target, wallet } = making;
+  await ownedVault(making);
+  const { hasMoney } = await readVault(client, target.address);
+  if (!hasMoney) refuse("There is nothing in it");
+
+  const whole = 1_000_000_000n;
+  const part = sharesOf(whole, share);
+  const data = encodeFunctionData({
+    abi: strategyVaultAbi,
+    functionName: "withdrawPart",
+    args: [part, whole, wallet],
+  });
+  return [{ label: "Take it out", to: target.address, data }];
+}
+
 // A basket's deposits that a round has priced, or has not yet, one call for each
 async function settle(
   { client, target, wallet }: Making,
@@ -109,6 +210,8 @@ async function settle(
 ): Promise<Call[]> {
   if (target.kind === OFFER_KIND.fund)
     refuse("A fund hands over its shares at once");
+  if (target.kind === OFFER_KIND.vault)
+    refuse("A vault has no shares to collect");
   const deposits = await readDeposits(client, target.address, wallet);
   const isClaim = action === INVEST_ACTION.claim;
   const wanted = deposits.filter(({ isPriced }) => isPriced === isClaim);
@@ -170,15 +273,24 @@ export async function planInvestment(
 ) {
   const wallet = request.wallet as Address;
   const making = { client, chain, target, wallet };
+  const isVault = target.kind === OFFER_KIND.vault;
   const plan = async () => {
     if (request.action === INVEST_ACTION.leave)
-      return leave(making, request.share);
-    if (request.action !== INVEST_ACTION.invest)
+      return isVault
+        ? leaveVault(making, request.share)
+        : leave(making, request.share);
+    if (
+      request.action === INVEST_ACTION.claim ||
+      request.action === INVEST_ACTION.cancel
+    )
       return settle(making, request.action);
     const amount = parseUnits(
       request.amount.toFixed(USDC_DECIMALS),
       USDC_DECIMALS
     );
+    if (request.action === INVEST_ACTION.approve)
+      return approveVault(making, amount);
+    if (isVault) return investInVault(making, amount);
     return target.kind === OFFER_KIND.fund
       ? investInFund(making, amount)
       : investInBasket(making, amount);

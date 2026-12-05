@@ -1,7 +1,12 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 
 import type { Config } from "../config";
-import { MAX_BODY_BYTES, MESSAGES, SANDWORM_TOKEN_HEADER } from "../constants";
+import {
+  MAX_BODY_BYTES,
+  MESSAGES,
+  MODEL_KEY_HEADER,
+  SANDWORM_TOKEN_HEADER,
+} from "../constants";
 import { logger } from "../lib/log";
 
 const log = logger("http");
@@ -35,6 +40,13 @@ export function sandwormTokenOf(request: IncomingMessage) {
   return typeof given === "string" ? given.trim() : "";
 }
 
+/// The person's own key for the model, when the API sent one
+export function modelKeyOf(request: IncomingMessage) {
+  const given = request.headers[MODEL_KEY_HEADER];
+  if (typeof given !== "string") return undefined;
+  return given.trim() || undefined;
+}
+
 /// Both logins a request must carry, or the refusal already sent. The token is
 /// whose work it is; the Sandworm login is what the model is run through.
 export function credentialsOf(
@@ -55,7 +67,8 @@ export function credentialsOf(
     send(response, 401, { error: MESSAGES.signedOutOfSandworm });
     return undefined;
   }
-  return { token, sandwormToken };
+  const modelKey = modelKeyOf(request);
+  return { token, sandwormToken, modelKey };
 }
 
 /// Stops the work when the caller goes away or when it goes on too long

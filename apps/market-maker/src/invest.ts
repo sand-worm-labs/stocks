@@ -1,4 +1,5 @@
-// Baskets and funds on the test market: `setup` deploys and lists the stocks, `keep` runs their rounds and trades
+// Baskets, funds and private vaults on the test market: `setup` deploys and lists the stocks, `keep` runs their rounds and trades, `once` does
+// one pass of that and stops
 import { readFile } from "node:fs/promises";
 import { z } from "zod";
 
@@ -8,19 +9,22 @@ import { sleep } from "./common/sleep.js";
 import { runMode } from "./core/config/market.config.js";
 import { readInvestConfig } from "./features/invest/invest-config.js";
 import { keepBaskets } from "./features/invest/keep-baskets.js";
-import { keepFunds } from "./features/invest/keep-funds.js";
+import { keepVaults } from "./features/invest/keep-vaults.js";
 import {
   readInvesting,
   setUpInvesting,
 } from "./features/invest/setup-investing.js";
-import { connectTestnet } from "./infrastructure/base-sepolia/testnet-clients.js";
+import {
+  connectReactive,
+  connectTestnet,
+} from "./infrastructure/base-sepolia/testnet-clients.js";
 
 const marketSchema = z.object({ poolFactory: addressSchema });
 
 async function main(): Promise<void> {
   const command = process.argv[2];
-  if (command !== "setup" && command !== "keep")
-    throw new Error("say what to do: setup or keep");
+  if (command !== "setup" && command !== "keep" && command !== "once")
+    throw new Error("say what to do: setup, keep or once");
 
   const config = await readInvestConfig(process.env);
   const chain = connectTestnet(config.rpcUrl, config.privateKey);
@@ -34,13 +38,15 @@ async function main(): Promise<void> {
   const written = await readFile(`${config.home}/addresses.json`, "utf8");
   const { poolFactory } = marketSchema.parse(JSON.parse(written));
 
+  const reactive = connectReactive(config.reactiveRpcUrl, config.privateKey);
   while (true) {
     try {
       await keepBaskets(chain, investing.basketFactory);
-      await keepFunds(chain, config, poolFactory);
+      await keepVaults(chain, reactive, config, poolFactory);
     } catch (error) {
       log(errorMessage(error));
     }
+    if (command === "once") return;
     await sleep(config.pollSeconds * 1000);
   }
 }

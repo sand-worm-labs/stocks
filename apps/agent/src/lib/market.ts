@@ -58,16 +58,16 @@ export async function readMarket(
   const stocks = z.array(stockSchema).parse(stocksJson);
   const { categories } = summarySchema.parse(summaryJson);
 
-  const labelsOf = (symbol: string) =>
+  const getCategoryLabels = (symbol: string) =>
     categories
       .filter(({ symbols }) => symbols.includes(symbol))
       .map(({ label }) => label);
   return stocks
     .filter(({ isBuyable }) => isBuyable)
-    .map(stock => ({ ...stock, categories: labelsOf(stock.symbol) }));
+    .map(stock => ({ ...stock, categories: getCategoryLabels(stock.symbol) }));
 }
 
-const wordsOf = (text: string) =>
+const splitIntoWords = (text: string) =>
   text
     .toLowerCase()
     .split(/[^a-z0-9]+/)
@@ -91,7 +91,7 @@ function scoreOf(stock: MarketStock, words: string[]) {
   }, 0);
 }
 
-const told = (stock: MarketStock): FoundStock => ({
+const toFoundStock = (stock: MarketStock): FoundStock => ({
   symbol: stock.symbol,
   name: stock.name,
   sector: stock.sector,
@@ -106,20 +106,21 @@ export function searchStocks(
   stocks: MarketStock[],
   query: string
 ): FoundStock[] {
-  const words = wordsOf(query);
+  const words = splitIntoWords(query);
   return stocks
     .map(stock => ({ stock, score: scoreOf(stock, words) }))
     .filter(({ score }) => score > 0)
     .sort(
-      (a, b) =>
-        b.score - a.score || (b.stock.liquidity ?? 0) - (a.stock.liquidity ?? 0)
+      (first, second) =>
+        second.score - first.score ||
+        (second.stock.liquidity ?? 0) - (first.stock.liquidity ?? 0)
     )
     .slice(0, SEARCH_RESULTS)
-    .map(({ stock }) => told(stock));
+    .map(({ stock }) => toFoundStock(stock));
 }
 
 /// The sectors and categories on Base, so a model whose search found nothing can search again with words that are there
-export function groupsOf(stocks: MarketStock[]) {
+export function listGroups(stocks: MarketStock[]) {
   const all = stocks.flatMap(({ sector, categories }) => [
     sector,
     ...categories,

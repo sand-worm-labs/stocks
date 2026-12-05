@@ -3,12 +3,12 @@ import { describe, expect, it } from "vitest";
 import { MAX_FINDINGS } from "../../../src/constants";
 import { designInstructions } from "../../../src/mastra/instructions/design";
 import type { DesignEvent } from "../../../src/mastra/tools/design-events";
-import { designTools } from "../../../src/mastra/tools/design-tools";
+import { createDesignTools } from "../../../src/mastra/tools/design-tools";
 
 describe("research before the design", () => {
   it("shows each finding with its link, and only so many", async () => {
     const events: DesignEvent[] = [];
-    const { add_finding } = designTools(
+    const { add_finding } = createDesignTools(
       event => events.push(event),
       async () => []
     );

@@ -38,25 +38,29 @@ const OPTIONAL: Partial<Record<RuleInput["type"], Field[]>> = {
 };
 
 // What a schedule is missing for how often it says it buys
-function problemWithSchedule({
-  every,
-  weekdays,
-  day,
-  month,
-  interval,
-  from,
-}: RuleInput) {
+const SCHEDULE_NEEDS: Record<
+  NonNullable<RuleInput["every"]>,
+  (rule: RuleInput) => string | undefined
+> = {
+  day: () => undefined,
+  week: ({ weekdays }) =>
+    weekdays?.length
+      ? undefined
+      : "A weekly schedule needs weekdays, as numbers: 1 is Monday.",
+  month: ({ day }) =>
+    day ? undefined : "A month schedule needs a day of the month.",
+  quarter: ({ day }) =>
+    day ? undefined : "A quarter schedule needs a day of the month.",
+  year: ({ day, month }) =>
+    day && month ? undefined : "A yearly schedule needs a month and a day.",
+};
+
+function findScheduleProblem(rule: RuleInput) {
+  const { every, interval, from } = rule;
   if (!every)
     return "A schedule rule needs every: day, week, month, quarter or year.";
-  if (every === "week" && !weekdays?.length) {
-    return "A weekly schedule needs weekdays, as numbers: 1 is Monday.";
-  }
-  if ((every === "month" || every === "quarter") && !day) {
-    return `A ${every} schedule needs a day of the month.`;
-  }
-  if (every === "year" && (!day || !month)) {
-    return "A yearly schedule needs a month and a day.";
-  }
+  const missing = SCHEDULE_NEEDS[every](rule);
+  if (missing) return missing;
   if ((interval ?? 1) > 1 && !from) {
     return "A schedule with interval over 1 needs from: the date to count from.";
   }
@@ -64,7 +68,7 @@ function problemWithSchedule({
 }
 
 // A fraction written as a percent. Every one is at most 100%, except a take profit, which can be a rise of several times.
-function problemWithFraction({ type, limit, fall, share }: RuleInput) {
+function findFractionProblem({ type, limit, fall, share }: RuleInput) {
   const most = type === RULE_TYPE.takeProfit ? 10 : 1;
   const isOver = [limit, fall, share].some(
     fraction => fraction !== undefined && fraction > most
@@ -75,7 +79,7 @@ function problemWithFraction({ type, limit, fall, share }: RuleInput) {
 
 // A limit price is about one stock, and conditions and falls can say different things, so those may come more than once. The API keeps
 // rules the same way (its design/design-steps.ts).
-function saysAgain(kept: RuleInput, added: RuleInput) {
+function isRepeatedRule(kept: RuleInput, added: RuleInput) {
   if (kept.type !== added.type) return false;
   if (added.symbol)
     return kept.symbol?.toLowerCase() === added.symbol.toLowerCase();
@@ -85,22 +89,22 @@ function saysAgain(kept: RuleInput, added: RuleInput) {
 }
 
 /** What is wrong with a rule as written, said so the model can fix it, or nothing when it is right */
-export function problemWith(rule: RuleInput, taken: RuleInput[]) {
+export function findRuleProblem(rule: RuleInput, taken: RuleInput[]) {
   const { type } = rule;
-  if (taken.some(kept => saysAgain(kept, rule))) {
+  if (taken.some(kept => isRepeatedRule(kept, rule))) {
     return `There is already that ${type} rule.`;
   }
-  if (type === RULE_TYPE.schedule) return problemWithSchedule(rule);
+  if (type === RULE_TYPE.schedule) return findScheduleProblem(rule);
 
   const missing = FIELDS[type].filter(field => rule[field] === undefined);
   if (missing.length) return `A ${type} rule needs ${missing.join(" and ")}.`;
   if (rule.condition && !conditionSchema.safeParse(rule.condition).success) {
     return "That condition isn't in the shape the condition field describes.";
   }
-  return problemWithFraction(rule);
+  return findFractionProblem(rule);
 }
 
-function cleanedSchedule({
+function cleanSchedule({
   type,
   every,
   interval,
@@ -122,8 +126,8 @@ function cleanedSchedule({
 }
 
 /** Only what the type uses, so a stray amount on a limit rule never reaches the API */
-export function cleaned(rule: RuleInput): RuleInput {
-  if (rule.type === RULE_TYPE.schedule) return cleanedSchedule(rule);
+export function cleanRule(rule: RuleInput): RuleInput {
+  if (rule.type === RULE_TYPE.schedule) return cleanSchedule(rule);
   const optional = OPTIONAL[rule.type] ?? [];
   const given = optional.filter(field => rule[field] !== undefined);
   const fields = [...FIELDS[rule.type], ...given];

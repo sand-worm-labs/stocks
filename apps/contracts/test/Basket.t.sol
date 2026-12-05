@@ -114,7 +114,7 @@ abstract contract BasketFixture is Test {
         returns (Basket basket)
     {
         vm.prank(curator);
-        basket = factory.create(settings, list, weights);
+        basket = factory.create(settings, list, weights, bytes32(0));
         vm.prank(alice);
         usdc.approve(address(basket), type(uint256).max);
         vm.prank(bob);
@@ -358,13 +358,13 @@ contract BasketWeightingTest is BasketFixture {
         address[] memory list = _stocks(0, 3);
         vm.prank(curator);
         vm.expectRevert(Basket.TopNeedsRanking.selector);
-        factory.create(settings, list, new uint256[](0));
+        factory.create(settings, list, new uint256[](0), bytes32(0));
 
         settings = _settings(BasketWeighting.Liquidity, 0, 0);
         settings.topN = 5_001;
         vm.prank(curator);
         vm.expectRevert(Basket.TopTooBig.selector);
-        factory.create(settings, list, new uint256[](0));
+        factory.create(settings, list, new uint256[](0), bytes32(0));
     }
 
     function test_anInverseBasketGivesMoreToTheSteadier() public {
@@ -442,11 +442,11 @@ contract BasketWeightingTest is BasketFixture {
 
         vm.prank(curator);
         vm.expectRevert(Basket.LengthMismatch.selector);
-        factory.create(settings, list, new uint256[](2));
+        factory.create(settings, list, new uint256[](2), bytes32(0));
 
         vm.prank(curator);
         vm.expectRevert(Basket.LengthMismatch.selector);
-        factory.create(settings, list, new uint256[](0));
+        factory.create(settings, list, new uint256[](0), bytes32(0));
     }
 
     function test_numbersAreRefusedForABasketThatIsNotCustom() public {
@@ -455,7 +455,7 @@ contract BasketWeightingTest is BasketFixture {
         }
         vm.prank(curator);
         vm.expectRevert(Basket.NotACustomBasket.selector);
-        factory.create(_settings(BasketWeighting.Equal, 0, 0), _stocks(0, 3), new uint256[](3));
+        factory.create(_settings(BasketWeighting.Equal, 0, 0), _stocks(0, 3), new uint256[](3), bytes32(0));
     }
 
     function test_aStockWithNoCustomNumberIsGivenNothing() public {
@@ -544,7 +544,7 @@ contract BasketWeightingTest is BasketFixture {
         address[] memory list = _stocks(0, 1);
         vm.prank(curator);
         vm.expectRevert(Basket.NeedsReadings.selector);
-        factory.create(settings, list, new uint256[](0));
+        factory.create(settings, list, new uint256[](0), bytes32(0));
     }
 
     function test_theScoresAreThereToReadOffChain() public {
@@ -902,7 +902,7 @@ contract BasketRoundsTest is BasketFixture {
         BasketFactory other = new BasketFactory(registry);
         address[] memory list = _stocks(0, 1);
         vm.prank(curator);
-        Basket fromOther = other.create(_settings(BasketWeighting.Equal, 0, 0), list, new uint256[](0));
+        Basket fromOther = other.create(_settings(BasketWeighting.Equal, 0, 0), list, new uint256[](0), bytes32(0));
 
         assertEq(new BasketBlock(address(fromOther)).basket(), address(fromOther));
         assertEq(new BasketBlock(address(basket)).basket(), address(basket));
@@ -949,7 +949,7 @@ contract BasketFactoryTest is BasketFixture {
         settings.curator = stranger;
 
         vm.prank(alice);
-        Basket basket = factory.create(settings, _stocks(0, 3), new uint256[](0));
+        Basket basket = factory.create(settings, _stocks(0, 3), new uint256[](0), bytes32(0));
 
         // Whatever the settings said, the maker is the curator, and runs it unless they named a keeper
         assertEq(basket.curator(), alice);
@@ -965,7 +965,7 @@ contract BasketFactoryTest is BasketFixture {
             _addStock(DEEP);
         }
         vm.prank(alice);
-        Basket basket = factory.create(_settings(BasketWeighting.Equal, 0, 0), _stocks(0, 3), new uint256[](0));
+        Basket basket = factory.create(_settings(BasketWeighting.Equal, 0, 0), _stocks(0, 3), new uint256[](0), bytes32(0));
 
         // 45 bytes of code that hands every call to the shared copy
         assertEq(address(basket).code.length, 45);
@@ -1004,7 +1004,7 @@ contract BasketFactoryTest is BasketFixture {
         BasketSettings memory settings = _settings(BasketWeighting.Equal, 0, 0);
         vm.prank(alice);
         vm.expectRevert(BasketFactory.NoStocks.selector);
-        factory.create(settings, none, new uint256[](0));
+        factory.create(settings, none, new uint256[](0), bytes32(0));
     }
 
     function test_twoBasketsFromTheSameRegistryHoldTheirOwnStocks() public {

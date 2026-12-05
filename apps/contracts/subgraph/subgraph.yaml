@@ -1,0 +1,137 @@
+# The factories' addresses and start block are those in apps/market-maker/deployments/base-sepolia/investing.json
+specVersion: 1.0.0
+schema:
+  file: ./schema.graphql
+dataSources:
+  - kind: ethereum
+    name: BasketFactory
+    network: base-sepolia
+    source:
+      address: "0x6a478202139a7eb7bbef8d7a2a4a48fa1219086a"
+      startBlock: 67758268
+      abi: BasketFactory
+    mapping:
+      kind: ethereum/events
+      apiVersion: 0.0.9
+      language: wasm/assemblyscript
+      file: ./src/factories.ts
+      entities: [Basket]
+      abis:
+        - name: BasketFactory
+          file: ./abis/BasketFactory.json
+        - name: Basket
+          file: ./abis/Basket.json
+      eventHandlers:
+        - event: BasketCreated(indexed address,indexed address,indexed address,string,string,bytes32)
+          handler: handleBasketCreated
+  - kind: ethereum
+    name: VaultMaker
+    network: base-sepolia
+    source:
+      address: "0x57ed5dc37ee30ded55ea0a18a2fcf3a548e43891"
+      startBlock: 67758268
+      abi: VaultMaker
+    mapping:
+      kind: ethereum/events
+      apiVersion: 0.0.9
+      language: wasm/assemblyscript
+      file: ./src/factories.ts
+      entities: [Vault]
+      abis:
+        - name: VaultMaker
+          file: ./abis/VaultMaker.json
+        - name: StrategyVault
+          file: ./abis/StrategyVault.json
+      eventHandlers:
+        - event: VaultMade(indexed address,indexed address,string)
+          handler: handleVaultMade
+        - event: FundMade(indexed address,indexed address,address,string)
+          handler: handleFundMade
+templates:
+  - kind: ethereum
+    name: Basket
+    network: base-sepolia
+    source:
+      abi: Basket
+    mapping:
+      kind: ethereum/events
+      apiVersion: 0.0.9
+      language: wasm/assemblyscript
+      file: ./src/basket.ts
+      entities: [Basket, Action]
+      abis:
+        - name: Basket
+          file: ./abis/Basket.json
+      eventHandlers:
+        - event: StocksAdded(uint256)
+          handler: handleStocksAdded
+        - event: StockDropped(indexed address)
+          handler: handleStockDropped
+        - event: StockRemoved(indexed address)
+          handler: handleStockRemoved
+        - event: CuratorChanged(indexed address)
+          handler: handleCuratorChanged
+        - event: KeeperChanged(indexed address)
+          handler: handleKeeperChanged
+        - event: DepositRequested(indexed uint256,indexed address,uint256)
+          handler: handleDepositRequested
+        - event: DepositCancelled(indexed uint256,indexed address,uint256)
+          handler: handleDepositCancelled
+        - event: Claimed(indexed uint256,indexed address,uint256)
+          handler: handleClaimed
+        - event: Redeemed(indexed address,uint256)
+          handler: handleRedeemed
+        - event: Bought(indexed address,uint256,uint256)
+          handler: handleBought
+        - event: Sold(indexed address,uint256,uint256)
+          handler: handleSold
+  - kind: ethereum
+    name: StrategyVault
+    network: base-sepolia
+    source:
+      abi: StrategyVault
+    mapping:
+      kind: ethereum/events
+      apiVersion: 0.0.9
+      language: wasm/assemblyscript
+      file: ./src/vault.ts
+      entities: [Action]
+      abis:
+        - name: StrategyVault
+          file: ./abis/StrategyVault.json
+      eventHandlers:
+        - event: Deposited(uint256)
+          handler: handleDeposited
+        - event: Withdrawn(indexed address,uint256)
+          handler: handleWithdrawn
+        - event: Bought(indexed address,uint256,uint256)
+          handler: handleBought
+        - event: Sold(indexed address,uint256,uint256)
+          handler: handleSold
+        - event: StopLossHit(indexed address,uint256,uint256)
+          handler: handleStopLoss
+        - event: TakeProfitHit(indexed address,uint256,uint256)
+          handler: handleTakeProfit
+        - event: PortfolioStopHit(uint256,uint256,uint256)
+          handler: handlePortfolioStop
+        - event: BuyingApproved(uint256)
+          handler: handleBuyingApproved
+  - kind: ethereum
+    name: StrategyFund
+    network: base-sepolia
+    source:
+      abi: StrategyFund
+    mapping:
+      kind: ethereum/events
+      apiVersion: 0.0.9
+      language: wasm/assemblyscript
+      file: ./src/fund.ts
+      entities: [Action]
+      abis:
+        - name: StrategyFund
+          file: ./abis/StrategyFund.json
+      eventHandlers:
+        - event: Invested(indexed address,uint256,uint256)
+          handler: handleInvested
+        - event: Left(indexed address,uint256)
+          handler: handleLeft

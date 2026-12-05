@@ -5,6 +5,7 @@ import { DataSource } from "typeorm";
 
 import { AgentThread } from "@/features/agent/agent-thread.service";
 import { ModelChat } from "@/features/agent/model-chat.service";
+import { ModelKeys } from "@/features/credits/model-keys.service";
 import { AgentQuestions } from "@/features/agent/questions/agent-questions.service";
 import type { Question } from "@/features/agent/types/question.types";
 import type { StocksService } from "@/features/market/stocks.service";
@@ -92,7 +93,7 @@ const url = process.env.TEST_DATABASE_URL;
       dataSource,
       engine,
       {} as StocksService,
-      new ModelChat(dataSource, notebooks)
+      new ModelChat(dataSource, notebooks, new ModelKeys(dataSource))
     );
     await thread.keepDesign(ME, "q", {
       said: "Done.",

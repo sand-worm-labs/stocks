@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  legsToward,
+  splitIntoLegs,
   swapToPrice,
 } from "../../../src/features/market/swap-to-price.js";
 
@@ -104,17 +104,17 @@ describe("legsToward", () => {
   };
 
   it("is one leg, straight at the target, for one trade", () => {
-    expect(legsToward(100, 150, 1)).toEqual([150]);
+    expect(splitIntoLegs(100, 150, 1)).toEqual([150]);
   });
 
   it("makes as many legs as there are trades, and ends exactly on the target", () => {
-    const legs = legsToward(100, 160, 5, sequence(0.1, 0.9, 0.4, 0.7, 0.2));
+    const legs = splitIntoLegs(100, 160, 5, sequence(0.1, 0.9, 0.4, 0.7, 0.2));
     expect(legs).toHaveLength(5);
     expect(legs.at(-1)).toBe(160);
   });
 
   it("moves toward the target on every leg, whether the price is rising or falling", () => {
-    const rising = legsToward(
+    const rising = splitIntoLegs(
       100,
       160,
       6,
@@ -123,7 +123,7 @@ describe("legsToward", () => {
     for (const [index, leg] of rising.entries())
       expect(leg).toBeGreaterThan(rising[index - 1] ?? 100);
 
-    const falling = legsToward(
+    const falling = splitIntoLegs(
       100,
       40,
       6,
@@ -134,12 +134,12 @@ describe("legsToward", () => {
   });
 
   it("makes legs of different sizes when the numbers differ, and equal ones when they do not", () => {
-    const uneven = legsToward(100, 200, 3, sequence(0.0, 0.9, 0.3));
+    const uneven = splitIntoLegs(100, 200, 3, sequence(0.0, 0.9, 0.3));
     const first = Math.log((uneven[0] ?? 0) / 100);
     const second = Math.log((uneven[1] ?? 0) / (uneven[0] ?? 1));
     expect(first).not.toBeCloseTo(second, 3);
 
-    const even = legsToward(100, 200, 4, sequence(0.5));
+    const even = splitIntoLegs(100, 200, 4, sequence(0.5));
     const logs = even.map((leg, index) =>
       Math.log(leg / (even[index - 1] ?? 100))
     );

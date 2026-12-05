@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 
 import { ApiError } from "../src/api";
-import { notebookUrlIn, SHOWS_IN_CHAT } from "../src/notebook-calls";
+import { findNotebookUrl, SHOWS_IN_CHAT } from "../src/notebook-calls";
 import { SANDWORM_LIST_WAIT_MS } from "../src/sandworm";
 import { createServer } from "../src/server";
 import { fakeApi, textOf } from "./testing/connect";
@@ -208,8 +208,8 @@ describe("the notebook an agent is working in", () => {
     "https://app.test/workspace/11111111-1111-1111-1111-111111111111/documents/22222222-2222-2222-2222-222222222222/notebook/edit";
 
   it("is read from what Sandworm answers, so the chat can draw it", () => {
-    expect(notebookUrlIn(JSON.stringify({ notebookId: "n", url }))).toBe(url);
-    expect(notebookUrlIn("ran n")).toBeUndefined();
+    expect(findNotebookUrl(JSON.stringify({ notebookId: "n", url }))).toBe(url);
+    expect(findNotebookUrl("ran n")).toBeUndefined();
   });
 
   it("is told after a change to it, not after only reading it", () => {

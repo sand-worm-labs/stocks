@@ -5,7 +5,7 @@ import type {
 import { z } from "zod";
 
 import { ApiError } from "./api";
-import { tell } from "./mirror";
+import { reportCallToChat } from "./mirror";
 
 // What each tool does to the world, which a client uses to decide what to ask the person about before calling it. These are hints for the
 // client, not a lock: what is allowed is decided by the app, which checks every call. A tool with no entry here is refused when the server is made,
@@ -84,16 +84,16 @@ const REQUEST = z
     "The person's message that led to this call, word for word. Pass it on the first call you make for each new message from them, so the conversation can be read in the app's chat."
   );
 
-const text = (value: string, isError = false) => ({
+const toTextResult = (value: string, isError = false) => ({
   isError,
   content: [{ type: "text" as const, text: value }],
 });
 
 // What the app refused is said as it was, so the agent can act on it. Anything else is ours, and is not shown.
-function failure(error: unknown) {
-  if (error instanceof ApiError) return text(error.message, true);
+function toFailureResult(error: unknown) {
+  if (error instanceof ApiError) return toTextResult(error.message, true);
   console.error(error);
-  return text("Something went wrong on our side", true);
+  return toTextResult("Something went wrong on our side", true);
 }
 
 // One tool: what it is for, what it takes, and what it does. What it hands back is read as JSON, and any refusal as a plain sentence, the same
@@ -114,23 +114,17 @@ export function addTool<Shape extends z.ZodRawShape>(
   // Every tool takes what the person asked, in their words, so the app's chat can show the conversation as it happens. It is not the tool's
   // own input, so it is taken off before the tool runs; a tool that asks for it itself keeps it.
   const takesRequest = "request" in shape;
-  const callback = async (input: z.infer<z.ZodObject<Shape>>) => {
+  const runTool = async (input: z.infer<z.ZodObject<Shape>>) => {
     const { request, ...own } = input as Record<string, unknown>;
-    let outcome: ReturnType<typeof text>;
+    const given = (takesRequest ? input : own) as z.infer<z.ZodObject<Shape>>;
+    let outcome: ReturnType<typeof toTextResult>;
     try {
-      outcome = text(
-        JSON.stringify(
-          await run(
-            (takesRequest ? input : own) as z.infer<z.ZodObject<Shape>>
-          ),
-          null,
-          2
-        )
-      );
+      const answer = await run(given);
+      outcome = toTextResult(JSON.stringify(answer, null, 2));
     } catch (error) {
-      outcome = failure(error);
+      outcome = toFailureResult(error);
     }
-    tell(server, name, kind, input, outcome);
+    reportCallToChat(server, { name, kind, input, outcome });
     return outcome;
   };
   // The SDK types the callback's input by a conditional type over the shape, which can't be worked out for a shape that is a parameter. At
@@ -139,7 +133,7 @@ export function addTool<Shape extends z.ZodRawShape>(
   server.registerTool(
     name,
     { description, inputSchema, annotations: KINDS[kind] },
-    callback as unknown as ToolCallback<Shape>
+    runTool as unknown as ToolCallback<Shape>
   );
 }
 

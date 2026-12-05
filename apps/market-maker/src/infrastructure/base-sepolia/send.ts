@@ -1,6 +1,6 @@
 import type { Abi, Address, Hex, WalletClient } from "viem";
 import type { Testnet } from "./testnet-clients.js";
-import { inBatches } from "../../common/batches.js";
+import { splitIntoBatches } from "../../common/batches.js";
 import { errorMessage, log } from "../../common/log.js";
 
 export type Call = {
@@ -76,7 +76,7 @@ export async function sendInBatches(
   what: string
 ): Promise<number> {
   let done = 0;
-  for (const batch of inBatches(calls, batchSize)) {
+  for (const batch of splitIntoBatches(calls, batchSize)) {
     const { count, failures } = await sendMany(chain, batch);
     done += count;
     for (const { call, error } of failures.slice(0, 3))

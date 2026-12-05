@@ -41,7 +41,7 @@ export async function watchMarket(config: MarketConfig): Promise<void> {
       }
       for (const { hash, input } of block.transactions)
         log(
-          `block ${block.number}  ${describe(input, markets)}  ${shortHash(hash)}`
+          `block ${block.number}  ${describe(input, markets)}  ${shortenHash(hash)}`
         );
     },
     onError: error => log(`watching failed: ${errorMessage(error)}`),
@@ -50,31 +50,48 @@ export async function watchMarket(config: MarketConfig): Promise<void> {
   await new Promise<never>(() => undefined);
 }
 
-const shortHash = (hash: Hex) => `${hash.slice(0, 10)}…${hash.slice(-4)}`;
+type SwapArgs = { tokenIn: Address; tokenOut: Address; amountIn: bigint };
 
-const symbolOf = (markets: Market[], token: Address) =>
+const shortenHash = (hash: Hex) => `${hash.slice(0, 10)}…${hash.slice(-4)}`;
+
+const findSymbol = (markets: Market[], token: Address) =>
   markets.find(({ stock }) => isSameAddress(stock, token))?.symbol;
+
+type Call = NonNullable<ReturnType<typeof decodeCall>>;
+
+function describeSwap(
+  { tokenIn, tokenOut, amountIn }: SwapArgs,
+  markets: Market[]
+): string {
+  const boughtSymbol = findSymbol(markets, tokenOut);
+  if (boughtSymbol) {
+    const spent = Number(formatUnits(amountIn, USDC_PLACES)).toFixed(2);
+    return `BUY   ${boughtSymbol.padEnd(8)} for $${spent}`;
+  }
+  const soldSymbol = findSymbol(markets, tokenIn) ?? "a stock";
+  const shares = Number(formatUnits(amountIn, STOCK_PLACES)).toFixed(4);
+  return `SELL  ${soldSymbol.padEnd(8)} ${shares} shares`;
+}
+
+const PLAIN_CALLS: Partial<Record<Call["functionName"], string>> = {
+  createPool: "new pool",
+  mint: "mint USDC",
+  sync: "oracle sync",
+  approve: "approve the router",
+};
 
 function describe(input: Hex, markets: Market[]): string {
   const call = decodeCall(input);
   if (!call) return "transaction";
 
-  if (call.functionName === "exactInputSingle") {
-    const [{ tokenIn, tokenOut, amountIn }] = call.args;
-    const boughtSymbol = symbolOf(markets, tokenOut);
-    if (boughtSymbol)
-      return `BUY   ${boughtSymbol.padEnd(8)} for $${Number(formatUnits(amountIn, USDC_PLACES)).toFixed(2)}`;
-    const soldSymbol = symbolOf(markets, tokenIn) ?? "a stock";
-    return `SELL  ${soldSymbol.padEnd(8)} ${Number(formatUnits(amountIn, STOCK_PLACES)).toFixed(4)} shares`;
-  }
+  if (call.functionName === "exactInputSingle")
+    return describeSwap(call.args[0], markets);
   if (call.functionName === "createStock") return `new stock ${call.args[1]}`;
-  if (call.functionName === "createPool") return "new pool";
-  if (call.functionName === "ownerMint")
-    return `mint ${symbolOf(markets, call.args[0]) ?? "stock"} into a pool`;
-  if (call.functionName === "mint") return "mint USDC";
-  if (call.functionName === "sync") return "oracle sync";
-  if (call.functionName === "approve") return "approve the router";
-  return call.functionName;
+  if (call.functionName === "ownerMint") {
+    const symbol = findSymbol(markets, call.args[0]) ?? "stock";
+    return `mint ${symbol} into a pool`;
+  }
+  return PLAIN_CALLS[call.functionName] ?? call.functionName;
 }
 
 function decodeCall(input: Hex) {

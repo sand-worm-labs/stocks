@@ -2,16 +2,17 @@ import { Module } from "@nestjs/common";
 
 import { AuthModule } from "@/features/auth/auth.module";
 import { BasketsModule } from "@/features/baskets/baskets.module";
+import { MarketModule } from "@/features/market/market.module";
 import { StrategiesModule } from "@/features/strategies/strategies.module";
 
-import { FundKeeperController } from "./fund-keeper.controller";
 import { InvestController } from "./invest.controller";
 import { InvestService } from "./invest.service";
+import { KeeperController } from "./keeper.controller";
 
-// Putting money into baskets and published strategies, from the person's own wallet
+// Putting money into baskets, published strategies and private vaults, from the person's own wallet
 @Module({
-  imports: [AuthModule, BasketsModule, StrategiesModule],
-  controllers: [FundKeeperController, InvestController],
+  imports: [AuthModule, BasketsModule, MarketModule, StrategiesModule],
+  controllers: [KeeperController, InvestController],
   providers: [InvestService],
 })
 export class InvestModule {}

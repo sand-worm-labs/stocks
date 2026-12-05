@@ -25,6 +25,27 @@ export const toolSchema = z.object({
   args: z.record(z.string(), z.unknown()),
 });
 
+// What to answer when the step didn't run
+function sendStepError(
+  response: ServerResponse,
+  error: unknown,
+  step: { requestId: string; tool: string }
+) {
+  if (error instanceof NotSignedIn) {
+    return send(response, 401, { error: MESSAGES.signInAgain });
+  }
+  if (error instanceof ToolRefused) {
+    return send(response, 400, { error: error.message });
+  }
+  if (error instanceof ToolsUnavailable) {
+    return send(response, 503, { error: MESSAGES.toolsUnavailable });
+  }
+  // What the tool refused with is for the person to read: it says why
+  const message = error instanceof Error ? error.message : String(error);
+  log.warn("A confirmed step was refused", { ...step, error: message });
+  send(response, 422, { error: message });
+}
+
 /// Runs one step the person confirmed, as them. The tool is checked to be one that waits for a confirmation, so this can't be
 /// used to skip the model's reading for anything else.
 export async function handleTool(
@@ -36,40 +57,18 @@ export async function handleTool(
   const token = bearerOf(request);
   if (!token) return send(response, 401, { error: MESSAGES.signIn });
 
-  const parsed = toolSchema.safeParse(
-    await readJson(request).catch(() => undefined)
-  );
+  const body = await readJson(request).catch(() => undefined);
+  const parsed = toolSchema.safeParse(body);
   if (!parsed.success) {
     return send(response, 400, { error: MESSAGES.badToolRequest });
   }
 
   const { tool, args } = parsed.data;
+  const caller = { mcpUrl: config.mcpUrl, token, requestId };
   try {
-    const text = await runConfirmedTool(
-      config.mcpUrl,
-      token,
-      requestId,
-      tool,
-      args
-    );
+    const text = await runConfirmedTool(caller, { name: tool, args });
     send(response, 200, { text });
   } catch (error) {
-    if (error instanceof NotSignedIn) {
-      return send(response, 401, { error: MESSAGES.signInAgain });
-    }
-    if (error instanceof ToolRefused) {
-      return send(response, 400, { error: error.message });
-    }
-    if (error instanceof ToolsUnavailable) {
-      return send(response, 503, { error: MESSAGES.toolsUnavailable });
-    }
-    // What the tool refused with is for the person to read: it says why
-    const message = error instanceof Error ? error.message : String(error);
-    log.warn("A confirmed step was refused", {
-      requestId,
-      tool,
-      error: message,
-    });
-    send(response, 422, { error: message });
+    sendStepError(response, error, { requestId, tool });
   }
 }

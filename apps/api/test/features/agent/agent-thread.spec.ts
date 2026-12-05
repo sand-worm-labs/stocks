@@ -11,6 +11,7 @@ import { TEXT } from "@/features/agent/conversation/conversation.constants";
 import { toMessage } from "@/features/agent/conversation/message-rows";
 import { AgentMessageRow } from "@/features/agent/entities/agent-message.entity";
 import { ModelChat } from "@/features/agent/model-chat.service";
+import { ModelKeys } from "@/features/credits/model-keys.service";
 import type { StocksService } from "@/features/market/stocks.service";
 import type { Answers } from "@/features/strategies/brief/follow-up";
 import { StrategyError } from "@/features/strategies/lifecycle/strategy-lifecycle";
@@ -118,7 +119,7 @@ const url = process.env.TEST_DATABASE_URL;
         dataSource,
         engine,
         stocks,
-        new ModelChat(dataSource, notebooks)
+        new ModelChat(dataSource, notebooks, new ModelKeys(dataSource))
       );
     });
 
@@ -236,6 +237,24 @@ const url = process.env.TEST_DATABASE_URL;
 
       expect(kept.at(-1)!.blocks).toEqual([
         { type: "error", text: TEXT.signedOut.unanswered },
+      ]);
+    });
+
+    it("says the person is out of AI credit, and tells the app", async () => {
+      stubEnv("AGENT_APP_URL", "http://agent.test");
+      stubEnv("AUTH_SECRET", "a".repeat(32));
+      const realFetch = globalThis.fetch;
+      const body = JSON.stringify({ error: "The AI credit is used up" });
+      globalThis.fetch = async () => new Response(body, { status: 402 });
+      const ask = { model: "openai/gpt-5", sandwormToken: "s" };
+
+      const answered = await thread.say(ME, "a", "buy them", ask);
+      globalThis.fetch = realFetch;
+      unstubAllEnvs();
+
+      expect(answered).toMatchObject({ isOutOfCredit: true });
+      expect(answered.messages.at(-1)!.blocks).toEqual([
+        { type: "error", text: TEXT.outOfCredit.unanswered },
       ]);
     });
 

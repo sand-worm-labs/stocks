@@ -59,7 +59,7 @@ export function researchTool(steps: ResearchSteps) {
   return createTool({
     id: RESEARCH_TOOL,
     description:
-      "Research a question on the web: it plans the searches, runs them, judges what came back and searches for what is missing. Call it once for a research request or before writing a report, never for an ordinary question.",
+      "Research a question on the web: it plans the searches, runs them, judges what came back and searches for what is missing. Call it once for a research request or before writing a report, and once more only for what a report still misses. Never for an ordinary question.",
     inputSchema: z.object({
       question: z
         .string()

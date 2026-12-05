@@ -73,7 +73,7 @@ What the sources do not say, and we had to decide ourselves: how an agent's key 
 **Why:** Zyfai uses a session key scoped to its registry, but its docs do not say how it is revoked or when it expires. We write those in.
 
 ### 9. Triggers are plugins that call exits, and the vault re-checks
-**Chosen:** a Reactive contract watches events and asks the vault to exit; the vault checks the condition itself from the pool's price before it sells. It is already like this for the stop-loss and the portfolio stop (`triggerStockExit`, `triggerPortfolioStop`).
+**Chosen:** a Reactive contract watches events and asks the vault to exit; the vault checks the condition itself from the pool's price before it sells. `StrategyVault` is like this for its stops (`exitStock`, `exitAll`, and `onReactiveCallback` from the reactive contract the owner named).
 **Why:** Reactive only sees events and can only call contracts, and a false trigger must do nothing. Because the vault re-checks, a trigger can never sell a stock that is not at its stop. Two levels, as Zyfai does: a soft one that stops new buys, and a hard one that sells.
 **Turned down:** trusting the reactive contract's payload. A late or replayed relay would act on old news.
 

@@ -30,7 +30,7 @@ const readTool = (keys: BrowserKeys, read: ReadPage) =>
   });
 
 /// The browser tool, or none when there are no keys for it. A test passes its own `read`.
-export function browserTools(
+export function createBrowserTools(
   keys: BrowserKeys | undefined,
   read: ReadPage = readPage
 ): Record<string, ReturnType<typeof readTool>> {

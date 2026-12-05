@@ -1,0 +1,14 @@
+{
+  "name": "sandworm-stocks-subgraph",
+  "private": true,
+  "scripts": {
+    "codegen": "graph codegen",
+    "build": "graph codegen && graph build",
+    "deploy": "bash scripts/deploy.sh",
+    "local": "bash scripts/local.sh"
+  },
+  "dependencies": {
+    "@graphprotocol/graph-cli": "0.98.1",
+    "@graphprotocol/graph-ts": "0.38.2"
+  }
+}

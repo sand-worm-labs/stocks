@@ -15,11 +15,15 @@ import { ZodPipe } from "@/core/pipes/zod.pipe";
 
 import {
   confirmBasketSchema,
+  CreateVaultRequest,
+  createVaultSchema,
   deployBasketSchema,
   InvestRequest,
   investSchema,
   PlanFundRequest,
   planFundSchema,
+  PlanVaultRequest,
+  planVaultSchema,
   PublishFundRequest,
   publishFundSchema,
 } from "./invest.schema";
@@ -78,6 +82,23 @@ export class InvestController {
     { wallet, hash }: { wallet: string; hash: string }
   ) {
     return this.invest.confirmDeploy(ownerId, id, wallet, hash);
+  }
+
+  @Post("vaults/plan")
+  @HttpCode(200)
+  planNewVault(
+    @Asking() { ownerId }: Caller,
+    @Body(new ZodPipe(planVaultSchema)) request: PlanVaultRequest
+  ) {
+    return this.invest.planNewVault(ownerId, request);
+  }
+
+  @Post("vaults")
+  createVault(
+    @Asking() { ownerId }: Caller,
+    @Body(new ZodPipe(createVaultSchema)) request: CreateVaultRequest
+  ) {
+    return this.invest.createVault(ownerId, request);
   }
 
   @Post("funds/plan")

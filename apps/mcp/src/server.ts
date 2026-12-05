@@ -1,10 +1,13 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 
-import { watch } from "./mirror";
+import { watchServer } from "./mirror";
 import { addSandwormTools, type Connect } from "./sandworm";
 import { addBasketTools } from "./tools/baskets";
 import { addInvestTools } from "./tools/invest";
 import { addMarketTools } from "./tools/markets";
+import { addRemovalTools } from "./tools/removal";
+import { addResearchTools } from "./tools/research";
+import { addRuleTools } from "./tools/rules";
 import { addStrategyTools } from "./tools/strategies";
 import { addTradingTools } from "./tools/trading";
 import type { Api } from "./api";
@@ -37,8 +40,11 @@ export function createServer(
     { name: "sandworm-stocks", version: "0.1.0" },
     { instructions: INSTRUCTIONS }
   );
-  watch(server, api, who);
+  watchServer(server, api, who);
   addStrategyTools(server, api);
+  addRuleTools(server, api);
+  addResearchTools(server, api);
+  addRemovalTools(server, api);
   addTradingTools(server, api);
   addMarketTools(server, api);
   addBasketTools(server, api);

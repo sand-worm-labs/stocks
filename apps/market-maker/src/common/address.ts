@@ -1,24 +1,25 @@
 import type { Address, Hex } from "viem";
 import { z } from "zod";
 
-export function lowercase(address: Address): Address {
+export function toLowercaseAddress(address: Address): Address {
   return address.toLowerCase() as Address;
 }
 
-export function isSameAddress(a: Address, b: Address): boolean {
-  return lowercase(a) === lowercase(b);
+export function isSameAddress(first: Address, second: Address): boolean {
+  return toLowercaseAddress(first) === toLowercaseAddress(second);
 }
 
-function hexOfBytes(bytes: number, what: string) {
+function createHexSchema(bytes: number, what: string) {
   return z
     .string()
     .regex(new RegExp(`^0x[0-9a-fA-F]{${bytes * 2}}$`), `must be ${what}`);
 }
 
-export const addressSchema = hexOfBytes(20, "a 0x address").transform(
+export const addressSchema = createHexSchema(20, "a 0x address").transform(
   value => value as Address
 );
 
-export const bytes32Schema = hexOfBytes(32, "32 bytes of 0x hex").transform(
-  value => value as Hex
-);
+export const bytes32Schema = createHexSchema(
+  32,
+  "32 bytes of 0x hex"
+).transform(value => value as Hex);

@@ -34,25 +34,39 @@ type Watched = {
   lastAt: number;
 };
 type Outcome = { isError: boolean; content: { text: string }[] };
+// One tool the agent has called, with what it was given and what came of it
+export type ToolCall = {
+  name: string;
+  kind: string;
+  input: object;
+  outcome: Outcome;
+  // The Sandworm notebook the call worked in, which the app then draws in the chat
+  notebookUrl?: string;
+};
 
 const watching = new WeakMap<McpServer, Watched>();
 // The server is made again for every request, so what it knows of the conversation is kept here, for each person, between requests
 const people = new Map<string, Watched>();
 
 // Agents repeat what the person said, not always letter for letter
-const words = (text?: string) =>
+const normalizeWords = (text?: string) =>
   (text ?? "")
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim();
-const sameWords = (a?: string, b?: string) => words(a) === words(b);
+const isSameWording = (first?: string, second?: string) =>
+  normalizeWords(first) === normalizeWords(second);
+
+function removeIdlePeople(now: number) {
+  for (const [key, person] of people)
+    if (now - person.lastAt >= SESSION_GAP_MS) people.delete(key);
+}
 
 /// From now on, what the agent does on a strategy through this server is told to the strategy's own chat in the app. `who` says whose
 /// conversation it is, so the next request carries on from this one.
-export function watch(server: McpServer, api: Api, who?: string) {
+export function watchServer(server: McpServer, api: Api, who?: string) {
   const now = Date.now();
-  for (const [key, person] of people)
-    if (now - person.lastAt >= SESSION_GAP_MS) people.delete(key);
+  removeIdlePeople(now);
 
   const known = who ? people.get(who) : undefined;
   const watched: Watched = known ?? {
@@ -74,29 +88,32 @@ export function rememberStrategy(server: McpServer, strategyId: string) {
 }
 
 /// The strategy the person is on: the last one told to, when that was not long ago
-export function currentStrategy(server: McpServer) {
+export function getCurrentStrategyId(server: McpServer) {
   const current = watching.get(server)?.current;
-  return current && Date.now() - current.at < SESSION_GAP_MS
-    ? current.strategyId
-    : undefined;
+  if (!current) return undefined;
+  const isRecent = Date.now() - current.at < SESSION_GAP_MS;
+  return isRecent ? current.strategyId : undefined;
 }
 
-// A session is one turn: the agent's work on a strategy for one message of the person's. It goes on while the agent is busy, and a new
-// message from the person starts the next.
-function sessionFor(
+// A new message from the person, or a long quiet, starts the next turn
+function isTurnOver(session: Session, now: number, request?: string) {
+  if (now - session.lastAt >= SESSION_GAP_MS) return true;
+  if (!request || !session.request) return false;
+  return !isSameWording(request, session.request);
+}
+
+// A session is one turn: the agent's work on a strategy for one message of the person's. It goes on while the agent is busy.
+function getOrStartSession(
   sessions: Map<string, Session>,
   strategyId: string,
   request?: string
 ) {
   const now = Date.now();
   const known = sessions.get(strategyId);
-  const isOver =
-    !known ||
-    now - known.lastAt >= SESSION_GAP_MS ||
-    (!!request && !!known.request && !sameWords(request, known.request));
-  const session: Session = isOver
-    ? { startedAt: now, lastAt: now, request }
-    : known;
+  const session: Session =
+    known && !isTurnOver(known, now, request)
+      ? known
+      : { startedAt: now, lastAt: now, request };
   session.lastAt = now;
   session.request ??= request;
   sessions.set(strategyId, session);
@@ -104,7 +121,7 @@ function sessionFor(
 }
 
 // A strategy is named in the call, except when the call makes it, and then it is in the answer. A call about none is not for this to say.
-function strategyOf(name: string, input: object, outcome: Outcome) {
+function findStrategyId({ name, input, outcome }: ToolCall) {
   if ("strategyId" in input && typeof input.strategyId === "string")
     return input.strategyId;
   if (name !== "create_strategy" || outcome.isError) return undefined;
@@ -116,50 +133,54 @@ function strategyOf(name: string, input: object, outcome: Outcome) {
   }
 }
 
-/// One tool the agent has called, told to the chat of the strategy it was about: one step in the session's message, with what the person asked
-/// when it came with the call. It never gets in the agent's way: a call that can't be told is dropped.
-export function tell(
-  server: McpServer,
-  name: string,
-  kind: string,
-  input: object,
-  outcome: Outcome,
-  // The Sandworm notebook the call worked in, which the app then draws in the chat
-  notebookUrl?: string
-) {
-  const watched = watching.get(server);
-  if (!watched || NOT_TOLD.has(name)) return;
-  const strategyId =
-    strategyOf(name, input, outcome) ?? currentStrategy(server);
-  if (!strategyId) return;
-  watched.current = { strategyId, at: Date.now() };
+function readRequest(input: object) {
+  if (!("request" in input) || typeof input.request !== "string")
+    return undefined;
+  return input.request.trim() || undefined;
+}
 
-  const request =
-    "request" in input && typeof input.request === "string"
-      ? input.request.trim() || undefined
-      : undefined;
-  const session = sessionFor(watched.sessions, strategyId, request);
-  const resultText = outcome.content[0]?.text ?? "";
-  const body = {
+// What the app's chat is told about one call: one step in the session's message, with what the person asked when it came with the call
+function buildLogEntry(
+  server: McpServer,
+  call: ToolCall,
+  session: Session,
+  request?: string
+) {
+  const { name, kind, input, outcome, notebookUrl } = call;
+  const text = describeCall(
+    name,
+    input as Record<string, unknown>,
+    outcome.content[0]?.text ?? "",
+    outcome.isError
+  );
+  return {
     session: new Date(session.startedAt).toISOString(),
     tool: name,
     kind,
-    text: describeCall(
-      name,
-      input as Record<string, unknown>,
-      resultText,
-      outcome.isError
-    ),
+    text,
     isError: outcome.isError,
     // The app keeps the person's words once, however many calls of the turn carry them
     request,
     client: server.server.getClientVersion()?.name,
     notebookUrl,
   };
+}
+
+/// Tells a call to the chat of the strategy it was about. It never gets in the agent's way: a call that can't be told is dropped.
+export function reportCallToChat(server: McpServer, call: ToolCall) {
+  const watched = watching.get(server);
+  if (!watched || NOT_TOLD.has(call.name)) return;
+  const strategyId = findStrategyId(call) ?? getCurrentStrategyId(server);
+  if (!strategyId) return;
+  watched.current = { strategyId, at: Date.now() };
+
+  const request = readRequest(call.input);
+  const session = getOrStartSession(watched.sessions, strategyId, request);
+  const entry = buildLogEntry(server, call, session, request);
   const post = () =>
     watched.api.post(
       `/strategies/${encodeURIComponent(strategyId)}/agent/log`,
-      body
+      entry
     );
   watched.told = watched.told.then(post).catch(() => undefined);
 }

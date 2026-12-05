@@ -11,6 +11,8 @@ const environment = z.object({
   // Where the contracts for investing are recorded. A fork's go somewhere else, so they never pass for the real ones.
   INVEST_FILE: z.string().optional(),
   INVEST_RPC_URL: z.string().url().default("https://sepolia.base.org"),
+  // Where the vaults' reactive contracts are, which signals are sent to
+  REACTIVE_RPC_URL: z.string().url().default("https://lasna-rpc.rnk.dev/"),
   STOCKS_API_URL: z.string().url().default("http://localhost:4000"),
   CONTRACTS_OUT: z.string().default("../contracts/out"),
   KEEP_POLL_SECONDS: z.coerce.number().int().positive().default(15),
@@ -27,6 +29,7 @@ export type InvestConfig = {
   home: string;
   investFile: string;
   rpcUrl: string;
+  reactiveRpcUrl: string;
   apiUrl: string;
   contractsOut: string;
   pollSeconds: number;
@@ -53,6 +56,7 @@ export async function readInvestConfig(
     home,
     investFile: parsed.INVEST_FILE ?? `${home}/investing.json`,
     rpcUrl: parsed.INVEST_RPC_URL,
+    reactiveRpcUrl: parsed.REACTIVE_RPC_URL,
     apiUrl: parsed.STOCKS_API_URL,
     contractsOut: parsed.CONTRACTS_OUT,
     pollSeconds: parsed.KEEP_POLL_SECONDS,

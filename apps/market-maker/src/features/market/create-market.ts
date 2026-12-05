@@ -155,44 +155,61 @@ async function readPools(
   return mapOf(priced, found);
 }
 
+type Needing = { market: Market; usdcHeld: bigint; stockHeld: bigint };
+
+async function findUnfundedPools(
+  chain: Chain,
+  markets: Market[]
+): Promise<Needing[]> {
+  const held = await readHoldings(chain, markets);
+  return markets.flatMap((market, index) => {
+    const [usdcHeld, stockHeld] = held[index] ?? [0n, 0n];
+    return usdcHeld === 0n || stockHeld === 0n
+      ? [{ market, usdcHeld, stockHeld }]
+      : [];
+  });
+}
+
+// What a pool is short of, minted into it
+function buildSeedMints(
+  { config }: Chain,
+  { market, usdcHeld, stockHeld }: Needing,
+  priceUsd: number
+): Call[] {
+  const seed = seedAmounts(
+    getStartingDepthUsd(config, priceUsd, usdcHeld, stockHeld),
+    priceUsd
+  );
+  const calls: Call[] = [];
+  if (seed.usdc > usdcHeld)
+    calls.push({
+      address: config.usdc,
+      abi: tokenAbi,
+      functionName: "mint",
+      args: [market.pool, seed.usdc - usdcHeld],
+    });
+  if (seed.stock > stockHeld)
+    calls.push({
+      address: config.faucet,
+      abi: faucetAbi,
+      functionName: "ownerMint",
+      args: [market.stock, market.pool, seed.stock - stockHeld],
+    });
+  return calls;
+}
+
 async function fundPools(
   chain: Chain,
   priced: StockPrice[],
   markets: Market[]
 ): Promise<number> {
   const prices = new Map(priced.map(price => [price.symbol, price]));
-  const held = await readHoldings(chain, markets);
-  const needing = markets.flatMap((market, index) => {
-    const [usdcHeld, stockHeld] = held[index] ?? [0n, 0n];
-    return usdcHeld === 0n || stockHeld === 0n
-      ? [{ market, usdcHeld, stockHeld }]
-      : [];
-  });
+  const needing = await findUnfundedPools(chain, markets);
   log(`${needing.length} pools to fund`);
 
-  const mints = needing.flatMap(({ market, usdcHeld, stockHeld }): Call[] => {
-    const price = prices.get(market.symbol);
-    if (!price) return [];
-    const seed = seedAmounts(
-      startingDepthUsd(chain.config, price.priceUsd, usdcHeld, stockHeld),
-      price.priceUsd
-    );
-    const calls: Call[] = [];
-    if (seed.usdc > usdcHeld)
-      calls.push({
-        address: chain.config.usdc,
-        abi: tokenAbi,
-        functionName: "mint",
-        args: [market.pool, seed.usdc - usdcHeld],
-      });
-    if (seed.stock > stockHeld)
-      calls.push({
-        address: chain.config.faucet,
-        abi: faucetAbi,
-        functionName: "ownerMint",
-        args: [market.stock, market.pool, seed.stock - stockHeld],
-      });
-    return calls;
+  const mints = needing.flatMap(pool => {
+    const price = prices.get(pool.market.symbol);
+    return price ? buildSeedMints(chain, pool, price.priceUsd) : [];
   });
   await sendInBatches(chain, chain.config.batchSize, mints, "funds");
 
@@ -205,7 +222,7 @@ async function fundPools(
   return needing.length;
 }
 
-function startingDepthUsd(
+function getStartingDepthUsd(
   config: MarketConfig,
   priceUsd: number,
   usdcHeld: bigint,

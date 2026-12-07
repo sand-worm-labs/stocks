@@ -13,7 +13,7 @@ const ICONS = { edit: PiPencilSimple } as const;
 const LINK_CLASSNAME =
   "text-primary inline-flex h-8 items-center gap-1.5 px-1 text-sm font-medium hover:underline";
 
-function classNameOf({ intent }: AgentAction) {
+function getClassName({ intent }: AgentAction) {
   return intent === "link"
     ? LINK_CLASSNAME
     : cn(buttonVariants({ intent, size: "compact" }), "data-item gap-1.5");
@@ -39,7 +39,7 @@ export function ActionsBlock({
               aria-busy={draft.busy}
               onClick={draft[action.flow]}
               className={cn(
-                classNameOf(action),
+                getClassName(action),
                 "disabled:cursor-wait disabled:opacity-70"
               )}
             >
@@ -59,7 +59,7 @@ export function ActionsBlock({
             key={action.label}
             route={action.route}
             slug={action.slug}
-            className={classNameOf(action)}
+            className={getClassName(action)}
           >
             {Icon && <Icon aria-hidden="true" size={14} />}
             <span data-item>{action.label}</span>

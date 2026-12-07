@@ -13,7 +13,7 @@ import {
   describeDays,
   MONTHS,
   type Period,
-  todayIn,
+  getToday,
   type TradingDays,
   WEEKDAYS,
 } from "@/lib/rules/trading-days";
@@ -47,7 +47,7 @@ const draftOf = (rule: TradingDays): Draft => ({
 });
 
 // Only what the chosen period uses is kept, so a weekday picked and then left behind never reaches the rule
-function ruleFrom(
+function toScheduleRule(
   { every, interval, weekdays, day, month }: Draft,
   from: string
 ): TradingDays {
@@ -56,7 +56,7 @@ function ruleFrom(
     every,
     ...(interval > 1 ? { interval } : {}),
     ...(every === "week"
-      ? { weekdays: [...weekdays].sort((a, b) => a - b) }
+      ? { weekdays: [...weekdays].sort((first, second) => first - second) }
       : {}),
     ...(every === "month" || every === "quarter" || every === "year"
       ? { day }
@@ -88,7 +88,7 @@ export function ScheduleField({
   const save = () => {
     setOpen(false);
     // An existing rule that counts "every second one" keeps the date it was counting from
-    onCommit(ruleFrom(draft, rule.from ?? todayIn(new Date())));
+    onCommit(toScheduleRule(draft, rule.from ?? getToday(new Date())));
   };
   const toggle = (weekday: number) =>
     set({
@@ -206,7 +206,7 @@ export function ScheduleField({
 
         <p className="text-ink-400 text-xs">
           {isComplete
-            ? `Buys ${describeDays(ruleFrom(draft, rule.from ?? todayIn(new Date())))}, New York time. Selling is never held back.`
+            ? `Buys ${describeDays(toScheduleRule(draft, rule.from ?? getToday(new Date())))}, New York time. Selling is never held back.`
             : "Pick at least one weekday."}
         </p>
         <button

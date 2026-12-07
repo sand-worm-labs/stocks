@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 
 import { ResearchResultView } from "./ResearchResultView";
 
-const date = (iso: string) =>
+const formatDate = (iso: string) =>
   new Date(iso).toLocaleDateString("en-GB", {
     day: "numeric",
     month: "long",
@@ -74,7 +74,7 @@ export function ReportDocument({
         <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm sm:grid-cols-4">
           {(
             [
-              ["Prepared", date(preparedAt)],
+              ["Prepared", formatDate(preparedAt)],
               ["Period tested", period ?? "—"],
               ["Money", `${amount.toLocaleString("en-US")} USDC`],
               ["Report", (id.split("-").at(-1) ?? id).toUpperCase()],
@@ -94,8 +94,9 @@ export function ReportDocument({
 
       <footer className="text-ink-400 border-border-secondary flex flex-col gap-1.5 border-t pt-4 text-xs leading-5">
         <p>
-          Made by Sandworm Stocks on {date(preparedAt)}. Every number comes from
-          the Sandworm notebook linked above and can be opened and re-run.
+          Made by Sandworm Stocks on {formatDate(preparedAt)}. Every number
+          comes from the Sandworm notebook linked above and can be opened and
+          re-run.
         </p>
         <p>
           This is a test of how the strategy would have done on past prices,

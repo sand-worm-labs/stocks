@@ -1,4 +1,4 @@
-import { sourceDomain } from "@/lib/sources/logo";
+import { getSourceDomain } from "@/lib/sources/logo";
 
 import { SourceLogo } from "./SourceLogo";
 
@@ -6,7 +6,7 @@ import { SourceLogo } from "./SourceLogo";
 export function InlineLogo({ url }: { url: string }) {
   return (
     <SourceLogo
-      name={sourceDomain("", url) ?? url}
+      name={getSourceDomain("", url) ?? url}
       url={url}
       className="mr-1 inline-flex size-3.5 rounded align-[-2px] text-[8px]"
     />

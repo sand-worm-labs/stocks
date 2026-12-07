@@ -1,7 +1,7 @@
 "use client";
 
 import { CheckRow } from "@/components/Check/CheckRow";
-import { appChainById } from "@/scaffold.config";
+import { findAppChain } from "@/scaffold.config";
 import { ACTION } from "@/constants/components/wallet/wallet-check-row";
 import { shortenAddress } from "@/lib/format";
 
@@ -13,7 +13,7 @@ export function WalletCheckRow({ chain }: { chain: string }) {
 
   // An address with no network is a wallet that hasn't reconnected after a reload (see useWalletUsdc)
   const isConnected = Boolean(address) && network !== undefined;
-  const current = appChainById(network);
+  const current = findAppChain(network);
   const name = current?.name ?? chain;
   const testnet = current?.testnet ?? true;
 

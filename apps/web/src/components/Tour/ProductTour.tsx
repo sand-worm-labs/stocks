@@ -16,7 +16,7 @@ import { dismissWelcome } from "@/lib/onboarding/actions";
 import { TOUR_STEPS } from "./steps";
 import { TourView } from "./TourView";
 
-function savedStep() {
+function readSavedStep() {
   if (typeof window === "undefined") return 0;
   const saved = Number(window.sessionStorage.getItem(PROGRESS_KEY));
   return Number.isInteger(saved) && saved > 0 && saved < TOUR_STEPS.length
@@ -28,7 +28,7 @@ export function ProductTour({ initiallyOpen }: { initiallyOpen: boolean }) {
   const router = useRouter();
   const pathname = usePathname();
   const [open, setOpen] = useState(initiallyOpen);
-  const [index, setIndex] = useState(savedStep);
+  const [index, setIndex] = useState(readSavedStep);
   const [pending, setPending] = useState<number | null>(null);
   const [closing, setClosing] = useState(false);
   const mounted = useMounted();

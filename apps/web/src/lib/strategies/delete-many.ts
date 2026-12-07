@@ -1,7 +1,7 @@
 import {
   closeStrategy,
   deleteStrategy,
-  errorMessage,
+  getErrorMessage,
 } from "@/lib/strategies/client";
 import type { Portfolio } from "@/types/portfolios";
 
@@ -20,7 +20,7 @@ export async function deleteMany(portfolios: Portfolio[]) {
       await deleteStrategy(portfolio.id);
       deleted.push(portfolio);
     } catch (error) {
-      failed.push({ portfolio, why: errorMessage(error) });
+      failed.push({ portfolio, why: getErrorMessage(error) });
     }
   }
 

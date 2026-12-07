@@ -1,5 +1,8 @@
 // The faucet gives each account a claim once a cooldown: an account that never claimed (a last claim of 0) is ready at once
-export function readyAt(lastClaim: bigint, cooldownSeconds: bigint): bigint {
+export function computeReadyAt(
+  lastClaim: bigint,
+  cooldownSeconds: bigint
+): bigint {
   return lastClaim === 0n ? 0n : lastClaim + cooldownSeconds;
 }
 
@@ -8,7 +11,7 @@ export function isReady(
   nowSeconds: bigint,
   cooldownSeconds: bigint
 ): boolean {
-  return nowSeconds >= readyAt(lastClaim, cooldownSeconds);
+  return nowSeconds >= computeReadyAt(lastClaim, cooldownSeconds);
 }
 
 // "3h 20m", or "5m" when it is under an hour

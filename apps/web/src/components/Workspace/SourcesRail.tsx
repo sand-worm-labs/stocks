@@ -12,7 +12,7 @@ type SourcesRailProps = {
   findings: Finding[];
 };
 
-const siteOf = (url: string) => new URL(url).hostname.replace(/^www\./, "");
+const getSite = (url: string) => new URL(url).hostname.replace(/^www\./, "");
 
 // The sources as a column of logos, for when the panel is shut. Any of them opens it again.
 export function SourcesRail({ stocks, findings }: SourcesRailProps) {
@@ -20,7 +20,7 @@ export function SourcesRail({ stocks, findings }: SourcesRailProps) {
   if (!slot) return null;
 
   const pages = [...new Set(findings.map(({ url }) => url))];
-  const icon = (key: string, name: string, picture: ReactNode) => (
+  const renderIcon = (key: string, name: string, picture: ReactNode) => (
     <button
       key={key}
       type="button"
@@ -36,14 +36,18 @@ export function SourcesRail({ stocks, findings }: SourcesRailProps) {
   return createPortal(
     <>
       {stocks.map(symbol =>
-        icon(
+        renderIcon(
           symbol,
           symbol,
           <StockAvatar symbol={symbol} className="size-6 text-[10px]" />
         )
       )}
       {pages.map(url =>
-        icon(url, siteOf(url), <SourceLogo name={siteOf(url)} url={url} />)
+        renderIcon(
+          url,
+          getSite(url),
+          <SourceLogo name={getSite(url)} url={url} />
+        )
       )}
     </>,
     slot

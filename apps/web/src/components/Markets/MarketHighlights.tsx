@@ -5,7 +5,7 @@ import { AppLink } from "@/components/AppLink/AppLink";
 import { Money } from "@/components/Money/Money";
 import { Card } from "@/components/ui/card";
 
-import { type BaseToken, marketHighlights } from "@/lib/markets/tokens";
+import { type BaseToken, findMarketHighlights } from "@/lib/markets/tokens";
 import { cn } from "@/lib/utils";
 import { listItemHoverClassName } from "@/styles/interactive";
 
@@ -71,7 +71,7 @@ function Highlight({
 }
 
 export function MarketHighlights({ tokens }: { tokens: BaseToken[] }) {
-  const { gainers, losers, mostTraded } = marketHighlights(tokens);
+  const { gainers, losers, mostTraded } = findMarketHighlights(tokens);
 
   return (
     <div className="grid grid-cols-1 gap-3 md:grid-cols-3">

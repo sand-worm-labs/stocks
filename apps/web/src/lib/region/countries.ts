@@ -6,11 +6,11 @@ type Country = { code: string; name: string };
 
 const names = new Intl.DisplayNames("en", { type: "region" });
 
-export const countryName = (code: string) => names.of(code) ?? code;
+export const getCountryName = (code: string) => names.of(code) ?? code;
 
 export const COUNTRIES: Country[] = Object.keys(getAlpha2Codes())
-  .map(code => ({ code, name: countryName(code) }))
-  .sort((a, b) => a.name.localeCompare(b.name));
+  .map(code => ({ code, name: getCountryName(code) }))
+  .sort((first, second) => first.name.localeCompare(second.name));
 
 export const isCountryCode = (value: unknown): value is string =>
   typeof value === "string" && COUNTRIES.some(({ code }) => code === value);

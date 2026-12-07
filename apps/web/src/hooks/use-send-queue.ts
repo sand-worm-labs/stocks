@@ -2,7 +2,7 @@
 
 import { useCallback, useRef, useState } from "react";
 
-import { asOneMessage, howManyFit } from "@/lib/agent/queue";
+import { asOneMessage, countThatFit } from "@/lib/agent/queue";
 
 export type QueuedMessage = { id: string; text: string };
 
@@ -29,7 +29,7 @@ export function useSendQueue() {
     setIsSending(true);
     while (jobs.current.length) {
       const waiting = jobs.current.map(({ text }) => text);
-      const turn = jobs.current.splice(0, howManyFit(waiting));
+      const turn = jobs.current.splice(0, countThatFit(waiting));
       show();
       const together = asOneMessage(turn.map(({ text }) => text));
       // Sent as the last one would be, which has the person's latest choice of model

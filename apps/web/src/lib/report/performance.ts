@@ -20,19 +20,19 @@ const monthFormat = new Intl.DateTimeFormat("en-US", {
   timeZone: "UTC",
 });
 
-function monthLabel(start: string, offset: number) {
+function formatMonth(start: string, offset: number) {
   const [year = 1970, month = 1] = start.split("-").map(Number);
   return monthFormat.format(new Date(Date.UTC(year, month - 1 + offset, 1)));
 }
 
-export function growthRows({
+export function buildGrowthRows({
   start,
   holdoutMonths,
   portfolio,
   benchmark,
 }: Performance): GrowthRow[] {
   return portfolio.map((value, i) => ({
-    label: monthLabel(start, i),
+    label: formatMonth(start, i),
     portfolio: value / 100,
     benchmark: (benchmark[i] ?? value) / 100,
     held: i >= portfolio.length - 1 - holdoutMonths,
@@ -40,7 +40,7 @@ export function growthRows({
 }
 
 // How far below its highest point so far each value is, as a negative share
-function belowPeak(values: number[]) {
+function computeDrawdowns(values: number[]) {
   let peak = 0;
   return values.map(value => {
     peak = Math.max(peak, value);
@@ -48,15 +48,15 @@ function belowPeak(values: number[]) {
   });
 }
 
-export function drawdownRows({
+export function buildDrawdownRows({
   start,
   portfolio,
   benchmark,
 }: Performance): DrawdownRow[] {
-  const own = belowPeak(portfolio);
-  const market = belowPeak(benchmark);
+  const own = computeDrawdowns(portfolio);
+  const market = computeDrawdowns(benchmark);
   return own.map((value, i) => ({
-    label: monthLabel(start, i),
+    label: formatMonth(start, i),
     portfolio: value,
     benchmark: market[i] ?? 0,
   }));

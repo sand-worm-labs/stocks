@@ -12,7 +12,7 @@ jest.mock("@/config/settings", () => ({
 
 const sessionWith = (token: string | undefined) =>
   ({
-    tokenOf: jest.fn().mockResolvedValue(token),
+    getToken: jest.fn().mockResolvedValue(token),
   }) as unknown as SandwormSession;
 
 describe("Sandworm's API as the person asking", () => {
@@ -61,7 +61,7 @@ describe("Sandworm's API as the person asking", () => {
       await expect(
         new SandwormApi(session).getMcpAccess("user-1")
       ).rejects.toMatchObject({ status: 503 });
-      expect(session.tokenOf).not.toHaveBeenCalled();
+      expect(session.getToken).not.toHaveBeenCalled();
     });
   });
 });

@@ -27,20 +27,24 @@ export const initialWindow: AgentWindowState = {
   width: DOCKED.initial,
 };
 
-const within = (value: number, least: number, most: number) =>
+const clampValue = (value: number, least: number, most: number) =>
   Math.min(Math.max(value, least), Math.max(least, most));
 
-export const dockedWidth = (width: number, viewport: Viewport) =>
-  within(width, DOCKED.min, Math.min(DOCKED.max, viewport.width - LEAST_PAGE));
+export const clampDockedWidth = (width: number, viewport: Viewport) =>
+  clampValue(
+    width,
+    DOCKED.min,
+    Math.min(DOCKED.max, viewport.width - LEAST_PAGE)
+  );
 
 /// The window held inside the screen, so it can always be reached, even after the screen got smaller
 export function clampRect(rect: Rect, viewport: Viewport): Rect {
-  const width = within(
+  const width = clampValue(
     rect.width,
     FLOATING.minWidth,
     viewport.width - MARGIN * 2
   );
-  const height = within(
+  const height = clampValue(
     rect.height,
     FLOATING.minHeight,
     viewport.height - MARGIN * 2
@@ -48,8 +52,8 @@ export function clampRect(rect: Rect, viewport: Viewport): Rect {
   return {
     width,
     height,
-    x: within(rect.x, MARGIN, viewport.width - width - MARGIN),
-    y: within(rect.y, MARGIN, viewport.height - height - MARGIN),
+    x: clampValue(rect.x, MARGIN, viewport.width - width - MARGIN),
+    y: clampValue(rect.y, MARGIN, viewport.height - height - MARGIN),
   };
 }
 
@@ -73,17 +77,17 @@ export function resizeRect(
   let right = rect.x + rect.width;
   let bottom = rect.y + rect.height;
   if (edge.includes("w"))
-    left = within(left + dx, MARGIN, right - FLOATING.minWidth);
+    left = clampValue(left + dx, MARGIN, right - FLOATING.minWidth);
   if (edge.includes("e"))
-    right = within(
+    right = clampValue(
       right + dx,
       left + FLOATING.minWidth,
       viewport.width - MARGIN
     );
   if (edge.includes("n"))
-    top = within(top + dy, MARGIN, bottom - FLOATING.minHeight);
+    top = clampValue(top + dy, MARGIN, bottom - FLOATING.minHeight);
   if (edge.includes("s"))
-    bottom = within(
+    bottom = clampValue(
       bottom + dy,
       top + FLOATING.minHeight,
       viewport.height - MARGIN
@@ -92,7 +96,7 @@ export function resizeRect(
 }
 
 /// Where the panel first floats: by the bottom right corner, clear of the edges
-export const firstRect = (width: number, viewport: Viewport) =>
+export const createFirstRect = (width: number, viewport: Viewport) =>
   clampRect(
     {
       width,

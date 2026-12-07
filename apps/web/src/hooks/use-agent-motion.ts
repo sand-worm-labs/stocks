@@ -7,7 +7,7 @@ const THINKING_MS = 1.1;
 // Started when this file is first loaded in the browser, so the library is usually there by the time it is needed
 const gsapReady = typeof window === "undefined" ? undefined : import("gsap");
 
-const all = <T extends Element>(root: ParentNode, selector: string) =>
+const findAll = <T extends Element>(root: ParentNode, selector: string) =>
   Array.from(root.querySelectorAll<T>(selector));
 
 // What is in the chat when the page opens is just there, as it is in any chat. Only what is added after that (a reply to what the person sent)
@@ -23,7 +23,7 @@ export function useAgentMotion(
     const root = stream.current;
     if (!root) return;
 
-    const pending = all<HTMLElement>(
+    const pending = findAll<HTMLElement>(
       root,
       "[data-message]:not([data-revealed])"
     );
@@ -37,7 +37,7 @@ export function useAgentMotion(
       "(prefers-reduced-motion: reduce)"
     ).matches;
     if (isCalm || isFirst) {
-      all<HTMLElement>(root, "[data-thinking]").forEach(
+      findAll<HTMLElement>(root, "[data-thinking]").forEach(
         thinking => (thinking.style.display = "none")
       );
       reveal();
@@ -82,11 +82,11 @@ export function useAgentMotion(
 
             let previousLength = 0;
             let previous = "";
-            all<HTMLElement>(message, "[data-block]").forEach(
+            findAll<HTMLElement>(message, "[data-block]").forEach(
               (block, index) => {
-                const items = all(block, "[data-item]");
-                const checks = all(block, "[data-check]");
-                const spinners = all(
+                const items = findAll(block, "[data-item]");
+                const checks = findAll(block, "[data-check]");
+                const spinners = findAll(
                   block,
                   "[data-step-state=done] [data-step-spinner]"
                 );

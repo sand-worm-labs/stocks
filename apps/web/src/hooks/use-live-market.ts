@@ -9,13 +9,14 @@ import type { Swap } from "@/lib/markets/swaps";
 
 const TRADES_KEPT = 100;
 
-const byAddress = (pools: PoolQuote[]) =>
+const indexByAddress = (pools: PoolQuote[]) =>
   Object.fromEntries(pools.map(pool => [pool.address, pool]));
 
-const newestFirst = (swaps: Swap[]) => [...swaps].sort((a, b) => b.at - a.at);
+const sortNewestFirst = (swaps: Swap[]) =>
+  [...swaps].sort((first, second) => second.at - first.at);
 
 export function useLiveMarket(initialPools: PoolQuote[] = [], url?: string) {
-  const [quotes, setQuotes] = useState(() => byAddress(initialPools));
+  const [quotes, setQuotes] = useState(() => indexByAddress(initialPools));
   const [updatedAt, setUpdatedAt] = useState<number | undefined>(() =>
     initialPools.length ? Date.now() : undefined
   );
@@ -37,7 +38,7 @@ export function useLiveMarket(initialPools: PoolQuote[] = [], url?: string) {
         setTrades(current => {
           const known = new Set(current.map(({ id }) => id));
           return [
-            ...newestFirst(fresh.filter(({ id }) => !known.has(id))),
+            ...sortNewestFirst(fresh.filter(({ id }) => !known.has(id))),
             ...current,
           ].slice(0, TRADES_KEPT);
         });
@@ -49,10 +50,10 @@ export function useLiveMarket(initialPools: PoolQuote[] = [], url?: string) {
         });
         return;
       }
-      setQuotes(byAddress(event.pools));
+      setQuotes(indexByAddress(event.pools));
       setUpdatedAt(Date.now());
       if (event.type === "snapshot")
-        setTrades(newestFirst(event.swaps).slice(0, TRADES_KEPT));
+        setTrades(sortNewestFirst(event.swaps).slice(0, TRADES_KEPT));
     };
 
     const open = () => {

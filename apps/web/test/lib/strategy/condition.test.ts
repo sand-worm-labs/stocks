@@ -1,17 +1,17 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  editorHeight,
+  computeEditorHeight,
   fromList,
   JOINER,
-  newComparison,
+  createComparison,
   toList,
 } from "@/lib/strategy/condition";
 import { setCondition } from "@/lib/strategy/edit";
 import { strategySchema } from "@/lib/strategy/schema";
 import type { Condition, Strategy } from "@/types/strategy";
 
-const one = newComparison("AAA");
+const one = createComparison("AAA");
 const two: Condition = {
   left: { symbol: "BBB", indicator: { kind: "rsi", days: 14 } },
   op: "<",
@@ -51,16 +51,16 @@ describe("a condition as a list", () => {
   });
 
   it("makes room for a row of two lines when it reads against another stock", () => {
-    expect(editorHeight({ all: [one, two] })).toBeGreaterThan(
-      editorHeight({ all: [two, two] })
+    expect(computeEditorHeight({ all: [one, two] })).toBeGreaterThan(
+      computeEditorHeight({ all: [two, two] })
     );
-    expect(editorHeight(one)).toBeGreaterThan(editorHeight(two));
+    expect(computeEditorHeight(one)).toBeGreaterThan(computeEditorHeight(two));
   });
 
   it("makes room for the AND / OR divider between conditions", () => {
-    expect(editorHeight({ all: [two, two] }) - editorHeight(two)).toBe(
-      32 + 10 + JOINER + 10
-    );
+    expect(
+      computeEditorHeight({ all: [two, two] }) - computeEditorHeight(two)
+    ).toBe(32 + 10 + JOINER + 10);
   });
 });
 

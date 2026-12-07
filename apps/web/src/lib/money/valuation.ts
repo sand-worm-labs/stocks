@@ -7,7 +7,7 @@ const round = (value: number) => Math.round(value * 100) / 100;
 
 // THE RULE: a holding is worth what it can be sold for, where it is held. A strategy bought from a wallet holds our test market's tokens, so
 // only that market's pools price it. Pricing it with the real token's price on Base shows a profit or a loss that nobody made.
-export function atPoolPrices(
+export function priceAtPools(
   holdings: Holding[],
   pools: Record<string, number>
 ): Holding[] {

@@ -22,7 +22,7 @@ const item = (id: string, name: string, days = 20) => ({
 
 beforeEach(() => {
   vi.clearAllMocks();
-  api.errorMessage.mockImplementation(error => String(error));
+  api.getErrorMessage.mockImplementation(error => String(error));
 });
 
 describe("the trash", () => {

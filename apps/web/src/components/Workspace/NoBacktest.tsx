@@ -4,7 +4,7 @@ import type { WorkspacePhase } from "@/types/ui";
 
 type NoBacktestProps = { phase: WorkspacePhase; isStopped: boolean };
 
-function words({ phase, isStopped }: NoBacktestProps) {
+function describeNoBacktest({ phase, isStopped }: NoBacktestProps) {
   if (phase === "rules")
     return "No backtest yet. Run backtest, at the top, locks your rules and tests them on past prices.";
   if (isStopped) return "The backtest stopped. The chat says why.";
@@ -26,7 +26,9 @@ export function NoBacktest({ phase, isStopped }: NoBacktestProps) {
           className="text-ink-400 animate-spin"
         />
       )}
-      <p className="text-ink-400 text-sm">{words({ phase, isStopped })}</p>
+      <p className="text-ink-400 text-sm">
+        {describeNoBacktest({ phase, isStopped })}
+      </p>
     </div>
   );
 }

@@ -1,10 +1,10 @@
 import { Card } from "@/components/ui/card";
 import { formatCompactUsd } from "@/lib/format";
-import { marketStats } from "@/lib/markets/tokens";
+import { computeMarketStats } from "@/lib/markets/tokens";
 import type { BaseToken } from "@/lib/markets/tokens";
 
 export function MarketStats({ tokens }: { tokens: BaseToken[] }) {
-  const { count, marketCap, volume, issuers } = marketStats(tokens);
+  const { count, marketCap, volume, issuers } = computeMarketStats(tokens);
 
   const stats = [
     {

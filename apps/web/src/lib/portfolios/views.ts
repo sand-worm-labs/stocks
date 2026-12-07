@@ -1,6 +1,6 @@
 import { returnOnDeposit } from "@/lib/money/performance";
 import type { Portfolio } from "@/types/portfolios";
-import { isLive, portfolioValue } from "./portfolio";
+import { isLive, computePortfolioValue } from "./portfolio";
 
 export const PORTFOLIO_VIEWS = [
   { id: "all", label: "All" },
@@ -18,7 +18,7 @@ export const PORTFOLIO_SORTS = [
 ] as const;
 export type PortfolioSort = (typeof PORTFOLIO_SORTS)[number]["id"];
 
-export const inView = (portfolio: Portfolio, view: PortfolioView) => {
+export const isInView = (portfolio: Portfolio, view: PortfolioView) => {
   if (view === "live") return isLive(portfolio);
   if (view === "drafts") return portfolio.status === "draft";
   if (view === "winning")
@@ -28,11 +28,11 @@ export const inView = (portfolio: Portfolio, view: PortfolioView) => {
   return true;
 };
 
-export const countsByView = (portfolios: Portfolio[]) =>
+export const countByView = (portfolios: Portfolio[]) =>
   Object.fromEntries(
     PORTFOLIO_VIEWS.map(({ id }) => [
       id,
-      portfolios.filter(p => inView(p, id)).length,
+      portfolios.filter(portfolio => isInView(portfolio, id)).length,
     ])
   ) as Record<PortfolioView, number>;
 
@@ -44,8 +44,8 @@ export function sortPortfolios(portfolios: Portfolio[], sort: PortfolioSort) {
       : isLive(portfolio)
         ? sort === "profit"
           ? returnOnDeposit(portfolio)
-          : (portfolioValue(portfolio) ?? 0)
+          : (computePortfolioValue(portfolio) ?? 0)
         : Number.NEGATIVE_INFINITY;
 
-  return portfolios.toSorted((a, b) => key(b) - key(a));
+  return portfolios.toSorted((first, second) => key(second) - key(first));
 }

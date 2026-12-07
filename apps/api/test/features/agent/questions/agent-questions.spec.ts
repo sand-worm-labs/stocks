@@ -71,7 +71,7 @@ const url = process.env.TEST_DATABASE_URL;
     await new StrategiesService(dataSource).save(draft);
     // Only what the card uses is stood in for
     const steps = {
-      owned: async () => current,
+      getOwned: async () => current,
       settle: async (record: StrategyRecord) => record,
       fillSettings: async (_o: string, _id: string, answers: Answers) => {
         if (isSaveBroken) throw new Error("the database is down");

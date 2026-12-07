@@ -1,7 +1,11 @@
 "use client";
 
 import { PlotlyChart } from "@/components/Report/charts/PlotlyChart";
-import { type Line, lineChart, type LineFormat } from "@/lib/report/line-chart";
+import {
+  type Line,
+  buildLineChart,
+  type LineFormat,
+} from "@/lib/report/line-chart";
 import { REPORT_COLORS } from "@/lib/report/plotly-theme";
 
 const SWATCHES = [
@@ -30,7 +34,7 @@ export function Lines({
   area,
   height = 300,
 }: LinesProps) {
-  const { data, layout } = lineChart({ series, format, mark, area });
+  const { data, layout } = buildLineChart({ series, format, mark, area });
 
   return (
     <div className="flex flex-col gap-3">

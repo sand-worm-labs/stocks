@@ -11,8 +11,8 @@ import { formatAmount, formatPercent } from "@/lib/format";
 import type { StockRow } from "@/lib/holdings/groups";
 import {
   type Body,
-  gainTint,
-  radii,
+  getGainTint,
+  computeRadii,
   type Size,
   startAt,
   step,
@@ -62,7 +62,7 @@ export function HoldingsSwarm({ stocks }: { stocks: StockRow[] }) {
       const current = latest.current;
       const room = size.current;
       if (room.w > 0) {
-        const targets = radii(
+        const targets = computeRadii(
           current.map(({ value }) => value),
           room
         );
@@ -115,15 +115,16 @@ export function HoldingsSwarm({ stocks }: { stocks: StockRow[] }) {
     if (href) router.push(href);
   };
 
-  const grab = (symbol: string) => (event: PointerEvent<HTMLDivElement>) => {
-    event.currentTarget.setPointerCapture(event.pointerId);
-    hold.current = {
-      symbol,
-      moved: 0,
-      lastX: event.clientX,
-      lastY: event.clientY,
+  const handleGrab =
+    (symbol: string) => (event: PointerEvent<HTMLDivElement>) => {
+      event.currentTarget.setPointerCapture(event.pointerId);
+      hold.current = {
+        symbol,
+        moved: 0,
+        lastX: event.clientX,
+        lastY: event.clientY,
+      };
     };
-  };
 
   const drag = (symbol: string) => (event: PointerEvent<HTMLDivElement>) => {
     const grabbed = hold.current;
@@ -172,15 +173,15 @@ export function HoldingsSwarm({ stocks }: { stocks: StockRow[] }) {
             tabIndex={0}
             aria-label={`${symbol}, ${name}: ${formatAmount(value)} USDC, ${formatPercent(gainRate, { signed: true })}`}
             title={`${name} · ${formatAmount(value)} USDC`}
-            onPointerDown={grab(symbol)}
+            onPointerDown={handleGrab(symbol)}
             onPointerMove={drag(symbol)}
             onPointerUp={drop(symbol)}
             onPointerCancel={() => (hold.current = null)}
             onKeyDown={event => event.key === "Enter" && open(symbol)}
             style={{
               opacity: 0,
-              backgroundColor: gainTint(gainRate),
-              borderColor: gainTint(gainRate, 0.5),
+              backgroundColor: getGainTint(gainRate),
+              borderColor: getGainTint(gainRate, 0.5),
             }}
             className="focus-visible:ring-mark/60 absolute top-0 left-0 flex cursor-grab flex-col items-center justify-center gap-0.5 rounded-full border will-change-transform focus-visible:ring-2 focus-visible:outline-none active:cursor-grabbing"
           >

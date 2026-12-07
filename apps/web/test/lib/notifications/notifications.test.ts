@@ -1,19 +1,19 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  archive,
-  archivedOf,
-  archiveRead,
-  inboxOf,
+  archiveNotification,
+  listArchived,
+  archiveReadItems,
+  listInbox,
   markAllRead,
   markRead,
   NO_NOTIFICATION_STATE,
-  notificationsOf,
+  toNotifications,
   type NotificationState,
   parseNotificationState,
   serializeNotificationState,
-  unarchive,
-  unreadCount,
+  restoreOne,
+  countUnread,
 } from "@/lib/notifications/notifications";
 import type { Activity } from "@/types/activity";
 
@@ -26,7 +26,7 @@ const event = (id: string, kind: Activity["kind"]): Activity => ({
   at: "2026-11-20T08:12:00",
 });
 
-const items = notificationsOf([
+const items = toNotifications([
   event("a", "alert"),
   event("b", "gap"),
   event("c", "alert"),
@@ -39,9 +39,9 @@ describe("notifications", () => {
   });
 
   it("count what has not been read, in the inbox", () => {
-    expect(unreadCount(items, NO_NOTIFICATION_STATE)).toBe(3);
-    expect(unreadCount(items, { read: ["a"], archived: [] })).toBe(2);
-    expect(unreadCount(items, { read: [], archived: ["b"] })).toBe(2);
+    expect(countUnread(items, NO_NOTIFICATION_STATE)).toBe(3);
+    expect(countUnread(items, { read: ["a"], archived: [] })).toBe(2);
+    expect(countUnread(items, { read: [], archived: ["b"] })).toBe(2);
   });
 
   it("are read one at a time, once", () => {
@@ -53,34 +53,34 @@ describe("notifications", () => {
   it("are all read at once, the inbox's only", () => {
     const state = markAllRead(items, { read: [], archived: ["b"] });
     expect(state.read.toSorted()).toEqual(["a", "c"]);
-    expect(unreadCount(items, state)).toBe(0);
+    expect(countUnread(items, state)).toBe(0);
   });
 
   it("put away the ones read, and keep the ones not", () => {
-    const state = archiveRead(items, { read: ["a", "b"], archived: [] });
+    const state = archiveReadItems(items, { read: ["a", "b"], archived: [] });
     expect(state.archived.toSorted()).toEqual(["a", "b"]);
-    expect(inboxOf(items, state).map(({ id }) => id)).toEqual(["c"]);
-    expect(archivedOf(items, state).map(({ id }) => id)).toEqual(["a", "b"]);
+    expect(listInbox(items, state).map(({ id }) => id)).toEqual(["c"]);
+    expect(listArchived(items, state).map(({ id }) => id)).toEqual(["a", "b"]);
   });
 
   it("are put away one at a time, read, and not twice", () => {
-    const state = archive(NO_NOTIFICATION_STATE, "a");
+    const state = archiveNotification(NO_NOTIFICATION_STATE, "a");
     expect(state).toEqual({ read: ["a"], archived: ["a"] });
-    expect(archive(state, "a")).toEqual(state);
-    expect(unreadCount(items, state)).toBe(2);
+    expect(archiveNotification(state, "a")).toEqual(state);
+    expect(countUnread(items, state)).toBe(2);
   });
 
   it("come back from being put away, as read as they were", () => {
-    const away = archive(NO_NOTIFICATION_STATE, "a");
-    const back = unarchive(away, "a");
+    const away = archiveNotification(NO_NOTIFICATION_STATE, "a");
+    const back = restoreOne(away, "a");
     expect(back).toEqual({ read: ["a"], archived: [] });
-    expect(inboxOf(items, back).map(({ id }) => id)).toEqual(["a", "b", "c"]);
-    expect(unarchive(back, "a")).toBe(back);
+    expect(listInbox(items, back).map(({ id }) => id)).toEqual(["a", "b", "c"]);
+    expect(restoreOne(back, "a")).toBe(back);
   });
 
   it("don't put away the same one twice", () => {
-    const once = archiveRead(items, { read: ["a"], archived: [] });
-    expect(archiveRead(items, once).archived).toEqual(["a"]);
+    const once = archiveReadItems(items, { read: ["a"], archived: [] });
+    expect(archiveReadItems(items, once).archived).toEqual(["a"]);
   });
 
   it("are read back from what was kept, and nothing is made of anything else", () => {

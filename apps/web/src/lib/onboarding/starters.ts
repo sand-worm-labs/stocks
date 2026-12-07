@@ -7,7 +7,7 @@ export function pickStarters(starters: Starter[], interests: string[]) {
     starter.themes.filter(theme => interests.includes(theme)).length;
   const matched = starters
     .filter(starter => matches(starter) > 0)
-    .sort((a, b) => matches(b) - matches(a));
+    .sort((first, second) => matches(second) - matches(first));
   const rest = starters.filter(starter => !matched.includes(starter));
   return [...matched, ...rest].slice(0, SHOWN);
 }

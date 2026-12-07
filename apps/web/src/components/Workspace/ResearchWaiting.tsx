@@ -7,7 +7,7 @@ import { BriefOrb } from "@/components/Brief/BriefOrb";
 import { buttonVariants } from "@/components/Button/Button";
 import { useNow } from "@/hooks/use-now";
 import {
-  errorMessage,
+  getErrorMessage,
   finishResearch,
   retryResearch,
 } from "@/lib/strategies/client";
@@ -35,7 +35,7 @@ type ResearchWaitingProps = {
 
 const TICK_MS = 1000;
 
-const elapsed = (ms: number) => {
+const formatElapsed = (ms: number) => {
   const seconds = Math.max(0, Math.floor(ms / 1000));
   return seconds < 60
     ? `${seconds}s`
@@ -44,7 +44,7 @@ const elapsed = (ms: number) => {
 
 // What the card says, for who is doing the research and where it has got to. It never says "Sandworm is researching" of research that an
 // agent is to do.
-function words({
+function describeWaiting({
   runner,
   error,
 }: {
@@ -94,7 +94,7 @@ export function ResearchWaiting({
       setError(undefined);
       setSteps([]);
     } catch (problem) {
-      setError(errorMessage(problem));
+      setError(getErrorMessage(problem));
     } finally {
       setRetrying(false);
     }
@@ -115,14 +115,14 @@ export function ResearchWaiting({
         called.current = true;
         await onDone();
       } catch (problem) {
-        setError(errorMessage(problem));
+        setError(getErrorMessage(problem));
       }
     }, POLL_MS);
     return () => clearInterval(timer);
   }, [id, running, error, onDone]);
 
   const isFinished = !running && !error;
-  const { title, text } = words({ runner, error });
+  const { title, text } = describeWaiting({ runner, error });
   const isWatching = running && !error && steps.length > 0;
   // Only what is happening now and the notebook it is happening in: the notebook is the record of the research
   const current = steps.find(({ state }) => state === "running");
@@ -130,7 +130,7 @@ export function ResearchWaiting({
   const now = useNow(TICK_MS, isWatching && Boolean(startedAt));
   const took =
     now !== undefined && startedAt
-      ? elapsed(now - Date.parse(startedAt))
+      ? formatElapsed(now - Date.parse(startedAt))
       : undefined;
 
   // Finished research is said by the status beside the name and shown in the studio, so the chat keeps the room

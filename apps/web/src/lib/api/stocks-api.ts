@@ -1,5 +1,5 @@
 // Calls the Stocks API, which keeps everything that is stored and makes the market data calls. Only the server calls it, with the key the two share.
-export const stocksApiUrl = () =>
+export const getStocksApiUrl = () =>
   process.env.STOCKS_API_URL?.replace(/\/$/, "");
 
 const DEFAULT_TIMEOUT_MS = 10_000;
@@ -10,7 +10,7 @@ export async function callStocksApiRaw(
   init: RequestInit = {},
   timeoutMs = DEFAULT_TIMEOUT_MS
 ) {
-  return fetch(`${stocksApiUrl()}${path}`, {
+  return fetch(`${getStocksApiUrl()}${path}`, {
     ...init,
     headers: {
       Authorization: `Bearer ${process.env.STOCKS_API_KEY ?? ""}`,

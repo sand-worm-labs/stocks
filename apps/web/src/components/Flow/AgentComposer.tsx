@@ -6,7 +6,7 @@ import { PiPaperPlaneTilt } from "react-icons/pi";
 import { AgentModelSelect } from "@/components/Agent/AgentModelSelect";
 import { StopButton } from "@/components/Agent/StopButton";
 import { hasTouchKeyboard } from "@/components/PromptBox/PromptBox";
-import { pluralize } from "@/lib/format";
+import { formatCount } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 type AgentComposerProps = {
@@ -67,7 +67,7 @@ export function AgentComposer({
       />
       <div className="flex items-center justify-between gap-2 px-3 pb-2.5">
         <span className="text-ink-400 text-[11px] whitespace-nowrap">
-          {sourceCount > 0 && pluralize(sourceCount, "source")}
+          {sourceCount > 0 && formatCount(sourceCount, "source")}
         </span>
         <div className="flex min-w-0 items-center gap-2">
           <AgentModelSelect />

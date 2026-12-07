@@ -20,11 +20,11 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { formatAmount, pluralize } from "@/lib/format";
+import { formatAmount, formatCount } from "@/lib/format";
 import {
   closeStrategy,
   deleteStrategy,
-  errorMessage,
+  getErrorMessage,
   renameStrategy,
   restoreStrategy,
 } from "@/lib/strategies/client";
@@ -173,9 +173,9 @@ function WalletCloseDialog({
       <DialogContent aria-label="Close the strategy" className="max-w-[480px]">
         <DialogTitle>Close {name}?</DialogTitle>
         <DialogDescription>
-          Its {pluralize(stocks, "stock")} {stocks === 1 ? "is" : "are"} sold at
-          the pools&apos; prices and the test USDC goes to your wallet. It stays
-          here, closed, to read.
+          Its {formatCount(stocks, "stock")} {stocks === 1 ? "is" : "are"} sold
+          at the pools&apos; prices and the test USDC goes to your wallet. It
+          stays here, closed, to read.
         </DialogDescription>
         <WalletTradeFooter
           strategyId={id}
@@ -207,7 +207,9 @@ function RenameDialog({ id, name, open, onClose }: DialogProps) {
       onClose();
       router.refresh();
     } catch (error) {
-      toast.error("Couldn't rename it", { description: errorMessage(error) });
+      toast.error("Couldn't rename it", {
+        description: getErrorMessage(error),
+      });
     } finally {
       setSaving(false);
     }
@@ -279,7 +281,7 @@ function CloseDialog({
       onClose();
       router.refresh();
     } catch (error) {
-      toast.error("Couldn't close it", { description: errorMessage(error) });
+      toast.error("Couldn't close it", { description: getErrorMessage(error) });
     } finally {
       setClosing(false);
     }
@@ -352,7 +354,7 @@ function DeleteDialog({
               .then(() => router.refresh())
               .catch(error =>
                 toast.error("Couldn't put it back", {
-                  description: errorMessage(error),
+                  description: getErrorMessage(error),
                 })
               ),
         },
@@ -361,7 +363,7 @@ function DeleteDialog({
       router.refresh();
     } catch (error) {
       toast.error("Couldn't move it to the trash", {
-        description: errorMessage(error),
+        description: getErrorMessage(error),
       });
     } finally {
       setDeleting(false);

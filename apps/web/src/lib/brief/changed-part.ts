@@ -4,7 +4,7 @@ const TRAILING_PUNCTUATION = /[.,;:]+$/;
 
 /// What a rewrite of the brief changed, as the words of the new text that the old one didn't have: "−10%" where only the loss limit
 /// moved. Nothing when the two are the same.
-export function changedPart(before: string, after: string) {
+export function findChangedPart(before: string, after: string) {
   if (before === after) return "";
 
   let start = 0;

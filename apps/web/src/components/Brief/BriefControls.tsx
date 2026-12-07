@@ -32,7 +32,7 @@ import {
   HORIZON_OPTIONS,
 } from "@/constants/components/brief/brief-controls";
 import { readCustomHorizon } from "@/lib/brief/customHorizon";
-import { lossColor } from "@/lib/brief/loss-tone";
+import { getLossColor } from "@/lib/brief/loss-tone";
 import { cn } from "@/lib/utils";
 import type { BriefChange, BriefFields } from "@/types/brief";
 
@@ -113,14 +113,14 @@ export function BriefControls({
   // The slider's own value while it is held, so the number follows the thumb without waiting for the brief to be re-read
   const [draggedLoss, setDraggedLoss] = useState<number>();
   const shownLoss = draggedLoss ?? loss?.value;
-  const color = lossColor(shownLoss ?? 0);
+  const color = getLossColor(shownLoss ?? 0);
   const customHorizon = horizon ? readCustomHorizon(horizon.phrase) : undefined;
   const showCustomHorizon = isCustomHorizon || !!customHorizon;
   const readParts = [
     goals.join(", ") && <span key="goals">{goals.join(", ")}</span>,
     horizon?.value && <span key="horizon">{horizon.value}</span>,
     loss && (
-      <span key="loss" style={{ color: lossColor(loss.value) }}>
+      <span key="loss" style={{ color: getLossColor(loss.value) }}>
         −{loss.value}%
       </span>
     ),
@@ -132,7 +132,7 @@ export function BriefControls({
     });
   const isAllOpen = open.length === SECTIONS.length;
   const toggleAll = () => setOpen(isAllOpen ? [] : [...SECTIONS]);
-  const listed = (items: string[]) => items.join(", ") || "None";
+  const joinItems = (items: string[]) => items.join(", ") || "None";
   const isPreset =
     budget !== undefined &&
     (BRIEF_BUDGETS as readonly number[]).includes(budget.value);
@@ -219,7 +219,7 @@ export function BriefControls({
           label="Loss you can live with"
           summary={
             loss ? (
-              <span style={{ color: lossColor(loss.value) }}>
+              <span style={{ color: getLossColor(loss.value) }}>
                 −{loss.value}%
               </span>
             ) : (
@@ -321,7 +321,7 @@ export function BriefControls({
         </Field>
         <Field
           label="Include"
-          summary={listed(include.items)}
+          summary={joinItems(include.items)}
           isOpen={open.includes("include")}
           onToggle={toggle("include")}
         >
@@ -335,7 +335,7 @@ export function BriefControls({
         </Field>
         <Field
           label="Avoid"
-          summary={listed(avoid.items)}
+          summary={joinItems(avoid.items)}
           isOpen={open.includes("avoid")}
           onToggle={toggle("avoid")}
         >

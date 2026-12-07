@@ -3,7 +3,7 @@
 import { type FormEvent, useState } from "react";
 import { PiArrowRight, PiGlobe } from "react-icons/pi";
 
-import { webSearchAsk } from "@/components/Research/research-asks";
+import { buildSearchAsk } from "@/components/Research/research-asks";
 import { ResearchSources } from "@/components/Research/ResearchSources";
 import { useResearchThread } from "@/hooks/use-research-thread";
 import { askAgent } from "@/lib/agent/ask";
@@ -32,7 +32,7 @@ export function SourcesPanel({
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (!canSearch) return;
-    askAgent(webSearchAsk(search.trim()));
+    askAgent(buildSearchAsk(search.trim()));
     setSearch("");
   };
 

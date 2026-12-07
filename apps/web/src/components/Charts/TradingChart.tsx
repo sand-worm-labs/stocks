@@ -18,7 +18,11 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { PiChartLineDuotone } from "react-icons/pi";
 
 import { ChartLoader } from "@/components/Charts/ChartLoader";
-import { drawFund, type Fund, slideFund } from "@/components/Charts/fund-line";
+import {
+  drawFund,
+  type Fund,
+  slideFundLine,
+} from "@/components/Charts/fund-line";
 import { TradingChartLegend } from "@/components/Charts/TradingChartLegend";
 import {
   EndDot,
@@ -29,16 +33,16 @@ import { useComparedFunds } from "@/hooks/use-compared-funds";
 import { useInView } from "@/hooks/use-in-view";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import type { BenchmarkLine } from "@/lib/benchmarks/compare";
-import { tradingChartOptions } from "@/lib/charts/options";
-import { type ComparedFund, tooltipAt } from "@/lib/charts/tooltip";
+import { buildTradingChartOptions } from "@/lib/charts/options";
+import { type ComparedFund, buildTooltip } from "@/lib/charts/tooltip";
 import {
   ACCENT,
-  formats,
+  getFormats,
   LINE_COLORS,
-  markerTimes,
+  findMarkerTimes,
   ownLine,
   REVEAL_MS,
-  risingTimes,
+  toRisingTimes,
   type View,
   withAlpha,
 } from "@/lib/charts/trading";
@@ -74,7 +78,7 @@ export function TradingChart({
   const [landed, setLanded] = useState(false);
 
   const times = useMemo(
-    () => risingTimes(points.map(({ time }) => time)),
+    () => toRisingTimes(points.map(({ time }) => time)),
     [points]
   );
 
@@ -90,13 +94,13 @@ export function TradingChart({
   // A line is drawn once there are two points to draw; more points arriving after that don't make the chart again
   const ready = points.length >= 2;
 
-  const colorOf = (id: string) =>
+  const getColor = (id: string) =>
     picked.find(slot => slot.id === id)?.color ?? LINE_COLORS[0] ?? "#64748b";
-  const colorOfRef = useRef(colorOf);
+  const colorOfRef = useRef(getColor);
 
-  const markersFor = () => {
+  const buildMarkers = () => {
     const { times: at, events: happened } = latest.current;
-    return markerTimes(at, happened).map(time => ({
+    return findMarkerTimes(at, happened).map(time => ({
       time,
       position: "belowBar" as const,
       shape: "circle" as const,
@@ -127,7 +131,7 @@ export function TradingChart({
         base
       )
     );
-    markers.current?.setMarkers(markersFor());
+    markers.current?.setMarkers(buildMarkers());
   };
   const paintRef = useRef(paint);
 
@@ -153,7 +157,7 @@ export function TradingChart({
   // What the chart's callbacks should see is brought up to date after each drawing, before any effect runs
   useLayoutEffect(() => {
     latest.current = { points, times, lines, name, view, events };
-    colorOfRef.current = colorOf;
+    colorOfRef.current = getColor;
     paintRef.current = paint;
     placeDotRef.current = placeDot;
   });
@@ -168,10 +172,10 @@ export function TradingChart({
     const biggest = Math.max(
       ...latest.current.points.map(({ value }) => value)
     );
-    const shape = formats(latest.current.view, biggest);
+    const shape = getFormats(latest.current.view, biggest);
     const api = createChart(
       host,
-      tradingChartOptions(dark, accent, shape.axis)
+      buildTradingChartOptions(dark, accent, shape.axis)
     );
     const portfolio = api.addSeries(AreaSeries, {
       lineColor: accent.line,
@@ -213,7 +217,7 @@ export function TradingChart({
         });
       });
 
-      const tooltip = tooltipAt({
+      const tooltip = buildTooltip({
         index,
         points: all,
         view: shown,
@@ -261,12 +265,12 @@ export function TradingChart({
     };
   }, [inView, resolvedTheme, ready, reduced]);
 
-  const slide = (id: string, to: 0 | 1, instant: boolean) => {
+  const slideLine = (id: string, to: 0 | 1, instant: boolean) => {
     const api = chart.current;
     const fund = funds.current.get(id);
     if (!api || !fund) return;
 
-    slideFund(fund, to, {
+    slideFundLine(fund, to, {
       instant,
       render: () => {
         const {
@@ -301,7 +305,7 @@ export function TradingChart({
     const biggest = Math.max(
       ...latest.current.points.map(({ value }) => value)
     );
-    const shape = formats(latest.current.view, biggest);
+    const shape = getFormats(latest.current.view, biggest);
     const instant = fresh.current || reduced;
     fresh.current = false;
 
@@ -323,12 +327,12 @@ export function TradingChart({
       const settled = fund.wanted && fund.progress === 1;
       fund.wanted = true;
       fund.color = color;
-      if (!settled) slide(id, 1, instant);
+      if (!settled) slideLine(id, 1, instant);
     }
     funds.current.forEach((fund, id) => {
       if (fund.wanted && !picked.some(slot => slot.id === id)) {
         fund.wanted = false;
-        slide(id, 0, instant);
+        slideLine(id, 0, instant);
       }
     });
     requestAnimationFrame(() => placeDotRef.current());
@@ -344,7 +348,7 @@ export function TradingChart({
   useEffect(() => {
     const api = chart.current;
     if (!api) return;
-    const shape = formats(
+    const shape = getFormats(
       view,
       Math.max(...latest.current.points.map(({ value }) => value))
     );

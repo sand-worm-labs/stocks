@@ -7,7 +7,7 @@ const EVERY_MS = 5000;
 // Sent on the window when something on the page has added to a conversation, so it is read at once
 const CHANGED_EVENT = "stocks:thread-changed";
 
-export const threadChanged = () =>
+export const notifyThreadChanged = () =>
   window.dispatchEvent(new Event(CHANGED_EVENT));
 
 type Listener = (messages: AgentMessage[], otherNotebooks: string[]) => void;

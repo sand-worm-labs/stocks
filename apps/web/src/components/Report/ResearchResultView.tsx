@@ -1,7 +1,7 @@
 import { PiChartLineUp, PiShieldWarning, PiTrendDown } from "react-icons/pi";
 
 import { ShareBars } from "@/components/Report/charts/ShareBars";
-import { blockLink, type SectionId } from "@/lib/research/outline";
+import { toBlockLink, type SectionId } from "@/lib/research/outline";
 import type { ResearchResult } from "@/lib/research/result";
 
 import { Lines } from "./Lines";
@@ -50,7 +50,8 @@ function ChartCard({ icon, chart, link, tip, area, section }: ChartCardProps) {
   );
 }
 
-const inUsdc = (amount: number) => Math.round(amount).toLocaleString("en-US");
+const formatUsdc = (amount: number) =>
+  Math.round(amount).toLocaleString("en-US");
 
 // What the calculator says on screen, in words, for the printed page
 function PrintedOutcome({
@@ -68,8 +69,8 @@ function PrintedOutcome({
   return (
     <p className="hidden text-sm print:block">
       If you had put {amount.toLocaleString("en-US")} USDC in at the start of
-      the test, you would have had {inUsdc(strategy)} USDC at the end, against{" "}
-      {inUsdc(bench)} USDC in the S&P 500.
+      the test, you would have had {formatUsdc(strategy)} USDC at the end,
+      against {formatUsdc(bench)} USDC in the S&P 500.
     </p>
   );
 }
@@ -99,7 +100,7 @@ export function ResearchResultView({
     dataNote,
   } = result;
   // Where in the notebook each part of the report is worked out
-  const openPart = (id: SectionId) => blockLink(notebook.url, blocks?.[id]);
+  const openPart = (id: SectionId) => toBlockLink(notebook.url, blocks?.[id]);
   const growth = charts.find(({ kind }) => kind === "growth");
   const drop = charts.find(({ kind }) => kind === "drop");
   const [strategy, bench] = growth?.series ?? [];

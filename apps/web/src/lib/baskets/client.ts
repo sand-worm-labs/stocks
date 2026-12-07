@@ -6,15 +6,15 @@ import type {
   BasketSummary,
 } from "@/types/baskets";
 
-const path = (id: string) => `/api/baskets/${encodeURIComponent(id)}`;
+const toBasketUrl = (id: string) => `/api/baskets/${encodeURIComponent(id)}`;
 
 export const listBaskets = () => call<BasketSummary[]>("/api/baskets", "GET");
-export const getBasket = (id: string) => call<Basket>(path(id), "GET");
+export const getBasket = (id: string) => call<Basket>(toBasketUrl(id), "GET");
 export const createBasket = (basket: BasketInput) =>
   call<Basket>("/api/baskets", "POST", basket);
 export const saveBasket = (id: string, basket: BasketInput) =>
-  call<Basket>(path(id), "PUT", basket);
+  call<Basket>(toBasketUrl(id), "PUT", basket);
 export const deleteBasket = (id: string) =>
-  call<{ deleted: string }>(path(id), "DELETE");
+  call<{ deleted: string }>(toBasketUrl(id), "DELETE");
 export const suggestBasket = (request: string, current: string[]) =>
   call<BasketSuggestion>("/api/baskets/suggest", "POST", { request, current });

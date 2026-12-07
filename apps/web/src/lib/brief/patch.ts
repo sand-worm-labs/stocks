@@ -8,7 +8,7 @@ import type {
 } from "@/types/brief";
 import { parseBrief } from "./parse";
 
-const splice = (text: string, { start, end }: Span, replacement: string) =>
+const spliceText = (text: string, { start, end }: Span, replacement: string) =>
   text.slice(0, start) + replacement + text.slice(end);
 
 const joinList = (items: string[]) =>
@@ -53,7 +53,7 @@ function changeList(
   sentence: (items: string) => string
 ) {
   const wanted = new Set(items.map(item => item.toLowerCase()));
-  const kept = (names: string[]) =>
+  const keepWanted = (names: string[]) =>
     names.filter(name => wanted.has(name.toLowerCase()));
   const added = items.filter(
     item =>
@@ -69,7 +69,7 @@ function changeList(
     if (!wanted.has(item.toLowerCase())) edits.push({ span });
 
   const clause = list.clause;
-  const clauseItems = clause ? [...kept(clause.items), ...added] : [];
+  const clauseItems = clause ? [...keepWanted(clause.items), ...added] : [];
   if (clause) {
     if (clauseItems.length)
       edits.push({ span: clause.list, replacement: joinList(clauseItems) });
@@ -77,12 +77,12 @@ function changeList(
   }
 
   for (const { span, replacement } of edits.sort(
-    (a, b) => b.span.start - a.span.start
+    (first, second) => second.span.start - first.span.start
   )) {
     next =
       replacement === undefined
         ? remove(next, span)
-        : splice(next, span, replacement);
+        : spliceText(next, span, replacement);
   }
 
   return !clause && added.length
@@ -102,11 +102,11 @@ export function applyChange(
 
       // A written-out list of goals is replaced whole by the one that was picked
       if (fields.goalClause)
-        return splice(text, fields.goalClause.list, change.value);
+        return spliceText(text, fields.goalClause.list, change.value);
 
       const original = text.slice(goal.span.start, goal.span.end);
       const words = GOAL_WORDS[change.value];
-      const written = splice(
+      const written = spliceText(
         text,
         goal.span,
         matchCase(
@@ -117,7 +117,7 @@ export function applyChange(
 
       return parseBrief(written).goal?.value === change.value
         ? written
-        : splice(text, goal.span, words.noun);
+        : spliceText(text, goal.span, words.noun);
     }
     case "goals": {
       const { goalClause } = fields;
@@ -127,31 +127,31 @@ export function applyChange(
       // A goal found in the words ("Grow 500 USDC") can't be edited into a list, so the list goes after it, where it wins
       const list = joinList(change.items);
       return goalClause
-        ? splice(text, goalClause.list, list)
+        ? spliceText(text, goalClause.list, list)
         : append(text, `Goal: ${list}.`);
     }
     case "horizon": {
       const phrase = HORIZON_PHRASE[change.value];
       return fields.horizon
-        ? splice(text, fields.horizon.span, phrase)
+        ? spliceText(text, fields.horizon.span, phrase)
         : append(text, `Horizon: ${phrase}.`);
     }
     case "horizon-custom": {
       const phrase = `${change.amount} ${change.unit}${change.amount === 1 ? "" : "s"}`;
       return fields.horizon
-        ? splice(text, fields.horizon.span, phrase)
+        ? spliceText(text, fields.horizon.span, phrase)
         : append(text, `Horizon: ${phrase}.`);
     }
     case "loss": {
       const phrase = `−${change.value}%`;
       return fields.loss
-        ? splice(text, fields.loss.span, phrase)
+        ? spliceText(text, fields.loss.span, phrase)
         : append(text, `I'd panic at ${phrase}.`);
     }
     case "budget": {
       const phrase = `${change.value.toLocaleString("en-US")} USDC`;
       return fields.budget
-        ? splice(text, fields.budget.span, phrase)
+        ? spliceText(text, fields.budget.span, phrase)
         : append(text, `Budget: ${phrase}.`);
     }
     case "include":

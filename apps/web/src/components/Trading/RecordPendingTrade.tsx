@@ -4,14 +4,14 @@ import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { toast } from "sonner";
 
-import { pendingOf, recordPending } from "@/lib/trade/pending";
+import { readPending, recordPending } from "@/lib/trade/pending";
 
 // Records a trade the wallet made that wasn't written down when it was made, as soon as the strategy is looked at again. Shows nothing.
 export function RecordPendingTrade({ strategyId }: { strategyId: string }) {
   const router = useRouter();
 
   useEffect(() => {
-    const trade = pendingOf(strategyId);
+    const trade = readPending(strategyId);
     if (!trade) return;
     recordPending(strategyId, trade)
       .then(() => {

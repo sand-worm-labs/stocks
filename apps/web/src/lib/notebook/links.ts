@@ -9,7 +9,7 @@ export type NotebookLink = NotebookRef & { url: string };
 
 export const isNotebookLink = (url: string) => url.match(NOTEBOOK) !== null;
 
-const linksIn = (text: string): NotebookLink[] =>
+const findNotebookLinks = (text: string): NotebookLink[] =>
   [...text.matchAll(NOTEBOOK)].map(([url, workspaceId, documentId]) => ({
     url,
     workspaceId: workspaceId!,
@@ -17,7 +17,7 @@ const linksIn = (text: string): NotebookLink[] =>
   }));
 
 // What a message says about notebooks: the one an agent worked in, and any it links to
-function textsOf({ from, blocks }: AgentMessage) {
+function listAgentTexts({ from, blocks }: AgentMessage) {
   if (from !== "agent") return [];
   return blocks.flatMap(block => {
     if (block.type === "text") return [block.text];
@@ -28,10 +28,10 @@ function textsOf({ from, blocks }: AgentMessage) {
 }
 
 /// Where each notebook of a conversation is drawn: once, after the last message that is about it
-export function notebooksByMessage(messages: AgentMessage[]) {
+export function mapNotebooksByMessage(messages: AgentMessage[]) {
   const latest = new Map<string, NotebookLink & { messageId: string }>();
   for (const message of messages)
-    for (const link of textsOf(message).flatMap(linksIn))
+    for (const link of listAgentTexts(message).flatMap(findNotebookLinks))
       latest.set(link.documentId, { ...link, messageId: message.id });
 
   const placed = new Map<string, NotebookLink[]>();
@@ -55,7 +55,7 @@ export const isBeingResearched = (
   );
 
 /// How many things have been done in this notebook, which going up says it has changed
-export const stepsIn = (
+export const listNotebookSteps = (
   messages: AgentMessage[],
   { documentId }: NotebookRef
 ) =>

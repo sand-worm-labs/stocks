@@ -25,15 +25,15 @@ import {
   getResultScript,
   getRulesScript,
 } from "@/lib/agent/source";
-import { savedSourcesOf } from "@/lib/notebook/sources";
+import { toSavedSources } from "@/lib/notebook/sources";
 import { getOrders, getReport } from "@/lib/report/source";
 import { hasBudget } from "@/lib/rules/edit";
-import { exitsFirst, readRules } from "@/lib/rules/readings";
+import { sortExitsFirst, readRules } from "@/lib/rules/readings";
 import { getRules } from "@/lib/rules/source";
 import { checkRules } from "@/lib/rules/spec";
 import { getSession } from "@/lib/session/source";
 import { getOwnStrategy } from "@/lib/strategies/source";
-import { symbolsIn } from "@/lib/strategy/edit";
+import { listStrategySymbols } from "@/lib/strategy/edit";
 import { getStrategy } from "@/lib/strategy/source";
 import type { Portfolio } from "@/types/portfolios";
 
@@ -59,7 +59,7 @@ export async function DraftWorkspace({ portfolio }: { portfolio: Portfolio }) {
   const { rules } = rulesData;
   const strategy = own?.strategy ?? (await getStrategy(portfolio));
   // As the editor reads them, so a confirmed rule looks as it did when it was set
-  const readings = exitsFirst(
+  const readings = sortExitsFirst(
     own ? checkRules(portfolio, own.rules, []) : readRules(portfolio, rules, [])
   );
   // What real research found, when there is any; until then the stand-in's template report is what is shown, and says so
@@ -87,7 +87,7 @@ export async function DraftWorkspace({ portfolio }: { portfolio: Portfolio }) {
   );
 
   return (
-    <SavedSources sources={savedSourcesOf(result?.sources ?? [])}>
+    <SavedSources sources={toSavedSources(result?.sources ?? [])}>
       <ModelWorkspace
         id={portfolio.id}
         real={real}
@@ -125,9 +125,9 @@ export async function DraftWorkspace({ portfolio }: { portfolio: Portfolio }) {
         hasStocks={
           !own ||
           portfolio.stage !== "rules" ||
-          symbolsIn(own.strategy).length > 0
+          listStrategySymbols(own.strategy).length > 0
         }
-        stocks={own ? symbolsIn(own.strategy) : []}
+        stocks={own ? listStrategySymbols(own.strategy) : []}
         rules={
           editor ?? (
             <Card>

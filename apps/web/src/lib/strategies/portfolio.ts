@@ -1,5 +1,5 @@
 import { DRAFT_STAGE } from "@/constants/portfolio";
-import { atPoolPrices } from "@/lib/money/valuation";
+import { priceAtPools } from "@/lib/money/valuation";
 import type { Portfolio } from "@/types/portfolios";
 import type { StrategyRecord } from "@/types/store";
 
@@ -7,7 +7,7 @@ import type { StrategyRecord } from "@/types/store";
 export function toPortfolio(record: StrategyRecord): Portfolio {
   const isWallet = record.funding?.mode === "live";
   const holdings = isWallet
-    ? atPoolPrices(record.holdings, record.poolPrices ?? {})
+    ? priceAtPools(record.holdings, record.poolPrices ?? {})
     : record.holdings;
   const value =
     holdings.reduce((sum, { value }) => sum + value, 0) + record.cash;

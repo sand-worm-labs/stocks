@@ -23,10 +23,13 @@ import {
   TRADE_CHAIN,
 } from "@/constants/trade";
 import { useTradeQuote } from "@/hooks/use-trade-quote";
-import { tradeError, useWalletTrade } from "@/hooks/scaffold-eth/use-wallet-trade";
-import { formatAmount, formatPercent, pluralize } from "@/lib/format";
+import {
+  tradeError,
+  useWalletTrade,
+} from "@/hooks/scaffold-eth/use-wallet-trade";
+import { formatAmount, formatPercent, formatCount } from "@/lib/format";
 import { withFee } from "@/lib/money/fee";
-import { costLines, reviewOrders } from "@/lib/money/review";
+import { buildCostLines, reviewOrders } from "@/lib/money/review";
 import { TRADE_SIDE } from "@/lib/money/trade.constants";
 import { readAmount } from "@/lib/portfolios/amount";
 import type { ResearchResult } from "@/lib/research/result";
@@ -101,10 +104,10 @@ export function BuyReview({
     balance < total;
 
   const portfolioHref = routeHref("portfolio", undefined, portfolioId);
-  const done = () => {
+  const handleBought = () => {
     onBought();
     toast.success(
-      `Your strategy is live with ${pluralize(orders.length, "stock")}`,
+      `Your strategy is live with ${formatCount(orders.length, "stock")}`,
       {
         description: `Bought from your wallet · ${network.chain}`,
         action: portfolioHref
@@ -119,10 +122,10 @@ export function BuyReview({
     router.refresh();
   };
 
-  const buyExample = () => {
+  const handleBuyExample = () => {
     onBought();
     toast.success(
-      `Bought ${pluralize(orders.length, "stock")} for ${formatAmount(total)} USDC`,
+      `Bought ${formatCount(orders.length, "stock")} for ${formatAmount(total)} USDC`,
       {
         description: `Demo strategy · ${network.chain}`,
       }
@@ -130,11 +133,11 @@ export function BuyReview({
     router.push(routeHref("portfolios") ?? "/strategies");
   };
 
-  const buy = async () => {
+  const handleBuy = async () => {
     if (!quote.request) return;
     try {
       await trade(quote.request);
-      done();
+      handleBought();
     } catch (error) {
       toast.error("Couldn't start the strategy", {
         description: tradeError(error),
@@ -165,12 +168,12 @@ export function BuyReview({
         reading={reading}
         min={MIN_BUY_AMOUNT}
         max={plan}
-        quick={QUICK_FRACTIONS.map(f => ({
-          label: formatPercent(f),
-          amount: plan * f,
+        quick={QUICK_FRACTIONS.map(fraction => ({
+          label: formatPercent(fraction),
+          amount: plan * fraction,
         }))}
         slider
-        note={`Split across ${pluralize(planned.length, "stock")}`}
+        note={`Split across ${formatCount(planned.length, "stock")}`}
       />
 
       {!demo && (
@@ -212,7 +215,7 @@ export function BuyReview({
       </div>
 
       <CostLines
-        lines={costLines({ isExample: !!demo, spend, total })}
+        lines={buildCostLines({ isExample: !!demo, spend, total })}
         total={total}
       />
 
@@ -239,7 +242,7 @@ export function BuyReview({
           <button
             type="button"
             disabled={!canBuy}
-            onClick={buyExample}
+            onClick={handleBuyExample}
             className={cn(
               buttonVariants({ intent: "dark", size: "compact" }),
               "disabled:cursor-not-allowed disabled:opacity-50"
@@ -252,7 +255,7 @@ export function BuyReview({
             label={isTrading ? "Buying…" : label}
             step={step}
             disabled={!canBuy || short || !quote.plan}
-            onClick={buy}
+            onClick={handleBuy}
             onConnect={onConnect}
           />
         )}

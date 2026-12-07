@@ -5,8 +5,8 @@ import type { ValuePoint } from "@/lib/money/history";
 import {
   formatSignedPercentPoints,
   ownLine,
-  percent,
-  plotted,
+  formatPercent,
+  toPlottedValue,
   type View,
 } from "./trading";
 
@@ -23,7 +23,7 @@ type TooltipInput = {
 };
 
 // What the tooltip says at one point of the chart: the strategy and each compared fund, and how far ahead or behind the first fund it is
-export function tooltipAt({
+export function buildTooltip({
   index,
   points,
   view,
@@ -38,12 +38,16 @@ export function tooltipAt({
   const isReturn = view === "return";
   const say = (value: number) =>
     isReturn
-      ? percent(plotted(value, base, "return"))
+      ? formatPercent(toPlottedValue(value, base, "return"))
       : `${formatAmount(value)} USDC`;
 
   const own = ownLine(points, view)[index] ?? 0;
   const rows: TooltipRow[] = [
-    { label: name, value: isReturn ? percent(own) : say(point.value), color },
+    {
+      label: name,
+      value: isReturn ? formatPercent(own) : say(point.value),
+      color,
+    },
   ];
   for (const fund of funds)
     rows.push({
@@ -56,7 +60,7 @@ export function tooltipAt({
   return {
     title: point.label,
     rows,
-    footer: gapAgainst(funds[0], {
+    footer: describeGap(funds[0], {
       view,
       base,
       own,
@@ -66,7 +70,7 @@ export function tooltipAt({
   };
 }
 
-function gapAgainst(
+function describeGap(
   fund: ComparedFund | undefined,
   {
     view,
@@ -84,7 +88,7 @@ function gapAgainst(
 ) {
   if (!fund) return undefined;
   if (view === "return") {
-    return `${formatSignedPercentPoints(own - plotted(fund.value, base, "return"))} against ${fund.name}`;
+    return `${formatSignedPercentPoints(own - toPlottedValue(fund.value, base, "return"))} against ${fund.name}`;
   }
   // Once money has been moved in or out, the fund's line holds a different sum, so the two aren't compared in USDC
   const hasFlows = points.some(({ flow }) => flow);

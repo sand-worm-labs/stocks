@@ -6,7 +6,7 @@ import type { NotebookRef } from "@/lib/notebook/view";
 import {
   NOT_READ,
   type NotebookReading,
-  notebookRevised,
+  notifyNotebookRevised,
   watchNotebook,
 } from "@/lib/notebook/watch-notebook";
 
@@ -27,7 +27,7 @@ export function useNotebookView(ref: NotebookRef | undefined) {
   }, [workspaceId, documentId]);
 
   useEffect(() => {
-    if (documentId) notebookRevised(documentId, revision);
+    if (documentId) notifyNotebookRevised(documentId, revision);
   }, [documentId, revision]);
 
   // What was read of another notebook is not this one's

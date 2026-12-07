@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { initialDrafts, openCard, readDraft } from "@/lib/agent/questions";
+import {
+  createInitialDrafts,
+  openCard,
+  readDraft,
+} from "@/lib/agent/questions";
 import type { AgentMessage, Question } from "@/types/agent";
 
 const budget: Question = {
@@ -38,7 +42,7 @@ describe("what a draft gives", () => {
   });
 
   it("fills in a recommendation, but never an amount of money", () => {
-    expect(initialDrafts([budget, stop])).toEqual({
+    expect(createInitialDrafts([budget, stop])).toEqual({
       budget: undefined,
       "portfolio-stop": "20",
     });

@@ -3,11 +3,11 @@ import { describe, expect, it } from "vitest";
 import {
   addChild,
   canRemove,
-  newBlock,
+  createBlock,
   removeAt,
   setFilter,
   setShare,
-  symbolsIn,
+  listStrategySymbols,
 } from "@/lib/strategy/edit";
 import { strategySchema } from "@/lib/strategy/schema";
 import type { Strategy } from "@/types/strategy";
@@ -77,7 +77,7 @@ describe("editing a strategy", () => {
   });
 
   it("finds every stock a strategy mentions", () => {
-    expect(symbolsIn(strategy)).toEqual(["AAPL", "SPY", "MSFT"]);
+    expect(listStrategySymbols(strategy)).toEqual(["AAPL", "SPY", "MSFT"]);
   });
 });
 
@@ -86,15 +86,15 @@ describe("new blocks", () => {
 
   it("makes only strategies the schema accepts, for every kind", () => {
     const blocks = [
-      newBlock({ kind: "asset", symbol: "AAPL" }, symbols),
-      newBlock({ kind: "cash" }, symbols),
-      newBlock({ kind: "group" }, symbols),
-      newBlock({ kind: "weight", weighting: "specified" }, symbols),
-      newBlock({ kind: "weight", weighting: "inverse-volatility" }, symbols),
-      newBlock({ kind: "if" }, symbols),
-      newBlock({ kind: "any-all", match: "all" }, symbols),
-      newBlock({ kind: "any-all", match: "any" }, symbols),
-      newBlock({ kind: "filter" }, symbols),
+      createBlock({ kind: "asset", symbol: "AAPL" }, symbols),
+      createBlock({ kind: "cash" }, symbols),
+      createBlock({ kind: "group" }, symbols),
+      createBlock({ kind: "weight", weighting: "specified" }, symbols),
+      createBlock({ kind: "weight", weighting: "inverse-volatility" }, symbols),
+      createBlock({ kind: "if" }, symbols),
+      createBlock({ kind: "any-all", match: "all" }, symbols),
+      createBlock({ kind: "any-all", match: "any" }, symbols),
+      createBlock({ kind: "filter" }, symbols),
     ];
     for (const root of blocks) {
       expect(root).toBeDefined();
@@ -105,16 +105,16 @@ describe("new blocks", () => {
   });
 
   it("makes a decision from the first stock, and cannot without one", () => {
-    expect(newBlock({ kind: "filter" }, symbols)).toMatchObject({
+    expect(createBlock({ kind: "filter" }, symbols)).toMatchObject({
       from: symbols,
       count: 3,
     });
-    expect(newBlock({ kind: "filter" }, ["AAPL"])).toMatchObject({
+    expect(createBlock({ kind: "filter" }, ["AAPL"])).toMatchObject({
       from: ["AAPL"],
       count: 1,
     });
-    expect(newBlock({ kind: "if" }, [])).toBeUndefined();
-    expect(newBlock({ kind: "cash" }, [])).toEqual({ type: "cash" });
+    expect(createBlock({ kind: "if" }, [])).toBeUndefined();
+    expect(createBlock({ kind: "cash" }, [])).toEqual({ type: "cash" });
   });
 });
 

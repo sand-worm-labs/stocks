@@ -15,10 +15,10 @@ export function useTween(target: number, ms = 700) {
     const started = performance.now();
     let frame = 0;
     const tick = (now: number) => {
-      const t = Math.min((now - started) / ms, 1);
-      shown.current = from + (target - from) * (1 - (1 - t) ** 3);
+      const progress = Math.min((now - started) / ms, 1);
+      shown.current = from + (target - from) * (1 - (1 - progress) ** 3);
       setValue(shown.current);
-      if (t < 1) frame = requestAnimationFrame(tick);
+      if (progress < 1) frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);

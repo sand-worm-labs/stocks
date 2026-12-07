@@ -1,4 +1,4 @@
-import { byLiquidity } from "@/lib/markets/filter";
+import { compareLiquidity } from "@/lib/markets/filter";
 import { getCategories, getStocks } from "@/lib/markets/source";
 import { isBuyable } from "@/lib/markets/stock";
 
@@ -11,7 +11,7 @@ export async function getBasketChoices() {
   return {
     stocks: stocks
       .filter(isBuyable)
-      .sort(byLiquidity)
+      .sort(compareLiquidity)
       .map(({ symbol, name, liquidity = 0 }) => ({ symbol, name, liquidity })),
     categories: categories.filter(({ symbols }) => symbols.length),
   };

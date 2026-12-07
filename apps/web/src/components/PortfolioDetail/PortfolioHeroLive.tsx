@@ -10,8 +10,8 @@ import { Card } from "@/components/ui/card";
 import { UsdcMark } from "@/components/UsdcMark/UsdcMark";
 import { TONE_TEXT_CLASSNAME } from "@/constants/tone";
 import { formatPercent } from "@/lib/format";
-import { deposited, profit } from "@/lib/money/performance";
-import { portfolioValue } from "@/lib/portfolios/portfolio";
+import { sumDeposited, computeProfit } from "@/lib/money/performance";
+import { computePortfolioValue } from "@/lib/portfolios/portfolio";
 import { changeTone } from "@/lib/tone";
 import { cn } from "@/lib/utils";
 import type { Portfolio } from "@/types/portfolios";
@@ -27,17 +27,17 @@ export function PortfolioHeroLive({
 }: PortfolioHeroLiveProps) {
   const [live] = useLivePortfolios([portfolio], addresses);
   const now = live ?? portfolio;
-  const value = portfolioValue(now) ?? 0;
-  const gained = profit(now);
+  const value = computePortfolioValue(now) ?? 0;
+  const gained = computeProfit(now);
   const best = now.holdings
     .map(({ symbol, value: held, cost }) => ({
       symbol,
       rate: cost ? held / cost - 1 : 0,
     }))
-    .sort((a, b) => b.rate - a.rate)[0];
+    .sort((first, second) => second.rate - first.rate)[0];
 
   const tiles = [
-    { label: "Invested", amount: deposited(now), icon: PiPiggyBank },
+    { label: "Invested", amount: sumDeposited(now), icon: PiPiggyBank },
     { label: "In stocks", amount: value - now.cash, icon: PiChartLineUp },
     { label: "Cash ready", amount: now.cash, icon: PiWallet },
   ];
@@ -51,7 +51,11 @@ export function PortfolioHeroLive({
             <UsdcMark className="size-9 flex-none" />
             <CountUp value={value} />
           </span>
-          <ProfitLine profit={gained} put={deposited(now)} className="mt-1" />
+          <ProfitLine
+            profit={gained}
+            put={sumDeposited(now)}
+            className="mt-1"
+          />
         </div>
 
         <dl className="flex flex-wrap gap-2.5">

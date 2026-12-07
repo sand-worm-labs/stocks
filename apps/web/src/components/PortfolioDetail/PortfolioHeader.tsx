@@ -4,7 +4,7 @@ import { PortfolioIcon } from "@/components/Portfolios/PortfolioIcon";
 import { PortfolioStatusBadge } from "@/components/Portfolios/PortfolioStatusBadge";
 import { TradingModeBadge } from "@/components/Trading/TradingModeBadge";
 import { formatDay } from "@/lib/dates";
-import { pluralize } from "@/lib/format";
+import { formatCount } from "@/lib/format";
 import type { Portfolio } from "@/types/portfolios";
 import type { Session } from "@/types/session";
 
@@ -47,7 +47,7 @@ export function PortfolioHeader({
               <TradingModeBadge mode={mode} long />
               <span>
                 {startedAt && `Bought ${formatDay(startedAt)} · `}
-                {pluralize(holdings.length, "stock")} + cash · {chain}
+                {formatCount(holdings.length, "stock")} + cash · {chain}
               </span>
             </p>
           </div>

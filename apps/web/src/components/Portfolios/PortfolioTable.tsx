@@ -15,8 +15,12 @@ import { PORTFOLIO_STATUS } from "@/constants/portfolio";
 import { TONE_DOT_CLASSNAME, TONE_TEXT_CLASSNAME } from "@/constants/tone";
 import { formatDay } from "@/lib/dates";
 import { formatPercent } from "@/lib/format";
-import { profit, returnOnDeposit } from "@/lib/money/performance";
-import { isLive, portfolioValue, statusText } from "@/lib/portfolios/portfolio";
+import { computeProfit, returnOnDeposit } from "@/lib/money/performance";
+import {
+  isLive,
+  computePortfolioValue,
+  describeStatus,
+} from "@/lib/portfolios/portfolio";
 import { changeTone } from "@/lib/tone";
 import { cn } from "@/lib/utils";
 import type { Portfolio } from "@/types/portfolios";
@@ -39,8 +43,10 @@ const PINNED_RIGHT =
 
 const column = createColumnHelper<Portfolio>();
 
-const live = <T,>(portfolio: Portfolio, figure: (portfolio: Portfolio) => T) =>
-  isLive(portfolio) ? figure(portfolio) : undefined;
+const showIfLive = <T,>(
+  portfolio: Portfolio,
+  figure: (portfolio: Portfolio) => T
+) => (isLive(portfolio) ? figure(portfolio) : undefined);
 
 const buildColumns = (
   mode: Session["network"]["mode"],
@@ -99,12 +105,12 @@ const buildColumns = (
             TONE_DOT_CLASSNAME[PORTFOLIO_STATUS[portfolio.status].tone]
           )}
         />
-        {statusText(portfolio)}
+        {describeStatus(portfolio)}
         {isLive(portfolio) && <TradingModeBadge mode={mode} />}
       </span>
     ),
   }),
-  column.accessor(portfolio => portfolioValue(portfolio), {
+  column.accessor(portfolio => computePortfolioValue(portfolio), {
     id: "value",
     header: "Value",
     sortDescFirst: true,
@@ -120,7 +126,7 @@ const buildColumns = (
       );
     },
   }),
-  column.accessor(portfolio => live(portfolio, profit), {
+  column.accessor(portfolio => showIfLive(portfolio, computeProfit), {
     id: "profit",
     header: "Profit",
     sortDescFirst: true,
@@ -143,7 +149,7 @@ const buildColumns = (
       );
     },
   }),
-  column.accessor(portfolio => live(portfolio, returnOnDeposit), {
+  column.accessor(portfolio => showIfLive(portfolio, returnOnDeposit), {
     id: "return",
     header: "Return",
     sortDescFirst: true,

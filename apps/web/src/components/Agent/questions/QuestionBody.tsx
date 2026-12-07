@@ -14,7 +14,7 @@ type QuestionBodyProps = {
   onDraft: (draft: Draft) => void;
 };
 
-const textOf = (draft?: Draft) => (typeof draft === "string" ? draft : "");
+const toText = (draft?: Draft) => (typeof draft === "string" ? draft : "");
 
 // The input that fits the question. A new kind of input is a component and a case here.
 export function QuestionBody({
@@ -38,7 +38,7 @@ export function QuestionBody({
           max={input.max}
           suggestions={input.suggestions}
           balance={balance}
-          text={textOf(draft)}
+          text={toText(draft)}
           error={error}
           onText={onDraft}
         />
@@ -50,7 +50,7 @@ export function QuestionBody({
           suggestions={input.suggestions}
           recommended={recommendation?.value as number | undefined} // a percent question recommends a fraction
           budget={budget}
-          text={textOf(draft)}
+          text={toText(draft)}
           error={error}
           onText={onDraft}
         />

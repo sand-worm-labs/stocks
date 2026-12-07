@@ -4,7 +4,7 @@ import type { CSSProperties, ReactNode } from "react";
 
 import { useAgentWindowState } from "@/hooks/use-agent-window-state";
 import { useViewport } from "@/hooks/use-viewport";
-import { dockedWidth } from "@/lib/agent/window";
+import { clampDockedWidth } from "@/lib/agent/window";
 import { cn } from "@/lib/utils";
 
 type AgentSpaceProps = {
@@ -20,7 +20,7 @@ export function AgentSpace({ isOpen, isAnimated, children }: AgentSpaceProps) {
   const { mode, width } = useAgentWindowState();
   const viewport = useViewport();
   const panelVars = {
-    "--panel": `${dockedWidth(width, viewport)}px`,
+    "--panel": `${clampDockedWidth(width, viewport)}px`,
   } as CSSProperties; // a CSS variable isn't in the style type
 
   return (

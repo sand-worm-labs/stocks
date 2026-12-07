@@ -11,7 +11,7 @@ import {
   ReportTableRow,
 } from "../ReportTable";
 
-const dollars = (amount: number) =>
+const formatDollars = (amount: number) =>
   amount >= 1_000_000
     ? `$${(amount / 1_000_000).toFixed(1)}M`
     : `$${Math.round(amount / 1000)}K`;
@@ -53,7 +53,7 @@ export function TradabilityCard({ tradability, link }: TradabilityCardProps) {
                 </span>
               </ReportTableCell>
               <ReportTableCell className="text-right tabular-nums">
-                {dollars(liquidity)}
+                {formatDollars(liquidity)}
               </ReportTableCell>
               <ReportTableCell className="text-right tabular-nums">
                 {(impact * 100).toFixed(2)}%

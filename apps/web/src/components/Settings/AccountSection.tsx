@@ -5,7 +5,7 @@ import { CountryFlag } from "@/components/CountryFlag/CountryFlag";
 import { RegionPicker } from "@/components/Region/RegionPicker";
 import { ReplayTourButton } from "@/components/Tour/ReplayTourButton";
 import { resetOnboarding } from "@/lib/onboarding/actions";
-import { countryName, isRegionSupported } from "@/lib/region/countries";
+import { getCountryName, isRegionSupported } from "@/lib/region/countries";
 
 import { SettingRow } from "./SettingRow";
 import { SettingsSection } from "./SettingsSection";
@@ -38,7 +38,7 @@ export function AccountSection({
           region ? (
             <span className="flex items-center gap-2">
               <CountryFlag code={region} className="size-4" />
-              {countryName(region)}
+              {getCountryName(region)}
               {!isRegionSupported(region) && (
                 <span className="text-amber-700 dark:text-amber-400">
                   · not offered here

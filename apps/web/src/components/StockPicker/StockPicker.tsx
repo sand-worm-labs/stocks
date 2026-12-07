@@ -9,8 +9,8 @@ import { Card } from "@/components/ui/card";
 import { EmptyResults } from "@/components/ui/empty-results";
 import { Pill } from "@/components/ui/pill";
 import { SearchField } from "@/components/ui/search-field";
-import { briefFromPicks } from "@/lib/brief/fromPicks";
-import { filterPicker, pickedWith } from "@/lib/markets/picker";
+import { buildBriefFromPicks } from "@/lib/brief/fromPicks";
+import { filterPicker, togglePick } from "@/lib/markets/picker";
 import { cn } from "@/lib/utils";
 import type { Stock, StockCategory } from "@/types/markets";
 
@@ -177,7 +177,7 @@ export function StockPicker({
                   </h3>
                   <Card>
                     {shown.map(stock => {
-                      const via = pickedWith(
+                      const via = togglePick(
                         stock.symbol,
                         categories,
                         pickedCategories
@@ -210,7 +210,7 @@ export function StockPicker({
             type="button"
             disabled={busy}
             aria-busy={busy}
-            onClick={() => start(briefFromPicks(pickedLabels))}
+            onClick={() => start(buildBriefFromPicks(pickedLabels))}
             className={cn(
               buttonVariants({ intent: "dark", size: "compact" }),
               "gap-2 disabled:cursor-wait disabled:opacity-70"

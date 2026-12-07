@@ -9,7 +9,7 @@ import { Card } from "@/components/ui/card";
 import type { PortfolioTab } from "@/types/ui";
 import { Skeleton, SkeletonText } from "./Skeleton";
 
-function tabOf(pathname: string): PortfolioTab {
+function findTab(pathname: string): PortfolioTab {
   if (pathname.endsWith("/rules")) return "rules";
   if (pathname.endsWith("/activity")) return "activity";
   return "overview";
@@ -26,7 +26,7 @@ function BlockSkeleton({ height }: { height: number }) {
 
 export function PortfolioSkeleton() {
   const { id } = useParams<{ id: string }>();
-  const tab = tabOf(usePathname() ?? "");
+  const tab = findTab(usePathname() ?? "");
 
   return (
     <div className="flex flex-col gap-4">

@@ -26,7 +26,7 @@ export async function getStrategy(portfolio?: Portfolio): Promise<Strategy> {
   const symbols =
     held.length >= 3
       ? held
-      : [0, 1, 2].map(n => pick(STOCK_POOL, seed, n * 3 + 1));
+      : [0, 1, 2].map(offset => pick(STOCK_POOL, seed, offset * 3 + 1));
   const kind =
     STRATEGY_KIND_BY_ID[portfolio.id] ?? pick(STRATEGY_KINDS, seed, 11);
 

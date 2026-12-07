@@ -2,22 +2,23 @@ import {
   formatAmount,
   formatPercent,
   formatSignedAmount,
-  pluralize,
+  formatCount,
 } from "@/lib/format";
-import { deposited } from "@/lib/money/performance";
-import { isLive, portfolioValue } from "@/lib/portfolios/portfolio";
+import { sumDeposited } from "@/lib/money/performance";
+import { isLive, computePortfolioValue } from "@/lib/portfolios/portfolio";
 import { changeTone } from "@/lib/tone";
 
 import type { Kpi } from "@/types/home";
 import type { Portfolio } from "@/types/portfolios";
 
-const sum = (numbers: number[]) => numbers.reduce((total, n) => total + n, 0);
+const sum = (numbers: number[]) =>
+  numbers.reduce((total, value) => total + value, 0);
 
 export function buildKpis(portfolios: Portfolio[]): Kpi[] {
   const live = portfolios.filter(isLive);
-  const values = live.map(portfolio => portfolioValue(portfolio) ?? 0);
+  const values = live.map(portfolio => computePortfolioValue(portfolio) ?? 0);
   const total = sum(values);
-  const put = sum(live.map(deposited));
+  const put = sum(live.map(sumDeposited));
   const profit = total - put;
   const cash = sum(live.map(portfolio => portfolio.cash));
 
@@ -27,7 +28,7 @@ export function buildKpis(portfolios: Portfolio[]): Kpi[] {
       label: "Total value",
       value: formatAmount(total),
       amount: total,
-      caption: `USDC across ${pluralize(live.length, "live strategy")}`,
+      caption: `USDC across ${formatCount(live.length, "live strategy")}`,
     },
     {
       id: "deposited",

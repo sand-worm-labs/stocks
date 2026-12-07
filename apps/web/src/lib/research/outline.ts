@@ -14,11 +14,14 @@ export const SECTION_IDS = [
 
 export type SectionId = (typeof SECTION_IDS)[number];
 
-export const sectionNumber = (id: SectionId) => SECTION_IDS.indexOf(id) + 1;
+export const getSectionNumber = (id: SectionId) => SECTION_IDS.indexOf(id) + 1;
 
 // A link to one block of the notebook. The notebook's page scrolls to the block named in `block` once the Sandworm app does; until then it opens
 // the notebook at the top. A part with no block links to the notebook itself.
-export const blockLink = (notebookUrl: string, blockId: string | undefined) =>
+export const toBlockLink = (
+  notebookUrl: string,
+  blockId: string | undefined
+) =>
   blockId
     ? `${notebookUrl}${notebookUrl.includes("?") ? "&" : "?"}block=${encodeURIComponent(blockId)}`
     : notebookUrl;

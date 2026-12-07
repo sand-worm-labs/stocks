@@ -1,7 +1,7 @@
 import { ChartLegend } from "@/components/Charts/ChartLegend";
 import { CHART_COLORS } from "@/constants/chart";
 import { formatPercent } from "@/lib/format";
-import { drawdownRows } from "@/lib/report/performance";
+import { buildDrawdownRows } from "@/lib/report/performance";
 import { cn } from "@/lib/utils";
 import type { Report } from "@/types/report";
 
@@ -38,7 +38,10 @@ export function DrawdownSection({
           { label: "You'd panic", color: CHART_COLORS.warning, dashed: true },
         ]}
       />
-      <DrawdownChart rows={drawdownRows(performance)} panic={tolerance.panic} />
+      <DrawdownChart
+        rows={buildDrawdownRows(performance)}
+        panic={tolerance.panic}
+      />
       <h4 className="mt-1.5 text-sm font-medium">
         Range of outcomes over the next year
       </h4>

@@ -3,7 +3,7 @@
 
 export const TRASH_DAYS = 30;
 
-export const daysLeftInTrash = (purgesAt: string, now = Date.now()) =>
+export const countDaysLeftInTrash = (purgesAt: string, now = Date.now()) =>
   Math.max(0, Math.ceil((Date.parse(purgesAt) - now) / (24 * 60 * 60 * 1000)));
 
 export function closeSummary({

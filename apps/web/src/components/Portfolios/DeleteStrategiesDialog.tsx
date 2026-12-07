@@ -11,7 +11,7 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { formatAmount, pluralize } from "@/lib/format";
+import { formatAmount, formatCount } from "@/lib/format";
 import { needsSignature } from "@/lib/strategies/delete-many";
 import { TRASH_DAYS } from "@/lib/strategies/manage";
 import type { Portfolio } from "@/types/portfolios";
@@ -26,7 +26,7 @@ type DeleteStrategiesDialogProps = {
   onDone?: () => void;
 };
 
-const names = (portfolios: Portfolio[]) =>
+const joinNames = (portfolios: Portfolio[]) =>
   portfolios.map(({ name }) => name).join(", ");
 
 // Confirms deleting one strategy or several. One alone whose sale the wallet signs is sold here; among others it is left out.
@@ -47,7 +47,7 @@ export function DeleteStrategiesDialog({
   const leftOut = portfolios.filter(portfolio => !targets.includes(portfolio));
   const live = targets.filter(({ status }) => status === "live");
   const title =
-    isOne && first ? first.name : pluralize(targets.length, "strategy");
+    isOne && first ? first.name : formatCount(targets.length, "strategy");
   const confirmLabel = live.length ? "Sell and delete" : "Move to trash";
 
   const remove = async () => {
@@ -68,20 +68,20 @@ export function DeleteStrategiesDialog({
         </DialogDescription>
         {!isOne && (
           <p className="text-ink-200 max-h-32 overflow-y-auto text-sm leading-6">
-            {names(targets)}
+            {joinNames(targets)}
           </p>
         )}
         {live.length > 0 && (
           <p className="text-ink-100 text-sm leading-6">
-            <strong>Live, so closed first:</strong> {names(live)}. Everything
-            held is sold at today&apos;s prices, with the swap fee. The sale
-            can&apos;t be undone.
+            <strong>Live, so closed first:</strong> {joinNames(live)}.
+            Everything held is sold at today&apos;s prices, with the swap fee.
+            The sale can&apos;t be undone.
           </p>
         )}
         {leftOut.length > 0 && (
           <p className="text-ink-400 text-sm leading-6">
-            <strong>Left out:</strong> {names(leftOut)}. Your wallet has to sign
-            the sale, so delete each with its own trash button.
+            <strong>Left out:</strong> {joinNames(leftOut)}. Your wallet has to
+            sign the sale, so delete each with its own trash button.
           </p>
         )}
         {signed ? (

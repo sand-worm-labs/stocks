@@ -4,7 +4,7 @@ import Image from "next/image";
 import { memo, useState } from "react";
 
 import { UsdcMark } from "@/components/UsdcMark/UsdcMark";
-import { stockLogoUrl } from "@/lib/markets/stock";
+import { getStockLogoUrl } from "@/lib/markets/stock";
 import { cn } from "@/lib/utils";
 
 // Memoised: Next's image sets its own src again every time it is drawn, so a logo drawn again for nothing can blink
@@ -29,7 +29,7 @@ export const StockAvatar = memo(function StockAvatar({
     >
       {hasLogo ? (
         <Image
-          src={stockLogoUrl(symbol)}
+          src={getStockLogoUrl(symbol)}
           alt=""
           fill
           unoptimized

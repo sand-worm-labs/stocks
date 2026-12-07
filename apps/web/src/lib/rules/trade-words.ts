@@ -1,7 +1,7 @@
 import { RULE_TYPE } from "@/constants/rules";
 import { formatPercent } from "@/lib/format";
 import { describeCondition } from "@/lib/strategy/describe";
-import { plainCondition } from "@/lib/strategy/explain";
+import { describeRuleCondition } from "@/lib/strategy/explain";
 import type { Condition } from "@/types/strategy";
 
 // The rules about one side of a trade, as the web app has to draw them. Whether one allows a buy, and whether a sale is due, is the API's
@@ -41,11 +41,11 @@ const TRADE_TYPES: string[] = [
 export const isTradeRule = (spec: { type: string }): spec is TradeRule =>
   TRADE_TYPES.includes(spec.type);
 
-const usdc = (value: number) =>
+const formatUsdc = (value: number) =>
   `${value.toLocaleString("en-US", { maximumFractionDigits: 2 })} USDC`;
 
 // "all of a stock that falls 15% in 21 trading days"
-function saleOnFall({
+function describeSaleOnFall({
   fall,
   days,
   share = 1,
@@ -58,11 +58,11 @@ function saleOnFall({
 export function describeTradeRule(spec: TradeRule) {
   switch (spec.type) {
     case RULE_TYPE.maxPerBuy:
-      return `Max ${usdc(spec.amount)} per buy`;
+      return `Max ${formatUsdc(spec.amount)} per buy`;
     case RULE_TYPE.maxInvested:
-      return `Max ${usdc(spec.amount)} invested`;
+      return `Max ${formatUsdc(spec.amount)} invested`;
     case RULE_TYPE.limitBuy:
-      return `Buy ${spec.symbol} at ${usdc(spec.price)} or less`;
+      return `Buy ${spec.symbol} at ${formatUsdc(spec.price)} or less`;
     case RULE_TYPE.buyDip:
       return `Buy only ${formatPercent(spec.fall)} below the ${spec.days}-day high`;
     case RULE_TYPE.buyWhen:
@@ -70,7 +70,7 @@ export function describeTradeRule(spec: TradeRule) {
     case RULE_TYPE.trailingStop:
       return `Trailing stop ${formatPercent(spec.limit)}`;
     case RULE_TYPE.limitSell:
-      return `Sell ${spec.symbol} at ${usdc(spec.price)} or more`;
+      return `Sell ${spec.symbol} at ${formatUsdc(spec.price)} or more`;
     case RULE_TYPE.minHold:
       return `Hold at least ${spec.days} days`;
     case RULE_TYPE.sellBy:
@@ -78,7 +78,7 @@ export function describeTradeRule(spec: TradeRule) {
     case RULE_TYPE.sellWhen:
       return `Sell when ${describeCondition(spec.condition)}`;
     case RULE_TYPE.sellOnFall:
-      return `Sell ${saleOnFall(spec)}`;
+      return `Sell ${describeSaleOnFall(spec)}`;
   }
 }
 
@@ -91,17 +91,17 @@ export function explainTradeRule(spec: TradeRule): {
     case RULE_TYPE.maxPerBuy:
       return {
         lead: "Never",
-        text: `put more than ${usdc(spec.amount)} into one buy.`,
+        text: `put more than ${formatUsdc(spec.amount)} into one buy.`,
       };
     case RULE_TYPE.maxInvested:
       return {
         lead: "Never",
-        text: `have more than ${usdc(spec.amount)} put in altogether.`,
+        text: `have more than ${formatUsdc(spec.amount)} put in altogether.`,
       };
     case RULE_TYPE.limitBuy:
       return {
         lead: "Only",
-        text: `buy ${spec.symbol} at ${usdc(spec.price)} or less.`,
+        text: `buy ${spec.symbol} at ${formatUsdc(spec.price)} or less.`,
       };
     case RULE_TYPE.buyDip:
       return {
@@ -111,7 +111,7 @@ export function explainTradeRule(spec: TradeRule): {
     case RULE_TYPE.buyWhen:
       return {
         lead: "Only",
-        text: `buy while ${plainCondition(spec.condition)}.`,
+        text: `buy while ${describeRuleCondition(spec.condition)}.`,
       };
     case RULE_TYPE.trailingStop:
       return {
@@ -121,7 +121,7 @@ export function explainTradeRule(spec: TradeRule): {
     case RULE_TYPE.limitSell:
       return {
         lead: "Always",
-        text: `tell you to sell ${spec.symbol} at ${usdc(spec.price)} or more.`,
+        text: `tell you to sell ${spec.symbol} at ${formatUsdc(spec.price)} or more.`,
       };
     case RULE_TYPE.minHold:
       return {
@@ -133,12 +133,12 @@ export function explainTradeRule(spec: TradeRule): {
     case RULE_TYPE.sellWhen:
       return {
         lead: "Always",
-        text: `tell you to sell when ${plainCondition(spec.condition)}.`,
+        text: `tell you to sell when ${describeRuleCondition(spec.condition)}.`,
       };
     case RULE_TYPE.sellOnFall:
       return {
         lead: "Always",
-        text: `tell you to sell ${saleOnFall(spec)}.`,
+        text: `tell you to sell ${describeSaleOnFall(spec)}.`,
       };
   }
 }

@@ -48,7 +48,7 @@ const RAIL =
   "flex min-h-0 flex-1 flex-col items-center gap-1 overflow-y-auto pb-3 max-lg:hidden print:hidden";
 
 // A width the person dragged to. It gives way, down to the minimum, when the window can't fit it.
-const dragged = (width: number) => `minmax(14rem,${width}px)`;
+const toDraggedColumn = (width: number) => `minmax(14rem,${width}px)`;
 
 type Studio = {
   // Told by what is in the studio whether it needs room: a list of tiles doesn't, a report does
@@ -176,19 +176,20 @@ export function NotebookLayout({
     return () => window.removeEventListener(SHOW_STUDIO_EVENT, showStudio);
   }, []);
 
-  const studioColumn = () => {
+  const getStudioColumn = () => {
     if (isStudioShut) return SHUT;
-    if (studioWidth) return dragged(studioWidth);
+    if (studioWidth) return toDraggedColumn(studioWidth);
     return needsRoom ? ROOMY : SIDE;
   };
-  const sourcesColumn = () => {
+  const getSourcesColumn = () => {
     if (isSourcesShut) return SHUT;
-    return sourcesWidth ? dragged(sourcesWidth) : SIDE;
+    return sourcesWidth ? toDraggedColumn(sourcesWidth) : SIDE;
   };
-  const left = hasSources ? [sourcesColumn(), GAP] : [];
-  const columns = [...left, MIDDLE, GAP, studioColumn()].join(" ");
+  const left = hasSources ? [getSourcesColumn(), GAP] : [];
+  const columns = [...left, MIDDLE, GAP, getStudioColumn()].join(" ");
   // On a phone the tab says which panel is there
-  const shown = (id: PanelId) => cn(PANEL, tab !== id && "max-lg:hidden");
+  const getPanelClass = (id: PanelId) =>
+    cn(PANEL, tab !== id && "max-lg:hidden");
 
   return (
     <div
@@ -227,7 +228,7 @@ export function NotebookLayout({
         {hasSources && (
           <section
             aria-label="Sources"
-            className={cn(shown("sources"), CARD, "print:hidden")}
+            className={cn(getPanelClass("sources"), CARD, "print:hidden")}
           >
             <PanelHeader
               id="sources"
@@ -257,7 +258,7 @@ export function NotebookLayout({
 
         <section
           aria-label="Chat"
-          className={cn(shown("chat"), CARD, "print:hidden")}
+          className={cn(getPanelClass("chat"), CARD, "print:hidden")}
         >
           {chat}
         </section>
@@ -272,7 +273,7 @@ export function NotebookLayout({
 
         <section
           aria-label="Studio"
-          className={cn(shown("studio"), CARD, "print:!flex")}
+          className={cn(getPanelClass("studio"), CARD, "print:!flex")}
         >
           <PanelHeader
             id="studio"

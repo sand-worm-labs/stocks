@@ -1,7 +1,11 @@
-import { deposited, profit, returnOnDeposit } from "@/lib/money/performance";
+import {
+  sumDeposited,
+  computeProfit,
+  returnOnDeposit,
+} from "@/lib/money/performance";
 import {
   isLive,
-  portfolioValue,
+  computePortfolioValue,
   rankByValue,
 } from "@/lib/portfolios/portfolio";
 import type { Portfolio } from "@/types/portfolios";
@@ -20,21 +24,21 @@ export const OTHER_MODELS_ID = "other";
 
 const SHOWN_MODELS = 5;
 
-const stocksIn = (portfolio: Portfolio) =>
-  (portfolioValue(portfolio) ?? 0) - portfolio.cash;
+const computeStockValue = (portfolio: Portfolio) =>
+  (computePortfolioValue(portfolio) ?? 0) - portfolio.cash;
 
 export function buildAllocation(portfolios: Portfolio[]): AllocationSlice[] {
   const ranked = rankByValue(portfolios);
   const top = ranked.slice(0, SHOWN_MODELS).map((portfolio, index) => ({
     id: portfolio.id,
     label: portfolio.name,
-    value: stocksIn(portfolio),
+    value: computeStockValue(portfolio),
     index,
     change: returnOnDeposit(portfolio),
   }));
   const rest = ranked.slice(SHOWN_MODELS);
   const restPut = rest.reduce(
-    (sum, portfolio) => sum + deposited(portfolio),
+    (sum, portfolio) => sum + sumDeposited(portfolio),
     0
   );
   const others = rest.length
@@ -42,10 +46,15 @@ export function buildAllocation(portfolios: Portfolio[]): AllocationSlice[] {
         {
           id: OTHER_MODELS_ID,
           label: `${rest.length} other ${rest.length === 1 ? "strategy" : "strategies"}`,
-          value: rest.reduce((sum, portfolio) => sum + stocksIn(portfolio), 0),
+          value: rest.reduce(
+            (sum, portfolio) => sum + computeStockValue(portfolio),
+            0
+          ),
           change: restPut
-            ? rest.reduce((sum, portfolio) => sum + profit(portfolio), 0) /
-              restPut
+            ? rest.reduce(
+                (sum, portfolio) => sum + computeProfit(portfolio),
+                0
+              ) / restPut
             : 0,
         },
       ]

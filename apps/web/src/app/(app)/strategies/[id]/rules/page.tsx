@@ -8,7 +8,7 @@ import { getActivity } from "@/lib/activity/source";
 import { getStocks } from "@/lib/markets/source";
 import { getPortfolio } from "@/lib/portfolios/source";
 import { getRules } from "@/lib/rules/source";
-import { specOf } from "@/lib/rules/spec";
+import { toSpec } from "@/lib/rules/spec";
 import { getSession } from "@/lib/session/source";
 import type { ModelDoc } from "@/lib/strategy/document";
 import { getStrategy } from "@/lib/strategy/source";
@@ -35,7 +35,7 @@ export default async function RulesPage({
 
     const doc: ModelDoc = {
       strategy,
-      rules: rules.rules.flatMap(rule => specOf(rule) ?? []),
+      rules: rules.rules.flatMap(rule => toSpec(rule) ?? []),
     };
 
     return (

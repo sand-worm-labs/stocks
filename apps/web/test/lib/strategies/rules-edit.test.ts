@@ -9,7 +9,7 @@ import { BRIEF, market } from "@/lib/pipeline/fixtures";
 import { createLocalPipeline } from "@/lib/pipeline/local";
 import type { RuleSpec } from "@/lib/rules/spec";
 import { FileStore } from "@/lib/store/file";
-import { repeatedKinds } from "@/lib/strategies/rules-edit";
+import { findRepeatedKinds } from "@/lib/strategies/rules-edit";
 import {
   createStrategyService,
   type StrategyService,
@@ -89,7 +89,7 @@ describe("editing a strategy's rules", () => {
 describe("repeatedKinds", () => {
   it("names the kinds that appear more than once", () => {
     expect(
-      repeatedKinds([
+      findRepeatedKinds([
         { type: "approval" },
         { type: "approval" },
         { type: "stop-loss", limit: 0.1 },

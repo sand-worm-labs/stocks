@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import {
   EMPTY_FORM,
-  inputOf,
+  toInput,
   readTickers,
-  whatIsMissing,
+  findMissing,
   withAdded,
 } from "@/lib/baskets/form";
 
@@ -40,18 +40,18 @@ describe("the basket builder", () => {
       weighting: "custom" as const,
       weights: { NVDAc: "3" },
     };
-    expect(inputOf(own).stocks).toEqual([
+    expect(toInput(own).stocks).toEqual([
       { symbol: "NVDAc", weight: 3 },
       { symbol: "AAPLc", weight: 1 },
     ]);
-    expect(inputOf(form).stocks[0]).toEqual({ symbol: "NVDAc" });
+    expect(toInput(form).stocks[0]).toEqual({ symbol: "NVDAc" });
   });
 
   it("says what is missing before it can be saved", () => {
-    expect(whatIsMissing(form)).toBeUndefined();
-    expect(whatIsMissing(EMPTY_FORM)).toBe("Add at least one stock");
+    expect(findMissing(form)).toBeUndefined();
+    expect(findMissing(EMPTY_FORM)).toBe("Add at least one stock");
     expect(
-      whatIsMissing({ ...form, weighting: "custom", weights: { NVDAc: "0" } })
+      findMissing({ ...form, weighting: "custom", weights: { NVDAc: "0" } })
     ).toBe("Every weight has to be above 0");
   });
 });

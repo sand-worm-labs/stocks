@@ -42,7 +42,7 @@ export function reviewOrders({
 }
 
 // What the purchase costs besides the stocks: an example takes the swap fee on top, the pools take theirs out of the price
-export function costLines({
+export function buildCostLines({
   isExample,
   spend,
   total,

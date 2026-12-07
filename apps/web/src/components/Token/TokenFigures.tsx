@@ -14,28 +14,28 @@ export function TokenFigures({
   total,
 }: TokenFiguresProps) {
   const pool = useLiveMarketContext().quotes[address.toLowerCase()];
-  const compact = (value?: number) =>
+  const formatCompact = (value?: number) =>
     value === undefined ? "—" : formatCompactUsd(value);
   const liveVolume = pool?.volume24h ?? volume;
 
   const figures = [
     {
       label: "Market cap",
-      value: compact(marketCap),
+      value: formatCompact(marketCap),
       caption: `Number ${rank} of ${total} on Base`,
     },
     {
       label: "Volume, 24h",
       value: (
         <Flash value={liveVolume}>
-          <span>{compact(liveVolume)}</span>
+          <span>{formatCompact(liveVolume)}</span>
         </Flash>
       ),
       caption: "Traded in the last day",
     },
     {
       label: "Liquidity in its pool",
-      value: <span>{compact(pool?.liquidity)}</span>,
+      value: <span>{formatCompact(pool?.liquidity)}</span>,
       caption: "What a trade moves against",
     },
     {

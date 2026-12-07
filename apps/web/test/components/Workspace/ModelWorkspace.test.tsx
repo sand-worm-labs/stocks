@@ -16,7 +16,7 @@ vi.mock("@/lib/strategies/client", () => ({
   confirmRules: vi.fn(),
   finishResearch: vi.fn().mockResolvedValue({ stage: "researching" }),
   retryResearch: vi.fn(),
-  errorMessage: (error: unknown) => String(error),
+  getErrorMessage: (error: unknown) => String(error),
 }));
 // The studio's list reads what research has left in the conversation
 vi.mock("@/lib/agent/client", () => ({

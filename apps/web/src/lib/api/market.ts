@@ -1,6 +1,6 @@
 import { unstable_rethrow } from "next/navigation";
 
-import { callStocksApi, stocksApiUrl } from "./stocks-api";
+import { callStocksApi, getStocksApiUrl } from "./stocks-api";
 
 let hasSaidItIsMissing = false;
 
@@ -11,7 +11,7 @@ export async function fromMarket<T>(
   fallback: T,
   timeoutMs?: number
 ): Promise<T> {
-  if (!stocksApiUrl()) {
+  if (!getStocksApiUrl()) {
     if (!hasSaidItIsMissing)
       console.error(
         "Market data comes from the Stocks API: set STOCKS_API_URL (and run it, see the README)"
@@ -36,7 +36,7 @@ export const listOf = (items: string[]) =>
   items.map(encodeURIComponent).join(",");
 
 // Asks for a long list a part at a time, since the API takes a limited number per call
-export async function inParts<T>(
+export async function fetchInParts<T>(
   items: string[],
   size: number,
   ask: (part: string[]) => Promise<T[]>
@@ -52,7 +52,10 @@ const EMPTY_KEPT_MS = 2_000;
 
 // One answer shared by everyone asking for the same thing within `keptMs`, or at the same moment. The swap feed asks on every trade it hears,
 // so asking the API each time floods it. An empty answer leaves the last good one in place.
-export function shared<T>(keptMs: number, load: (key: string) => Promise<T[]>) {
+export function createSharedLoader<T>(
+  keptMs: number,
+  load: (key: string) => Promise<T[]>
+) {
   const kept = new Map<string, { until: number; items: T[] }>();
   const loading = new Map<string, Promise<T[]>>();
 

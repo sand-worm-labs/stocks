@@ -120,21 +120,21 @@ const price = (symbol: string) => ({
   symbol,
   indicator: { kind: "price" } as const,
 });
-const asset = (symbol: string): Node => ({ type: "asset", symbol });
+const toAssetNode = (symbol: string): Node => ({ type: "asset", symbol });
 
 export function buildStrategyMockData(
   kind: StrategyKind,
   symbols: string[],
   seed: number
 ): Strategy {
-  const [a = "", b = a, c = b] = symbols;
+  const [first = "", second = first, third = second] = symbols;
   const sma = pick([20, 50, 100], seed, 1);
   const days = pick([20, 30, 60], seed, 3);
   const rsi = pick([25, 30, 35], seed, 5);
   const fall = pick([0.08, 0.1, 0.15], seed, 7);
   const count = Math.max(1, Math.min(2, symbols.length - 1));
   const schedule = pick<Schedule>(["daily", "weekly", "monthly"], seed, 9);
-  const rising = (symbol: string): Condition => ({
+  const toRisingCondition = (symbol: string): Condition => ({
     left: price(symbol),
     op: ">",
     right: { symbol, indicator: { kind: "sma", days: sma } },
@@ -147,7 +147,7 @@ export function buildStrategyMockData(
         schedule,
         root: {
           type: "if",
-          condition: rising(a),
+          condition: toRisingCondition(first),
           then: {
             type: "group",
             name: "Ride the leaders",
@@ -163,7 +163,7 @@ export function buildStrategyMockData(
                 },
                 weight: 70,
               },
-              { node: asset(a), weight: 30 },
+              { node: toAssetNode(first), weight: 30 },
             ],
           },
           else: {
@@ -171,7 +171,7 @@ export function buildStrategyMockData(
             name: "Play it safe",
             weighting: "inverse-volatility",
             days: 20,
-            children: symbols.map(symbol => ({ node: asset(symbol) })),
+            children: symbols.map(symbol => ({ node: toAssetNode(symbol) })),
           },
         },
       };
@@ -182,18 +182,18 @@ export function buildStrategyMockData(
         root: {
           type: "if",
           condition: {
-            left: { symbol: a, indicator: { kind: "rsi", days: 14 } },
+            left: { symbol: first, indicator: { kind: "rsi", days: 14 } },
             op: "<",
             right: { value: rsi },
           },
-          then: asset(a),
+          then: toAssetNode(first),
           else: {
             type: "if",
             condition: {
               all: [
-                rising(b),
+                toRisingCondition(second),
                 {
-                  left: { symbol: c, indicator: { kind: "return", days } },
+                  left: { symbol: third, indicator: { kind: "return", days } },
                   op: ">",
                   right: { value: 0 },
                 },
@@ -203,14 +203,17 @@ export function buildStrategyMockData(
               type: "group",
               name: "Follow the strong two",
               weighting: "equal",
-              children: [{ node: asset(b) }, { node: asset(c) }],
+              children: [
+                { node: toAssetNode(second) },
+                { node: toAssetNode(third) },
+              ],
             },
             else: {
               type: "group",
               name: "Wait it out",
               weighting: "inverse-volatility",
               days: 20,
-              children: symbols.map(symbol => ({ node: asset(symbol) })),
+              children: symbols.map(symbol => ({ node: toAssetNode(symbol) })),
             },
           },
         },
@@ -224,12 +227,15 @@ export function buildStrategyMockData(
           condition: {
             any: [
               {
-                left: { symbol: a, indicator: { kind: "drawdown", days: 30 } },
+                left: {
+                  symbol: first,
+                  indicator: { kind: "drawdown", days: 30 },
+                },
                 op: "<",
                 right: { value: -fall },
               },
               {
-                left: { symbol: b, indicator: { kind: "rsi", days: 14 } },
+                left: { symbol: second, indicator: { kind: "rsi", days: 14 } },
                 op: ">",
                 right: { value: 75 },
               },
@@ -240,7 +246,7 @@ export function buildStrategyMockData(
             type: "group",
             name: "Hold them evenly",
             weighting: "equal",
-            children: symbols.map(symbol => ({ node: asset(symbol) })),
+            children: symbols.map(symbol => ({ node: toAssetNode(symbol) })),
           },
         },
       };
@@ -263,28 +269,28 @@ export function buildStrategyMockData(
         root: {
           type: "if",
           condition: {
-            left: { symbol: a, indicator: { kind: "return", days } },
+            left: { symbol: first, indicator: { kind: "return", days } },
             op: ">",
-            right: { symbol: b, indicator: { kind: "return", days } },
+            right: { symbol: second, indicator: { kind: "return", days } },
           },
           then: {
             type: "group",
-            name: `Lean on ${a}`,
+            name: `Lean on ${first}`,
             weighting: "specified",
             children: [
-              { node: asset(a), weight: 50 },
-              { node: asset(b), weight: 30 },
-              { node: asset(c), weight: 20 },
+              { node: toAssetNode(first), weight: 50 },
+              { node: toAssetNode(second), weight: 30 },
+              { node: toAssetNode(third), weight: 20 },
             ],
           },
           else: {
             type: "group",
-            name: `Lean on ${b}`,
+            name: `Lean on ${second}`,
             weighting: "specified",
             children: [
-              { node: asset(b), weight: 50 },
-              { node: asset(a), weight: 30 },
-              { node: asset(c), weight: 20 },
+              { node: toAssetNode(second), weight: 50 },
+              { node: toAssetNode(first), weight: 30 },
+              { node: toAssetNode(third), weight: 20 },
             ],
           },
         },
@@ -297,10 +303,10 @@ export function buildStrategyMockData(
           type: "if",
           condition: {
             all: [
-              rising(a),
+              toRisingCondition(first),
               {
                 left: {
-                  symbol: a,
+                  symbol: first,
                   indicator: { kind: "volatility", days: 20 },
                 },
                 op: "<",
@@ -312,7 +318,7 @@ export function buildStrategyMockData(
             type: "group",
             name: "Calm and rising",
             weighting: "equal",
-            children: symbols.map(symbol => ({ node: asset(symbol) })),
+            children: symbols.map(symbol => ({ node: toAssetNode(symbol) })),
           },
           else: { type: "cash" },
         },

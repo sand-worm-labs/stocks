@@ -100,5 +100,5 @@ export const ACTIVITY_KIND = {
 export type ActivityKind = keyof typeof ACTIVITY_KIND;
 
 const BASE_SEPOLIA_EXPLORER_URL = "https://sepolia.basescan.org/";
-export const explorerTxUrl = (hash: string) =>
+export const toExplorerTxUrl = (hash: string) =>
   `${BASE_SEPOLIA_EXPLORER_URL}tx/${hash}`;

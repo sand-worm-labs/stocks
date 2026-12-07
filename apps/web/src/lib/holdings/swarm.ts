@@ -12,7 +12,7 @@ const EASE = 0.12;
 const PASSES = 2;
 const FULL_COLOUR_AT = 0.12;
 
-export function radii(values: number[], { w, h }: Size): number[] {
+export function computeRadii(values: number[], { w, h }: Size): number[] {
   const total = values.reduce((sum, value) => sum + value, 0) || 1;
   const widest = MAX_RADIUS_SHARE * Math.min(w, h);
 
@@ -62,23 +62,23 @@ export function step(
 
   for (let pass = 0; pass < PASSES; pass++) {
     for (let i = 0; i < bodies.length; i++) {
-      for (let j = i + 1; j < bodies.length; j++) {
-        const a = bodies[i];
-        const b = bodies[j];
-        if (!a || !b) continue;
-        const dx = b.x - a.x;
-        const dy = b.y - a.y;
+      for (let next = i + 1; next < bodies.length; next++) {
+        const body = bodies[i];
+        const other = bodies[next];
+        if (!body || !other) continue;
+        const dx = other.x - body.x;
+        const dy = other.y - body.y;
         const apart = Math.hypot(dx, dy) || 0.01;
-        const overlap = a.r + b.r + GAP - apart;
+        const overlap = body.r + other.r + GAP - apart;
         if (overlap <= 0) continue;
         const nx = dx / apart;
         const ny = dy / apart;
         // The one held does not give way, so the other moves all of it
-        const aShare = i === held ? 0 : j === held ? 1 : 0.5;
-        a.x -= nx * overlap * aShare;
-        a.y -= ny * overlap * aShare;
-        b.x += nx * overlap * (1 - aShare);
-        b.y += ny * overlap * (1 - aShare);
+        const aShare = i === held ? 0 : next === held ? 1 : 0.5;
+        body.x -= nx * overlap * aShare;
+        body.y -= ny * overlap * aShare;
+        other.x += nx * overlap * (1 - aShare);
+        other.y += ny * overlap * (1 - aShare);
       }
     }
   }
@@ -93,7 +93,7 @@ export function step(
   });
 }
 
-export function gainTint(gainRate: number, alpha = 0.14) {
+export function getGainTint(gainRate: number, alpha = 0.14) {
   const strength =
     alpha + 0.46 * Math.min(Math.abs(gainRate) / FULL_COLOUR_AT, 1);
   return gainRate >= 0

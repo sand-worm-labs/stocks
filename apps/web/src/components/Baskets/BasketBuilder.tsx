@@ -7,7 +7,7 @@ import { BackLink } from "@/components/BackLink/BackLink";
 import { buttonVariants } from "@/components/Button/Button";
 import { PageHeader } from "@/components/PageHeader/PageHeader";
 import { useBasketForm } from "@/hooks/use-basket-form";
-import { whatIsMissing } from "@/lib/baskets/form";
+import { findMissing } from "@/lib/baskets/form";
 import type { PickableStock } from "@/types/baskets";
 import type { StockCategory } from "@/types/markets";
 
@@ -30,7 +30,7 @@ export function BasketBuilder({ id, stocks, categories }: BasketBuilderProps) {
     () => new Map(stocks.map(stock => [stock.symbol, stock])),
     [stocks]
   );
-  const missing = whatIsMissing(form);
+  const missing = findMissing(form);
 
   if (basket.isLoading)
     return <p className="text-ink-400 py-16 text-center">Loading</p>;

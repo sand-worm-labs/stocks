@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { POINTS_PER_YEAR, startingOn, yearRange } from "@/lib/report/what-if";
+import {
+  POINTS_PER_YEAR,
+  simulateFrom,
+  computeYearRange,
+} from "@/lib/report/what-if";
 
 const points = (strategy: number[], bench: number[] = strategy) =>
   strategy.map((value, i) => ({
@@ -11,7 +15,7 @@ const points = (strategy: number[], bench: number[] = strategy) =>
 
 describe("starting on a date with a sum of money", () => {
   it("scales the test's own line to the sum, from that date", () => {
-    const result = startingOn(
+    const result = simulateFrom(
       points([1, 1.2, 1.5, 1.8], [1, 1.1, 1.1, 1.2]),
       500,
       1
@@ -24,8 +28,8 @@ describe("starting on a date with a sum of money", () => {
   });
 
   it("has nothing to show for no money or a start past the end", () => {
-    expect(startingOn(points([1, 2]), 0, 0)).toBeUndefined();
-    expect(startingOn(points([1, 2]), 100, 5)).toBeUndefined();
+    expect(simulateFrom(points([1, 2]), 0, 0)).toBeUndefined();
+    expect(simulateFrom(points([1, 2]), 100, 5)).toBeUndefined();
   });
 });
 
@@ -39,7 +43,7 @@ describe("how a year went", () => {
     );
 
   it("is the same for every stretch when it grew steadily", () => {
-    const range = yearRange(grow(3, 0.1));
+    const range = computeYearRange(grow(3, 0.1));
     expect(range?.bad).toBeCloseTo(0.1);
     expect(range?.typical).toBeCloseTo(0.1);
     expect(range?.good).toBeCloseTo(0.1);
@@ -52,12 +56,12 @@ describe("how a year went", () => {
         (_, i) => 1 + i / 100 + Math.sin(i / 4) * 0.3
       )
     );
-    const range = yearRange(wobble)!;
+    const range = computeYearRange(wobble)!;
     expect(range.bad).toBeLessThan(range.typical);
     expect(range.typical).toBeLessThan(range.good);
   });
 
   it("says nothing without a year of history", () => {
-    expect(yearRange(grow(1, 0.1).slice(0, 40))).toBeUndefined();
+    expect(computeYearRange(grow(1, 0.1).slice(0, 40))).toBeUndefined();
   });
 });

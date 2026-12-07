@@ -30,27 +30,27 @@ const APP_CHAIN_IDS: number[] = APP_CHAINS.map(({ id }) => id);
 // The one file that imports Dynamic's SDK, which is large. It is fetched when a wallet is wanted (see DynamicProviders),
 // so a page doesn't carry it to be shown.
 
-const onlyAppNetworks = <N extends { chainId: number | string }>(
+const keepAppNetworks = <N extends { chainId: number | string }>(
   networks: N[]
 ) => {
   const kept = networks
     .filter(({ chainId }) => APP_CHAIN_IDS.includes(Number(chainId)))
     .sort(
-      (a, b) =>
-        APP_CHAIN_IDS.indexOf(Number(a.chainId)) -
-        APP_CHAIN_IDS.indexOf(Number(b.chainId))
+      (first, second) =>
+        APP_CHAIN_IDS.indexOf(Number(first.chainId)) -
+        APP_CHAIN_IDS.indexOf(Number(second.chainId))
     );
   return kept.length ? kept : networks;
 };
 
 // A path on this site, or nowhere: a sign-in link can't be made to send people to another site
-const safeNext = (next: string | null) =>
+const toSafeNextPath = (next: string | null) =>
   next?.startsWith("/") && !next.startsWith("//") ? next : undefined;
 
 type Publish = (value: Published | undefined) => void;
 
 // The connected wallet, if it is one that can pay on Base. Anything else is told so in words, not with an error from the SDK.
-function ethereumWallet(
+function findEthereumWallet(
   wallet: ReturnType<typeof useDynamicContext>["primaryWallet"]
 ) {
   if (!wallet || !isEthereumWallet(wallet))
@@ -100,12 +100,12 @@ function Bridge({
   });
   const approve = useRef<ApproveWith>({
     switchChain: async chainId => {
-      const current = ethereumWallet(wallet.current);
+      const current = findEthereumWallet(wallet.current);
       if (Number(await current.getNetwork()) !== chainId)
         await current.switchNetwork(chainId);
     },
     sign: async message => {
-      const current = ethereumWallet(wallet.current);
+      const current = findEthereumWallet(wallet.current);
       const client = await current.getWalletClient();
       const address = current.address as `0x${string}`;
       return {
@@ -116,7 +116,7 @@ function Bridge({
   });
 
   const send = useRef<SendTransaction>(async ({ chainId, to, data }) => {
-    const current = ethereumWallet(wallet.current);
+    const current = findEthereumWallet(wallet.current);
     if (Number(await current.getNetwork()) !== chainId)
       await current.switchNetwork(chainId);
     const client = await current.getWalletClient();
@@ -204,7 +204,7 @@ export function DynamicSdk({ publish }: { publish: Publish }) {
 
     if (window.location.pathname === SIGN_IN_PATH) {
       const { onboarded } = (await response.json()) as { onboarded: boolean };
-      const next = safeNext(
+      const next = toSafeNextPath(
         new URLSearchParams(window.location.search).get("next")
       );
       router.replace(
@@ -235,7 +235,7 @@ export function DynamicSdk({ publish }: { publish: Publish }) {
         appLogoUrl: "/logo.svg",
         walletConnectors: [EthereumWalletConnectors],
         networkValidationMode: "always",
-        overrides: { evmNetworks: onlyAppNetworks },
+        overrides: { evmNetworks: keepAppNetworks },
         events: { onAuthSuccess: startSession, onLogout: endSession },
       }}
     >

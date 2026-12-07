@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  aggregateStocks,
+  groupStocks,
   groupHoldingsByModel,
   matchesSearch,
   summarizeHoldings,
@@ -72,7 +72,7 @@ describe("groupHoldingsByModel", () => {
 
 describe("aggregateStocks", () => {
   it("adds a stock up across the models that hold it", () => {
-    const stocksHeld = aggregateStocks(groupHoldingsByModel([a, b], stocks));
+    const stocksHeld = groupStocks(groupHoldingsByModel([a, b], stocks));
     const nvda = stocksHeld.find(({ symbol }) => symbol === "NVDAc");
 
     expect(stocksHeld.map(({ symbol }) => symbol)).toEqual(["NVDAc", "AAPLc"]);

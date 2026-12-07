@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  exposureTo,
-  heldSymbols,
-  portfolioValue,
-  statusText,
+  listExposure,
+  listHeldSymbols,
+  computePortfolioValue,
+  describeStatus,
 } from "@/lib/portfolios/portfolio";
 import type { Portfolio } from "@/types/portfolios";
 
@@ -41,25 +41,28 @@ const unbuildable: Portfolio = {
 
 describe("portfolio", () => {
   it("values a live portfolio as its holdings plus cash, and a draft as nothing", () => {
-    expect(portfolioValue(live)).toBe(200);
-    expect(portfolioValue(draft)).toBeUndefined();
+    expect(computePortfolioValue(live)).toBe(200);
+    expect(computePortfolioValue(draft)).toBeUndefined();
   });
 
   it("collects the stocks held in live portfolios only", () => {
-    expect(Array.from(heldSymbols([live, draft]))).toEqual(["NVDAc", "TSLAc"]);
+    expect(Array.from(listHeldSymbols([live, draft]))).toEqual([
+      "NVDAc",
+      "TSLAc",
+    ]);
   });
 
   it("says what each status is waiting on", () => {
-    expect(statusText(live)).toBe("Live");
-    expect(statusText(draft)).toBe("Waiting for you to confirm rules");
-    expect(statusText(unbuildable)).toBe("Can't be built");
+    expect(describeStatus(live)).toBe("Live");
+    expect(describeStatus(draft)).toBe("Waiting for you to confirm rules");
+    expect(describeStatus(unbuildable)).toBe("Can't be built");
   });
 
   it("finds where a stock is held and how it has done", () => {
-    const [exposure] = exposureTo([live, draft], "NVDAc");
+    const [exposure] = listExposure([live, draft], "NVDAc");
 
     expect(exposure).toMatchObject({ value: 90, weight: 0.45, gain: 10 });
     expect(exposure?.gainRate).toBeCloseTo(0.125);
-    expect(exposureTo([live, draft], "AAPLc")).toEqual([]);
+    expect(listExposure([live, draft], "AAPLc")).toEqual([]);
   });
 });

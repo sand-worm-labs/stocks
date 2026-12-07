@@ -1,4 +1,4 @@
-import { pluralize } from "@/lib/format";
+import { formatCount } from "@/lib/format";
 import type { AgentBlock, QuestionsStatus } from "@/types/agent";
 
 type QuestionsBlockProps = {
@@ -19,7 +19,7 @@ export function QuestionsBlock({
   return (
     <p data-block className="text-ink-400 text-[13px]">
       {status === "open"
-        ? `${pluralize(items.length, "question")} to finish your strategy.`
+        ? `${formatCount(items.length, "question")} to finish your strategy.`
         : CLOSED[status]}
     </p>
   );

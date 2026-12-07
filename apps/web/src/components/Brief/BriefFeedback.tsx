@@ -2,7 +2,7 @@
 
 import type { CSSProperties } from "react";
 
-import { changedPart } from "@/lib/brief/changed-part";
+import { findChangedPart } from "@/lib/brief/changed-part";
 import type { BriefAnalysis } from "@/types/brief";
 
 const CHIP =
@@ -16,7 +16,8 @@ type BriefFeedbackProps = {
   onReplace: (text: string) => void;
 };
 
-const stagger = (index: number) => ({ "--index": index }) as CSSProperties;
+const getStaggerStyle = (index: number) =>
+  ({ "--index": index }) as CSSProperties;
 
 export function BriefFeedback({
   analysis: { status, issues },
@@ -35,7 +36,7 @@ export function BriefFeedback({
         <p className="animate-fade-up text-ink-400 text-sm">{hint}</p>
         <div
           className="animate-fade-up flex flex-col items-start gap-1.5"
-          style={stagger(1)}
+          style={getStaggerStyle(1)}
         >
           {examples.slice(0, 2).map(example => (
             <button
@@ -64,7 +65,7 @@ export function BriefFeedback({
             <p className="text-error text-[13px] leading-5">{message}</p>
             <div className="flex flex-wrap gap-2">
               {fixes.map(fix => {
-                const change = changedPart(text, fix);
+                const change = findChangedPart(text, fix);
                 const isSmall = change.length > 0 && change.length <= 40;
                 return (
                   <button

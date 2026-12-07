@@ -7,7 +7,7 @@ import {
   explainRule,
   type RuleSpec,
   rulesSchema,
-  specOf,
+  toSpec,
 } from "@/lib/rules/spec";
 import type { Portfolio } from "@/types/portfolios";
 
@@ -70,7 +70,7 @@ describe("rules as data", () => {
   it("goes from a rule to its data and back", () => {
     for (const spec of specs) {
       const [reading] = checkRules(portfolio, [spec], stocks);
-      expect(reading && specOf(reading.rule)).toEqual(spec);
+      expect(reading && toSpec(reading.rule)).toEqual(spec);
     }
   });
 
@@ -108,7 +108,7 @@ describe("condition rules", () => {
       ]).success
     ).toBe(false);
     const [reading] = checkRules(portfolio, [spec], climbing);
-    expect(reading && specOf(reading.rule)).toEqual(spec);
+    expect(reading && toSpec(reading.rule)).toEqual(spec);
     expect(explainRule(spec)).toEqual({
       lead: "Never",
       text: "trade while NVDAc's price is above its own 3-day average price.",
@@ -184,7 +184,7 @@ describe("stop-loss and take-profit", () => {
     ] satisfies RuleSpec[]) {
       expect(rulesSchema.safeParse([spec]).success).toBe(true);
       const reading = read(spec);
-      expect(reading && specOf(reading.rule)).toEqual(spec);
+      expect(reading && toSpec(reading.rule)).toEqual(spec);
       expect(explainRule(spec).lead).toBe("Always");
     }
     expect(
@@ -280,7 +280,7 @@ describe("a portfolio stop", () => {
     expect(
       rulesSchema.safeParse([{ type: "portfolio-stop", limit: 0 }]).success
     ).toBe(false);
-    expect(specOf(checkRules(portfolio, [stop], stocks)[0]!.rule)).toEqual(
+    expect(toSpec(checkRules(portfolio, [stop], stocks)[0]!.rule)).toEqual(
       stop
     );
     expect(describeRule(stop)).toBe("Portfolio stop 30%");

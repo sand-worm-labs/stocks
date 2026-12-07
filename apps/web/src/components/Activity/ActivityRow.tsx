@@ -9,7 +9,7 @@ import { CardRow } from "@/components/ui/card";
 import { IconTile } from "@/components/ui/icon-tile";
 import { Tag } from "@/components/ui/tag";
 import { UsdcMark } from "@/components/UsdcMark/UsdcMark";
-import { ACTIVITY_KIND, explorerTxUrl } from "@/constants/activity";
+import { ACTIVITY_KIND, toExplorerTxUrl } from "@/constants/activity";
 import { formatTime } from "@/lib/dates";
 import { formatAmount } from "@/lib/format";
 import { TRADE_SIDE } from "@/lib/money/trade.constants";
@@ -72,7 +72,7 @@ function Receipt({ trade }: { trade: TradeReceipt }) {
               <Address
                 value={tx}
                 kind="tx"
-                href={explorerTxUrl(tx)}
+                href={toExplorerTxUrl(tx)}
                 icon={<BaseMark size={12} />}
               />
             ) : (

@@ -1,6 +1,6 @@
 import { NETWORK_FEE, SWAP_FEE_RATE } from "@/constants/trade";
 
-import { portfolioValue } from "@/lib/portfolios/portfolio";
+import { computePortfolioValue } from "@/lib/portfolios/portfolio";
 import type { Portfolio } from "@/types/portfolios";
 
 export function splitDeposit(
@@ -8,7 +8,7 @@ export function splitDeposit(
   amount: number,
   cap: number
 ) {
-  const total = (portfolioValue(portfolio) ?? 0) + amount;
+  const total = (computePortfolioValue(portfolio) ?? 0) + amount;
   const room = portfolio.holdings.map(({ symbol, value }) => ({
     symbol,
     room: Math.max(cap * total - value, 0),

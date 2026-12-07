@@ -1,6 +1,6 @@
 import type { Time, UTCTimestamp } from "lightweight-charts";
 
-import { returnsOf, type ValuePoint } from "@/lib/money/history";
+import { computeReturns, type ValuePoint } from "@/lib/money/history";
 import type { ChartEvent } from "@/lib/portfolios/chart";
 
 // The strategy's own line: violet by day, white by night, where violet doesn't read
@@ -38,11 +38,11 @@ export const CHIP_MS = 320;
 export type Slot = { id: string; color: string };
 
 export const withAlpha = (hex: string, alpha: number) => {
-  const n = Number.parseInt(hex.slice(1), 16);
-  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha.toFixed(3)})`;
+  const rgb = Number.parseInt(hex.slice(1), 16);
+  return `rgba(${(rgb >> 16) & 255}, ${(rgb >> 8) & 255}, ${rgb & 255}, ${alpha.toFixed(3)})`;
 };
 
-export const isoOf = (seconds: Time) =>
+export const toIsoTime = (seconds: Time) =>
   new Date(Number(seconds) * 1000).toISOString();
 
 export type View = "value" | "return";
@@ -52,26 +52,30 @@ export const VIEWS = [
 ] as const;
 
 // A fund's line: its value as it is, or how far it is from `base`, in percent
-export const plotted = (value: number, base: number, view: View) =>
+export const toPlottedValue = (value: number, base: number, view: View) =>
   view === "return" ? (value / (base || 1) - 1) * 100 : value;
 
 // The strategy's own line: its value, or its return in percent, which money put in or taken out doesn't count towards
 export const ownLine = (points: ValuePoint[], view: View) =>
   view === "return"
-    ? returnsOf(points).map(gain => gain * 100)
+    ? computeReturns(points).map(gain => gain * 100)
     : points.map(({ value }) => value);
 
-export const percent = (value: number) =>
+export const formatPercent = (value: number) =>
   `${value > 0 ? "+" : ""}${value.toFixed(Math.abs(value) < 10 ? 2 : 1)}%`;
 
 export const formatSignedPercentPoints = (value: number) =>
   `${value > 0 ? "+" : ""}${value.toFixed(2)} points`;
 
-export function formats(view: View, biggest: number) {
+export function getFormats(view: View, biggest: number) {
   if (view === "return") {
     return {
-      series: { type: "custom" as const, minMove: 0.01, formatter: percent },
-      axis: percent,
+      series: {
+        type: "custom" as const,
+        minMove: 0.01,
+        formatter: formatPercent,
+      },
+      axis: formatPercent,
     };
   }
   return {
@@ -87,12 +91,12 @@ export function formats(view: View, biggest: number) {
   };
 }
 
-export function risingTimes(times: number[]) {
+export function toRisingTimes(times: number[]) {
   let last = 0;
   return times.map(time => (last = Math.max(time, last + 1)) as UTCTimestamp);
 }
 
-export function markerTimes(times: UTCTimestamp[], events: ChartEvent[]) {
+export function findMarkerTimes(times: UTCTimestamp[], events: ChartEvent[]) {
   return events
     .flatMap(({ time }) => {
       const nearest = times.reduce<UTCTimestamp | undefined>(
@@ -104,7 +108,7 @@ export function markerTimes(times: UTCTimestamp[], events: ChartEvent[]) {
       );
       return nearest === undefined ? [] : [nearest];
     })
-    .sort((a, b) => a - b);
+    .sort((first, second) => first - second);
 }
 
 export const defaultPicked = (ids: string[]): Slot[] =>
@@ -112,7 +116,7 @@ export const defaultPicked = (ids: string[]): Slot[] =>
     ? [{ id: DEFAULT_COMPARED, color: FIRST_COLOR }]
     : [];
 
-export function toggled(picked: Slot[], id: string) {
+export function toggleSlot(picked: Slot[], id: string) {
   let next: Slot[];
   if (picked.some(slot => slot.id === id))
     next = picked.filter(slot => slot.id !== id);

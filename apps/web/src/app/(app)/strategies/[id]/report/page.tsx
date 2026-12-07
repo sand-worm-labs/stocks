@@ -25,7 +25,7 @@ import {
 export const metadata: Metadata = { title: "Results" };
 
 const TONES = { good: "positive", warn: "warning", bad: "negative" } as const;
-const verdictOf = ({
+const toVerdict = ({
   label,
   tone,
 }: {
@@ -92,7 +92,7 @@ export default async function ReportPage({
     >
       <ReportActionBar
         plan={report.plan}
-        verdict={result?.verdict ? verdictOf(result.verdict) : report.verdict}
+        verdict={result?.verdict ? toVerdict(result.verdict) : report.verdict}
       >
         {portfolio.status !== "live" && portfolio.status !== "closed" && (
           <ReviewAndBuy

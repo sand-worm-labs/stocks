@@ -18,7 +18,7 @@ import { tradeError } from "@/hooks/scaffold-eth/use-wallet-trade";
 import { formatPercent } from "@/lib/format";
 import { getOffer, planInvestment } from "@/lib/invest/client";
 import { splitOf } from "@/lib/money/split";
-import { errorMessage } from "@/lib/strategies/client";
+import { getErrorMessage } from "@/lib/strategies/client";
 import { headerIconButtonClassName } from "@/styles/interactive";
 import type {
   InvestRequest,
@@ -71,7 +71,7 @@ export function OfferDialog({
     () =>
       getOffer(offer.address, address)
         .then(setDetail)
-        .catch((error: unknown) => setProblem(errorMessage(error))),
+        .catch((error: unknown) => setProblem(getErrorMessage(error))),
     [offer.address, address]
   );
   useEffect(() => {

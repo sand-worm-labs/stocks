@@ -78,9 +78,9 @@ export function WalletBuyDialog({
           reading={reading}
           min={MIN_BUY_AMOUNT}
           max={max}
-          quick={QUICK_FRACTIONS.map(f => ({
-            label: formatPercent(f),
-            amount: max * f,
+          quick={QUICK_FRACTIONS.map(fraction => ({
+            label: formatPercent(fraction),
+            amount: max * fraction,
           }))}
           note={<GetTestUsdcButton />}
         />

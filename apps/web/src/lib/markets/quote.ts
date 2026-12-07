@@ -1,6 +1,6 @@
-import { fromMarket, inParts, listOf } from "@/lib/api/market";
+import { fromMarket, fetchInParts, listOf } from "@/lib/api/market";
 
-import { underlyingTicker } from "./stock";
+import { getUnderlyingTicker } from "./stock";
 
 // Oldest first, one close a day
 type Quote = {
@@ -14,8 +14,8 @@ type Quote = {
 const TICKERS_PER_CALL = 60;
 
 export async function getQuotes(symbols: string[]) {
-  const tickers = Array.from(new Set(symbols.map(underlyingTicker)));
-  const found = await inParts(tickers, TICKERS_PER_CALL, async part =>
+  const tickers = Array.from(new Set(symbols.map(getUnderlyingTicker)));
+  const found = await fetchInParts(tickers, TICKERS_PER_CALL, async part =>
     Object.entries(
       await fromMarket<Record<string, Quote>>(
         `/market/quotes?tickers=${listOf(part)}`,

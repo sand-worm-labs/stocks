@@ -14,26 +14,28 @@ const DEFAULT_LIQUIDITY = 100_000;
 const MOST_STOCKS = 6;
 const STOP_PAUSE_DAYS = 63;
 
-const norm = (text: string) =>
+const normalizeText = (text: string) =>
   text
     .toLowerCase()
     .replace(/[^a-z0-9 ]+/g, " ")
     .replace(/\s+/g, " ")
     .trim();
-const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+const capitalizeFirst = (text: string) =>
+  text.charAt(0).toUpperCase() + text.slice(1);
 
-function named(items: string[], { stocks, categories }: Market) {
+function findSymbolsNamed(items: string[], { stocks, categories }: Market) {
   return items.flatMap(item => {
-    const wanted = norm(item);
+    const wanted = normalizeText(item);
     const theme = categories.find(
-      ({ id, label }) => norm(label) === wanted || norm(id) === wanted
+      ({ id, label }) =>
+        normalizeText(label) === wanted || normalizeText(id) === wanted
     );
     if (theme) return theme.symbols;
     return stocks
       .filter(
         ({ symbol, name }) =>
-          norm(symbol.replace(/c$/, "")) === wanted ||
-          norm(name).includes(wanted)
+          normalizeText(symbol.replace(/c$/, "")) === wanted ||
+          normalizeText(name).includes(wanted)
       )
       .map(({ symbol }) => symbol);
   });
@@ -46,20 +48,20 @@ export function pickStocks(
   maxShare: number
 ) {
   const buyable = market.stocks.filter(isBuyable);
-  const byLiquidity = (a: Stock, b: Stock) =>
-    (b.liquidity ?? 0) - (a.liquidity ?? 0);
-  const out = new Set(named(avoid, market));
-  const asked = [...new Set(named(include, market))].filter(
+  const compareLiquidity = (first: Stock, second: Stock) =>
+    (second.liquidity ?? 0) - (first.liquidity ?? 0);
+  const out = new Set(findSymbolsNamed(avoid, market));
+  const asked = [...new Set(findSymbolsNamed(include, market))].filter(
     symbol => !out.has(symbol)
   );
   const pool = asked.length
     ? buyable.filter(({ symbol }) => asked.includes(symbol))
     : buyable.filter(({ symbol }) => !out.has(symbol));
   const want = Math.min(MOST_STOCKS, Math.max(2, Math.ceil(1 / maxShare)));
-  return pool.toSorted(byLiquidity).slice(0, want);
+  return pool.toSorted(compareLiquidity).slice(0, want);
 }
 
-export function shares(count: number, maxShare: number) {
+export function splitShares(count: number, maxShare: number) {
   return Array.from({ length: count }, () => Math.min(1 / count, maxShare));
 }
 
@@ -69,8 +71,8 @@ function nameFor(
   maxShare: number | undefined
 ) {
   const base = theme
-    ? sentence(theme)
-    : sentence(brief.trim().split(/\s+/).slice(0, 4).join(" ")).replace(
+    ? capitalizeFirst(theme)
+    : capitalizeFirst(brief.trim().split(/\s+/).slice(0, 4).join(" ")).replace(
         /[.,;:]+$/,
         ""
       );
@@ -101,8 +103,8 @@ function designStrategy(name: string, symbols: string[]): Strategy {
   };
 }
 
-const percent = (fraction: number) => `${Math.round(fraction * 100)}%`;
-const usdc = (amount: number) =>
+const formatPercent = (fraction: number) => `${Math.round(fraction * 100)}%`;
+const formatUsdc = (amount: number) =>
   amount.toLocaleString("en-US", { maximumFractionDigits: 0 });
 
 export function createLocalPipeline(template: Report): Pipeline {
@@ -143,9 +145,9 @@ export function createLocalPipeline(template: Report): Pipeline {
         },
       ];
       const assumed = [
-        !fields.budget && `a budget of ${usdc(DEFAULT_BUDGET)} USDC`,
+        !fields.budget && `a budget of ${formatUsdc(DEFAULT_BUDGET)} USDC`,
         !fields.maxPerStock &&
-          `no more than ${percent(DEFAULT_MAX_SHARE)} in one stock`,
+          `no more than ${formatPercent(DEFAULT_MAX_SHARE)} in one stock`,
         !fields.loss && `a loss limit of −${DEFAULT_LOSS_LIMIT}%`,
         !picked.length && "the most liquid stocks, as none were named",
       ].filter(Boolean);
@@ -201,7 +203,7 @@ export function createLocalPipeline(template: Report): Pipeline {
           market.stocks.find(stock => stock.symbol === symbol && stock.price) ??
           []
       );
-      const weights = shares(chosen.length, maxShare);
+      const weights = splitShares(chosen.length, maxShare);
       const orders = chosen.map(({ symbol, price = 1, liquidity = 1 }, i) => {
         const spend = budget * (weights[i] ?? 0);
         return {
@@ -220,7 +222,7 @@ export function createLocalPipeline(template: Report): Pipeline {
         preview: true,
         verdict: { label: "Example results", tone: "warning" },
         headline: "Your strategy is designed and ready to review.",
-        plan: `Buy ${chosen.length} stocks for ${usdc(invested)} USDC${cash > 0.5 ? ` · keep ${usdc(cash)} USDC as cash` : ""}`,
+        plan: `Buy ${chosen.length} stocks for ${formatUsdc(invested)} USDC${cash > 0.5 ? ` · keep ${formatUsdc(cash)} USDC as cash` : ""}`,
         allocation: [
           ...chosen.map(({ symbol }, i) => ({
             symbol,
@@ -229,7 +231,7 @@ export function createLocalPipeline(template: Report): Pipeline {
           ...(cash > 0.5 ? [{ symbol: "USDC", weight: cash / budget }] : []),
         ],
         summary: [
-          `${usdc(invested)} USDC across ${chosen.map(({ symbol }) => symbol.replace(/c$/, "")).join(", ")}${cash > 0.5 ? `; ${usdc(cash)} USDC stays as cash` : ""}.`,
+          `${formatUsdc(invested)} USDC across ${chosen.map(({ symbol }) => symbol.replace(/c$/, "")).join(", ")}${cash > 0.5 ? `; ${formatUsdc(cash)} USDC stays as cash` : ""}.`,
           "The growth, worst drop and other figures below are an example, not a test of this strategy.",
           fits
             ? `Its example worst drop is inside the −${Math.round(loss * 100)}% you said you could live with.`

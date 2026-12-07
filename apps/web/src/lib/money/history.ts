@@ -16,7 +16,7 @@ export type ValuePoint = {
 
 // How far each point is up on the first, as a fraction. Money put in or taken out along the way counts as neither gain nor loss: each step
 // is measured on what was there before it. Without any, this is simply value / first value - 1.
-export function returnsOf(points: ValuePoint[]): number[] {
+export function computeReturns(points: ValuePoint[]): number[] {
   let growth = 1;
   return points.map((point, i) => {
     const before = points[i - 1]?.value;
@@ -27,7 +27,7 @@ export function returnsOf(points: ValuePoint[]): number[] {
 
 // A wallet strategy over time, from the trades it made and priced only by the market it trades in: at each trade, what it then held at the
 // prices then traded; now, at the pools' prices.
-export function walletHistory(
+export function buildWalletHistory(
   ledger: LedgerLine[],
   pools: Record<string, number>,
   nowMs: number
@@ -40,7 +40,7 @@ export function walletHistory(
   const held = new Map<string, number>();
   const paid = new Map<string, number>();
   let cash = 0;
-  const worth = (priceOf: (symbol: string) => number) =>
+  const computeWorth = (priceOf: (symbol: string) => number) =>
     [...held].reduce(
       (sum, [symbol, units]) => sum + units * priceOf(symbol),
       cash
@@ -63,7 +63,7 @@ export function walletHistory(
     return {
       label: label(time),
       time,
-      value: worth(symbol => paid.get(symbol) ?? 0),
+      value: computeWorth(symbol => paid.get(symbol) ?? 0),
       flow: i === 0 ? undefined : moved,
     };
   });
@@ -72,11 +72,11 @@ export function walletHistory(
     Math.floor(nowMs / 1000),
     (points.at(-1)?.time ?? 0) + 1
   );
-  const now = worth(symbol => pools[symbol] ?? paid.get(symbol) ?? 0);
+  const now = computeWorth(symbol => pools[symbol] ?? paid.get(symbol) ?? 0);
   return [...points, { label: label(time), time, value: now }];
 }
 
-const deposited = ({ holdings, cash }: Portfolio) =>
+const sumDeposited = ({ holdings, cash }: Portfolio) =>
   holdings.reduce((sum, { cost }) => sum + cost, cash);
 
 const MOST_POINTS = 120;
@@ -92,11 +92,11 @@ export function priceAt(prices: PricePoint[], time: number) {
 }
 
 const label = (seconds: number) => {
-  const at = new Date(seconds * 1000).toISOString();
-  return `${formatDay(at)}, ${formatTime(at)}`;
+  const findPointAt = new Date(seconds * 1000).toISOString();
+  return `${formatDay(findPointAt)}, ${formatTime(findPointAt)}`;
 };
 
-function thin<T>(items: T[], most: number) {
+function thinOut<T>(items: T[], most: number) {
   if (items.length <= most) return items;
   return Array.from(
     { length: most },
@@ -128,9 +128,9 @@ export function valueHistory(
     ]),
   ]
     .filter(time => time >= start && time <= now)
-    .sort((a, b) => a - b);
+    .sort((first, second) => first - second);
 
-  const worth = (time: number) =>
+  const computeWorth = (time: number) =>
     portfolio.cash +
     portfolio.holdings.reduce(
       (sum, { symbol, units, entryPrice }) =>
@@ -138,10 +138,10 @@ export function valueHistory(
       0
     );
 
-  return thin(times, most).map(time => ({
+  return thinOut(times, most).map(time => ({
     label: label(time),
     time,
-    value: time === start ? deposited(portfolio) : worth(time),
+    value: time === start ? sumDeposited(portfolio) : computeWorth(time),
   }));
 }
 
@@ -175,8 +175,8 @@ export function fundValues(
 export function sumLines(lines: ValuePoint[][]): ValuePoint[] {
   const times = [
     ...new Set(lines.flatMap(line => line.map(({ time }) => time))),
-  ].sort((a, b) => a - b);
-  const at = (line: ValuePoint[], time: number) => {
+  ].sort((first, second) => first - second);
+  const findPointAt = (line: ValuePoint[], time: number) => {
     let found = line[0];
     for (const point of line) {
       if (point.time > time) break;
@@ -185,9 +185,9 @@ export function sumLines(lines: ValuePoint[][]): ValuePoint[] {
     return found?.value ?? 0;
   };
 
-  const kept = thin(times, MOST_POINTS);
+  const kept = thinOut(times, MOST_POINTS);
   // The money moved since the point kept before this one, whichever of the lines it moved in
-  const flowAt = (time: number, since: number) =>
+  const computeFlowAt = (time: number, since: number) =>
     lines
       .flat()
       .reduce(
@@ -201,7 +201,7 @@ export function sumLines(lines: ValuePoint[][]): ValuePoint[] {
   return kept.map((time, i) => ({
     label: label(time),
     time,
-    value: lines.reduce((sum, line) => sum + at(line, time), 0),
-    flow: flowAt(time, kept[i - 1] ?? time) || undefined,
+    value: lines.reduce((sum, line) => sum + findPointAt(line, time), 0),
+    flow: computeFlowAt(time, kept[i - 1] ?? time) || undefined,
   }));
 }

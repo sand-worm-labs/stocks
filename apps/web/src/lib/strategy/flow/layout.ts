@@ -12,7 +12,7 @@ const TAGS_PER_ROW = 8;
 const EDITABLE_TAGS_PER_ROW = 6;
 const EDITABLE_EXTRA_TAGS = 2;
 
-export function heightOf(
+export function computeHeight(
   { title, detail, chips }: BlockDisplay,
   isRoomy = false
 ) {

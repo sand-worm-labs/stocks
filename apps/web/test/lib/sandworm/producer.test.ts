@@ -5,11 +5,11 @@ import { execFileSync } from "node:child_process";
 import { researchResultSchema } from "@/lib/research/result";
 
 import { createSandwormClient, SandwormError } from "@/lib/sandworm/client";
-import { researchNotebook, RESULT_MARKER } from "@/lib/sandworm/notebooks";
+import { buildResearchNotebook, RESULT_MARKER } from "@/lib/sandworm/notebooks";
 import {
   createSandwormProducer,
-  inputsFor,
-  limitsOf,
+  buildInputs,
+  readLimits,
   type TemplateClient,
 } from "@/lib/sandworm/producer";
 import type { StrategyRecord } from "@/types/store";
@@ -61,7 +61,7 @@ theme = types.ModuleType("sandworm_theme"); theme.chart = lambda *a, **k: None
 sys.modules.update({"plotly": plotly, "plotly.graph_objects": go, "sandworm_theme": theme})
 `;
 
-function runPython(plan: ReturnType<typeof researchNotebook>) {
+function runPython(plan: ReturnType<typeof buildResearchNotebook>) {
   const code = [
     STUBS,
     ...plan.cells
@@ -91,8 +91,8 @@ const hasPython = (() => {
 
 describe("what the strategy asks for", () => {
   it("is read from its rules", () => {
-    expect(limitsOf(record)).toEqual({ stop: 0.2, pause: 63, maxShare: 0.5 });
-    expect(limitsOf({ rules: [] })).toEqual({
+    expect(readLimits(record)).toEqual({ stop: 0.2, pause: 63, maxShare: 0.5 });
+    expect(readLimits({ rules: [] })).toEqual({
       stop: null,
       pause: 63,
       maxShare: undefined,
@@ -100,7 +100,7 @@ describe("what the strategy asks for", () => {
   });
 
   it("gives the notebooks the plan's weights, as the shares the tokens follow, with real prices for them", async () => {
-    const { inputs, panic } = await inputsFor(record, getPrices);
+    const { inputs, panic } = await buildInputs(record, getPrices);
     expect(inputs.weights).toEqual({ NVDA: 0.4, TSLA: 0.4 });
     expect(Object.keys(inputs.closes).sort()).toEqual(["NVDA", "SPY", "TSLA"]);
     expect(panic).toBe(0.2);
@@ -115,7 +115,7 @@ describe("what the strategy asks for", () => {
       ],
     } as StrategyRecord;
     const asked: string[][] = [];
-    const { inputs, skipped } = await inputsFor(
+    const { inputs, skipped } = await buildInputs(
       withToken,
       async tickers => (asked.push(tickers), getPrices(tickers)),
       [{ symbol: "ANTc", name: "Anthropic", preIpo: true, liquidity: 500_000 }]
@@ -152,10 +152,10 @@ describe("what the strategy asks for", () => {
 
   it("refuses a strategy with nothing to test", async () => {
     await expect(
-      inputsFor({ ...record, orders: [] } as StrategyRecord, getPrices)
+      buildInputs({ ...record, orders: [] } as StrategyRecord, getPrices)
     ).rejects.toBeInstanceOf(SandwormError);
     await expect(
-      inputsFor(record, getPrices, [
+      buildInputs(record, getPrices, [
         { symbol: "NVDAc", name: "n", preIpo: true },
         { symbol: "TSLAc", name: "t", preIpo: true },
       ])
@@ -165,10 +165,10 @@ describe("what the strategy asks for", () => {
 
 describe.skipIf(!hasPython)("the notebooks' own test, run in python", () => {
   it("prints a backtest and a risk result that add up", async () => {
-    const { inputs } = await inputsFor(record, getPrices);
+    const { inputs } = await buildInputs(record, getPrices);
     // One notebook, run from top to bottom in one go as Sandworm runs it: the backtest and its chart, then the risk and its chart
     const [backtest, growth, risk, drawdown] = runPython(
-      researchNotebook(inputs)
+      buildResearchNotebook(inputs)
     );
 
     expect(backtest).toMatchObject({ kind: "backtest", stops: 0 });
@@ -196,7 +196,7 @@ describe.skipIf(!hasPython)("the notebooks' own test, run in python", () => {
   });
 
   it("sells everything when the portfolio stop is hit, and waits before buying again", async () => {
-    const { inputs } = await inputsFor(record, getPrices);
+    const { inputs } = await buildInputs(record, getPrices);
     // Prices that halve on day 100 and then stay flat
     const crash = Object.fromEntries(
       Object.entries(inputs.closes).map(([ticker, series]) => [
@@ -207,7 +207,7 @@ describe.skipIf(!hasPython)("the notebooks' own test, run in python", () => {
       ])
     );
     const [, , risk] = runPython(
-      researchNotebook({ ...inputs, closes: crash })
+      buildResearchNotebook({ ...inputs, closes: crash })
     );
     expect(risk).toMatchObject({ kind: "risk", stops: 1 });
   });

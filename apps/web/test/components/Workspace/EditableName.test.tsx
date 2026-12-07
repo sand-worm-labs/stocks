@@ -8,7 +8,7 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("@/lib/strategies/client", () => ({
   renameStrategy: vi.fn(),
-  errorMessage: (error: unknown) => String(error),
+  getErrorMessage: (error: unknown) => String(error),
 }));
 
 describe("EditableName", () => {

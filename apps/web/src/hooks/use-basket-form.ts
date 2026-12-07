@@ -13,11 +13,11 @@ import {
 import {
   BasketForm,
   EMPTY_FORM,
-  formOf,
-  inputOf,
+  toForm,
+  toInput,
   withAdded,
 } from "@/lib/baskets/form";
-import { errorMessage } from "@/lib/strategies/client";
+import { getErrorMessage } from "@/lib/strategies/client";
 import type { BasketSuggestion } from "@/types/baskets";
 
 /// The basket being designed: read when it is a saved one, changed on screen, and kept only when saved
@@ -32,8 +32,8 @@ export function useBasketForm(id?: string) {
   useEffect(() => {
     if (!id) return;
     getBasket(id)
-      .then(basket => setForm(formOf(basket)))
-      .catch((error: unknown) => setProblem(errorMessage(error)))
+      .then(basket => setForm(toForm(basket)))
+      .catch((error: unknown) => setProblem(getErrorMessage(error)))
       .finally(() => setIsLoading(false));
   }, [id]);
 
@@ -61,13 +61,13 @@ export function useBasketForm(id?: string) {
   const save = async () => {
     setIsSaving(true);
     try {
-      const input = inputOf(form);
+      const input = toInput(form);
       if (id) await saveBasket(id, input);
       else await createBasket(input);
       toast.success("Draft saved");
       router.push("/invest");
     } catch (error) {
-      toast.error("Couldn't save it", { description: errorMessage(error) });
+      toast.error("Couldn't save it", { description: getErrorMessage(error) });
       setIsSaving(false);
     }
   };
@@ -78,7 +78,9 @@ export function useBasketForm(id?: string) {
       await deleteBasket(id);
       router.push("/invest");
     } catch (error) {
-      toast.error("Couldn't delete it", { description: errorMessage(error) });
+      toast.error("Couldn't delete it", {
+        description: getErrorMessage(error),
+      });
     }
   };
 

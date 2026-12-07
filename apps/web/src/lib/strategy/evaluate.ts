@@ -9,7 +9,7 @@ import { read } from "./indicators";
 
 const DEFAULT_VOLATILITY_DAYS = 20;
 
-const scaled = (weights: Weights, share: number): Weights =>
+const scaleWeights = (weights: Weights, share: number): Weights =>
   Object.fromEntries(
     Object.entries(weights).map(([symbol, weight]) => [symbol, weight * share])
   );
@@ -22,27 +22,27 @@ const merge = (parts: Weights[]) => {
   return total;
 };
 
-export function holds(
+export function isConditionTrue(
   condition: Condition,
   history: History,
   at: number
 ): boolean {
   if ("all" in condition)
-    return condition.all.every(part => holds(part, history, at));
+    return condition.all.every(part => isConditionTrue(part, history, at));
   if ("any" in condition)
-    return condition.any.some(part => holds(part, history, at));
+    return condition.any.some(part => isConditionTrue(part, history, at));
   const { left, op, right } = condition;
-  const a = read(history[left.symbol], at, left.indicator);
-  const b =
+  const leftValue = read(history[left.symbol], at, left.indicator);
+  const rightValue =
     "value" in right
       ? right.value
       : read(history[right.symbol], at, right.indicator);
   // With no reading yet, a condition is not met, and its else-branch is taken
-  if (a === undefined || b === undefined) return false;
-  return op === ">" ? a > b : a < b;
+  if (leftValue === undefined || rightValue === undefined) return false;
+  return op === ">" ? leftValue > rightValue : leftValue < rightValue;
 }
 
-function shares(
+function computeShares(
   node: Extract<Node, { type: "group" }>,
   history: History,
   at: number
@@ -85,17 +85,17 @@ export function evaluate(node: Node, history: History, at: number): Weights {
 
     case "group": {
       if (!node.children.length) return {};
-      const split = shares(node, history, at);
+      const split = computeShares(node, history, at);
       return merge(
         node.children.map(({ node: child }, i) =>
-          scaled(evaluate(child, history, at), split[i] ?? 0)
+          scaleWeights(evaluate(child, history, at), split[i] ?? 0)
         )
       );
     }
 
     case "if":
       return evaluate(
-        holds(node.condition, history, at) ? node.then : node.else,
+        isConditionTrue(node.condition, history, at) ? node.then : node.else,
         history,
         at
       );
@@ -110,8 +110,10 @@ export function evaluate(node: Node, history: History, at: number): Weights {
           (entry): entry is { symbol: string; value: number } =>
             entry.value !== undefined
         )
-        .sort((a, b) =>
-          node.pick === "top" ? b.value - a.value : a.value - b.value
+        .sort((first, second) =>
+          node.pick === "top"
+            ? second.value - first.value
+            : first.value - second.value
         )
         .slice(0, Math.max(node.count, 0));
       if (node.weighting === "inverse-volatility") {
@@ -139,7 +141,7 @@ export function evaluate(node: Node, history: History, at: number): Weights {
 export type Band = { drift: number; every: Schedule };
 
 // The stocks that sit inside a rebalance on day `at`, each with the band it is kept in. A stock inside two takes the inner one.
-export function bandsOf(
+export function findBands(
   node: Node,
   history: History,
   at: number
@@ -148,11 +150,11 @@ export function bandsOf(
     case "group":
       return Object.assign(
         {},
-        ...node.children.map(({ node: child }) => bandsOf(child, history, at))
+        ...node.children.map(({ node: child }) => findBands(child, history, at))
       ) as Record<string, Band>;
     case "if":
-      return bandsOf(
-        holds(node.condition, history, at) ? node.then : node.else,
+      return findBands(
+        isConditionTrue(node.condition, history, at) ? node.then : node.else,
         history,
         at
       );
@@ -163,23 +165,23 @@ export function bandsOf(
           { drift: node.drift, every: node.every },
         ])
       );
-      return { ...own, ...bandsOf(node.child, history, at) };
+      return { ...own, ...findBands(node.child, history, at) };
     }
     default:
       return {};
   }
 }
 
-const conditionSymbols = (condition: Condition): string[] => {
-  if ("all" in condition) return condition.all.flatMap(conditionSymbols);
-  if ("any" in condition) return condition.any.flatMap(conditionSymbols);
+const listConditionSymbols = (condition: Condition): string[] => {
+  if ("all" in condition) return condition.all.flatMap(listConditionSymbols);
+  if ("any" in condition) return condition.any.flatMap(listConditionSymbols);
   return [
     condition.left.symbol,
     ...("symbol" in condition.right ? [condition.right.symbol] : []),
   ];
 };
 
-export function symbolsOf(node: Node): string[] {
+export function listSymbols(node: Node): string[] {
   switch (node.type) {
     case "asset":
       return [node.symbol];
@@ -188,21 +190,21 @@ export function symbolsOf(node: Node): string[] {
     case "group":
       return [
         ...new Set(
-          node.children.flatMap(({ node: child }) => symbolsOf(child))
+          node.children.flatMap(({ node: child }) => listSymbols(child))
         ),
       ];
     case "if": {
       return [
         ...new Set([
-          ...conditionSymbols(node.condition),
-          ...symbolsOf(node.then),
-          ...symbolsOf(node.else),
+          ...listConditionSymbols(node.condition),
+          ...listSymbols(node.then),
+          ...listSymbols(node.else),
         ]),
       ];
     }
     case "filter":
       return [...new Set(node.from)];
     case "rebalance":
-      return symbolsOf(node.child);
+      return listSymbols(node.child);
   }
 }

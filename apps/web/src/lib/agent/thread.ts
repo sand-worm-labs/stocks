@@ -56,7 +56,7 @@ export const hasWaitingStep = (messages: AgentMessage[]) =>
   );
 
 // The steps of a message that did nothing but keep something in the research, or none
-function keepingSteps({ from, blocks }: AgentMessage) {
+function keepSteps({ from, blocks }: AgentMessage) {
   const [block, ...others] = blocks;
   if (from !== "agent" || others.length || block?.type !== "tool-run") return;
   const isOnlyKeeping = block.steps.every(
@@ -69,8 +69,8 @@ function keepingSteps({ from, blocks }: AgentMessage) {
 export function withKeptTogether(messages: AgentMessage[]) {
   return messages.reduce<AgentMessage[]>((shown, message) => {
     const last = shown.at(-1);
-    const before = last && keepingSteps(last);
-    const next = keepingSteps(message);
+    const before = last && keepSteps(last);
+    const next = keepSteps(message);
     if (!last || !before || !next) return [...shown, message];
 
     const steps = [...before.steps, ...next.steps];
@@ -92,7 +92,7 @@ const hasKept = ({ blocks }: AgentMessage) =>
   );
 
 /// The agent's answers that are in the research already: those it put something there for, since the person last spoke
-export function answersKept(messages: AgentMessage[]) {
+export function findKeptAnswers(messages: AgentMessage[]) {
   const kept = new Set<string>();
   let isKeptThisTurn = false;
   for (const message of messages) {

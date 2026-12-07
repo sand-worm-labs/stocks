@@ -4,7 +4,7 @@ import Image from "next/image";
 import { useState } from "react";
 
 import { SourceMark } from "@/components/SourceLink/SourceMark";
-import { faviconUrl, sourceDomain } from "@/lib/sources/logo";
+import { getFaviconUrl, getSourceDomain } from "@/lib/sources/logo";
 import { cn } from "@/lib/utils";
 
 // A source's real logo when its site has one, and the lettered mark when it hasn't
@@ -18,7 +18,7 @@ export function SourceLogo({
   className?: string;
 }) {
   const [failed, setFailed] = useState(false);
-  const domain = sourceDomain(name, url);
+  const domain = getSourceDomain(name, url);
 
   if (!domain || failed)
     return (
@@ -27,7 +27,7 @@ export function SourceLogo({
 
   return (
     <Image
-      src={faviconUrl(domain)}
+      src={getFaviconUrl(domain)}
       alt=""
       width={24}
       height={24}

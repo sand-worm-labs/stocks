@@ -5,7 +5,7 @@ import { PiDownloadSimple, PiShareNetwork } from "react-icons/pi";
 import { toast } from "sonner";
 
 import { buttonVariants } from "@/components/Button/Button";
-import { errorMessage, shareReport } from "@/lib/strategies/client";
+import { getErrorMessage, shareReport } from "@/lib/strategies/client";
 
 // Save the report as a PDF, or send it to someone. The PDF is the browser's own "save as PDF" of the page, laid out for paper by the print
 // styles, so it is the report as it reads on screen. The link is a signed one that opens the report with no sign-in, and stops working
@@ -42,7 +42,9 @@ export function ReportActions({
         });
       }
     } catch (error) {
-      toast.error("Couldn't make a link", { description: errorMessage(error) });
+      toast.error("Couldn't make a link", {
+        description: getErrorMessage(error),
+      });
     } finally {
       setSharing(false);
     }

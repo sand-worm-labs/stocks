@@ -6,7 +6,7 @@ import type { Portfolio } from "@/types/portfolios";
 import type { Rule } from "@/types/rules";
 import type { ResearchRun } from "@/types/store";
 
-const brief = ({ brief, id }: Portfolio): AgentMessage => ({
+const toBriefMessage = ({ brief, id }: Portfolio): AgentMessage => ({
   id: `${id}-brief`,
   from: "user",
   blocks: [{ type: "text", text: brief }],
@@ -34,8 +34,8 @@ export async function getRulesScript(
   return {
     status: { label: status, tone: "warning" },
     messages: rules.length
-      ? [brief(portfolio)]
-      : [brief(portfolio), noRulesYet],
+      ? [toBriefMessage(portfolio)]
+      : [toBriefMessage(portfolio), noRulesYet],
   };
 }
 
@@ -47,7 +47,7 @@ export async function getResearchScript(
   return {
     status: { label: status, tone: "info" },
     messages: [
-      brief(portfolio),
+      toBriefMessage(portfolio),
       {
         id: `${portfolio.id}-research`,
         from: "agent",
@@ -79,7 +79,7 @@ export async function getReportScript(
   return {
     status: { label: status, tone: "positive" },
     messages: [
-      brief(portfolio),
+      toBriefMessage(portfolio),
       {
         id: `${portfolio.id}-report`,
         from: "agent",
@@ -101,7 +101,7 @@ export async function getLiveResearchScript(
       ? { label: "Research stopped", tone: "negative" }
       : { label: "Researching on Sandworm", tone: "info" },
     messages: [
-      brief(portfolio),
+      toBriefMessage(portfolio),
       {
         id: `${portfolio.id}-research`,
         from: "agent",
@@ -147,7 +147,7 @@ export async function getResultScript(
       tone: TONE_OF_VERDICT[result.verdict?.tone ?? "good"],
     },
     messages: [
-      brief(portfolio),
+      toBriefMessage(portfolio),
       {
         id: `${portfolio.id}-report`,
         from: "agent",
@@ -173,7 +173,7 @@ export async function getCantMeetScript(
   return {
     status: { label: status, tone: "negative" },
     messages: [
-      brief(portfolio),
+      toBriefMessage(portfolio),
       {
         id: `${portfolio.id}-cant-meet`,
         from: "agent",

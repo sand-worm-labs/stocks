@@ -1,16 +1,16 @@
 import { TradingChart } from "@/components/Charts/TradingChart";
 import { Card } from "@/components/ui/card";
-import { benchmarkLines } from "@/lib/benchmarks/compare";
+import { buildBenchmarkLines } from "@/lib/benchmarks/compare";
 import { formatPercent } from "@/lib/format";
 import { withLiveEnd } from "@/lib/money/history";
 import {
   changeOver,
   holdPeriod,
   valueOverWeek,
-  worstDipOf,
+  findWorstDip,
 } from "@/lib/money/performance";
 import type { ChartData } from "@/lib/portfolios/chart";
-import { portfolioValue } from "@/lib/portfolios/portfolio";
+import { computePortfolioValue } from "@/lib/portfolios/portfolio";
 import type { Benchmark } from "@/types/benchmarks";
 import type { Portfolio } from "@/types/portfolios";
 
@@ -30,11 +30,15 @@ export function ValueCard({
 }: ValueCardProps) {
   const real = chart?.histories[portfolio.id];
   const points = real
-    ? withLiveEnd(real, portfolioValue(portfolio) ?? 0, new Date(now).getTime())
+    ? withLiveEnd(
+        real,
+        computePortfolioValue(portfolio) ?? 0,
+        new Date(now).getTime()
+      )
     : valueOverWeek(portfolio, now);
   // With a real line, the heading is read from it, so the words and the drawing can't disagree
   const change = real ? changeOver(points) : (portfolio.weekChange ?? 0);
-  const dip = real ? worstDipOf(points) : (portfolio.worstDip ?? 0);
+  const dip = real ? findWorstDip(points) : (portfolio.worstDip ?? 0);
   const period = real ? "since you bought" : holdPeriod(portfolio, now).text;
 
   return (
@@ -45,7 +49,7 @@ export function ValueCard({
       </h3>
       <TradingChart
         points={points}
-        lines={benchmarkLines(
+        lines={buildBenchmarkLines(
           benchmarks,
           points,
           real ? chart?.funds : undefined

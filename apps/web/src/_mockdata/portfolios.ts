@@ -25,7 +25,7 @@ const REFERENCE_PRICES: Record<string, number> = {
 };
 export const STOCK_POOL = Object.keys(REFERENCE_PRICES);
 
-function bought(symbol: string, cost: number, rise: number): Holding {
+function createHolding(symbol: string, cost: number, rise: number): Holding {
   const price = REFERENCE_PRICES[symbol] ?? 100;
   const entryPrice = round(price / (1 + rise));
   const units = round(cost / entryPrice, 4);
@@ -102,20 +102,20 @@ const NOUNS = [
   "mix",
   "bets",
 ];
-const modelName = (i: number) =>
+const getModelName = (i: number) =>
   THEMES[i] ??
   `${ADJECTIVES[i % ADJECTIVES.length]} ${NOUNS[Math.floor(i / ADJECTIVES.length) % NOUNS.length]} ${i + 1}`;
 const SPLIT = [0.34, 0.26, 0.2];
 const DRAFT_STAGES = ["researching", "rules", "ready", "rules"] as const;
 
 const TRIPLES = STOCK_POOL.flatMap((first, i) =>
-  STOCK_POOL.slice(i + 1).flatMap((second, j) =>
-    STOCK_POOL.slice(i + j + 2).map(third => [first, second, third])
+  STOCK_POOL.slice(i + 1).flatMap((second, offset) =>
+    STOCK_POOL.slice(i + offset + 2).map(third => [first, second, third])
   )
 );
-const stocksFor = (i: number) => TRIPLES[(i * 37) % TRIPLES.length] ?? [];
+const pickStocks = (i: number) => TRIPLES[(i * 37) % TRIPLES.length] ?? [];
 
-function generatedModel(name: string, i: number): Portfolio {
+function generateModel(name: string, i: number): Portfolio {
   const day = String(1 + (i % 19)).padStart(2, "0");
   const base = {
     id: name
@@ -142,8 +142,12 @@ function generatedModel(name: string, i: number): Portfolio {
   return {
     ...base,
     status: "live",
-    holdings: stocksFor(i).map((symbol, n) =>
-      bought(symbol, round(size * (SPLIT[n] ?? 0.2)), drift + n * 0.01)
+    holdings: pickStocks(i).map((symbol, position) =>
+      createHolding(
+        symbol,
+        round(size * (SPLIT[position] ?? 0.2)),
+        drift + position * 0.01
+      )
     ),
     cash: round(size * 0.2),
     startedAt: `2026-11-${day}T10:00:00`,
@@ -161,10 +165,10 @@ const BASE_MODELS: Portfolio[] = [
       "Grow 6,000 USDC with robotics over 3+ years. Max 20% in any one stock, only stocks with $100K+ liquidity on Base. I'd panic at −20%. Ask before buying.",
     status: "live",
     holdings: [
-      bought("NVDAc", 900, 0.041),
-      bought("AMZNc", 900, 0.035),
-      bought("GOOGLc", 900, 0.028),
-      bought("TSLAc", 900, -0.048),
+      createHolding("NVDAc", 900, 0.041),
+      createHolding("AMZNc", 900, 0.035),
+      createHolding("GOOGLc", 900, 0.028),
+      createHolding("TSLAc", 900, -0.048),
     ],
     cash: 2400,
     createdAt: "2026-11-18T14:55:00",
@@ -181,10 +185,10 @@ const BASE_MODELS: Portfolio[] = [
       "Put 5,000 USDC into the strongest of 9 big stocks, held more evenly the steadier they are. Rebalance when one drifts, sell what falls out of favour, and if the whole strategy falls 30% from its high, sell everything and wait. Trade automatically.",
     status: "live",
     holdings: [
-      bought("AAPLc", 1725, 0.021),
-      bought("LLYc", 1335, 0.038),
-      bought("AMZNc", 1135, -0.012),
-      bought("METAc", 805, 0.016),
+      createHolding("AAPLc", 1725, 0.021),
+      createHolding("LLYc", 1335, 0.038),
+      createHolding("AMZNc", 1135, -0.012),
+      createHolding("METAc", 805, 0.016),
     ],
     cash: 150,
     createdAt: "2026-11-21T10:20:00",
@@ -200,9 +204,9 @@ const BASE_MODELS: Portfolio[] = [
       "Grow 7,000 USDC in big tech over 3+ years. Max 35% in any one stock. I'd panic at −20%. Ask before buying.",
     status: "live",
     holdings: [
-      bought("AAPLc", 1725, 0.043),
-      bought("METAc", 1650, -0.045),
-      bought("NFLXc", 1425, 0.032),
+      createHolding("AAPLc", 1725, 0.043),
+      createHolding("METAc", 1650, -0.045),
+      createHolding("NFLXc", 1425, 0.032),
     ],
     cash: 2250,
     createdAt: "2026-11-12T13:40:00",
@@ -218,9 +222,9 @@ const BASE_MODELS: Portfolio[] = [
       "Put 3,800 USDC into memory chips and space for 3 years. Max 40% in one company. Ask before buying.",
     status: "live",
     holdings: [
-      bought("SNDKc", 960, 0.125),
-      bought("SKHYc", 900, -0.067),
-      bought("SPCXc", 840, -0.143),
+      createHolding("SNDKc", 960, 0.125),
+      createHolding("SKHYc", 900, -0.067),
+      createHolding("SPCXc", 840, -0.143),
     ],
     cash: 1200,
     createdAt: "2026-11-14T10:05:00",
@@ -236,9 +240,9 @@ const BASE_MODELS: Portfolio[] = [
       "Put 2,800 USDC into companies that hold crypto. Max 40% in one stock. Ask before buying.",
     status: "live",
     holdings: [
-      bought("MSTRc", 840, 0.143),
-      bought("CRCLc", 720, -0.083),
-      bought("BCOINc", 600, -0.2),
+      createHolding("MSTRc", 840, 0.143),
+      createHolding("CRCLc", 720, -0.083),
+      createHolding("BCOINc", 600, -0.2),
     ],
     cash: 720,
     createdAt: "2026-11-16T15:50:00",
@@ -277,7 +281,7 @@ const BASE_MODELS: Portfolio[] = [
 export function buildPortfoliosMockData(total: number): Portfolio[] {
   const made = Array.from(
     { length: Math.max(total - BASE_MODELS.length, 0) },
-    (_, i) => generatedModel(modelName(i), i)
+    (_, i) => generateModel(getModelName(i), i)
   );
   return [...BASE_MODELS.slice(0, total), ...made];
 }

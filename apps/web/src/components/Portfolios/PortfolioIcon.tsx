@@ -1,4 +1,4 @@
-import { iconFor } from "@/lib/portfolios/icon";
+import { pickIcon } from "@/lib/portfolios/icon";
 import { cn } from "@/lib/utils";
 
 type PortfolioIconProps = {
@@ -14,7 +14,7 @@ export function PortfolioIcon({
   className,
   size = 20,
 }: PortfolioIconProps) {
-  const Icon = iconFor(name, brief);
+  const Icon = pickIcon(name, brief);
 
   return (
     <span

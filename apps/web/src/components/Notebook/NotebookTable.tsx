@@ -2,7 +2,7 @@ import type { NotebookOutput } from "@/lib/notebook/view";
 
 type Table = Extract<NotebookOutput, { type: "table" }>;
 
-const shown = (value: unknown) =>
+const formatCell = (value: unknown) =>
   typeof value === "object" && value !== null
     ? JSON.stringify(value)
     : String(value ?? "");
@@ -29,7 +29,7 @@ export function NotebookTable({ columns, rows, rowCount }: Table) {
               >
                 {row.map((value, at) => (
                   <td key={at} className="px-2 py-1 whitespace-nowrap">
-                    {shown(value)}
+                    {formatCell(value)}
                   </td>
                 ))}
               </tr>

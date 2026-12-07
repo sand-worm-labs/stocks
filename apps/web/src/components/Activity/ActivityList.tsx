@@ -2,7 +2,7 @@ import { Card } from "@/components/ui/card";
 import { EmptyResults } from "@/components/ui/empty-results";
 import { ACTIVITY_EMPTY, type ActivityFilter } from "@/constants/activity";
 import { groupByDay, summarizeDay } from "@/lib/activity/filter";
-import { formatAmount, pluralize } from "@/lib/format";
+import { formatAmount, formatCount } from "@/lib/format";
 import type { Activity } from "@/types/activity";
 
 import { ActivityRow } from "./ActivityRow";
@@ -38,7 +38,7 @@ export function ActivityList({
               <h2 className="text-ink-400 text-sm font-medium">{label}</h2>
               {trades && (
                 <span className="text-ink-400 text-xs tabular-nums">
-                  {pluralize(trades.count, "trade")} ·{" "}
+                  {formatCount(trades.count, "trade")} ·{" "}
                   {formatAmount(trades.spend)} USDC
                 </span>
               )}

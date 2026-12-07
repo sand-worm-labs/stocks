@@ -6,7 +6,7 @@ import { createContext, useContext } from "react";
 import { MessageActions } from "@/components/Agent/MessageActions";
 import { SandwormLogo } from "@/components/SandwormLogo/SandwormLogo";
 import { StockAvatar } from "@/components/StockAvatar/StockAvatar";
-import { pluralize } from "@/lib/format";
+import { formatCount } from "@/lib/format";
 
 const MOST_LOGOS = 6;
 
@@ -52,7 +52,7 @@ export function WorkspaceCover({
                 />
               ))}
             </span>
-            {pluralize(sourceCount, "source")}
+            {formatCount(sourceCount, "source")}
           </div>
         </div>
       </div>

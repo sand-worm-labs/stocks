@@ -9,7 +9,7 @@ const RULE_TOOLS = new Set([
 ]);
 
 /// How many steps of a conversation have put something in each of the Studio's panels
-export function stepsByPanel(messages: AgentMessage[]) {
+export function countStepsByPanel(messages: AgentMessage[]) {
   const count = { research: 0, rules: 0 };
   for (const block of messages.flatMap(({ blocks }) => blocks)) {
     if (block.type !== "tool-run") continue;

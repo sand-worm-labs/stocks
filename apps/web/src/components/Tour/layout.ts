@@ -10,20 +10,20 @@ type Placement = { x: number; y: number; side: Side; arrow: number };
 // The arrow stays this far from the card's corners
 const ARROW_INSET = 28;
 
-const clamp = (value: number, low: number, high: number) =>
+const clampValue = (value: number, low: number, high: number) =>
   Math.min(Math.max(value, low), Math.max(low, high));
 
-export const sameRect = (a?: Rect, b?: Rect) =>
-  a === b ||
-  (!!a &&
-    !!b &&
-    a.top === b.top &&
-    a.left === b.left &&
-    a.width === b.width &&
-    a.height === b.height);
+export const isSameRect = (first?: Rect, second?: Rect) =>
+  first === second ||
+  (!!first &&
+    !!second &&
+    first.top === second.top &&
+    first.left === second.left &&
+    first.width === second.width &&
+    first.height === second.height);
 
 // The spotlight: the target with a little air around it, or nothing at the middle of the screen when a step points at nothing
-export function spotlightOf(target: Rect | undefined, view: Size): Rect {
+export function computeSpotlight(target: Rect | undefined, view: Size): Rect {
   if (!target)
     return { top: view.height / 2, left: view.width / 2, width: 0, height: 0 };
   return {
@@ -52,10 +52,18 @@ export function place(
 
   const centreX = target.left + target.width / 2;
   const centreY = target.top + target.height / 2;
-  const x = clamp(centreX - width / 2, MARGIN, view.width - width - MARGIN);
-  const y = clamp(centreY - height / 2, MARGIN, view.height - height - MARGIN);
-  const alongX = clamp(centreX - x, ARROW_INSET, width - ARROW_INSET);
-  const alongY = clamp(centreY - y, ARROW_INSET, height - ARROW_INSET);
+  const x = clampValue(
+    centreX - width / 2,
+    MARGIN,
+    view.width - width - MARGIN
+  );
+  const y = clampValue(
+    centreY - height / 2,
+    MARGIN,
+    view.height - height - MARGIN
+  );
+  const alongX = clampValue(centreX - x, ARROW_INSET, width - ARROW_INSET);
+  const alongY = clampValue(centreY - y, ARROW_INSET, height - ARROW_INSET);
 
   const below = target.top + target.height + PAD + GAP;
   if (below + height + MARGIN <= view.height)

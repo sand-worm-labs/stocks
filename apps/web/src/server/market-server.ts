@@ -28,7 +28,7 @@ const send = (socket: WebSocket, event: MarketEvent) => {
   if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify(event));
 };
 
-const repriced = (pools: PoolQuote[], swaps: Swap[]) => {
+const repricePools = (pools: PoolQuote[], swaps: Swap[]) => {
   const latest = new Map(
     swaps.flatMap(({ token, price }) =>
       price ? [[token, price] as const] : []
@@ -59,7 +59,7 @@ export function createMarket(
     const fresh = await source.pools().catch(() => undefined);
     if (!fresh) return;
     const traded = waiting.filter(({ at }) => at >= started);
-    pools = repriced(fresh, traded);
+    pools = repricePools(fresh, traded);
     tell({ type: "pools", pools });
   };
 
@@ -67,7 +67,7 @@ export function createMarket(
     if (!waiting.length) return;
     const swaps = waiting;
     waiting = [];
-    pools = repriced(pools, swaps);
+    pools = repricePools(pools, swaps);
     tell({ type: "swaps", swaps });
   };
 
@@ -99,7 +99,7 @@ export function createMarket(
     ]);
     if (!pools.length) pools = current;
     const latest = [...swaps]
-      .sort((a, b) => a.at - b.at)
+      .sort((first, second) => first.at - second.at)
       .slice(-SNAPSHOT_SWAPS);
     send(socket, { type: "snapshot", pools: current, swaps: latest });
   });

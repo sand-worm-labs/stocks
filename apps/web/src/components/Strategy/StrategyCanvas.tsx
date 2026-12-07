@@ -15,7 +15,7 @@ import {
   setFilter,
   setRebalance,
   setShare,
-  symbolsIn,
+  listStrategySymbols,
 } from "@/lib/strategy/edit";
 import { toGraph } from "@/lib/strategy/flow/graph";
 import type { Condition, Schedule, Strategy } from "@/types/strategy";
@@ -85,7 +85,8 @@ export function StrategyCanvas({
   );
   const [hovered, setHovered] = useState<string>();
   const seed = useMemo(
-    () => [...new Set([...symbolsIn(strategy), ...symbols])].slice(0, 5),
+    () =>
+      [...new Set([...listStrategySymbols(strategy), ...symbols])].slice(0, 5),
     [strategy, symbols]
   );
 
@@ -170,7 +171,9 @@ export function StrategyCanvas({
             node.data.block === "filter" && {
               onFilter: (patch: FilterChange) =>
                 change.current?.(setFilter(strategy, node.data.path, patch)),
-              choices: [...new Set([...symbols, ...symbolsIn(strategy)])],
+              choices: [
+                ...new Set([...symbols, ...listStrategySymbols(strategy)]),
+              ],
             }),
           ...(editable &&
             node.data.block === "rebalance" && {
@@ -183,7 +186,9 @@ export function StrategyCanvas({
                 change.current?.(
                   setCondition(strategy, node.data.path, condition)
                 ),
-              choices: [...new Set([...symbols, ...symbolsIn(strategy)])],
+              choices: [
+                ...new Set([...symbols, ...listStrategySymbols(strategy)]),
+              ],
             }),
           ...(editable &&
             canRemove(strategy, node.data.path) && {
@@ -197,7 +202,7 @@ export function StrategyCanvas({
       })),
     [graph, strategy, editable, seed, symbols, shift, share, fold]
   );
-  const settable = (node: (typeof checks.nodes)[number]) => {
+  const findSettableType = (node: (typeof checks.nodes)[number]) => {
     const type = node.data.ruleType;
     if (!onRule || node.data.kind !== "rule" || !type) return node;
     const { change, remove, replace } = onRule;
@@ -215,8 +220,8 @@ export function StrategyCanvas({
   };
   const nodes: Node[] = [
     ...blocks,
-    ...checks.nodes.map(settable),
-    ...exits.nodes.map(settable),
+    ...checks.nodes.map(findSettableType),
+    ...exits.nodes.map(findSettableType),
     orders.node,
   ];
   // Every top-level block hangs from the start block, so there is one line down the page and a branch to each

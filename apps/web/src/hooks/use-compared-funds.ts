@@ -4,7 +4,7 @@ import {
   CHIP_MS,
   defaultPicked,
   type Slot,
-  toggled,
+  toggleSlot,
 } from "@/lib/charts/trading";
 
 export type Chip = Slot & { open: boolean; immediate?: boolean };
@@ -21,7 +21,7 @@ export function useComparedFunds(ids: string[]) {
   }, []);
 
   const toggle = (id: string) => {
-    const { next, gone, added } = toggled(picked, id);
+    const { next, gone, added } = toggleSlot(picked, id);
     setPicked(next);
     setChips(current => {
       const out = current.map(chip =>

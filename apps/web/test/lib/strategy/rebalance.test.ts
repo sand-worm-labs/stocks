@@ -1,8 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { backtest } from "@/lib/strategy/backtest";
-import { newBlock, setRebalance, symbolsIn } from "@/lib/strategy/edit";
-import { evaluate, symbolsOf } from "@/lib/strategy/evaluate";
+import { runBacktest } from "@/lib/strategy/backtest";
+import {
+  createBlock,
+  setRebalance,
+  listStrategySymbols,
+} from "@/lib/strategy/edit";
+import { evaluate, listSymbols } from "@/lib/strategy/evaluate";
 import { explainStrategy } from "@/lib/strategy/explain";
 import { fromGraph } from "@/lib/strategy/flow/from-graph";
 import { toGraph } from "@/lib/strategy/flow/graph";
@@ -45,8 +49,11 @@ describe("the rebalance block", () => {
       AAA: 0.5,
       BBB: 0.5,
     });
-    expect(symbolsOf(root)).toEqual(["AAA", "BBB"]);
-    expect(symbolsIn(kept(0.02, "monthly", "daily"))).toEqual(["AAA", "BBB"]);
+    expect(listSymbols(root)).toEqual(["AAA", "BBB"]);
+    expect(listStrategySymbols(kept(0.02, "monthly", "daily"))).toEqual([
+      "AAA",
+      "BBB",
+    ]);
   });
 
   it("says what it does in words, with what is inside it set in under it", () => {
@@ -72,13 +79,18 @@ describe("the rebalance block", () => {
   });
 
   it("starts out as an equal group of the first stocks, and can have its drift and look changed", () => {
-    const node = newBlock({ kind: "rebalance" }, ["AAA", "BBB", "CCC", "DDD"]);
+    const node = createBlock({ kind: "rebalance" }, [
+      "AAA",
+      "BBB",
+      "CCC",
+      "DDD",
+    ]);
     expect(node).toMatchObject({
       type: "rebalance",
       drift: 0.02,
       every: "monthly",
     });
-    expect(symbolsOf(node as Node)).toEqual(["AAA", "BBB", "CCC"]);
+    expect(listSymbols(node as Node)).toEqual(["AAA", "BBB", "CCC"]);
 
     const next = setRebalance(kept(0.02, "monthly", "daily"), "root", {
       drift: 0.05,
@@ -99,7 +111,7 @@ describe("the rebalance block", () => {
       BBB: Array.from({ length: 30 }, () => 100),
     };
     const options = { deposit: 1000, feeRate: 0 };
-    const plain = backtest(
+    const plain = runBacktest(
       { ...kept(0.02, "daily", "monthly"), root: half },
       history,
       options
@@ -107,13 +119,13 @@ describe("the rebalance block", () => {
     expect(plain.trades).toBe(4);
 
     expect(
-      backtest(kept(0.02, "daily", "monthly"), history, options).trades
+      runBacktest(kept(0.02, "daily", "monthly"), history, options).trades
     ).toBeGreaterThan(plain.trades);
     expect(
-      backtest(kept(0.5, "daily", "monthly"), history, options).trades
+      runBacktest(kept(0.5, "daily", "monthly"), history, options).trades
     ).toBe(2);
     expect(
-      backtest(kept(0.02, "monthly", "monthly"), history, options).trades
+      runBacktest(kept(0.02, "monthly", "monthly"), history, options).trades
     ).toBe(plain.trades);
   });
 });

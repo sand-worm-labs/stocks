@@ -15,7 +15,7 @@ import { DraftWorkspace } from "@/components/Workspace/DraftWorkspace";
 import { getActivity } from "@/lib/activity/source";
 import { getCantMeetScript } from "@/lib/agent/source";
 import { getBenchmarks } from "@/lib/benchmarks/source";
-import { stocksNamedIn } from "@/lib/markets/categories";
+import { findNamedStocks } from "@/lib/markets/categories";
 import {
   getCategories,
   getMarketSummary,
@@ -24,7 +24,7 @@ import {
 import { getHeldAddresses } from "@/lib/portfolios/addresses";
 import { getChartData } from "@/lib/portfolios/chart";
 import { getPortfolio } from "@/lib/portfolios/source";
-import { maxWeightOf } from "@/lib/rules/readings";
+import { findMaxWeight } from "@/lib/rules/readings";
 import { getRules } from "@/lib/rules/source";
 import { getSession } from "@/lib/session/source";
 import { getOwnStrategy } from "@/lib/strategies/source";
@@ -60,7 +60,7 @@ export default async function PortfolioPage({
       <CantMeetView
         portfolio={portfolio}
         rules={rules}
-        universe={stocksNamedIn(portfolio.brief, categories, stocks)}
+        universe={findNamedStocks(portfolio.brief, categories, stocks)}
         summary={summary}
         script={script}
       />
@@ -109,7 +109,7 @@ export default async function PortfolioPage({
       />
       <HoldingsTable
         portfolio={portfolio}
-        cap={maxWeightOf(rules) ?? 1}
+        cap={findMaxWeight(rules) ?? 1}
         addresses={addresses}
         mode={session.network.mode}
       />

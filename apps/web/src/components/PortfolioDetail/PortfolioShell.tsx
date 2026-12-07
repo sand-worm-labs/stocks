@@ -9,8 +9,8 @@ import { PriceWarnings } from "@/components/Trading/PriceWarnings";
 import { RecordPendingTrade } from "@/components/Trading/RecordPendingTrade";
 import { SourcesPanel } from "@/components/Workspace/SourcesPanel";
 import { getLiveScript } from "@/lib/agent/source";
-import { portfolioValue } from "@/lib/portfolios/portfolio";
-import { maxWeightOf } from "@/lib/rules/readings";
+import { computePortfolioValue } from "@/lib/portfolios/portfolio";
+import { findMaxWeight } from "@/lib/rules/readings";
 import { getRules } from "@/lib/rules/source";
 import { getSession } from "@/lib/session/source";
 import type { Portfolio } from "@/types/portfolios";
@@ -71,7 +71,7 @@ export async function PortfolioShell({
               <>
                 <AddFundsDialog
                   portfolios={[portfolio]}
-                  cap={maxWeightOf(rules) ?? 1}
+                  cap={findMaxWeight(rules) ?? 1}
                 />
                 <SellDialog portfolio={portfolio} pickable mode={mode} />
               </>
@@ -82,7 +82,7 @@ export async function PortfolioShell({
                 name={portfolio.name}
                 status={portfolio.status}
                 stocks={portfolio.holdings.length}
-                value={(portfolioValue(portfolio) ?? 0) - portfolio.cash}
+                value={(computePortfolioValue(portfolio) ?? 0) - portfolio.cash}
                 cash={portfolio.cash}
                 isWallet={portfolio.trading === "wallet"}
               />

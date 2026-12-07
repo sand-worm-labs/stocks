@@ -12,11 +12,11 @@ import { SegmentedControl } from "@/components/ui/segmented-control";
 import { UsdcMark } from "@/components/UsdcMark/UsdcMark";
 import { SUMMARY_CARD_SURFACE } from "@/constants/cards";
 import { useStoredChoice } from "@/hooks/use-stored-choice";
-import { deposited, profit } from "@/lib/money/performance";
-import { isLive, portfolioValue } from "@/lib/portfolios/portfolio";
+import { sumDeposited, computeProfit } from "@/lib/money/performance";
+import { isLive, computePortfolioValue } from "@/lib/portfolios/portfolio";
 import {
-  countsByView,
-  inView,
+  countByView,
+  isInView,
   PORTFOLIO_SORTS,
   PORTFOLIO_VIEWS,
   type PortfolioSort,
@@ -74,13 +74,19 @@ export function PortfoliosLive({
 
   const running = live.filter(isLive);
   const value = running.reduce(
-    (sum, portfolio) => sum + (portfolioValue(portfolio) ?? 0),
+    (sum, portfolio) => sum + (computePortfolioValue(portfolio) ?? 0),
     0
   );
-  const gained = running.reduce((sum, portfolio) => sum + profit(portfolio), 0);
-  const put = running.reduce((sum, portfolio) => sum + deposited(portfolio), 0);
-  const counts = countsByView(live);
-  const shown = live.filter(portfolio => inView(portfolio, view));
+  const gained = running.reduce(
+    (sum, portfolio) => sum + computeProfit(portfolio),
+    0
+  );
+  const put = running.reduce(
+    (sum, portfolio) => sum + sumDeposited(portfolio),
+    0
+  );
+  const counts = countByView(live);
+  const shown = live.filter(portfolio => isInView(portfolio, view));
   const selection = useSelection(shown);
 
   if (live.length === 0 && !searching) return <PortfoliosEmpty />;

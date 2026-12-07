@@ -1,4 +1,4 @@
 import type { Stock } from "@/types/markets";
 
-export const byLiquidity = (a: Stock, b: Stock) =>
-  (b.liquidity ?? 0) - (a.liquidity ?? 0);
+export const compareLiquidity = (first: Stock, second: Stock) =>
+  (second.liquidity ?? 0) - (first.liquidity ?? 0);

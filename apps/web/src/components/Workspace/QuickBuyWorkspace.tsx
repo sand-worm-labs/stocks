@@ -6,7 +6,7 @@ import { RuleEditor } from "@/components/Rules/RuleEditor";
 import { getRulesScript } from "@/lib/agent/source";
 import { getRules } from "@/lib/rules/source";
 import { getSession } from "@/lib/session/source";
-import { symbolsIn } from "@/lib/strategy/edit";
+import { listStrategySymbols } from "@/lib/strategy/edit";
 import type { Portfolio } from "@/types/portfolios";
 import type { StrategyRecord } from "@/types/store";
 
@@ -33,7 +33,7 @@ export async function QuickBuyWorkspace({
         <SourcesPanel
           strategyId={portfolio.id}
           idea={portfolio.brief}
-          stocks={symbolsIn(own.strategy)}
+          stocks={listStrategySymbols(own.strategy)}
         />
       }
     >
@@ -42,7 +42,7 @@ export async function QuickBuyWorkspace({
         <EditableName id={portfolio.id} name={portfolio.name} />
         <QuickBuy
           id={portfolio.id}
-          symbols={symbolsIn(own.strategy)}
+          symbols={listStrategySymbols(own.strategy)}
           orders={own.stage === "ready" ? own.orders : undefined}
           network={session.network}
         />

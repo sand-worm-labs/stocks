@@ -1,7 +1,7 @@
 import { SWAP_FEE_RATE } from "@/constants/trade";
 
 import type { History, Schedule, Strategy, Weights } from "@/types/strategy";
-import { type Band, bandsOf, evaluate } from "./evaluate";
+import { type Band, findBands, evaluate } from "./evaluate";
 
 const EVERY: Record<Schedule, number> = { daily: 1, weekly: 5, monthly: 21 };
 
@@ -31,7 +31,7 @@ export type Backtest = {
 
 // Running the strategy over past prices. A day's decision uses prices up to the day before and is filled at the day's close, so
 // it never acts on what it could not have known. Each trade pays the swap fee.
-export function backtest(
+export function runBacktest(
   strategy: Strategy,
   history: History,
   {
@@ -68,7 +68,7 @@ export function backtest(
   let bands: Record<string, Band> = {};
 
   const price = (symbol: string, day: number) => history[symbol]?.[day] ?? 0;
-  const worth = (day: number) =>
+  const computeWorth = (day: number) =>
     cash +
     Object.entries(units).reduce(
       (sum, [symbol, held]) => sum + held * price(symbol, day),
@@ -78,9 +78,9 @@ export function backtest(
   for (let day = start; day < days; day++) {
     if (day >= first) {
       if (portfolioStop !== undefined) {
-        if (day === resumeAt) high = worth(day);
-        high = Math.max(high, worth(day));
-        if (day >= resumeAt && worth(day) / high - 1 <= -portfolioStop) {
+        if (day === resumeAt) high = computeWorth(day);
+        high = Math.max(high, computeWorth(day));
+        if (day >= resumeAt && computeWorth(day) / high - 1 <= -portfolioStop) {
           for (const [symbol, held] of Object.entries(units)) {
             if (held === 0) continue;
             const sold = held * price(symbol, day);
@@ -94,14 +94,14 @@ export function backtest(
           exits++;
         }
         if (day < resumeAt) {
-          values.push(worth(day));
+          values.push(computeWorth(day));
           continue;
         }
       }
       const look = (day - first) % step === 0;
       if (look) {
         target = evaluate(strategy.root, history, day - 1);
-        bands = bandsOf(strategy.root, history, day - 1);
+        bands = findBands(strategy.root, history, day - 1);
       }
       // A stock that has fallen or risen far enough from what was paid is sold at once, before anything else is decided
       for (const [symbol, held] of Object.entries(units)) {
@@ -122,7 +122,7 @@ export function backtest(
           trades++;
         }
       }
-      const total = worth(day);
+      const total = computeWorth(day);
       const symbols = new Set([...Object.keys(units), ...Object.keys(target)]);
 
       for (const symbol of symbols) {
@@ -155,7 +155,7 @@ export function backtest(
         trades++;
       }
     }
-    values.push(worth(day));
+    values.push(computeWorth(day));
   }
 
   let peak = values[0] ?? deposit;

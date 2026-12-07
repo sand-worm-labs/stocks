@@ -31,30 +31,32 @@ export class FileStore implements StrategyStore {
   }
 
   // Runs `task` after everything asked before it, so two requests never read the same file and overwrite each other
-  private serial<T>(task: () => Promise<T>) {
+  private runSerially<T>(task: () => Promise<T>) {
     const next = this.queue.then(task, task);
     this.queue = next.catch(() => undefined);
     return next;
   }
 
   list(ownerId: string) {
-    return this.serial(async () =>
+    return this.runSerially(async () =>
       Object.values(await this.read())
         .filter(record => record.ownerId === ownerId)
         .map(completeRecord)
-        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+        .sort((first, second) =>
+          second.createdAt.localeCompare(first.createdAt)
+        )
     );
   }
 
   get(id: string) {
-    return this.serial(async () => {
+    return this.runSerially(async () => {
       const record = (await this.read())[id];
       return record && completeRecord(record);
     });
   }
 
   save(record: StrategyRecord) {
-    return this.serial(async () => {
+    return this.runSerially(async () => {
       const data = await this.read();
       const current = data[record.id];
       if (current && record.revision !== current.revision)

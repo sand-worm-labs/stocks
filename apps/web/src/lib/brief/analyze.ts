@@ -63,7 +63,7 @@ function returnTarget(
   };
 }
 
-function positionsConflict(text: string): BriefIssue | undefined {
+function findPositionsConflict(text: string): BriefIssue | undefined {
   const match = text.match(
     /(\d+)\s*(?:\w+\s+){0,2}?(?:stocks|positions|companies|names)\D{0,40}?(?:at least|min(?:imum)?(?: of)?|each)\D{0,10}?(\d{1,3})\s?%/i
   );
@@ -86,7 +86,7 @@ function positionsConflict(text: string): BriefIssue | undefined {
   };
 }
 
-function lossLimit(
+function findLossLimitIssue(
   text: string,
   { loss }: BriefFields
 ): BriefIssue | undefined {
@@ -119,8 +119,8 @@ export function analyzeBrief(text: string): BriefAnalysis {
 
   const issues = [
     returnTarget(text, fields),
-    positionsConflict(text),
-    lossLimit(text, fields),
+    findPositionsConflict(text),
+    findLossLimitIssue(text, fields),
   ].filter((issue): issue is BriefIssue => !!issue);
   const missing = FIELDS.filter(field => !fields[field]);
   const understood =

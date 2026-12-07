@@ -28,7 +28,7 @@ const url = process.env.TEST_DATABASE_URL;
   };
   const engine = {
     steps: {
-      owned: jest.fn().mockResolvedValue({ id: "a", name: "Robotics" }),
+      getOwned: jest.fn().mockResolvedValue({ id: "a", name: "Robotics" }),
     },
   };
   const notes = () => {

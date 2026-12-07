@@ -3,7 +3,7 @@ import { proseFont, reportFont } from "@/config/fonts";
 import { cn } from "@/lib/utils";
 import type { Finding } from "@/types/design";
 
-const siteOf = (url: string) => new URL(url).hostname.replace(/^www\./, "");
+const getSite = (url: string) => new URL(url).hostname.replace(/^www\./, "");
 
 // What the web said about the idea, each with its source, drawn as the notebook's own text is. Read before the rules, so it is above them.
 export function ResearchFindings({ findings }: { findings: Finding[] }) {
@@ -30,7 +30,7 @@ export function ResearchFindings({ findings }: { findings: Finding[] }) {
               className="text-link underline underline-offset-2"
             >
               <InlineLogo url={url} />
-              {siteOf(url)}
+              {getSite(url)}
             </a>
           </li>
         ))}

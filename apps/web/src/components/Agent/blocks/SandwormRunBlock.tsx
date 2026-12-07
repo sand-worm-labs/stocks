@@ -11,7 +11,7 @@ import {
   PiWarningCircle,
 } from "react-icons/pi";
 
-import { pluralize } from "@/lib/format";
+import { formatCount } from "@/lib/format";
 import type { AgentBlock, RunPart, RunStatus } from "@/types/agent";
 
 import { Thoughts } from "./Thoughts";
@@ -53,7 +53,7 @@ const isFailure = (part: RunPart): part is Part<"error"> =>
   part.type === "error";
 
 // What the shut line says it is doing: the cell it is on, while it is on one
-function statusOf(status: RunStatus, parts: RunPart[]) {
+function describeStatus(status: RunStatus, parts: RunPart[]) {
   const last = parts.at(-1);
   if (status !== "running" || last?.type !== "action")
     return STATUS_TEXT[status];
@@ -172,7 +172,7 @@ export function SandwormRunBlock({
   const progress = (
     <>
       <span role="status" className="text-ink-400 min-w-0 truncate">
-        {statusOf(status, parts)}
+        {describeStatus(status, parts)}
         {isRunning && <Dots />}
       </span>
       {notebookUrl && (
@@ -199,7 +199,7 @@ export function SandwormRunBlock({
           <p className="text-ink-400 text-[12.5px]">Nothing to show yet</p>
         ) : (
           <>
-            <p className="sr-only">{pluralize(steps.length, "step")}</p>
+            <p className="sr-only">{formatCount(steps.length, "step")}</p>
             <ol className="flex flex-col gap-1.5">
               {steps.map((part, index) => (
                 <StepRow

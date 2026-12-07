@@ -2,9 +2,9 @@
 import { describe, expect, it } from "vitest";
 
 import { tradeTotals } from "@/lib/activity/filter";
-import { activityOf } from "@/lib/activity/own";
-import { openingLedger } from "@/lib/money/ledger";
-import { notificationsOf } from "@/lib/notifications/notifications";
+import { listRecordActivity } from "@/lib/activity/own";
+import { buildOpeningLedger } from "@/lib/money/ledger";
+import { toNotifications } from "@/lib/notifications/notifications";
 import type { StrategyRecord } from "@/types/store";
 
 const record = {
@@ -20,7 +20,7 @@ const record = {
 } as StrategyRecord;
 
 describe("a strategy's own activity", () => {
-  const items = activityOf(record);
+  const items = listRecordActivity(record);
 
   it("tells each thing that happened, in order, for that strategy", () => {
     expect(items.map(({ kind }) => kind)).toEqual([
@@ -40,7 +40,7 @@ describe("a strategy's own activity", () => {
   });
 
   it("makes a finished report a notification, with a way to read it", () => {
-    const ready = notificationsOf(items);
+    const ready = toNotifications(items);
     expect(ready.map(({ kind }) => kind)).toEqual(["ready"]);
     expect(ready[0]?.title).toBe("Your report is ready");
     expect(ready[0]?.action).toEqual({
@@ -52,7 +52,10 @@ describe("a strategy's own activity", () => {
 
   it("copes with a strategy saved before events were kept", () => {
     expect(
-      activityOf({ ...record, events: undefined } as unknown as StrategyRecord)
+      listRecordActivity({
+        ...record,
+        events: undefined,
+      } as unknown as StrategyRecord)
     ).toEqual([]);
   });
 });
@@ -75,7 +78,7 @@ describe("activity from a strategy's money", () => {
   } as unknown as StrategyRecord;
 
   it("shows how it started, with its first buy as a trade", () => {
-    const items = activityOf(live);
+    const items = listRecordActivity(live);
     expect(items.map(({ kind }) => kind)).toEqual([
       "started",
       "deposit",
@@ -94,7 +97,7 @@ describe("activity from a strategy's money", () => {
     const record = {
       ...live,
       ledger: [
-        ...openingLedger(live),
+        ...buildOpeningLedger(live),
         { kind: "deposit", usdc: 50, at: "2026-11-25T13:00:00.000Z" },
         {
           kind: "sell",
@@ -108,7 +111,7 @@ describe("activity from a strategy's money", () => {
         { kind: "withdraw", usdc: -20, at: "2026-11-25T15:00:00.000Z" },
       ],
     } as StrategyRecord;
-    const items = activityOf(record);
+    const items = listRecordActivity(record);
     expect(items.map(({ kind }) => kind)).toEqual([
       "started",
       "deposit",
@@ -126,7 +129,7 @@ describe("activity from a strategy's money", () => {
   });
 
   it("counts the trades, what was bought and the fees, so the totals aren't zero", () => {
-    expect(tradeTotals(activityOf(live))).toMatchObject({
+    expect(tradeTotals(listRecordActivity(live))).toMatchObject({
       count: 1,
       spent: 200,
       fees: 0.6,
@@ -135,7 +138,7 @@ describe("activity from a strategy's money", () => {
 
   it("has no money activity before it is trading", () => {
     expect(
-      activityOf({ ...live, status: "draft" } as StrategyRecord).map(
+      listRecordActivity({ ...live, status: "draft" } as StrategyRecord).map(
         ({ kind }) => kind
       )
     ).toEqual(["started"]);

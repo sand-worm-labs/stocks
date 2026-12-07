@@ -23,10 +23,10 @@ import { RESEARCH_EVENT } from "@/constants/research";
 import { type Tone } from "@/constants/tone";
 import { useIdeaCoverage } from "@/hooks/use-idea-coverage";
 import { useResearchThread } from "@/hooks/use-research-thread";
-import { pluralize } from "@/lib/format";
+import { formatCount } from "@/lib/format";
 import {
   confirmRules,
-  errorMessage,
+  getErrorMessage,
   finishResearch,
   skipResearch,
 } from "@/lib/strategies/client";
@@ -140,7 +140,7 @@ export function ModelWorkspace({
         router.refresh();
       } catch (error) {
         return void toast.error("Couldn't finish the research", {
-          description: errorMessage(error),
+          description: getErrorMessage(error),
         });
       }
     }
@@ -161,7 +161,7 @@ export function ModelWorkspace({
       setPhase("researching");
     } catch (error) {
       toast.error("Couldn't confirm the rules", {
-        description: errorMessage(error),
+        description: getErrorMessage(error),
       });
     } finally {
       setConfirming(false);
@@ -169,7 +169,7 @@ export function ModelWorkspace({
   };
 
   // The other way on from the rules: buy what they describe, with nothing researched
-  const buyNow = async () => {
+  const handleBuyNow = async () => {
     if (phase !== "rules" || confirming) return;
     setConfirming(true);
     try {
@@ -178,7 +178,7 @@ export function ModelWorkspace({
       router.refresh();
     } catch (error) {
       toast.error("Couldn't get it ready to buy", {
-        description: errorMessage(error),
+        description: getErrorMessage(error),
       });
     } finally {
       setConfirming(false);
@@ -200,11 +200,11 @@ export function ModelWorkspace({
 
   // The studio opens on what this step is about, and follows the strategy as it moves on. While research runs it is the tiles and
   // what has been made, as the conversation is where to look
-  const sectionOfStep = () => {
+  const getStepSection = () => {
     if (phase === "rules") return "rules";
     return isReportShown ? "report" : null;
   };
-  const step = sectionOfStep();
+  const step = getStepSection();
   const [section, setSection] = useState<string | null>(step);
   const [seenStep, setSeenStep] = useState(step);
   if (step !== seenStep) {
@@ -290,7 +290,7 @@ export function ModelWorkspace({
               {real && (
                 <button
                   type="button"
-                  onClick={buyNow}
+                  onClick={handleBuyNow}
                   disabled={confirming || !hasStocks || !hasBudget}
                   className="text-ink-400 hover:text-ink-100 ml-auto text-sm underline underline-offset-4 disabled:opacity-50"
                 >
@@ -407,7 +407,7 @@ export function ModelWorkspace({
                 made: hasResearch
                   ? {
                       title: "Research notebook",
-                      detail: pluralize(pageCount, "source"),
+                      detail: formatCount(pageCount, "source"),
                     }
                   : undefined,
                 content: researchSection,

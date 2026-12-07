@@ -21,7 +21,7 @@ export function useChatRoom(room: string) {
     let attempt = 0;
     let retry: ReturnType<typeof setTimeout>;
 
-    const again = () => {
+    const retryLater = () => {
       setStatus("offline");
       retry = setTimeout(
         open,
@@ -34,7 +34,7 @@ export function useChatRoom(room: string) {
         cache: "no-store",
       }).catch(() => undefined);
       if (stopped) return;
-      if (!answer?.ok) return again();
+      if (!answer?.ok) return retryLater();
       const { ticket, url } = (await answer.json()) as {
         ticket: string;
         url?: string;
@@ -61,7 +61,7 @@ export function useChatRoom(room: string) {
         else setNotice(event.reason);
       };
       connection.onclose = () => {
-        if (!stopped) again();
+        if (!stopped) retryLater();
       };
     }
 

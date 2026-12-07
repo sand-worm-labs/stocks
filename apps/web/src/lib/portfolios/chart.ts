@@ -9,7 +9,7 @@ import { getBaseTokens } from "@/lib/markets/tokens";
 import {
   valueHistory,
   type ValuePoint,
-  walletHistory,
+  buildWalletHistory,
 } from "@/lib/money/history";
 import { getOwnStrategies } from "@/lib/strategies/source";
 import type { Benchmark } from "@/types/benchmarks";
@@ -28,7 +28,7 @@ export type ChartData = {
 // Funds are asked for a few at a time, so a cold start isn't dozens of requests at once
 const AT_ONCE = 10;
 
-async function inChunks<T, R>(items: T[], run: (item: T) => Promise<R>) {
+async function runInChunks<T, R>(items: T[], run: (item: T) => Promise<R>) {
   const out: R[] = [];
   for (let i = 0; i < items.length; i += AT_ONCE)
     out.push(...(await Promise.all(items.slice(i, i + AT_ONCE).map(run))));
@@ -81,7 +81,11 @@ export async function getChartData(
       const record = own.get(portfolio.id);
       const history =
         portfolio.trading === "wallet"
-          ? walletHistory(record?.ledger ?? [], record?.poolPrices ?? {}, nowMs)
+          ? buildWalletHistory(
+              record?.ledger ?? [],
+              record?.poolPrices ?? {},
+              nowMs
+            )
           : valueHistory(portfolio, prices, nowMs);
       return history ? [[portfolio.id, history] as const] : [];
     })
@@ -89,7 +93,7 @@ export async function getChartData(
 
   const funds = Object.fromEntries(
     (
-      await inChunks(
+      await runInChunks(
         benchmarks,
         async ({ id }) => [id, await getFundHistory(id, window)] as const
       )

@@ -5,7 +5,7 @@ import { useRef, useState } from "react";
 import { PiPencilSimple } from "react-icons/pi";
 import { toast } from "sonner";
 
-import { errorMessage, renameStrategy } from "@/lib/strategies/client";
+import { getErrorMessage, renameStrategy } from "@/lib/strategies/client";
 import { NAME_MAX_LENGTH } from "@/lib/strategies/service";
 import { cn } from "@/lib/utils";
 
@@ -37,7 +37,9 @@ export function EditableName({ id, name }: { id: string; name: string }) {
       router.refresh();
     } catch (error) {
       setShown(before);
-      toast.error("Couldn't rename it", { description: errorMessage(error) });
+      toast.error("Couldn't rename it", {
+        description: getErrorMessage(error),
+      });
     } finally {
       saving.current = false;
     }

@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { getPortfolio } from "@/lib/portfolios/source";
 
-import { backtest } from "@/lib/strategy/backtest";
-import { evaluate, symbolsOf } from "@/lib/strategy/evaluate";
+import { runBacktest } from "@/lib/strategy/backtest";
+import { evaluate, listSymbols } from "@/lib/strategy/evaluate";
 import { parseStrategy } from "@/lib/strategy/schema";
 import { getStrategy } from "@/lib/strategy/source";
 import type { History, Strategy } from "@/types/strategy";
@@ -22,19 +22,19 @@ describe("exits in a backtest", () => {
   const history: History = { AAA: fall };
 
   it("sells a stock that has fallen past the stop-loss, and does not buy it straight back", () => {
-    const stopped = backtest(hold, history, {
+    const stopped = runBacktest(hold, history, {
       feeRate: 0,
       stopLoss: 0.25,
       cooldown: 3,
     });
-    const plain = backtest(hold, history, { feeRate: 0 });
+    const plain = runBacktest(hold, history, { feeRate: 0 });
     expect(stopped.exits).toBe(1);
     expect(stopped.values.at(-1)).toBeLessThan(plain.values.at(-1) ?? 0);
     expect(plain.exits).toBe(0);
   });
 
   it("buys again once the cooldown is over", () => {
-    const stopped = backtest(hold, history, {
+    const stopped = runBacktest(hold, history, {
       feeRate: 0,
       stopLoss: 0.25,
       cooldown: 1,
@@ -44,11 +44,13 @@ describe("exits in a backtest", () => {
 
   it("sells a stock that has risen past the take-profit", () => {
     const up: History = { AAA: [100, 100, 100, 120, 140, 160, 160] };
-    expect(backtest(hold, up, { feeRate: 0, takeProfit: 0.3 }).exits).toBe(1);
+    expect(runBacktest(hold, up, { feeRate: 0, takeProfit: 0.3 }).exits).toBe(
+      1
+    );
   });
 
   it("changes nothing when no exit is given", () => {
-    expect(backtest(hold, history).exits).toBe(0);
+    expect(runBacktest(hold, history).exits).toBe(0);
   });
 });
 
@@ -58,7 +60,7 @@ describe("a stop on the whole portfolio", () => {
   };
 
   it("sells everything once the portfolio is far enough below its high, and sits in cash for the pause", () => {
-    const stopped = backtest(hold, slide, {
+    const stopped = runBacktest(hold, slide, {
       feeRate: 0,
       portfolioStop: 0.2,
       pause: 4,
@@ -66,13 +68,13 @@ describe("a stop on the whole portfolio", () => {
     expect(stopped.exits).toBeGreaterThanOrEqual(1);
     expect(stopped.values[5]).toBeCloseTo(stopped.values[7] ?? 0);
     expect(stopped.values.at(-1)).toBeGreaterThan(
-      backtest(hold, slide, { feeRate: 0 }).values.at(-1) ?? 0
+      runBacktest(hold, slide, { feeRate: 0 }).values.at(-1) ?? 0
     );
   });
 
   it("does nothing while the portfolio stays inside the limit", () => {
     expect(
-      backtest(hold, slide, { feeRate: 0, portfolioStop: 0.6 }).exits
+      runBacktest(hold, slide, { feeRate: 0, portfolioStop: 0.6 }).exits
     ).toBe(0);
   });
 });
@@ -81,7 +83,7 @@ describe("Steady leaders", async () => {
   const portfolio = await getPortfolio("steady-leaders");
   if (!portfolio) throw new Error("Steady leaders is missing");
   const steadyLeadersStrategyMockData = await getStrategy(portfolio);
-  const STEADY_UNIVERSE = symbolsOf(steadyLeadersStrategyMockData.root);
+  const STEADY_UNIVERSE = listSymbols(steadyLeadersStrategyMockData.root);
 
   const rising = (by: number) =>
     Array.from({ length: 300 }, (_, i) => 100 * (1 + by) ** i);
@@ -91,7 +93,7 @@ describe("Steady leaders", async () => {
 
   it("is a valid strategy over the nine stocks", () => {
     expect(parseStrategy(steadyLeadersStrategyMockData).ok).toBe(true);
-    expect([...symbolsOf(steadyLeadersStrategyMockData.root)].sort()).toEqual(
+    expect([...listSymbols(steadyLeadersStrategyMockData.root)].sort()).toEqual(
       [...STEADY_UNIVERSE].sort()
     );
   });
@@ -120,8 +122,8 @@ describe("Steady leaders", async () => {
           ? steadyLeadersStrategyMockData.root.child
           : { type: "cash" },
     };
-    expect(backtest(steadyLeadersStrategyMockData, wobbly).trades).toBeLessThan(
-      backtest(withoutBand, wobbly).trades
-    );
+    expect(
+      runBacktest(steadyLeadersStrategyMockData, wobbly).trades
+    ).toBeLessThan(runBacktest(withoutBand, wobbly).trades);
   });
 });

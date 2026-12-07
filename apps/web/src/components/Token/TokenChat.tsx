@@ -31,7 +31,7 @@ type Item =
   | { kind: "message"; at: number; message: ChatMessage }
   | { kind: "trade"; at: number; swap: Swap };
 
-const clock = (at: number) => formatTime(new Date(at).toISOString());
+const formatClock = (at: number) => formatTime(new Date(at).toISOString());
 
 function TradeBubble({ swap, first }: { swap: Swap; first: boolean }) {
   return (
@@ -45,7 +45,7 @@ function TradeBubble({ swap, first }: { swap: Swap; first: boolean }) {
             dateTime={new Date(swap.at).toISOString()}
             className="tabular-nums"
           >
-            {clock(swap.at)}
+            {formatClock(swap.at)}
           </time>
         </span>
       )}
@@ -90,7 +90,7 @@ function Bubble({
             dateTime={new Date(message.at).toISOString()}
             className="tabular-nums"
           >
-            {clock(message.at)}
+            {formatClock(message.at)}
           </time>
         </span>
       )}
@@ -137,7 +137,7 @@ export function TokenChat({
           .filter(({ token }) => token === address.toLowerCase())
           .map<Item>(swap => ({ kind: "trade", at: swap.at, swap }))
       : [];
-    return [...said, ...traded].sort((a, b) => a.at - b.at);
+    return [...said, ...traded].sort((first, second) => first.at - second.at);
   }, [messages, trades, alerts, address]);
 
   useEffect(() => {

@@ -10,7 +10,7 @@ import { TONE_TEXT_CLASSNAME } from "@/constants/tone";
 import { formatDay } from "@/lib/dates";
 import { formatPercent } from "@/lib/format";
 import { returnOnDeposit } from "@/lib/money/performance";
-import { portfolioValue } from "@/lib/portfolios/portfolio";
+import { computePortfolioValue } from "@/lib/portfolios/portfolio";
 import { changeTone } from "@/lib/tone";
 import { cn } from "@/lib/utils";
 import type { Portfolio } from "@/types/portfolios";
@@ -27,7 +27,7 @@ export function PortfolioPreviewCard({
 }) {
   const { name, status, holdings, startedAt, createdAt, series, note } =
     portfolio;
-  const isBought = portfolioValue(portfolio) !== undefined;
+  const isBought = computePortfolioValue(portfolio) !== undefined;
   const gained = returnOnDeposit(portfolio);
 
   return (

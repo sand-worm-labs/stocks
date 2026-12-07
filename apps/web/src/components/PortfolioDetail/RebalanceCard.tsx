@@ -11,7 +11,7 @@ import { formatAmount, formatPercent } from "@/lib/format";
 import { TRADE_SIDE } from "@/lib/money/trade.constants";
 import {
   applyRebalance,
-  errorMessage,
+  getErrorMessage,
   previewRebalance,
   type RebalancePreview,
 } from "@/lib/strategies/client";
@@ -30,7 +30,7 @@ export function RebalanceCard({ id }: { id: string }) {
       setPreview(await previewRebalance(id));
     } catch (error) {
       toast.error("Couldn't check the balance", {
-        description: errorMessage(error),
+        description: getErrorMessage(error),
       });
     } finally {
       setIsWorking(false);
@@ -47,7 +47,9 @@ export function RebalanceCard({ id }: { id: string }) {
       router.refresh();
     } catch (error) {
       // What changed since it was looked at is said, and it is looked at again rather than applied from what was seen
-      toast.error("Couldn't rebalance", { description: errorMessage(error) });
+      toast.error("Couldn't rebalance", {
+        description: getErrorMessage(error),
+      });
       setPreview(undefined);
     } finally {
       setIsWorking(false);

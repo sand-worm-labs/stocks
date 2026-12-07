@@ -4,7 +4,7 @@ import { PiListChecks, PiSignOut } from "react-icons/pi";
 
 import { HANDLE } from "@/constants/components/strategy/shared";
 import { CHECK_WIDTH, type CheckData } from "@/lib/rules/flow";
-import { countedAs } from "@/lib/rules/readings";
+import { describeCounts } from "@/lib/rules/readings";
 import { cn } from "@/lib/utils";
 
 import { HoverContext, isLit } from "./BlockNode";
@@ -25,9 +25,11 @@ export function ChecksNode({ id, data }: NodeProps<Node<CheckData, "checks">>) {
   } = data;
 
   const counted =
-    noun === "rule" ? countedAs(count, exitCount) : countedAs(0, count);
+    noun === "rule"
+      ? describeCounts(count, exitCount)
+      : describeCounts(0, count);
   const badge = brokenCount
-    ? `${brokenCount} of ${count} broken${exitCount ? ` · ${countedAs(0, exitCount)}` : ""}`
+    ? `${brokenCount} of ${count} broken${exitCount ? ` · ${describeCounts(0, exitCount)}` : ""}`
     : counted;
 
   return (

@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/popover";
 import { SearchField } from "@/components/ui/search-field";
 import { BLOCKS, WEIGHTINGS } from "@/lib/strategy/catalog";
-import { NEEDS_STOCK, type NewBlock, newBlock } from "@/lib/strategy/edit";
+import { NEEDS_STOCK, type NewBlock, createBlock } from "@/lib/strategy/edit";
 import { cn } from "@/lib/utils";
 import type { Node } from "@/types/strategy";
 
@@ -53,7 +53,7 @@ export function AddBlockMenu({ to, seed, symbols, onAdd }: AddBlockMenuProps) {
     setQuery("");
   };
   const add = (block: NewBlock) => {
-    const node = newBlock(block, seed);
+    const node = createBlock(block, seed);
     if (!node) return;
     onAdd(node);
     close();

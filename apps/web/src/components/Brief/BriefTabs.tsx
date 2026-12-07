@@ -24,11 +24,11 @@ const TABS: { tab: BriefTab; label: string; title: string }[] = [
 
 type BriefTabsProps = { orb: ReactNode; panels: Record<BriefTab, ReactNode> };
 
-const hrefOf = (tab: BriefTab) => routeHref(tab) ?? "/";
+const getHref = (tab: BriefTab) => routeHref(tab) ?? "/";
 
 // Next keeps its router in step with an address set this way, so `usePathname` follows it and the tab changes without a request
 const switchTo = (tab: BriefTab) =>
-  window.history.pushState(null, "", hrefOf(tab));
+  window.history.pushState(null, "", getHref(tab));
 
 type BriefTabLinkProps = {
   tab: BriefTab;
@@ -46,7 +46,7 @@ export function BriefTabLink({
 }: BriefTabLinkProps) {
   return (
     <a
-      href={hrefOf(tab)}
+      href={getHref(tab)}
       aria-current={ariaCurrent ? "page" : undefined}
       onClick={event => {
         // A click meant for a new tab or window is left to the browser
@@ -72,7 +72,7 @@ export function BriefTabLink({
 export function BriefTabs({ orb, panels }: BriefTabsProps) {
   const pathname = usePathname();
   const current: BriefTab =
-    pathname === hrefOf("stockPicker") ? "stockPicker" : "brief";
+    pathname === getHref("stockPicker") ? "stockPicker" : "brief";
   const title = TABS.find(({ tab }) => tab === current)?.title;
 
   return (

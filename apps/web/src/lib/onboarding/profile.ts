@@ -4,7 +4,7 @@ import { NAME_MAX_LENGTH, ONBOARDING_COOKIES } from "@/constants/onboarding";
 import { getSignedInUserId } from "@/lib/auth/session";
 
 import type { OnboardingProfile } from "@/types/onboarding";
-import { onboardedMarker } from "./profile-marker";
+import { getOnboardedMarker } from "./profile-marker";
 
 // An interest is a category's id. Which ids exist is the database's business, so only the shape is checked here: one that has since gone
 // matches nothing.
@@ -29,7 +29,7 @@ export async function readOnboarding(userId?: string) {
     return {
       profile,
       done:
-        jar.get(ONBOARDING_COOKIES.done)?.value === onboardedMarker(account),
+        jar.get(ONBOARDING_COOKIES.done)?.value === getOnboardedMarker(account),
       welcomePending: jar.get(ONBOARDING_COOKIES.welcome)?.value === "pending",
     };
   } catch {

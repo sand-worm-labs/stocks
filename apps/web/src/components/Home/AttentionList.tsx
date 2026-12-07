@@ -4,7 +4,7 @@ import { AppLink } from "@/components/AppLink/AppLink";
 import { PortfolioIcon } from "@/components/Portfolios/PortfolioIcon";
 import { SectionHeader } from "@/components/SectionHeader/SectionHeader";
 import { Card, CardRow } from "@/components/ui/card";
-import { pluralize } from "@/lib/format";
+import { formatCount } from "@/lib/format";
 import type { AttentionItem } from "@/types/home";
 
 const SHOWN = 5;
@@ -15,7 +15,10 @@ export function AttentionList({ items }: { items: AttentionItem[] }) {
 
   return (
     <section className="flex flex-col gap-3 select-none">
-      <SectionHeader title="Continue" meta={pluralize(items.length, "draft")} />
+      <SectionHeader
+        title="Continue"
+        meta={formatCount(items.length, "draft")}
+      />
       <Card>
         {items.slice(0, SHOWN).map(({ id, title, detail, action }) => (
           <CardRow key={id}>
@@ -45,7 +48,7 @@ export function AttentionList({ items }: { items: AttentionItem[] }) {
               route="portfolios"
               className="text-ink-400 hover:text-ink-100 hover:bg-hover-bg/60 block p-4 text-sm font-medium transition-colors"
             >
-              {pluralize(more, "more draft")} →
+              {formatCount(more, "more draft")} →
             </AppLink>
           </CardRow>
         )}

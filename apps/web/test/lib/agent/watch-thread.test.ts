@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { loadThread } from "@/lib/agent/client";
-import { threadChanged, watchThread } from "@/lib/agent/watch-thread";
-import { stepsIn } from "@/lib/notebook/links";
+import { notifyThreadChanged, watchThread } from "@/lib/agent/watch-thread";
+import { listNotebookSteps } from "@/lib/notebook/links";
 import type { AgentMessage } from "@/types/agent";
 
 vi.mock("@/lib/agent/client", () => ({ loadThread: vi.fn() }));
@@ -63,7 +63,7 @@ describe("watching a strategy's conversation", () => {
     const stop = watchThread("s2", vi.fn());
     await wait(0);
 
-    threadChanged();
+    notifyThreadChanged();
     await wait(0);
 
     expect(load).toHaveBeenCalledTimes(2);
@@ -76,7 +76,9 @@ describe("counting what was done in a notebook", () => {
     const messages = [worked("add_cell", "run_notebook")];
     const notebook = { workspaceId: "w", documentId: DOCUMENT };
 
-    expect(stepsIn(messages, notebook)).toBe(2);
-    expect(stepsIn(messages, { ...notebook, documentId: "other" })).toBe(0);
+    expect(listNotebookSteps(messages, notebook)).toBe(2);
+    expect(
+      listNotebookSteps(messages, { ...notebook, documentId: "other" })
+    ).toBe(0);
   });
 });

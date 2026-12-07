@@ -5,7 +5,7 @@ import { StockAvatar } from "@/components/StockAvatar/StockAvatar";
 import { askAgent } from "@/lib/agent/ask";
 import type { Finding } from "@/types/design";
 
-import { researchStockAsk } from "./research-asks";
+import { buildStockAsk } from "./research-asks";
 
 type ResearchSourcesProps = {
   stocks: string[];
@@ -18,7 +18,7 @@ const HEADING = "text-ink-400 px-2 pb-1 text-xs";
 const ROW =
   "hover:bg-hover-bg group flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left text-sm transition-colors dark:hover:bg-white/5";
 
-const siteOf = (url: string) => new URL(url).hostname.replace(/^www\./, "");
+const getSite = (url: string) => new URL(url).hostname.replace(/^www\./, "");
 
 // What the research is about and where it comes from: the idea, the stocks, each a click from being researched, and every page read
 export function ResearchSources({
@@ -51,7 +51,7 @@ export function ResearchSources({
               key={symbol}
               type="button"
               aria-label={`Research ${symbol}`}
-              onClick={() => askAgent(researchStockAsk(symbol))}
+              onClick={() => askAgent(buildStockAsk(symbol))}
               className={ROW}
             >
               <StockAvatar symbol={symbol} className="size-6 text-[10px]" />
@@ -73,8 +73,8 @@ export function ResearchSources({
             rel="noopener noreferrer"
             className={ROW}
           >
-            <SourceLogo name={siteOf(url)} url={url} />
-            <span className="min-w-0 flex-1 truncate">{siteOf(url)}</span>
+            <SourceLogo name={getSite(url)} url={url} />
+            <span className="min-w-0 flex-1 truncate">{getSite(url)}</span>
             <PiArrowUpRight aria-hidden="true" className="text-ink-400" />
           </a>
         ))}

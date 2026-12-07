@@ -1,12 +1,16 @@
 import { describe, expect, it } from "vitest";
 
-import { isReady, readyAt, waitText } from "@/utils/scaffold-eth/claim-status";
+import {
+  isReady,
+  computeReadyAt,
+  waitText,
+} from "@/utils/scaffold-eth/claim-status";
 
 const DAY = 86_400n;
 
 describe("claim status", () => {
   it("is ready at once for an account that never claimed", () => {
-    expect(readyAt(0n, DAY)).toBe(0n);
+    expect(computeReadyAt(0n, DAY)).toBe(0n);
     expect(isReady(0n, 1_000n, DAY)).toBe(true);
   });
 

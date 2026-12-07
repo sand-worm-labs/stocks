@@ -18,7 +18,7 @@ const PILL_CLASSNAME =
 const withoutProvider = (name: string) => name.replace(/^[^:]+:\s*/, "");
 
 // The models the person used last, then the usual ones, up to the most the menu has room for
-function quickModels(
+function pickQuickModels(
   models: NormalizedModel[],
   recentIds: string[],
   selectedId: string
@@ -77,7 +77,7 @@ export function ModelQuickSelect({
     if (id !== AUTO_MODEL_ID) setRecentIds(rememberModelId(id));
   }
 
-  function browseAll() {
+  function handleBrowseAll() {
     setIsOpen(false);
     onBrowseAll();
   }
@@ -135,7 +135,7 @@ export function ModelQuickSelect({
                 </span>
               </button>
             )}
-            {quickModels(models, recentIds, selectedModelId).map(model => (
+            {pickQuickModels(models, recentIds, selectedModelId).map(model => (
               <button
                 key={model.id}
                 type="button"
@@ -152,7 +152,7 @@ export function ModelQuickSelect({
 
           <button
             type="button"
-            onClick={browseAll}
+            onClick={handleBrowseAll}
             className="group hover:bg-primary/15 mt-0.5 flex w-full items-center justify-between gap-2 px-3 py-2 text-left transition-colors duration-100"
           >
             <span className="font-body text-ink-400 group-hover:text-ink-200 text-[12px] transition-colors">

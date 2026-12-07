@@ -8,7 +8,7 @@ import { stubEnv, unstubAllEnvs } from "../../../support/env";
 import { ownDatabase } from "../../../support/own-database";
 
 jest.mock("@/features/auth/sandworm/sandworm-login", () => ({
-  sandwormRefresh: jest.fn(),
+  refreshSandwormLogin: jest.fn(),
 }));
 
 const ME = "11111111-1111-4111-8111-111111111111";

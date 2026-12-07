@@ -10,7 +10,7 @@ const VIOLET = "#9b5cff";
 const PINK = "#ff6fb1";
 const ORANGE = "#ff9a5c";
 
-const blob = (colour: string): CSSProperties => ({
+const getBlobStyle = (colour: string): CSSProperties => ({
   background: `radial-gradient(circle at 50% 50%, ${colour}, transparent 68%)`,
 });
 
@@ -57,15 +57,15 @@ export function BriefOrb({ className = HERO_SIZE }: { className?: string }) {
           />
           <div
             className="animate-core-blob-a absolute top-[5%] left-[5%] size-3/5 blur-lg"
-            style={blob(BLUE)}
+            style={getBlobStyle(BLUE)}
           />
           <div
             className="animate-core-blob-b absolute top-[25%] right-[0%] size-3/5 blur-lg"
-            style={blob(PINK)}
+            style={getBlobStyle(PINK)}
           />
           <div
             className="animate-core-blob-c absolute bottom-[0%] left-[20%] size-3/5 blur-lg"
-            style={blob(ORANGE)}
+            style={getBlobStyle(ORANGE)}
           />
           <div className="absolute inset-0 rounded-full" style={GLASS} />
           <div

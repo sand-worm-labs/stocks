@@ -348,7 +348,7 @@ describe("closing and deleting", () => {
       expect.arrayContaining(["Fees", "You take out"])
     );
     expect(textOf(blocks)).toMatch(/Nothing moves until you confirm/);
-    expect((await service.owned("u1", record.id)).status).toBe("live");
+    expect((await service.getOwned("u1", record.id)).status).toBe("live");
   });
 
   it("understands the ways of saying it, without taking a sale for a close", async () => {

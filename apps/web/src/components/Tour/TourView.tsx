@@ -13,7 +13,7 @@ import { useElementHeight } from "@/hooks/use-element-height";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import { useViewport } from "@/hooks/use-viewport";
 
-import { place, spotlightOf } from "./layout";
+import { place, computeSpotlight } from "./layout";
 import type { TourStep } from "./steps";
 import { TourCard } from "./TourCard";
 import { useTargetRect } from "./useTargetRect";
@@ -66,7 +66,7 @@ export function TourView({
     onSkip,
   });
 
-  const glide = (properties: string[], extra?: string) => {
+  const buildTransition = (properties: string[], extra?: string) => {
     if (!isSettled || move === 0) return "none";
     return [
       ...properties.map(property => `${property} ${move}ms ${EASE}`),
@@ -98,9 +98,9 @@ export function TourView({
         aria-hidden="true"
         className="absolute rounded-xl"
         style={{
-          ...spotlightOf(target, viewport),
+          ...computeSpotlight(target, viewport),
           boxShadow: `0 0 0 2px rgb(255 255 255 / ${target ? 0.55 : 0}), 0 0 0 100vmax rgb(8 8 12 / 0.58)`,
-          transition: glide(
+          transition: buildTransition(
             ["top", "left", "width", "height"],
             "box-shadow 350ms ease"
           ),
@@ -119,7 +119,7 @@ export function TourView({
           width,
           opacity: height === undefined ? 0 : 1,
           transform: `translate3d(${x}px, ${y}px, 0)`,
-          transition: glide(["transform"]),
+          transition: buildTransition(["transform"]),
         }}
       >
         <TourCard
@@ -132,7 +132,7 @@ export function TourView({
           isPointing={!!target}
           height={height}
           measure={measure}
-          glide={glide}
+          glide={buildTransition}
           onBack={onBack}
           onNext={onNext}
           onSkip={onSkip}

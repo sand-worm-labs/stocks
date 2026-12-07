@@ -4,7 +4,7 @@ import { PiWarningCircle } from "react-icons/pi";
 
 import { StrategyCanvas } from "@/components/Strategy/StrategyCanvas";
 import { RULE_STATE } from "@/constants/rules";
-import { countedAs, isExit, type RuleReading } from "@/lib/rules/readings";
+import { describeCounts, isExit, type RuleReading } from "@/lib/rules/readings";
 import type { Strategy } from "@/types/strategy";
 
 // A strategy's rules once they are confirmed: the diagram they were set in, with every rule and where it stands. It is only read here;
@@ -17,7 +17,7 @@ export function ConfirmedRules({
   readings: RuleReading[];
 }) {
   const exits = readings.filter(isExit).length;
-  const counted = countedAs(readings.length - exits, exits);
+  const counted = describeCounts(readings.length - exits, exits);
   const unmet = readings.filter(
     ({ rule }) => rule.state === RULE_STATE.broken
   ).length;

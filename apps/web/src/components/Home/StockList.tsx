@@ -8,7 +8,7 @@ import { StockAvatar } from "@/components/StockAvatar/StockAvatar";
 import { Card, CardRow } from "@/components/ui/card";
 import type { RouteId } from "@/config/routes";
 import { TONE_TEXT_CLASSNAME } from "@/constants/tone";
-import { formatPercent, pluralize } from "@/lib/format";
+import { formatPercent, formatCount } from "@/lib/format";
 import { changeTone } from "@/lib/tone";
 import { cn } from "@/lib/utils";
 import { listItemHoverClassName } from "@/styles/interactive";
@@ -85,7 +85,7 @@ export function StockList({ title, stocks, link }: StockListProps) {
                     </span>
                     {heldIn && share !== undefined && (
                       <span className="text-ink-400 truncate text-xs">
-                        In {pluralize(heldIn, "strategy")} ·{" "}
+                        In {formatCount(heldIn, "strategy")} ·{" "}
                         {formatPercent(share)} of what you hold
                       </span>
                     )}

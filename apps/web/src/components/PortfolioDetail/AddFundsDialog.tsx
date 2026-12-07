@@ -36,11 +36,11 @@ import {
   QUICK_FRACTIONS,
   TESTNET_DEPOSIT_MAX,
 } from "@/constants/trade";
-import { formatAmount, formatPercent, pluralize } from "@/lib/format";
+import { formatAmount, formatPercent, formatCount } from "@/lib/format";
 import { splitDeposit } from "@/lib/money/deposit";
 import { TRADE_SIDE } from "@/lib/money/trade.constants";
 import { readAmount } from "@/lib/portfolios/amount";
-import { errorMessage, moveFunds } from "@/lib/strategies/client";
+import { getErrorMessage, moveFunds } from "@/lib/strategies/client";
 import { cn } from "@/lib/utils";
 import type { Portfolio } from "@/types/portfolios";
 import type { FundsDirection } from "@/types/ui";
@@ -103,7 +103,7 @@ export function AddFundsDialog({ portfolios, cap }: AddFundsDialogProps) {
       description: !adding
         ? "Taken out of the strategy's cash."
         : invested > 0
-          ? `Bought ${pluralize(buys.length, "stock")} with it.`
+          ? `Bought ${formatCount(buys.length, "stock")} with it.`
           : "Kept as cash.",
     };
     if (!portfolio.own)
@@ -117,7 +117,7 @@ export function AddFundsDialog({ portfolios, cap }: AddFundsDialogProps) {
       router.refresh();
     } catch (error) {
       toast.error(`Couldn't ${adding ? "add" : "remove"} the funds`, {
-        description: errorMessage(error),
+        description: getErrorMessage(error),
       });
     }
   };
@@ -223,9 +223,9 @@ export function AddFundsDialog({ portfolios, cap }: AddFundsDialogProps) {
                   label,
                   amount: value,
                 }))
-              : QUICK_FRACTIONS.map(f => ({
-                  label: formatPercent(f),
-                  amount: portfolio.cash * f,
+              : QUICK_FRACTIONS.map(fraction => ({
+                  label: formatPercent(fraction),
+                  amount: portfolio.cash * fraction,
                 }))
           }
           slider={!adding}

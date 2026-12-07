@@ -16,7 +16,7 @@ const SIGNALS: Record<Priority, RegExp> = {
     /\b(diversif|spread|no more than|max(imum)? \d+%|cap|any one|single stock|concentrat)\b/i,
 };
 
-export function prioritiesOf(brief: string, rules: RuleSpec[]): Priority[] {
+export function findPriorities(brief: string, rules: RuleSpec[]): Priority[] {
   const found = (Object.keys(SIGNALS) as Priority[]).filter(priority =>
     SIGNALS[priority].test(brief)
   );
@@ -70,12 +70,14 @@ export function rankKpis(priorities: Priority[]): KpiId[] {
     WEIGHTS[id].base +
     priorities.reduce((sum, priority) => sum + (WEIGHTS[id][priority] ?? 0), 0);
   return ORDER.toSorted(
-    (a, b) => score(b) - score(a) || ORDER.indexOf(a) - ORDER.indexOf(b)
+    (first, second) =>
+      score(second) - score(first) ||
+      ORDER.indexOf(first) - ORDER.indexOf(second)
   );
 }
 
 // The four that lead the report
-export const kpisFor = (priorities: Priority[]) =>
+export const pickKpis = (priorities: Priority[]) =>
   rankKpis(priorities).slice(0, 4);
 
 const READS: Record<Priority, string> = {

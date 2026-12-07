@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { ModelRules } from "@/components/Strategy/ModelRules";
 import { StrategyCanvas } from "@/components/Strategy/StrategyCanvas";
-import { fieldOf } from "@/lib/rules/edit";
+import { getField } from "@/lib/rules/edit";
 import {
   checkRules,
   describeRule,
@@ -101,7 +101,7 @@ describe("the catalogue of 100 trading rules", () => {
       for (const text of [label, explainRule(rule).text, diagram, words])
         expect(text).not.toMatch(BROKEN_WORDS);
       // A rule set by a number has its box to change it, and trading days their picker
-      if (fieldOf(rule))
+      if (getField(rule))
         expect(page.getByLabelText(`${label}, set by`)).toBeTruthy();
       if (rule.type === "schedule")
         expect(page.getByLabelText("Change the trading days")).toBeTruthy();

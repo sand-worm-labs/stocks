@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  savedSourcesOf,
-  pagesOfAnswer,
-  sourcesOf,
+  toSavedSources,
+  listAnswerPages,
+  listSources,
 } from "@/lib/notebook/sources";
 import type { NotebookView } from "@/lib/notebook/view";
 import type { AgentBlock, AgentMessage } from "@/types/agent";
@@ -23,7 +23,7 @@ describe("the sources of a conversation", () => {
       "https://www.facebook.com/marketbeatcom/videos/robots/",
     ].join("\n");
 
-    expect(sourcesOf([said(answer)])).toEqual([
+    expect(listSources([said(answer)])).toEqual([
       {
         text: "Valuations are high. (Finder)",
         url: "https://www.finder.com/robotics-stocks",
@@ -48,7 +48,7 @@ describe("the sources of a conversation", () => {
       ],
     };
 
-    const sources = sourcesOf([
+    const sources = listSources([
       { id: "run", from: "agent", blocks: [research] },
       said(`See ${url}`),
       said(`Again ${url}`),
@@ -60,7 +60,7 @@ describe("the sources of a conversation", () => {
   it("leaves out the notebook, the app, code and what the person typed", () => {
     const id = "0f8fad5b-d9cb-469f-a165-70867728950e";
 
-    const sources = sourcesOf([
+    const sources = listSources([
       said(`Notebook: https://sandworm.dev/workspace/${id}/documents/${id}`),
       said("Open http://localhost:3001/strategies and `https://rpc.example`"),
       said("What about https://example.com/mine?", "user"),
@@ -93,20 +93,20 @@ describe("the sources of a conversation", () => {
       ],
     };
 
-    expect(sourcesOf([], view)).toEqual([
+    expect(listSources([], view)).toEqual([
       { text: "Valuations are high.", url: "https://example.com/a" },
       { text: "Filing", url: "https://example.com/b" },
     ]);
   });
 
   it("adds the pages saved with the result, once each", () => {
-    const saved = savedSourcesOf([
+    const saved = toSavedSources([
       { title: "Prices" },
       { title: "Filing", url: "https://example.com/a" },
       { title: "Report", url: "https://example.com/b" },
     ]);
 
-    const sources = sourcesOf(
+    const sources = listSources(
       [said("Rates fell. https://example.com/a")],
       undefined,
       saved
@@ -122,7 +122,7 @@ describe("the sources of a conversation", () => {
 describe("the pages one answer links to", () => {
   it("leaves out the notebook and the app, and is empty for an ordinary answer", () => {
     const answer = (text: string) =>
-      pagesOfAnswer({
+      listAnswerPages({
         id: "a",
         from: "agent",
         blocks: [{ type: "text", text }],

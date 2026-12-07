@@ -2,7 +2,7 @@ import type { ComponentType, ReactNode } from "react";
 
 import { Card } from "@/components/ui/card";
 import { InfoTip } from "@/components/ui/info-tip";
-import { type SectionId, sectionNumber } from "@/lib/research/outline";
+import { type SectionId, getSectionNumber } from "@/lib/research/outline";
 
 export type Icon = ComponentType<{ size?: number; "aria-hidden"?: boolean }>;
 
@@ -36,7 +36,7 @@ export function SectionHeading({
             aria-hidden="true"
             className="text-ink-300 text-sm font-normal tabular-nums"
           >
-            {sectionNumber(section)}
+            {getSectionNumber(section)}
           </span>
         )}
         {title}

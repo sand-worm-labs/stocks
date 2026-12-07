@@ -317,7 +317,7 @@ describe("whose strategy it is", () => {
   it("is found only by its owner: to anyone else it does not exist", async () => {
     const { id } = await service.create("u1", BRIEF);
     for (const act of [
-      () => service.owned("u2", id),
+      () => service.getOwned("u2", id),
       () => service.rename("u2", id, "Mine now"),
       () => service.confirmRules("u2", id),
       () => service.finishResearch("u2", id),
@@ -327,7 +327,7 @@ describe("whose strategy it is", () => {
       await expect(act()).rejects.toMatchObject({ status: 404 });
     }
     expect((await store.get(id))?.name).toBe("Robotics, capped at 20%");
-    await expect(service.owned("u1", "nope")).rejects.toMatchObject({
+    await expect(service.getOwned("u1", "nope")).rejects.toMatchObject({
       status: 404,
     });
   });

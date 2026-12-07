@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { returnsOf, sumLines, walletHistory } from "@/lib/money/history";
-import { changeOver, profit } from "@/lib/money/performance";
+import {
+  computeReturns,
+  sumLines,
+  buildWalletHistory,
+} from "@/lib/money/history";
+import { changeOver, computeProfit } from "@/lib/money/performance";
 import { markToMarket } from "@/lib/money/valuation";
 import { toPortfolio } from "@/lib/strategies/portfolio";
 import type { LedgerLine, StrategyRecord } from "@/types/store";
@@ -58,19 +62,22 @@ describe("a strategy bought from a wallet", () => {
   const portfolio = toPortfolio(record);
 
   it("is valued at its pools, and a live market price can't change that", () => {
-    expect(profit(portfolio)).toBeCloseTo(0, 0);
-    expect(profit(markToMarket(portfolio, realMarket))).toBeCloseTo(0, 0);
+    expect(computeProfit(portfolio)).toBeCloseTo(0, 0);
+    expect(computeProfit(markToMarket(portfolio, realMarket))).toBeCloseTo(
+      0,
+      0
+    );
   });
 
   it("is drawn from its own trades and pools", () => {
-    const line = walletHistory(ledger, pools, NOW)!;
+    const line = buildWalletHistory(ledger, pools, NOW)!;
     expect(line.map(({ value }) => Math.round(value))).toEqual([100, 100]);
     expect(changeOver(line)).toBeCloseTo(0, 2);
   });
 
   it("stays at what was paid for a stock whose pool couldn't be read", () => {
     const unread = toPortfolio({ ...record, poolPrices: {} });
-    expect(profit(unread)).toBeCloseTo(0, 6);
+    expect(computeProfit(unread)).toBeCloseTo(0, 6);
   });
 });
 
@@ -90,11 +97,11 @@ describe("money put in or taken out", () => {
   ];
 
   it("is not a return: adding as much again doubles the value and gains nothing", () => {
-    const line = walletHistory(more, pools, NOW)!;
+    const line = buildWalletHistory(more, pools, NOW)!;
     expect(line.at(-1)!.value).toBeCloseTo(200, 0);
     expect(changeOver(line)).toBeCloseTo(0, 2);
     expect(
-      changeOver(sumLines([line, walletHistory(ledger, pools, NOW)!]))
+      changeOver(sumLines([line, buildWalletHistory(ledger, pools, NOW)!]))
     ).toBeCloseTo(0, 2);
   });
 
@@ -104,8 +111,8 @@ describe("money put in or taken out", () => {
       { label: "", time: 2, value: 160, flow: 50 },
       { label: "", time: 3, value: 176 },
     ];
-    expect(returnsOf(points).map(gain => Number(gain.toFixed(3)))).toEqual([
-      0, 0.1, 0.21,
-    ]);
+    expect(computeReturns(points).map(gain => Number(gain.toFixed(3)))).toEqual(
+      [0, 0.1, 0.21]
+    );
   });
 });

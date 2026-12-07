@@ -92,7 +92,7 @@ const planAs = (
 ) => {
   const fake = fakeChain(record.orders!.map(({ symbol }) => symbol));
   return planTrade(
-    { ...service, owned: async () => record },
+    { ...service, getOwned: async () => record },
     fake.chain,
     marketOf(fake),
     "u1",
@@ -246,7 +246,7 @@ describe("planning a purchase from a wallet", () => {
     const { chain, id, tokens } = await bought();
     const record = await service.getOwned("u1", id);
     record.rules.push({ type: "schedule", every: "week", weekdays: [1] });
-    const live = { ...service, owned: async () => record };
+    const live = { ...service, getOwned: async () => record };
     const tuesday = new Date("2026-12-01T12:00:00.000Z");
     const asked = (request: PlanRequest) =>
       planTrade(
@@ -309,7 +309,7 @@ describe("planning a purchase from a wallet", () => {
       }));
     const buy = (buyThinPool?: boolean) =>
       planTrade(
-        { ...service, owned: async () => record },
+        { ...service, getOwned: async () => record },
         chain,
         marketOf({ tokens } as ReturnType<typeof fakeChain>),
         "u1",

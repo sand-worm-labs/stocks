@@ -57,12 +57,12 @@ function Ago({ at }: { at: number }) {
   return <span className="text-ink-400 text-xs tabular-nums">{label}</span>;
 }
 
-const worth = (trades: Swap[]) =>
+const sumWorth = (trades: Swap[]) =>
   trades.reduce((sum, { usd = 0 }) => sum + usd, 0);
 
 function Total({ side, trades }: { side: keyof typeof SIDE; trades: Swap[] }) {
   const { label, dot } = SIDE[side];
-  const total = worth(trades);
+  const total = sumWorth(trades);
   const shown = useTween(total);
 
   return (
@@ -91,16 +91,18 @@ export function TokenTrades({
   symbol: string;
 }) {
   const { trades, isConnected } = useLiveMarketContext();
-  const ofThisToken = (all: Swap[]) =>
+  const keepThisToken = (all: Swap[]) =>
     all.filter(({ token }) => token === address.toLowerCase());
   const [initial] = useState(
-    () => new Set(ofThisToken(trades).map(({ id }) => id))
+    () => new Set(keepThisToken(trades).map(({ id }) => id))
   );
-  const own = ofThisToken(trades).toSorted((a, b) => b.at - a.at);
+  const own = keepThisToken(trades).toSorted(
+    (first, second) => second.at - first.at
+  );
   const bought = own.filter(({ side }) => side === TRADE_SIDE.buy);
   const sold = own.filter(({ side }) => side === TRADE_SIDE.sell);
 
-  const [up, down] = [worth(bought), worth(sold)];
+  const [up, down] = [sumWorth(bought), sumWorth(sold)];
   const buyShare = up + down ? up / (up + down) : 0.5;
 
   return (

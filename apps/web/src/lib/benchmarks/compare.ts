@@ -1,6 +1,6 @@
 import type { PricePoint } from "@/lib/markets/history";
 import { fundValues } from "@/lib/money/history";
-import { stretch, type ValuePoint } from "@/lib/money/performance";
+import { stretchSeries, type ValuePoint } from "@/lib/money/performance";
 
 import type { Benchmark, BenchmarkGroup } from "@/types/benchmarks";
 
@@ -13,7 +13,7 @@ export type BenchmarkLine = {
   values: number[];
 };
 
-export function benchmarkLines(
+export function buildBenchmarkLines(
   benchmarks: Benchmark[],
   points: ValuePoint[],
   funds?: Record<string, PricePoint[]>
@@ -32,7 +32,7 @@ export function benchmarkLines(
   const base = points[0]?.value ?? 0;
 
   return benchmarks.map(({ id, name, fund, group, weekChange, series }) => {
-    const moved = stretch(series, base, base * (1 + weekChange));
+    const moved = stretchSeries(series, base, base * (1 + weekChange));
     const values = points.map(
       (_, i) =>
         moved[

@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  addable,
-  fieldOf,
+  listAddableRules,
+  getField,
   hasBudget,
-  ruleWith,
+  createRule,
   withoutRule,
   withRule,
 } from "@/lib/rules/edit";
@@ -13,7 +13,7 @@ import type { RuleSpec } from "@/lib/rules/spec";
 describe("setting rules one at a time", () => {
   it("starts with none, and offers every kind", () => {
     expect(hasBudget([])).toBe(false);
-    expect(addable([]).map(({ type }) => type)).toEqual([
+    expect(listAddableRules([]).map(({ type }) => type)).toEqual([
       "budget",
       "max-weight",
       "min-liquidity",
@@ -28,32 +28,37 @@ describe("setting rules one at a time", () => {
   it("offers only the kinds not yet there, since there is one of each", () => {
     const rules: RuleSpec[] = [{ type: "budget", amount: 300 }];
     expect(hasBudget(rules)).toBe(true);
-    expect(addable(rules).map(({ type }) => type)).not.toContain("budget");
+    expect(listAddableRules(rules).map(({ type }) => type)).not.toContain(
+      "budget"
+    );
   });
 
   it("reads a rule's number as the person says it, and writes it back as the app keeps it", () => {
-    expect(fieldOf({ type: "max-weight", limit: 0.35 })).toEqual({
+    expect(getField({ type: "max-weight", limit: 0.35 })).toEqual({
       value: 35,
       unit: "%",
     });
-    expect(fieldOf({ type: "min-liquidity", amount: 100_000 })).toEqual({
+    expect(getField({ type: "min-liquidity", amount: 100_000 })).toEqual({
       value: 100_000,
       unit: "$",
     });
-    expect(fieldOf({ type: "approval" })).toBeUndefined();
-    expect(ruleWith("max-weight", 25)).toEqual({
+    expect(getField({ type: "approval" })).toBeUndefined();
+    expect(createRule("max-weight", 25)).toEqual({
       type: "max-weight",
       limit: 0.25,
     });
-    expect(ruleWith("budget", 1500)).toEqual({ type: "budget", amount: 1500 });
-    expect(ruleWith("approval")).toEqual({ type: "approval" });
+    expect(createRule("budget", 1500)).toEqual({
+      type: "budget",
+      amount: 1500,
+    });
+    expect(createRule("approval")).toEqual({ type: "approval" });
   });
 
   it("refuses a number that can't be that rule's", () => {
-    expect(ruleWith("budget", 0)).toBeUndefined();
-    expect(ruleWith("max-weight", 120)).toBeUndefined();
-    expect(ruleWith("stop-loss", Number.NaN)).toBeUndefined();
-    expect(ruleWith("budget")).toBeUndefined();
+    expect(createRule("budget", 0)).toBeUndefined();
+    expect(createRule("max-weight", 120)).toBeUndefined();
+    expect(createRule("stop-loss", Number.NaN)).toBeUndefined();
+    expect(createRule("budget")).toBeUndefined();
   });
 
   it("adds a rule, changes the one of its kind, and takes one away", () => {

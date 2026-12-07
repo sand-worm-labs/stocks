@@ -4,10 +4,10 @@ import { useEffect, useState } from "react";
 
 import { HEADER, ROOM } from "@/constants/components/tour/product-tour";
 
-import { type Rect, sameRect } from "./layout";
+import { type Rect, isSameRect } from "./layout";
 
 // A thing that stays put as the page moves (a sticky bar, the header) is not chased by a scroll
-function staysPut(element: HTMLElement) {
+function isFixedInPlace(element: HTMLElement) {
   for (let one: HTMLElement | null = element; one; one = one.parentElement) {
     const { position } = getComputedStyle(one);
     if (position === "fixed" || position === "sticky") return true;
@@ -37,7 +37,7 @@ function scrollToRoom(
   const isOff = isTall
     ? top < HEADER || top > window.innerHeight * 0.6
     : Math.abs(top - wanted) > 24;
-  if (!isOff || staysPut(element)) return;
+  if (!isOff || isFixedInPlace(element)) return;
   window.scrollBy({ top: top - wanted, behavior: smooth ? "smooth" : "auto" });
 }
 
@@ -64,7 +64,7 @@ export function useTargetRect(name: string | undefined, smooth: boolean) {
         width: found.width,
         height: found.height,
       };
-      setRect(previous => (sameRect(previous, next) ? previous : next));
+      setRect(previous => (isSameRect(previous, next) ? previous : next));
       frame = requestAnimationFrame(read);
     };
 

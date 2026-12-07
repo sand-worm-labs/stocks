@@ -6,7 +6,7 @@ import { ProfitLine } from "@/components/Money/ProfitLine";
 import { Card } from "@/components/ui/card";
 import { UsdcMark } from "@/components/UsdcMark/UsdcMark";
 import { SUMMARY_CARD_SURFACE } from "@/constants/cards";
-import { benchmarkLines } from "@/lib/benchmarks/compare";
+import { buildBenchmarkLines } from "@/lib/benchmarks/compare";
 import { formatDay, formatTime } from "@/lib/dates";
 import type { AllocationSlice } from "@/lib/home/allocation";
 import type { PricePoint } from "@/lib/markets/history";
@@ -105,7 +105,7 @@ export function HomeSummary({
         <AllocationBar slices={slices} />
         <TradingChart
           points={points}
-          lines={benchmarkLines(benchmarks, points, funds)}
+          lines={buildBenchmarkLines(benchmarks, points, funds)}
           events={events}
           name="My strategies"
           label="The value of everything you hold over the last week, against index funds and ETFs"

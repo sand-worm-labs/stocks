@@ -988,7 +988,7 @@ const url = process.env.TEST_DATABASE_URL;
       const { StocksService } =
         await import("@/features/market/stocks.service");
       Object.assign(app.get(StocksService), {
-        prices: async () =>
+        readPrices: async () =>
           Object.fromEntries(orders.map(({ symbol }) => [symbol, 100])),
       });
 

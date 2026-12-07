@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   clampRect,
-  dockedWidth,
+  clampDockedWidth,
   FLOATING,
   initialWindow,
   readWindow,
@@ -33,9 +33,9 @@ describe("the agent's window", () => {
   });
 
   it("holds the docked width between its ends, leaving the page room", () => {
-    expect(dockedWidth(100, screen)).toBe(320);
-    expect(dockedWidth(2000, screen)).toBe(640);
-    expect(dockedWidth(600, { width: 1024, height: 768 })).toBe(504);
+    expect(clampDockedWidth(100, screen)).toBe(320);
+    expect(clampDockedWidth(2000, screen)).toBe(640);
+    expect(clampDockedWidth(600, { width: 1024, height: 768 })).toBe(504);
   });
 
   it.each([null, "", "nonsense", '{"mode":"sideways","width":400}'])(

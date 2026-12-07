@@ -10,7 +10,7 @@ import type {
 // as it was. A block is found by its path, the way the canvas names it: "root", then a step for each level in, a number for the
 // nth thing in a group or "then" / "else" for a side of an if.
 
-const steps = (path: string) => path.split(".").slice(1);
+const splitPath = (path: string) => path.split(".").slice(1);
 
 function update(
   node: Node,
@@ -48,7 +48,7 @@ export function addChild(
 ): Strategy {
   return {
     ...strategy,
-    root: update(strategy.root, steps(path), node => {
+    root: update(strategy.root, splitPath(path), node => {
       if (node.type !== "group") return node;
       const given = node.children
         .map(({ weight }) => weight ?? 0)
@@ -76,7 +76,7 @@ export function setShare(
 ): Strategy {
   return {
     ...strategy,
-    root: update(strategy.root, steps(path), node => {
+    root: update(strategy.root, splitPath(path), node => {
       if (
         node.type !== "group" ||
         node.weighting !== "specified" ||
@@ -122,7 +122,7 @@ export function setCondition(
 ): Strategy {
   return {
     ...strategy,
-    root: update(strategy.root, steps(path), node =>
+    root: update(strategy.root, splitPath(path), node =>
       node.type === "if" ? { ...node, condition } : node
     ),
   };
@@ -140,7 +140,7 @@ export function setFilter(
 ): Strategy {
   return {
     ...strategy,
-    root: update(strategy.root, steps(path), node => {
+    root: update(strategy.root, splitPath(path), node => {
       if (node.type !== "filter") return node;
       const next = { ...node, ...change };
       if (change.count !== undefined)
@@ -159,7 +159,7 @@ export function setRebalance(
 ): Strategy {
   return {
     ...strategy,
-    root: update(strategy.root, steps(path), node => {
+    root: update(strategy.root, splitPath(path), node => {
       if (node.type !== "rebalance") return node;
       const drift =
         change.drift === undefined
@@ -172,7 +172,7 @@ export function setRebalance(
 
 // Whether the block at `path` can be taken out: it is one of several in a group, since a group is never left empty
 export function canRemove(strategy: Strategy, path: string): boolean {
-  const way = steps(path);
+  const way = splitPath(path);
   const last = way.pop();
   if (last === undefined || !/^\d+$/.test(last)) return false;
   let found = false;
@@ -185,7 +185,7 @@ export function canRemove(strategy: Strategy, path: string): boolean {
 
 export function removeAt(strategy: Strategy, path: string): Strategy {
   if (!canRemove(strategy, path)) return strategy;
-  const way = steps(path);
+  const way = splitPath(path);
   const index = Number(way.pop());
   return {
     ...strategy,
@@ -197,14 +197,14 @@ export function removeAt(strategy: Strategy, path: string): Strategy {
   };
 }
 
-const readingsOf = (condition: Condition): string[] => {
-  if ("all" in condition) return condition.all.flatMap(readingsOf);
-  if ("any" in condition) return condition.any.flatMap(readingsOf);
+const listReadingSymbols = (condition: Condition): string[] => {
+  if ("all" in condition) return condition.all.flatMap(listReadingSymbols);
+  if ("any" in condition) return condition.any.flatMap(listReadingSymbols);
   const { left, right } = condition;
   return "symbol" in right ? [left.symbol, right.symbol] : [left.symbol];
 };
 
-export function symbolsIn(strategy: Strategy): string[] {
+export function listStrategySymbols(strategy: Strategy): string[] {
   const found = new Set<string>();
   const walk = (node: Node) => {
     switch (node.type) {
@@ -215,7 +215,7 @@ export function symbolsIn(strategy: Strategy): string[] {
         node.children.forEach(({ node: child }) => walk(child));
         break;
       case "if":
-        readingsOf(node.condition).forEach(symbol => found.add(symbol));
+        listReadingSymbols(node.condition).forEach(symbol => found.add(symbol));
         walk(node.then);
         walk(node.else);
         break;
@@ -244,7 +244,10 @@ export type NewBlock =
 // Kinds that need a stock to read from, and so cannot be made when there is none
 export const NEEDS_STOCK: NewBlock["kind"][] = ["if", "any-all", "filter"];
 
-export function newBlock(block: NewBlock, symbols: string[]): Node | undefined {
+export function createBlock(
+  block: NewBlock,
+  symbols: string[]
+): Node | undefined {
   const [symbol] = symbols;
   const waiting = { node: { type: "cash" } as Node };
 

@@ -16,7 +16,7 @@ import {
 } from "@/components/ui/table";
 import { TONE_TEXT_CLASSNAME } from "@/constants/tone";
 import { formatPercent } from "@/lib/format";
-import { portfolioValue } from "@/lib/portfolios/portfolio";
+import { computePortfolioValue } from "@/lib/portfolios/portfolio";
 import { changeTone } from "@/lib/tone";
 import { cn } from "@/lib/utils";
 import type { Portfolio } from "@/types/portfolios";
@@ -40,7 +40,7 @@ export function HoldingsTable({
 }: HoldingsTableProps) {
   const [live] = useLivePortfolios([portfolio], addresses);
   const { holdings, cash, priceChecks = [] } = live ?? portfolio;
-  const total = portfolioValue(live ?? portfolio) ?? 1;
+  const total = computePortfolioValue(live ?? portfolio) ?? 1;
 
   return (
     // The shared table draws its own border only in dark mode, so in light this one is given the same

@@ -15,13 +15,13 @@ import {
 import { PORTFOLIO_STATUS } from "@/constants/portfolio";
 import { formatDay } from "@/lib/dates";
 import {
-  errorMessage,
+  getErrorMessage,
   loadTrash,
   purgeStrategy,
   restoreStrategy,
   type TrashedStrategy,
 } from "@/lib/strategies/client";
-import { daysLeftInTrash } from "@/lib/strategies/manage";
+import { countDaysLeftInTrash } from "@/lib/strategies/manage";
 
 type State =
   | { kind: "loading" }
@@ -58,7 +58,9 @@ export function TrashList() {
       await load();
       router.refresh();
     } catch (error) {
-      toast.error("Couldn't put it back", { description: errorMessage(error) });
+      toast.error("Couldn't put it back", {
+        description: getErrorMessage(error),
+      });
     }
   };
 
@@ -97,7 +99,7 @@ export function TrashList() {
     <>
       <ul className="border-border-secondary dark:border-border-tertiary divide-border-secondary dark:divide-border-tertiary flex flex-col divide-y rounded-2xl border">
         {state.strategies.map(strategy => {
-          const left = daysLeftInTrash(strategy.purgesAt);
+          const left = countDaysLeftInTrash(strategy.purgesAt);
           const status =
             PORTFOLIO_STATUS[strategy.status as keyof typeof PORTFOLIO_STATUS];
           return (
@@ -172,7 +174,9 @@ function DeleteForGood({
       onClose();
       await onDone();
     } catch (error) {
-      toast.error("Couldn't delete it", { description: errorMessage(error) });
+      toast.error("Couldn't delete it", {
+        description: getErrorMessage(error),
+      });
     } finally {
       setDeleting(false);
     }

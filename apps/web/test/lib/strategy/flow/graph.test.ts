@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { foldablePaths, toGraph } from "@/lib/strategy/flow/graph";
+import { findFoldablePaths, toGraph } from "@/lib/strategy/flow/graph";
 import { INDENT } from "@/lib/strategy/flow/layout";
 import { getStrategy } from "@/lib/strategy/source";
 import type { Strategy } from "@/types/strategy";
@@ -145,13 +145,13 @@ describe("toGraph, compressed", () => {
 
   it("lists the blocks that can be folded", async () => {
     const strategy = await getStrategy();
-    expect(foldablePaths(strategy)).toEqual([
+    expect(findFoldablePaths(strategy)).toEqual([
       "root",
       "root.then",
       "root.else",
       "root.else.else",
     ]);
-    expect(foldablePaths(strategy, { tidy: true })).toEqual([
+    expect(findFoldablePaths(strategy, { tidy: true })).toEqual([
       "root",
       "root.then",
       "root.else",

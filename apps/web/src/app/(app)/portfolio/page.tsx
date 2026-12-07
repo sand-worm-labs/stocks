@@ -28,7 +28,7 @@ type PortfolioPageProps = {
 export default async function PortfolioPage({
   searchParams,
 }: PortfolioPageProps) {
-  const { view, q = "" } = await searchParams;
+  const { view, q: search = "" } = await searchParams;
   const [session, home, stocks] = await Promise.all([
     getSession(),
     getHome(),
@@ -99,7 +99,7 @@ export default async function PortfolioPage({
         addresses={home.addresses}
         names={stocks.map(({ symbol, name }) => ({ symbol, name }))}
         view={view === "stocks" ? "stocks" : "models"}
-        query={q}
+        query={search}
       />
     </div>
   );

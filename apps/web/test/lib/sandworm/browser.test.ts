@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { sandwormApi, sandwormGraphql } from "@/lib/sandworm/browser";
+import { callSandwormApi, callSandwormGraphql } from "@/lib/sandworm/browser";
 
 const answer = (body: unknown, status = 200) =>
   vi.fn().mockResolvedValue(new Response(JSON.stringify(body), { status }));
@@ -13,7 +13,7 @@ describe("calling Sandworm from the browser", () => {
     vi.stubGlobal("fetch", send);
 
     expect(
-      await sandwormApi("PUT", "/workspaces/ws/title", { title: "T" })
+      await callSandwormApi("PUT", "/workspaces/ws/title", { title: "T" })
     ).toEqual([{ id: "ws" }]);
     expect(send).toHaveBeenCalledWith(
       "/api/sandworm/api/workspaces/ws/title",
@@ -24,7 +24,7 @@ describe("calling Sandworm from the browser", () => {
   it("sends a GET with no body and no content type", async () => {
     const send = answer({});
     vi.stubGlobal("fetch", send);
-    await sandwormApi("GET", "workspaces");
+    await callSandwormApi("GET", "workspaces");
     expect(send).toHaveBeenCalledWith(
       "/api/sandworm/api/workspaces",
       expect.objectContaining({ headers: undefined, body: undefined })
@@ -33,7 +33,7 @@ describe("calling Sandworm from the browser", () => {
 
   it("says Sandworm's refusal as a sentence, with its status", async () => {
     vi.stubGlobal("fetch", answer({ message: "Not yours" }, 403));
-    await expect(sandwormApi("GET", "/x")).rejects.toMatchObject({
+    await expect(callSandwormApi("GET", "/x")).rejects.toMatchObject({
       message: "Not yours",
       status: 403,
     });
@@ -43,7 +43,7 @@ describe("calling Sandworm from the browser", () => {
     const send = answer({ data: { me: { id: "u" } } });
     vi.stubGlobal("fetch", send);
 
-    expect(await sandwormGraphql("query { me { id } }")).toEqual({
+    expect(await callSandwormGraphql("query { me { id } }")).toEqual({
       me: { id: "u" },
     });
     expect(send).toHaveBeenCalledWith(
@@ -54,7 +54,7 @@ describe("calling Sandworm from the browser", () => {
 
   it("throws the errors GraphQL says inside a 200", async () => {
     vi.stubGlobal("fetch", answer({ errors: [{ message: "No access" }] }));
-    await expect(sandwormGraphql("query { me { id } }")).rejects.toThrow(
+    await expect(callSandwormGraphql("query { me { id } }")).rejects.toThrow(
       "No access"
     );
   });

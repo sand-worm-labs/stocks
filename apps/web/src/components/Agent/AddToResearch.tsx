@@ -4,7 +4,7 @@ import { useState } from "react";
 import { PiCheck, PiCircleNotch, PiPushPin } from "react-icons/pi";
 
 import { useResearchInStudio } from "@/components/Workspace/OpenResearchContext";
-import { errorMessage } from "@/lib/strategies/client";
+import { getErrorMessage } from "@/lib/strategies/client";
 
 type AddToResearchProps = {
   note: string;
@@ -39,7 +39,7 @@ export function AddToResearch({ note, onAdd, isKept }: AddToResearchProps) {
       setState("added");
     } catch (error) {
       setState("idle");
-      setProblem(errorMessage(error));
+      setProblem(getErrorMessage(error));
     }
   };
 

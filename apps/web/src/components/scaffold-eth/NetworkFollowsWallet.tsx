@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { base } from "viem/chains";
 
-import { appChainById } from "@/scaffold.config";
+import { findAppChain } from "@/scaffold.config";
 import {
   readTradingMode,
   type TradingMode,
@@ -18,7 +18,7 @@ import { useWallet } from "./WalletContext";
 export function NetworkFollowsWallet() {
   const router = useRouter();
   const { network } = useWallet();
-  const chain = appChainById(network);
+  const chain = findAppChain(network);
 
   useEffect(() => {
     if (!chain) return;

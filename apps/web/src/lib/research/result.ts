@@ -6,33 +6,33 @@ import { SECTION_IDS } from "./outline";
 // purpose: a verdict, a few numbers, a couple of charts and the one notebook where the work can be opened. The full analysis lives in that
 // notebook: a strategy is researched in one.
 // Everything is bounded because some of what arrives is written by a model.
-const text = (max: number) => z.string().trim().min(1).max(max);
+const createTextSchema = (max: number) => z.string().trim().min(1).max(max);
 
 export const notebookLinkSchema = z.object({
-  title: text(100),
+  title: createTextSchema(100),
   url: z.string().url().max(500),
 });
 
 const tone = z.enum(["good", "warn", "bad"]);
 
 const pointsOf = z
-  .array(z.object({ label: text(30), value: z.number().finite() }))
+  .array(z.object({ label: createTextSchema(30), value: z.number().finite() }))
   .min(2)
   .max(260);
 
 export const researchResultSchema = z.object({
-  headline: text(200),
-  summary: text(1200),
+  headline: createTextSchema(200),
+  summary: createTextSchema(1200),
   // The one-word answer to "edge or gambling", with how sure it is
-  verdict: z.object({ tone, label: text(60) }).optional(),
+  verdict: z.object({ tone, label: createTextSchema(60) }).optional(),
   // `help` is what the little (i) beside a number says: what it means, in words a first-time investor can use
   metrics: z
     .array(
       z.object({
-        label: text(40),
-        value: text(40),
-        note: text(120).optional(),
-        help: text(500).optional(),
+        label: createTextSchema(40),
+        value: createTextSchema(40),
+        note: createTextSchema(120).optional(),
+        help: createTextSchema(500).optional(),
       })
     )
     .max(8),
@@ -40,16 +40,16 @@ export const researchResultSchema = z.object({
   charts: z
     .array(
       z.object({
-        title: text(100),
+        title: createTextSchema(100),
         // What the chart is, so the page can build on it: the growth line is what the calculator plays with
         kind: z.enum(["growth", "drop"]).optional(),
         format: z.enum(["multiple", "percent", "currency"]).default("multiple"),
         series: z
-          .array(z.object({ name: text(30), points: pointsOf }))
+          .array(z.object({ name: createTextSchema(30), points: pointsOf }))
           .min(1)
           .max(3),
         mark: z
-          .object({ label: text(40), value: z.number().finite() })
+          .object({ label: createTextSchema(40), value: z.number().finite() })
           .optional(),
       })
     )
@@ -57,14 +57,14 @@ export const researchResultSchema = z.object({
     .default([]),
   // What the numbers say, one plain sentence each
   checks: z
-    .array(z.object({ tone, text: text(300) }))
+    .array(z.object({ tone, text: createTextSchema(300) }))
     .max(8)
     .default([]),
   // How much of the money, and how much of the risk, each stock carries
   holdings: z
     .array(
       z.object({
-        symbol: text(20),
+        symbol: createTextSchema(20),
         weight: z.number().min(0).max(1),
         riskShare: z.number().min(0).max(1),
       })
@@ -74,7 +74,10 @@ export const researchResultSchema = z.object({
   // What was done, in order, each with the notebook it was done in when there is one
   steps: z
     .array(
-      z.object({ label: text(40), url: z.string().url().max(500).optional() })
+      z.object({
+        label: createTextSchema(40),
+        url: z.string().url().max(500).optional(),
+      })
     )
     .max(10)
     .default([]),
@@ -88,19 +91,23 @@ export const researchResultSchema = z.object({
       stocks: z
         .array(
           z.object({
-            symbol: text(20),
+            symbol: createTextSchema(20),
             liquidity: z.number().min(0),
             impact: z.number().min(0),
           })
         )
         .max(12),
-      text: text(300),
+      text: createTextSchema(300),
     })
     .optional(),
   // Why each stock is in, with what it did on its own over the test
   selection: z
     .array(
-      z.object({ symbol: text(20), name: text(60).optional(), text: text(300) })
+      z.object({
+        symbol: createTextSchema(20),
+        name: createTextSchema(60).optional(),
+        text: createTextSchema(300),
+      })
     )
     .max(12)
     .default([]),
@@ -108,15 +115,15 @@ export const researchResultSchema = z.object({
   sources: z
     .array(
       z.object({
-        name: text(40),
-        title: text(120),
+        name: createTextSchema(40),
+        title: createTextSchema(120),
         url: z.string().url().max(500).optional(),
-        note: text(80).optional(),
+        note: createTextSchema(80).optional(),
       })
     )
     .max(8)
     .default([]),
-  notes: z.array(text(300)).max(8).default([]),
+  notes: z.array(createTextSchema(300)).max(8).default([]),
   // The one notebook all the research is in, with its summary at the top
   notebook: notebookLinkSchema,
   // A name for the strategy chosen by whoever did the research; the API applies it and does not keep it here, so a page never reads it
@@ -124,7 +131,7 @@ export const researchResultSchema = z.object({
   // The block of that notebook each part of the report is built from, by the part's id: what a link from that part of the report opens
   blocks: z.record(z.enum(SECTION_IDS), z.string().min(1).max(100)).optional(),
   // Where the numbers came from, and as of when
-  dataNote: text(200).optional(),
+  dataNote: createTextSchema(200).optional(),
   // True when the numbers are made up for a test, so the page can say so
   isExample: z.boolean().default(false),
 });

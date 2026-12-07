@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { tooltipAt } from "@/lib/charts/tooltip";
+import { buildTooltip } from "@/lib/charts/tooltip";
 
 const points = [
   { label: "Mon", time: 1, value: 100 },
@@ -18,11 +18,11 @@ const input = {
 
 describe("what the tooltip says", () => {
   it("says nothing past the end of the line", () => {
-    expect(tooltipAt({ ...input, index: 5 })).toBeUndefined();
+    expect(buildTooltip({ ...input, index: 5 })).toBeUndefined();
   });
 
   it("shows the strategy and each fund in USDC, and how far ahead it is of the first fund", () => {
-    const tip = tooltipAt(input);
+    const tip = buildTooltip(input);
 
     expect(tip?.title).toBe("Tue");
     expect(tip?.rows.map(({ label, dashed }) => [label, dashed])).toEqual([
@@ -34,7 +34,7 @@ describe("what the tooltip says", () => {
   });
 
   it("compares in percentage points when the chart shows returns", () => {
-    const tip = tooltipAt({ ...input, view: "return" });
+    const tip = buildTooltip({ ...input, view: "return" });
 
     expect(tip?.rows[0]?.value).toBe("+10.0%");
     expect(tip?.rows[1]?.value).toBe("+5.00%");
@@ -45,11 +45,11 @@ describe("what the tooltip says", () => {
     const withDeposit = [points[0]!, { ...points[1]!, flow: 5 }];
 
     expect(
-      tooltipAt({ ...input, points: withDeposit })?.footer
+      buildTooltip({ ...input, points: withDeposit })?.footer
     ).toBeUndefined();
   });
 
   it("has no comparison with no fund picked", () => {
-    expect(tooltipAt({ ...input, funds: [] })?.footer).toBeUndefined();
+    expect(buildTooltip({ ...input, funds: [] })?.footer).toBeUndefined();
   });
 });

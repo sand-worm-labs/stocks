@@ -2,7 +2,7 @@ import { base, baseSepolia } from "viem/chains";
 
 export const APP_CHAINS = [baseSepolia, base] as const;
 
-export const appChainById = (id: number | string | undefined) =>
+export const findAppChain = (id: number | string | undefined) =>
   APP_CHAINS.find(chain => chain.id === Number(id));
 
 // The USDC on each of them, both with 6 decimals: on Base Sepolia our own test USDC (apps/contracts, TestUSDC), which the faucet hands out and

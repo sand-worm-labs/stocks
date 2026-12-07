@@ -4,7 +4,7 @@ import { useTheme } from "next-themes";
 import { useEffect, useRef } from "react";
 
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
-import { auroraFrame } from "@/lib/onboarding/aurora";
+import { buildAuroraFrame } from "@/lib/onboarding/aurora";
 
 const ROWS = 72;
 
@@ -32,7 +32,7 @@ export function AuroraBackdrop() {
         image = context.createImageData(columns, ROWS);
       }
 
-      const colour = auroraFrame(seconds, dark);
+      const colour = buildAuroraFrame(seconds, dark);
       const { data } = image;
       for (let y = 0; y < ROWS; y++) {
         for (let x = 0; x < columns; x++) {

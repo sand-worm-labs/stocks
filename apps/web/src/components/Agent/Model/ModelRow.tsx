@@ -37,7 +37,7 @@ type Capability = keyof typeof CAPABILITY_STYLES;
 // OpenRouter does not always flag a reasoning model, so the well-known ones are also found by name
 const REASONING_NAME_PATTERN = /r1|thinking|o1|o3|o4|qwq/;
 
-function capabilitiesOf(model: NormalizedModel): Capability[] {
+function listCapabilities(model: NormalizedModel): Capability[] {
   const capabilities: Capability[] = [];
   if (model.isFree) capabilities.push("free");
   if (model.inputModalities.includes("image")) capabilities.push("vision");
@@ -169,7 +169,7 @@ export function ModelRow({
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5">
-            {capabilitiesOf(model).map(capability => (
+            {listCapabilities(model).map(capability => (
               <span
                 key={capability}
                 className={cn(

@@ -3,13 +3,13 @@ import { describe, expect, it, vi } from "vitest";
 
 import { StrategyNotebook } from "@/components/Notebook/StrategyNotebook";
 import { loadThread } from "@/lib/agent/client";
-import { notebooksByMessage } from "@/lib/notebook/links";
+import { mapNotebooksByMessage } from "@/lib/notebook/links";
 
 vi.mock("@/lib/agent/client", () => ({ loadThread: vi.fn() }));
 vi.mock("@/lib/notebook/links", () => ({
-  notebooksByMessage: vi.fn(),
+  mapNotebooksByMessage: vi.fn(),
   isBeingResearched: () => false,
-  stepsIn: () => 0,
+  listNotebookSteps: () => 0,
 }));
 vi.mock("@/components/Notebook/NotebookPanel", () => ({
   NotebookPanel: ({ link }: { link: { documentId: string } }) => (
@@ -27,11 +27,11 @@ const link = (documentId: string) => ({ workspaceId: "ws", documentId });
 describe("StrategyNotebook", () => {
   it("shows the cells of the latest notebook in the strategy's conversation", async () => {
     vi.mocked(loadThread).mockResolvedValue({ messages: [] } as never);
-    vi.mocked(notebooksByMessage).mockReturnValue(
+    vi.mocked(mapNotebooksByMessage).mockReturnValue(
       new Map([
         ["m1", [link("first")]],
         ["m2", [link("latest")]],
-      ]) as ReturnType<typeof notebooksByMessage>
+      ]) as ReturnType<typeof mapNotebooksByMessage>
     );
 
     render(<StrategyNotebook strategyId="s1" />);
@@ -41,7 +41,7 @@ describe("StrategyNotebook", () => {
 
   it("shows nothing while there is no notebook", () => {
     vi.mocked(loadThread).mockResolvedValue({ messages: [] } as never);
-    vi.mocked(notebooksByMessage).mockReturnValue(new Map());
+    vi.mocked(mapNotebooksByMessage).mockReturnValue(new Map());
 
     const { container } = render(<StrategyNotebook strategyId="s1" />);
 
@@ -52,7 +52,7 @@ describe("StrategyNotebook", () => {
 describe("StrategyNotebook while it is being written", () => {
   it("holds room for what is coming, even before there is a notebook", async () => {
     vi.mocked(loadThread).mockResolvedValue({ messages: [] } as never);
-    vi.mocked(notebooksByMessage).mockReturnValue(new Map());
+    vi.mocked(mapNotebooksByMessage).mockReturnValue(new Map());
 
     render(<StrategyNotebook strategyId="s1" isResearching isWriting />);
 

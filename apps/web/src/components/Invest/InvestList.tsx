@@ -31,7 +31,7 @@ const SECOND = buttonVariants({
   className: "h-10 px-5",
 });
 
-function detailOf({ kind, isMine }: Offer) {
+function describeOffer({ kind, isMine }: Offer) {
   if (kind === "vault") return "Only yours";
   return isMine ? "Made by you" : "Open to everyone";
 }
@@ -86,7 +86,7 @@ export function InvestList({
             key={offer.address}
             name={offer.name}
             kind={OFFER_LABEL[offer.kind]}
-            detail={detailOf(offer)}
+            detail={describeOffer(offer)}
             symbols={offer.stocks.map(({ symbol }) => symbol)}
             actions={
               <button

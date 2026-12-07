@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-import { type Standings, standingsFrom } from "@/lib/rules/standings";
+import { type Standings, toStandings } from "@/lib/rules/standings";
 
 const NONE: Standings = new Map();
 
@@ -21,9 +21,9 @@ export function useRuleStandings(strategyId: string, isNeeded: boolean) {
         );
         if (!response.ok) return;
         const { rules } = (await response.json()) as {
-          rules: Parameters<typeof standingsFrom>[0];
+          rules: Parameters<typeof toStandings>[0];
         };
-        setStandings(standingsFrom(rules));
+        setStandings(toStandings(rules));
       } catch {
         // The rules are still listed; they only go without today's reading
       }

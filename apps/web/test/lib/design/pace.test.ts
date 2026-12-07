@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { paced, pauseAfter } from "@/lib/design/pace";
+import { paceSteps, pauseAfter } from "@/lib/design/pace";
 import type { DesignStep } from "@/types/design";
 
 async function* arriving(...steps: DesignStep[]) {
@@ -26,7 +26,7 @@ describe("the beat between steps", () => {
     const waited: number[] = [];
     const given: string[] = [];
     const steps = arriving({ type: "name", name: "x" }, { type: "done" });
-    for await (const step of paced(
+    for await (const step of paceSteps(
       steps,
       new AbortController().signal,
       async ms => void waited.push(ms)
@@ -40,7 +40,7 @@ describe("the beat between steps", () => {
   it("stops when the page goes away", async () => {
     const stop = new AbortController();
     const given: string[] = [];
-    for await (const step of paced(
+    for await (const step of paceSteps(
       arriving({ type: "name", name: "x" }, { type: "done" }),
       stop.signal,
       async () => stop.abort()

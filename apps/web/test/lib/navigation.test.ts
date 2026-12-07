@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { RouteId } from "@/config/routes";
 
-import { currentTab } from "@/lib/navigation";
+import { findCurrentTab } from "@/lib/navigation";
 
 const desktop: RouteId[] = ["home", "portfolios", "markets", "activity"];
 const mobile: RouteId[] = [
@@ -15,19 +15,21 @@ const mobile: RouteId[] = [
 
 describe("currentTab", () => {
   it("marks the section a page is in", () => {
-    expect(currentTab(desktop, "/")).toBe("home");
-    expect(currentTab(desktop, "/markets/NVDAc")).toBe("markets");
-    expect(currentTab(desktop, "/strategies/robotics-20/report")).toBe(
+    expect(findCurrentTab(desktop, "/")).toBe("home");
+    expect(findCurrentTab(desktop, "/markets/NVDAc")).toBe("markets");
+    expect(findCurrentTab(desktop, "/strategies/robotics-20/report")).toBe(
       "portfolios"
     );
   });
 
   it("puts the new-portfolio flow under New where there is a tab for it, and Portfolios where there isn't", () => {
-    expect(currentTab(mobile, "/strategies/new/brief")).toBe("newPortfolio");
-    expect(currentTab(desktop, "/strategies/new/brief")).toBe("portfolios");
+    expect(findCurrentTab(mobile, "/strategies/new/brief")).toBe(
+      "newPortfolio"
+    );
+    expect(findCurrentTab(desktop, "/strategies/new/brief")).toBe("portfolios");
   });
 
   it("marks nothing for a page outside the tabs", () => {
-    expect(currentTab(desktop, "/settings")).toBeUndefined();
+    expect(findCurrentTab(desktop, "/settings")).toBeUndefined();
   });
 });

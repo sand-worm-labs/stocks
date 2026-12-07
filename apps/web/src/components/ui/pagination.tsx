@@ -12,14 +12,16 @@ type PaginationProps = {
   onPage: (page: number) => void;
 };
 
-function pagesToShow(page: number, count: number): (number | "gap")[] {
+function pickPages(page: number, count: number): (number | "gap")[] {
   const wanted = new Set([0, count - 1, page - 1, page, page + 1]);
   const sorted = [...wanted]
-    .filter(n => n >= 0 && n < count)
-    .sort((a, b) => a - b);
+    .filter(candidate => candidate >= 0 && candidate < count)
+    .sort((first, second) => first - second);
 
-  return sorted.flatMap((n, i) =>
-    i > 0 && n - (sorted[i - 1] ?? 0) > 1 ? ["gap" as const, n] : [n]
+  return sorted.flatMap((shown, i) =>
+    i > 0 && shown - (sorted[i - 1] ?? 0) > 1
+      ? ["gap" as const, shown]
+      : [shown]
   );
 }
 
@@ -53,26 +55,26 @@ export function Pagination({ page, pageSize, total, onPage }: PaginationProps) {
         >
           <PiCaretLeft size={14} />
         </button>
-        {pagesToShow(page, count).map((n, i) =>
-          n === "gap" ? (
+        {pickPages(page, count).map((shown, i) =>
+          shown === "gap" ? (
             <span key={`gap-${i}`} aria-hidden="true" className="px-1">
               …
             </span>
           ) : (
             <button
-              key={n}
+              key={shown}
               type="button"
-              aria-label={`Page ${n + 1}`}
-              aria-current={n === page ? "page" : undefined}
-              onClick={() => onPage(n)}
+              aria-label={`Page ${shown + 1}`}
+              aria-current={shown === page ? "page" : undefined}
+              onClick={() => onPage(shown)}
               className={cn(
                 "size-8 rounded-lg text-sm tabular-nums transition-colors",
-                n === page
+                shown === page
                   ? "bg-ink-100 text-block-surface"
                   : "hover:bg-hover-bg hover:text-ink-100"
               )}
             >
-              {n + 1}
+              {shown + 1}
             </button>
           )
         )}

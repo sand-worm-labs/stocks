@@ -61,13 +61,13 @@ export function AllocationBar({ slices }: { slices: AllocationSlice[] }) {
   const total = slices.reduce((sum, { value }) => sum + value, 0);
   if (!total) return null;
 
-  const props = (id: string) => ({
+  const getHoverProps = (id: string) => ({
     onMouseEnter: () => setActive(id),
     onMouseLeave: () => setActive(undefined),
     onFocus: () => setActive(id),
     onBlur: () => setActive(undefined),
   });
-  const dimmed = (id: string) => active !== undefined && active !== id;
+  const isDimmed = (id: string) => active !== undefined && active !== id;
 
   return (
     <div className="flex flex-col gap-3">
@@ -80,14 +80,14 @@ export function AllocationBar({ slices }: { slices: AllocationSlice[] }) {
           >
             <AppLink {...linkOf(slice)} className="block h-full outline-none">
               <span
-                {...props(slice.id)}
+                {...getHoverProps(slice.id)}
                 role="img"
                 aria-label={`${slice.label} ${formatPercent(slice.value / total)}`}
                 style={{ "--index": i } as React.CSSProperties}
                 className={cn(
                   "animate-grow-x block h-full rounded-full transition-[opacity,transform] duration-200",
                   fillOf(slice),
-                  dimmed(slice.id) && "opacity-30",
+                  isDimmed(slice.id) && "opacity-30",
                   active === slice.id && "scale-y-150"
                 )}
               />
@@ -106,11 +106,11 @@ export function AllocationBar({ slices }: { slices: AllocationSlice[] }) {
               {...linkOf(slice)}
               className={cn(
                 "hover:bg-hover-bg/70 -mx-2 flex items-center gap-2.5 rounded-lg px-2 py-1.5 transition-[background-color,opacity] duration-200",
-                dimmed(slice.id) && "opacity-40"
+                isDimmed(slice.id) && "opacity-40"
               )}
             >
               <span
-                {...props(slice.id)}
+                {...getHoverProps(slice.id)}
                 className="flex flex-1 items-center gap-2.5"
               >
                 <span

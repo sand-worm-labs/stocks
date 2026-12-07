@@ -1,6 +1,6 @@
 import type { Market } from "@/types/pipeline";
 
-const stock = (
+const createStock = (
   symbol: string,
   name: string,
   liquidity = 500_000,
@@ -8,13 +8,13 @@ const stock = (
 ) => ({ symbol, name, price, liquidity });
 export const market: Market = {
   stocks: [
-    stock("NVDAc", "NVIDIA", 900_000, 125),
-    stock("AMZNc", "Amazon", 800_000, 250),
-    stock("GOOGLc", "Alphabet", 700_000, 265),
-    stock("TSLAc", "Tesla", 600_000, 345),
-    stock("AAPLc", "Apple", 500_000, 340),
-    stock("METAc", "Meta", 400_000, 570),
-    stock("LLYc", "Eli Lilly", 300_000, 1350),
+    createStock("NVDAc", "NVIDIA", 900_000, 125),
+    createStock("AMZNc", "Amazon", 800_000, 250),
+    createStock("GOOGLc", "Alphabet", 700_000, 265),
+    createStock("TSLAc", "Tesla", 600_000, 345),
+    createStock("AAPLc", "Apple", 500_000, 340),
+    createStock("METAc", "Meta", 400_000, 570),
+    createStock("LLYc", "Eli Lilly", 300_000, 1350),
     { symbol: "OPENc", name: "OpenAI" },
   ],
   categories: [

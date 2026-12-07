@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { countsByView, inView, sortPortfolios } from "@/lib/portfolios/views";
+import { countByView, isInView, sortPortfolios } from "@/lib/portfolios/views";
 import type { Portfolio } from "@/types/portfolios";
 
 const base = { brief: "", series: [], createdAt: "2026-11-01T10:00:00" };
@@ -25,16 +25,16 @@ const draft: Portfolio = {
 
 describe("inView", () => {
   it("narrows by status, and by whether a live portfolio is up or down", () => {
-    expect(inView(up, "winning")).toBe(true);
-    expect(inView(down, "winning")).toBe(false);
-    expect(inView(down, "losing")).toBe(true);
-    expect(inView(draft, "drafts")).toBe(true);
-    expect(inView(draft, "live")).toBe(false);
-    expect(inView(draft, "losing")).toBe(false);
+    expect(isInView(up, "winning")).toBe(true);
+    expect(isInView(down, "winning")).toBe(false);
+    expect(isInView(down, "losing")).toBe(true);
+    expect(isInView(draft, "drafts")).toBe(true);
+    expect(isInView(draft, "live")).toBe(false);
+    expect(isInView(draft, "losing")).toBe(false);
   });
 
   it("counts what each view would show", () => {
-    expect(countsByView([up, down, draft])).toEqual({
+    expect(countByView([up, down, draft])).toEqual({
       all: 3,
       live: 2,
       drafts: 1,

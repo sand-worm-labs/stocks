@@ -6,7 +6,7 @@ import type { Indicator } from "@/types/strategy";
 const window = (series: number[], at: number, days: number) =>
   at >= days && days > 0 ? series.slice(at - days, at + 1) : undefined;
 
-export function sma(series: number[], at: number, days: number) {
+export function computeSma(series: number[], at: number, days: number) {
   const slice =
     at >= days - 1 && days > 0
       ? series.slice(at - days + 1, at + 1)
@@ -14,17 +14,21 @@ export function sma(series: number[], at: number, days: number) {
   return slice && slice.reduce((sum, value) => sum + value, 0) / slice.length;
 }
 
-export function ema(series: number[], at: number, days: number) {
+export function computeEma(series: number[], at: number, days: number) {
   if (days <= 0 || at < days - 1) return undefined;
-  const k = 2 / (days + 1);
+  const smoothing = 2 / (days + 1);
   let value =
     series.slice(0, days).reduce((sum, price) => sum + price, 0) / days;
   for (let i = days; i <= at; i++)
-    value = (series[i] ?? value) * k + value * (1 - k);
+    value = (series[i] ?? value) * smoothing + value * (1 - smoothing);
   return value;
 }
 
-export function averageReturn(series: number[], at: number, days: number) {
+export function computeAverageReturn(
+  series: number[],
+  at: number,
+  days: number
+) {
   const slice = window(series, at, days);
   if (!slice) return undefined;
   const moves = slice.slice(1).map((value, i) => value / (slice[i] || 1) - 1);
@@ -43,7 +47,7 @@ export function priceDeviation(series: number[], at: number, days: number) {
   );
 }
 
-export function maxDrawdown(series: number[], at: number, days: number) {
+export function computeMaxDrawdown(series: number[], at: number, days: number) {
   const slice = window(series, at, days);
   if (!slice) return undefined;
   let peak = slice[0] ?? 0;
@@ -55,7 +59,11 @@ export function maxDrawdown(series: number[], at: number, days: number) {
   return worst;
 }
 
-export function cumulativeReturn(series: number[], at: number, days: number) {
+export function computeCumulativeReturn(
+  series: number[],
+  at: number,
+  days: number
+) {
   const then = series[at - days];
   const now = series[at];
   return at >= days && days > 0 && then && now !== undefined
@@ -63,7 +71,7 @@ export function cumulativeReturn(series: number[], at: number, days: number) {
     : undefined;
 }
 
-export function rsi(series: number[], at: number, days: number) {
+export function computeRsi(series: number[], at: number, days: number) {
   const slice = window(series, at, days);
   if (!slice) return undefined;
   let gains = 0;
@@ -77,7 +85,7 @@ export function rsi(series: number[], at: number, days: number) {
   return losses === 0 ? 100 : 100 - 100 / (1 + gains / losses);
 }
 
-export function volatility(series: number[], at: number, days: number) {
+export function computeVolatility(series: number[], at: number, days: number) {
   const slice = window(series, at, days);
   if (!slice) return undefined;
   const moves = slice.slice(1).map((value, i) => value / (slice[i] || 1) - 1);
@@ -97,20 +105,20 @@ export function read(
     case "price":
       return series[at];
     case "sma":
-      return sma(series, at, indicator.days);
+      return computeSma(series, at, indicator.days);
     case "ema":
-      return ema(series, at, indicator.days);
+      return computeEma(series, at, indicator.days);
     case "sma-return":
-      return averageReturn(series, at, indicator.days);
+      return computeAverageReturn(series, at, indicator.days);
     case "std-price":
       return priceDeviation(series, at, indicator.days);
     case "drawdown":
-      return maxDrawdown(series, at, indicator.days);
+      return computeMaxDrawdown(series, at, indicator.days);
     case "rsi":
-      return rsi(series, at, indicator.days);
+      return computeRsi(series, at, indicator.days);
     case "return":
-      return cumulativeReturn(series, at, indicator.days);
+      return computeCumulativeReturn(series, at, indicator.days);
     case "volatility":
-      return volatility(series, at, indicator.days);
+      return computeVolatility(series, at, indicator.days);
   }
 }

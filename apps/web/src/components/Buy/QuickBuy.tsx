@@ -12,7 +12,7 @@ import { formatAmount } from "@/lib/format";
 import { readAmount } from "@/lib/portfolios/amount";
 import {
   confirmRules,
-  errorMessage,
+  getErrorMessage,
   skipResearch,
 } from "@/lib/strategies/client";
 import type { Order } from "@/types/report";
@@ -29,7 +29,7 @@ type QuickBuyProps = {
 };
 
 const SECONDARY = buttonVariants({ intent: "outline", size: "compact" });
-const tickerOf = (symbol: string) => symbol.replace(/c$/, "");
+const getTicker = (symbol: string) => symbol.replace(/c$/, "");
 
 // A plain purchase on one card: how much, then Buy. Research and a backtest are there for whoever asks for them.
 export function QuickBuy({ id, symbols, orders, network }: QuickBuyProps) {
@@ -46,7 +46,7 @@ export function QuickBuy({ id, symbols, orders, network }: QuickBuyProps) {
     min: MIN_BUY_AMOUNT,
     max: TESTNET_DEPOSIT_MAX,
   });
-  const names = symbols.map(tickerOf).join(", ");
+  const names = symbols.map(getTicker).join(", ");
 
   const run = async (step: () => Promise<unknown>, failure: string) => {
     setIsBusy(true);
@@ -54,7 +54,7 @@ export function QuickBuy({ id, symbols, orders, network }: QuickBuyProps) {
       await step();
       router.refresh();
     } catch (error) {
-      toast.error(failure, { description: errorMessage(error) });
+      toast.error(failure, { description: getErrorMessage(error) });
     } finally {
       setIsBusy(false);
     }

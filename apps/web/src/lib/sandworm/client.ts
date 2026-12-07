@@ -30,7 +30,7 @@ const TIMEOUT_MS = 60_000;
 const WAIT_SECONDS = 45;
 
 // What GraphQL said was wrong with a call it refused (a field it doesn't have, say), to tell it apart from any other refusal
-const detailOf = (json: unknown) => {
+const describeErrorDetail = (json: unknown) => {
   const message = (json as { errors?: { message?: string }[] } | null)
     ?.errors?.[0]?.message;
   return message ? `: ${message}` : "";
@@ -66,12 +66,12 @@ export function createSandwormClient({
     const json = (await reply.json().catch(() => null)) as T | null;
     if (!reply.ok || json === null)
       throw new SandwormError(
-        `Sandworm answered ${reply.status} to ${method} ${path}${detailOf(json)}`
+        `Sandworm answered ${reply.status} to ${method} ${path}${describeErrorDetail(json)}`
       );
     return json;
   }
 
-  async function graphql<T>(
+  async function runGraphql<T>(
     query: string,
     variables: Record<string, unknown> = {}
   ) {
@@ -87,14 +87,14 @@ export function createSandwormClient({
     return data;
   }
 
-  const documentPath = (workspaceId: string, id: string) =>
+  const toDocumentPath = (workspaceId: string, id: string) =>
     `/workspaces/${workspaceId}/documents/${id}`;
 
   return {
     // Their personal workspace, which is where anything done for them from here is done, whichever workspace they last had open in Sandworm
     async workspaceId() {
       try {
-        const { getPersonalWorkspace } = await graphql<{
+        const { getPersonalWorkspace } = await runGraphql<{
           getPersonalWorkspace: { id: string };
         }>("query { getPersonalWorkspace { id } }");
         return getPersonalWorkspace.id;
@@ -105,7 +105,7 @@ export function createSandwormClient({
           !error.message.includes("getPersonalWorkspace")
         )
           throw error;
-        const { getUserWorkspaceInfo } = await graphql<{
+        const { getUserWorkspaceInfo } = await runGraphql<{
           getUserWorkspaceInfo: { id: string };
         }>("query { getUserWorkspaceInfo { id } }");
         return getUserWorkspaceInfo.id;
@@ -114,7 +114,7 @@ export function createSandwormClient({
 
     // A cloud notebook, the kind that can be run from here
     async createNotebook(workspaceId: string, title: string) {
-      const { createDocument } = await graphql<{
+      const { createDocument } = await runGraphql<{
         createDocument: { id: string };
       }>(
         `
@@ -132,7 +132,7 @@ export function createSandwormClient({
       // The editor shows the title from the collaborative document, not the database row
       await call(
         "PUT",
-        `${documentPath(workspaceId, createDocument.id)}/title`,
+        `${toDocumentPath(workspaceId, createDocument.id)}/title`,
         { title }
       );
       return {
@@ -148,7 +148,7 @@ export function createSandwormClient({
     ) {
       const { blocks } = await call<{ blocks: { id: string; kind: string }[] }>(
         "POST",
-        `${documentPath(workspaceId, notebookId)}/blocks`,
+        `${toDocumentPath(workspaceId, notebookId)}/blocks`,
         {
           blocks: cells.map(({ type, title, content }) => ({
             kind: type,
@@ -167,7 +167,7 @@ export function createSandwormClient({
       cellIds: string[],
       turns = 4
     ) {
-      const path = `${documentPath(workspaceId, notebookId)}/run`;
+      const path = `${toDocumentPath(workspaceId, notebookId)}/run`;
       let report = await call<RunReport>(
         "POST",
         path,

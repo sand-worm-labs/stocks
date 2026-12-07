@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import {
   explainStrategy,
-  plainCondition,
-  termsOf,
+  describeRuleCondition,
+  listTerms,
 } from "@/lib/strategy/explain";
 import { getStrategy } from "@/lib/strategy/source";
 import type { Condition, Strategy } from "@/types/strategy";
@@ -54,14 +54,14 @@ describe("explainStrategy", () => {
 
   it("says a condition with its own and another stock, and figures as percentages", () => {
     expect(
-      plainCondition({
+      describeRuleCondition({
         left: { symbol: "AAA", indicator: { kind: "return", days: 30 } },
         op: ">",
         right: { value: 0.05 },
       })
     ).toBe("AAA's 30-day return is above 5%");
     expect(
-      plainCondition({
+      describeRuleCondition({
         left: { symbol: "AAA", indicator: { kind: "price" } },
         op: "<",
         right: { symbol: "BBB", indicator: { kind: "sma", days: 200 } },
@@ -70,11 +70,11 @@ describe("explainStrategy", () => {
   });
 
   it("joins several conditions with and, or or", () => {
-    expect(plainCondition({ all: [above("A", 70), above("B", 70)] })).toBe(
-      "A's 14-day RSI is above 70 and B's 14-day RSI is above 70"
-    );
     expect(
-      plainCondition({
+      describeRuleCondition({ all: [above("A", 70), above("B", 70)] })
+    ).toBe("A's 14-day RSI is above 70 and B's 14-day RSI is above 70");
+    expect(
+      describeRuleCondition({
         any: [above("A", 70), { all: [above("B", 1), above("C", 2)] }],
       })
     ).toContain("(");
@@ -103,7 +103,7 @@ describe("explainStrategy", () => {
 
 describe("termsOf", () => {
   it("explains each term the strategy uses, once", async () => {
-    const terms = termsOf(await getStrategy());
+    const terms = listTerms(await getStrategy());
     expect(terms.map(({ term }) => term)).toEqual([
       "50-day average price",
       "30-day return",

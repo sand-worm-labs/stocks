@@ -23,7 +23,7 @@ export function fromList({ match, rows }: ConditionList): Condition {
       : { any: rows };
 }
 
-export const newComparison = (symbol: string): Comparison => ({
+export const createComparison = (symbol: string): Comparison => ({
   left: { symbol, indicator: { kind: "price" } },
   op: ">",
   right: { symbol, indicator: { kind: "sma", days: 50 } },
@@ -35,7 +35,7 @@ const BETWEEN = 10;
 const PADDING = 21;
 export const JOINER = 16;
 
-export function editorHeight(condition: Condition) {
+export function computeEditorHeight(condition: Condition) {
   const list = toList(condition);
   if (!list) return PADDING + LINE;
   const rows = list.rows.reduce(

@@ -11,9 +11,9 @@ import { TICKER_TOKENS } from "@/constants/markets";
 import { getActivity } from "@/lib/activity/source";
 import { getAllPoolQuotes } from "@/lib/markets/pools";
 import { getBaseTokens } from "@/lib/markets/tokens";
-import { notificationsOf } from "@/lib/notifications/notifications";
+import { toNotifications } from "@/lib/notifications/notifications";
 import { getNotificationState } from "@/lib/notifications/source";
-import { marketUrl } from "@/lib/realtime/url";
+import { getMarketFeedUrl } from "@/lib/realtime/url";
 import { getSession } from "@/lib/session/source";
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
@@ -26,10 +26,10 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   const pools = await getAllPoolQuotes(tokens.map(({ address }) => address));
 
   return (
-    <LiveMarketProvider initialPools={pools} url={marketUrl()}>
+    <LiveMarketProvider initialPools={pools} url={getMarketFeedUrl()}>
       <AppShell
         session={session}
-        notifications={notificationsOf(activity)}
+        notifications={toNotifications(activity)}
         notificationState={notificationState}
         ticker={
           <PriceTicker

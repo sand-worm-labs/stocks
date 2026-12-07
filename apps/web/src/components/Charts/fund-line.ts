@@ -1,6 +1,11 @@
 import type { ISeriesApi, UTCTimestamp } from "lightweight-charts";
 
-import { FUND_MS, plotted, type View, withAlpha } from "@/lib/charts/trading";
+import {
+  FUND_MS,
+  toPlottedValue,
+  type View,
+  withAlpha,
+} from "@/lib/charts/trading";
 
 export type Fund = {
   series: ISeriesApi<"Line">;
@@ -21,7 +26,7 @@ export function drawFund(
   fund.series.setData(
     times.slice(0, shown).map((time, i) => ({
       time,
-      value: plotted(values?.[i] ?? base, base, view),
+      value: toPlottedValue(values?.[i] ?? base, base, view),
     }))
   );
   fund.series.applyOptions({
@@ -39,7 +44,7 @@ type Slide = {
 };
 
 // Draws a fund's line in (to 1) or out (to 0), easing from where it is now, and stops one that is already moving
-export function slideFund(
+export function slideFundLine(
   fund: Fund,
   to: 0 | 1,
   { instant, render, onTick, onDone }: Slide

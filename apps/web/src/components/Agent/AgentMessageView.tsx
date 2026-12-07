@@ -1,4 +1,4 @@
-import { pagesOfAnswer } from "@/lib/notebook/sources";
+import { listAnswerPages } from "@/lib/notebook/sources";
 import type { AgentMessage } from "@/types/agent";
 
 import { AgentThinking } from "./AgentThinking";
@@ -60,7 +60,7 @@ export function AgentMessageView({
       {blocks.map((block, i) => (
         <BlockView key={i} block={block} />
       ))}
-      <ChatSources findings={pagesOfAnswer(message)} />
+      <ChatSources findings={listAnswerPages(message)} />
       {said && <MessageActions text={said} isKept={isKept} />}
     </div>
   );

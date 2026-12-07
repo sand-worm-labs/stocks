@@ -10,7 +10,7 @@ import { isCountryCode } from "@/lib/region/countries";
 
 import type { Session } from "@/types/session";
 
-async function savedRegion() {
+async function readSavedRegion() {
   try {
     const value = (await cookies()).get(REGION_COOKIE)?.value;
     return isCountryCode(value) ? value : undefined;
@@ -19,7 +19,7 @@ async function savedRegion() {
   }
 }
 
-async function savedMode(): Promise<keyof typeof TRADING_MODE_LABEL> {
+async function readSavedMode(): Promise<keyof typeof TRADING_MODE_LABEL> {
   try {
     return (await cookies()).get(TRADING_MODE_COOKIE)?.value === "live"
       ? "live"
@@ -38,8 +38,8 @@ export const getSession = cache(async (): Promise<Session> => {
     ...sessionMockData,
     user: { firstName: profile.name ?? sessionMockData.user.firstName },
     userId: await getSignedInUserId(),
-    network: { ...sessionMockData.network, mode: await savedMode() },
-    region: await savedRegion(),
+    network: { ...sessionMockData.network, mode: await readSavedMode() },
+    region: await readSavedRegion(),
     onboarded: done,
     welcomePending,
     interests: profile.interests,

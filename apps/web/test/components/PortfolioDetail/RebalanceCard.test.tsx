@@ -12,7 +12,7 @@ vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("@/lib/strategies/client", () => ({
   previewRebalance: (...args: unknown[]) => preview(...args),
   applyRebalance: (...args: unknown[]) => apply(...args),
-  errorMessage: (error: unknown) => String(error),
+  getErrorMessage: (error: unknown) => String(error),
 }));
 
 const needed = {

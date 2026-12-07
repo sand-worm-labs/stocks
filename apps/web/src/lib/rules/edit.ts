@@ -77,11 +77,11 @@ export const hasBudget = (rules: RuleSpec[]) =>
   rules.some(rule => rule.type === RULE_TYPE.budget);
 
 /// The rule kinds not yet in the set, which are the ones that can be added
-export const addable = (rules: RuleSpec[]) =>
+export const listAddableRules = (rules: RuleSpec[]) =>
   RULE_CHOICES.filter(({ type }) => !rules.some(rule => rule.type === type));
 
 /// The number a rule is set by, as the person reads it (a share is a percent, not a fraction), or nothing for a rule that has none
-export function fieldOf(rule: RuleSpec): Field | undefined {
+export function getField(rule: RuleSpec): Field | undefined {
   switch (rule.type) {
     case RULE_TYPE.budget:
       return { value: rule.amount, unit: "USDC" };
@@ -98,7 +98,7 @@ export function fieldOf(rule: RuleSpec): Field | undefined {
 }
 
 /// A rule of this kind with this number, as the person reads it. Nothing when the number can't be a rule's (zero, or past what it can be).
-export function ruleWith(type: Kind, value?: number): RuleSpec | undefined {
+export function createRule(type: Kind, value?: number): RuleSpec | undefined {
   if (type === RULE_TYPE.approval) return { type };
   // Starts at every Monday, which the person changes on the rule itself
   if (type === RULE_TYPE.schedule)

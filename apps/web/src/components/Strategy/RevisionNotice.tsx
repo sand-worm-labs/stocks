@@ -4,15 +4,15 @@ import { AppLink } from "@/components/AppLink/AppLink";
 import { Card } from "@/components/ui/card";
 import type { BasedOn } from "@/types/store";
 
-const changesText = (changes: BasedOn["changes"]) => {
-  const named = (kind: "remove" | "add") =>
+const describeChanges = (changes: BasedOn["changes"]) => {
+  const listSymbolsOfKind = (kind: "remove" | "add") =>
     changes
       .filter(change => change.kind === kind)
       .map(({ symbol }) => symbol)
       .join(", ");
   return [
-    named("remove") && `removed ${named("remove")}`,
-    named("add") && `added ${named("add")}`,
+    listSymbolsOfKind("remove") && `removed ${listSymbolsOfKind("remove")}`,
+    listSymbolsOfKind("add") && `added ${listSymbolsOfKind("add")}`,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -21,7 +21,7 @@ const changesText = (changes: BasedOn["changes"]) => {
 // Said on a strategy that was made from another: which one, what was changed, and that a change made after seeing results can't be shown to help
 // by testing it on the same past. It is said where the rules are read, so nobody finds it out from a better number in the results.
 export function RevisionNotice({ basedOn }: { basedOn: BasedOn }) {
-  const changes = changesText(basedOn.changes);
+  const changes = describeChanges(basedOn.changes);
 
   return (
     <Card

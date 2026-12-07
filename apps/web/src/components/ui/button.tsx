@@ -31,7 +31,7 @@ type ButtonStyleOptions = {
   className?: string;
 };
 
-export function buttonClassName({
+export function getButtonClassName({
   variant = "primary",
   size = "md",
   className,
@@ -54,7 +54,7 @@ export function Button({ variant, size, className, ...props }: ButtonProps) {
   return (
     <button
       type="button"
-      className={buttonClassName({ variant, size, className })}
+      className={getButtonClassName({ variant, size, className })}
       {...props}
     />
   );

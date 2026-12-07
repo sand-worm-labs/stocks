@@ -10,7 +10,7 @@ import {
   fromList,
   JOINER,
   type Match,
-  newComparison,
+  createComparison,
   toList,
 } from "@/lib/strategy/condition";
 import { describeCondition } from "@/lib/strategy/describe";
@@ -126,7 +126,7 @@ function Row({
   onChange: (row: Comparison) => void;
   onRemove?: () => void;
 }) {
-  const n = index + 1;
+  const position = index + 1;
   const against = "value" in row.right ? "number" : "stock";
   const percent = FRACTIONS.has(row.left.indicator.kind);
 
@@ -136,11 +136,11 @@ function Row({
         <ReadingFields
           reading={row.left}
           stocks={stocks}
-          label={`Condition ${n}`}
+          label={`Condition ${position}`}
           onChange={left => onChange({ ...row, left })}
         />
         <select
-          aria-label={`Condition ${n} above or below`}
+          aria-label={`Condition ${position} above or below`}
           value={row.op}
           onChange={event =>
             onChange({ ...row, op: event.target.value === "<" ? "<" : ">" })
@@ -159,7 +159,7 @@ function Row({
                   ? Math.round(row.right.value * 10000) / 100
                   : row.right.value
               }
-              label={`Condition ${n} number`}
+              label={`Condition ${position} number`}
               onCommit={next =>
                 onChange({
                   ...row,
@@ -171,7 +171,7 @@ function Row({
           </>
         )}
         <select
-          aria-label={`Condition ${n} compared with`}
+          aria-label={`Condition ${position} compared with`}
           value={against}
           onChange={event =>
             onChange({
@@ -193,7 +193,7 @@ function Row({
         {onRemove && (
           <button
             type="button"
-            aria-label={`Remove condition ${n}`}
+            aria-label={`Remove condition ${position}`}
             onClick={onRemove}
             className="text-ink-400 nodrag nopan ml-auto flex size-7 flex-none items-center justify-center rounded-md hover:bg-red-500/10 hover:text-red-600"
           >
@@ -207,7 +207,7 @@ function Row({
           <ReadingFields
             reading={row.right}
             stocks={stocks}
-            label={`Condition ${n} other`}
+            label={`Condition ${position} other`}
             onChange={right => onChange({ ...row, right })}
           />
         </div>
@@ -269,11 +269,16 @@ export function ConditionFields({
             index={i}
             stocks={stocks}
             onChange={next =>
-              set({ rows: rows.map((one, j) => (j === i ? next : one)) })
+              set({
+                rows: rows.map((one, rowIndex) =>
+                  rowIndex === i ? next : one
+                ),
+              })
             }
             onRemove={
               rows.length > 1
-                ? () => set({ rows: rows.filter((_, j) => j !== i) })
+                ? () =>
+                    set({ rows: rows.filter((_, rowIndex) => rowIndex !== i) })
                 : undefined
             }
           />
@@ -286,7 +291,7 @@ export function ConditionFields({
             set({
               rows: [
                 ...rows,
-                newComparison(stocks[0] ?? rows[0]?.left.symbol ?? ""),
+                createComparison(stocks[0] ?? rows[0]?.left.symbol ?? ""),
               ],
             })
           }

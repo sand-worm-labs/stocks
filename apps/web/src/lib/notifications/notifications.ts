@@ -15,7 +15,7 @@ export const NO_NOTIFICATION_STATE: NotificationState = {
 
 export const NOTIFICATIONS_SHOWN = 3;
 
-export const notificationsOf = (activity: Activity[]): Notification[] =>
+export const toNotifications = (activity: Activity[]): Notification[] =>
   activity
     .filter(({ kind }) => ACTIVITY_KIND[kind].category === "alerts")
     .map(({ id, kind, title, detail, at, action }) => ({
@@ -27,12 +27,12 @@ export const notificationsOf = (activity: Activity[]): Notification[] =>
       action,
     }));
 
-export const inboxOf = (
+export const listInbox = (
   items: Notification[],
   { archived }: NotificationState
 ) => items.filter(({ id }) => !archived.includes(id));
 
-export const archivedOf = (
+export const listArchived = (
   items: Notification[],
   { archived }: NotificationState
 ) => items.filter(({ id }) => archived.includes(id));
@@ -40,8 +40,8 @@ export const archivedOf = (
 export const isUnread = (id: string, { read }: NotificationState) =>
   !read.includes(id);
 
-export const unreadCount = (items: Notification[], state: NotificationState) =>
-  inboxOf(items, state).filter(({ id }) => isUnread(id, state)).length;
+export const countUnread = (items: Notification[], state: NotificationState) =>
+  listInbox(items, state).filter(({ id }) => isUnread(id, state)).length;
 
 export const isArchived = (id: string, { archived }: NotificationState) =>
   archived.includes(id);
@@ -58,11 +58,11 @@ export const markAllRead = (
 ): NotificationState => ({
   ...state,
   read: [
-    ...new Set([...state.read, ...inboxOf(items, state).map(({ id }) => id)]),
+    ...new Set([...state.read, ...listInbox(items, state).map(({ id }) => id)]),
   ],
 });
 
-export const archiveRead = (
+export const archiveReadItems = (
   items: Notification[],
   state: NotificationState
 ): NotificationState => ({
@@ -70,14 +70,14 @@ export const archiveRead = (
   archived: [
     ...new Set([
       ...state.archived,
-      ...inboxOf(items, state)
+      ...listInbox(items, state)
         .filter(({ id }) => !isUnread(id, state))
         .map(({ id }) => id),
     ]),
   ],
 });
 
-export const archive = (
+export const archiveNotification = (
   state: NotificationState,
   id: string
 ): NotificationState => ({
@@ -87,7 +87,7 @@ export const archive = (
     : [...state.archived, id],
 });
 
-export const unarchive = (
+export const restoreOne = (
   state: NotificationState,
   id: string
 ): NotificationState =>
@@ -95,7 +95,7 @@ export const unarchive = (
     ? { ...state, archived: state.archived.filter(kept => kept !== id) }
     : state;
 
-const ids = (value: unknown) =>
+const toIds = (value: unknown) =>
   Array.isArray(value)
     ? value.filter((entry): entry is string => typeof entry === "string")
     : [];
@@ -125,7 +125,7 @@ export function parseNotificationState(
     const value = JSON.parse(decode(raw)) as Partial<
       Record<keyof NotificationState, unknown>
     > | null;
-    return { read: ids(value?.read), archived: ids(value?.archived) };
+    return { read: toIds(value?.read), archived: toIds(value?.archived) };
   } catch {
     return NO_NOTIFICATION_STATE;
   }

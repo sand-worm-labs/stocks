@@ -1,4 +1,4 @@
-import { portfolioValue, rankByValue } from "@/lib/portfolios/portfolio";
+import { computePortfolioValue, rankByValue } from "@/lib/portfolios/portfolio";
 import type { Stock } from "@/types/markets";
 import type { Portfolio } from "@/types/portfolios";
 
@@ -26,7 +26,7 @@ export function groupHoldingsByModel(
   stocks: Pick<Stock, "symbol" | "name">[]
 ): ModelHoldings[] {
   return rankByValue(portfolios).map((portfolio, index) => {
-    const value = portfolioValue(portfolio) ?? 0;
+    const value = computePortfolioValue(portfolio) ?? 0;
     const rows = portfolio.holdings
       .map(({ symbol, value: held, cost, entryPrice }) => ({
         symbol,
@@ -38,7 +38,7 @@ export function groupHoldingsByModel(
         gain: held - cost,
         gainRate: cost ? held / cost - 1 : 0,
       }))
-      .sort((a, b) => b.value - a.value);
+      .sort((first, second) => second.value - first.value);
 
     return { portfolio, index, value, rows };
   });
@@ -54,9 +54,10 @@ export type StockRow = {
   models: { id: string; name: string; index: number }[];
 };
 
-const sumOf = (numbers: number[]) => numbers.reduce((total, n) => total + n, 0);
+const sumOf = (numbers: number[]) =>
+  numbers.reduce((total, value) => total + value, 0);
 
-export function aggregateStocks(models: ModelHoldings[]): StockRow[] {
+export function groupStocks(models: ModelHoldings[]): StockRow[] {
   const total = sumOf(
     models.flatMap(({ rows }) => rows.map(({ value }) => value))
   );
@@ -88,14 +89,16 @@ export function aggregateStocks(models: ModelHoldings[]): StockRow[] {
       gain: entry.value - cost,
       gainRate: cost ? entry.value / cost - 1 : 0,
     }))
-    .sort((a, b) => b.value - a.value);
+    .sort((first, second) => second.value - first.value);
 }
 
 export function summarizeHoldings(models: ModelHoldings[]) {
-  const stocks = aggregateStocks(models);
+  const stocks = groupStocks(models);
   const value = sumOf(stocks.map(stock => stock.value));
   const gain = sumOf(stocks.map(stock => stock.gain));
-  const byGain = stocks.toSorted((a, b) => b.gainRate - a.gainRate);
+  const byGain = stocks.toSorted(
+    (first, second) => second.gainRate - first.gainRate
+  );
 
   return {
     value,

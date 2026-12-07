@@ -73,7 +73,7 @@ const url = process.env.TEST_DATABASE_URL;
       await new StrategiesService(dataSource).save(strategy);
       // Only what these two steps use is stood in for: who the strategy belongs to. The thread itself is the real one.
       const steps = {
-        owned: async (ownerId: string) => {
+        getOwned: async (ownerId: string) => {
           if (ownerId !== ME)
             throw new StrategyError("Strategy not found", 404);
           return current;
@@ -101,11 +101,11 @@ const url = process.env.TEST_DATABASE_URL;
       };
       // The market is only read for what it adds to an answer, and an answer is given without it when it is down
       const stocks = {
-        market: async () => ({ stocks: [], categories: [] }),
+        readMarket: async () => ({ stocks: [], categories: [] }),
       } as unknown as StocksService;
       const engine = {
         steps,
-        poolPrices: async () => ({}),
+        readPoolPrices: async () => ({}),
       } as unknown as StrategyEngine;
       const notebooks = new AgentNotebooks(
         dataSource,

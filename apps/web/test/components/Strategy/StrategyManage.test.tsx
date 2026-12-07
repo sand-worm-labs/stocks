@@ -16,7 +16,7 @@ const api = vi.mocked(client);
 
 beforeEach(() => {
   vi.clearAllMocks();
-  api.errorMessage.mockImplementation(error => String(error));
+  api.getErrorMessage.mockImplementation(error => String(error));
 });
 
 const openMenu = () =>

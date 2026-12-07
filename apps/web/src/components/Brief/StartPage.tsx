@@ -5,7 +5,7 @@ import { StockShortcuts } from "@/components/Brief/StockShortcuts";
 import { FlowLayout } from "@/components/Flow/FlowLayout";
 import { StockPicker } from "@/components/StockPicker/StockPicker";
 import { getBriefDraft } from "@/lib/brief/source";
-import { byLiquidity } from "@/lib/markets/filter";
+import { compareLiquidity } from "@/lib/markets/filter";
 import {
   getCategories,
   getMarketSummary,
@@ -25,7 +25,7 @@ export async function StartPage({ briefText, briefKey }: StartPageProps) {
     getCategories(),
     getMarketSummary(),
   ]);
-  const shortcuts = stocks.filter(isBuyable).sort(byLiquidity).slice(0, 5);
+  const shortcuts = stocks.filter(isBuyable).sort(compareLiquidity).slice(0, 5);
 
   const brief = (
     <BriefWorkspace

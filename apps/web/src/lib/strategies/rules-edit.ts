@@ -16,11 +16,14 @@ const ONE_ONLY: RuleSpec["type"][] = [
 ];
 
 // The kinds of rule that appear more than once in a list that should have them once
-export const repeatedKinds = (rules: RuleSpec[]) =>
+export const findRepeatedKinds = (rules: RuleSpec[]) =>
   ONE_ONLY.filter(kind => rules.filter(rule => rule.type === kind).length > 1);
 
 // What the rows beside the rules say about the loss the person can live with is the portfolio stop, so they are kept the same
-function summaryFor(summary: StrategyRow[], rules: RuleSpec[]): StrategyRow[] {
+function updateSummary(
+  summary: StrategyRow[],
+  rules: RuleSpec[]
+): StrategyRow[] {
   const stop = rules.find(rule => rule.type === RULE_TYPE.portfolioStop);
   const others = summary.filter(({ label }) => label !== LOSS_ROW);
   if (!stop) return others;
@@ -45,7 +48,7 @@ export function withRules(
     ...record,
     rules,
     budget,
-    summary: summaryFor(record.summary, rules),
+    summary: updateSummary(record.summary, rules),
     assumption:
       "These are the rules as you set them, not as first read from your idea.",
   };

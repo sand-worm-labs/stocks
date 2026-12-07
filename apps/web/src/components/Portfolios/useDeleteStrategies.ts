@@ -3,8 +3,8 @@
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
-import { pluralize } from "@/lib/format";
-import { errorMessage, restoreStrategy } from "@/lib/strategies/client";
+import { formatCount } from "@/lib/format";
+import { getErrorMessage, restoreStrategy } from "@/lib/strategies/client";
 import { deleteMany } from "@/lib/strategies/delete-many";
 import { TRASH_DAYS } from "@/lib/strategies/manage";
 import type { Portfolio } from "@/types/portfolios";
@@ -18,7 +18,7 @@ export function useDeleteStrategies() {
       await Promise.all(deleted.map(({ id }) => restoreStrategy(id)));
     } catch (error) {
       toast.error("Couldn't put them all back", {
-        description: errorMessage(error),
+        description: getErrorMessage(error),
       });
     }
     router.refresh();
@@ -28,7 +28,7 @@ export function useDeleteStrategies() {
     const { deleted, failed } = await deleteMany(portfolios);
     if (deleted.length) {
       toast.success(
-        `${pluralize(deleted.length, "strategy")} moved to the trash`,
+        `${formatCount(deleted.length, "strategy")} moved to the trash`,
         {
           description: `Kept for ${TRASH_DAYS} days.`,
           action: { label: "Undo", onClick: () => void undo(deleted) },

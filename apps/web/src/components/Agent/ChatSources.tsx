@@ -11,10 +11,10 @@ import type { Finding } from "@/types/design";
 const NAMED = 3;
 const LOGOS = 3;
 
-const siteOf = (url: string) => new URL(url).hostname.replace(/^www\./, "");
+const getSite = (url: string) => new URL(url).hostname.replace(/^www\./, "");
 
 // "a.com, b.com, c.com, +4"
-function namesOf(sites: string[]) {
+function describeSites(sites: string[]) {
   const named = sites.slice(0, NAMED).join(", ");
   const more = sites.length - NAMED;
   return more > 0 ? `${named}, +${more}` : named;
@@ -26,7 +26,7 @@ export function ChatSources({ findings }: { findings: Finding[] }) {
   const urls = [...new Set(findings.map(({ url }) => url))];
   if (!urls.length) return null;
 
-  const sites = [...new Set(urls.map(siteOf))];
+  const sites = [...new Set(urls.map(getSite))];
 
   return (
     <section
@@ -49,11 +49,11 @@ export function ChatSources({ findings }: { findings: Finding[] }) {
         <span className="bg-block-surface flex w-full items-center gap-2.5 rounded-full py-1.5 pr-3 pl-2">
           <span aria-hidden="true" className="flex flex-none -space-x-1.5">
             {urls.slice(0, LOGOS).map(url => (
-              <SourceLogo key={url} name={siteOf(url)} url={url} />
+              <SourceLogo key={url} name={getSite(url)} url={url} />
             ))}
           </span>
           <span className="text-ink-400 min-w-0 truncate text-[13px]">
-            {namesOf(sites)}
+            {describeSites(sites)}
           </span>
         </span>
       </button>
@@ -72,7 +72,7 @@ export function ChatSources({ findings }: { findings: Finding[] }) {
                 className="text-link underline underline-offset-2"
               >
                 <InlineLogo url={url} />
-                {siteOf(url)}
+                {getSite(url)}
               </a>
             </li>
           ))}

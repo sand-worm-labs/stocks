@@ -12,7 +12,7 @@ import {
   SHOWN_ACTIVITY_FILTERS,
 } from "@/constants/activity";
 import {
-  activityCounts,
+  countActivity,
   filterActivity,
   parseActivityFilter,
   tradeTotals,
@@ -45,7 +45,7 @@ export default async function PortfolioActivityPage({
     getSession(),
     getActivity(id),
   ]);
-  const counts = activityCounts(activity);
+  const counts = countActivity(activity);
   const totals = tradeTotals(activity);
   const stats = [
     { label: "Trades", value: String(totals.count) },

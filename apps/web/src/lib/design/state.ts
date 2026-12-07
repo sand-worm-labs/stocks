@@ -10,7 +10,7 @@ export const initialDesign: DesignState = {
 
 // What the panel lists for a step: what the AI made, in a few words. Words and the end aren't listed. The API keeps the same lines in the
 // strategy's chat (apps/api/src/features/design/design-activity.ts), so the two are kept alike.
-function actionText(step: DesignStep) {
+function describeAction(step: DesignStep) {
   switch (step.type) {
     case "finding":
       return step.text;
@@ -38,7 +38,7 @@ function actionText(step: DesignStep) {
 }
 
 function withAction(state: DesignState, step: DesignStep): DesignAction[] {
-  const text = actionText(step);
+  const text = describeAction(step);
   if (!text) return state.actions;
   const isRead = step.type === "search" || step.type === "finding";
   const action: DesignAction = {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { place, spotlightOf } from "@/components/Tour/layout";
+import { place, computeSpotlight } from "@/components/Tour/layout";
 import { GAP, MARGIN, PAD } from "@/constants/components/tour/product-tour";
 
 const view = { width: 1000, height: 800 };
@@ -52,7 +52,7 @@ describe("where the tour card goes", () => {
 describe("the spotlight", () => {
   it("is the target with air around it", () => {
     expect(
-      spotlightOf({ top: 100, left: 50, width: 80, height: 40 }, view)
+      computeSpotlight({ top: 100, left: 50, width: 80, height: 40 }, view)
     ).toEqual({
       top: 100 - PAD,
       left: 50 - PAD,
@@ -62,7 +62,7 @@ describe("the spotlight", () => {
   });
 
   it("is a point at the middle of the screen when there is no target", () => {
-    expect(spotlightOf(undefined, view)).toEqual({
+    expect(computeSpotlight(undefined, view)).toEqual({
       top: 400,
       left: 500,
       width: 0,

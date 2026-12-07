@@ -7,25 +7,30 @@ import type {
   WalletPlan,
 } from "@/types/invest";
 
-const at = (address: string) => `/api/invest/${encodeURIComponent(address)}`;
-const basket = (id: string) => `/api/invest/baskets/${encodeURIComponent(id)}`;
+const toInvestUrl = (address: string) =>
+  `/api/invest/${encodeURIComponent(address)}`;
+const toBasketUrl = (id: string) =>
+  `/api/invest/baskets/${encodeURIComponent(id)}`;
 
 export const listOffers = () => call<Offer[]>("/api/invest", "GET");
 
 export const getOffer = (address: string, wallet?: string) =>
   call<OfferDetail>(
-    wallet ? `${at(address)}?wallet=${wallet}` : at(address),
+    wallet ? `${toInvestUrl(address)}?wallet=${wallet}` : toInvestUrl(address),
     "GET"
   );
 
 export const planInvestment = (address: string, request: InvestRequest) =>
-  call<WalletPlan>(`${at(address)}/plan`, "POST", request);
+  call<WalletPlan>(`${toInvestUrl(address)}/plan`, "POST", request);
 
 export const planBasketDeploy = (id: string, wallet: string) =>
-  call<WalletPlan>(`${basket(id)}/plan`, "POST", { wallet });
+  call<WalletPlan>(`${toBasketUrl(id)}/plan`, "POST", { wallet });
 
 export const confirmBasketDeploy = (id: string, wallet: string, hash: string) =>
-  call<{ address: string }>(`${basket(id)}/confirm`, "POST", { wallet, hash });
+  call<{ address: string }>(`${toBasketUrl(id)}/confirm`, "POST", {
+    wallet,
+    hash,
+  });
 
 type FundRequest = { wallet: string; strategyId: string; symbol: string };
 

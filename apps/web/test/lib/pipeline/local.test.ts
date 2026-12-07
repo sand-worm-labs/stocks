@@ -3,7 +3,11 @@ import { describe, expect, it } from "vitest";
 import { reportMockData } from "@/_mockdata/reports";
 
 import { BRIEF, market } from "@/lib/pipeline/fixtures";
-import { createLocalPipeline, pickStocks, shares } from "@/lib/pipeline/local";
+import {
+  createLocalPipeline,
+  pickStocks,
+  splitShares,
+} from "@/lib/pipeline/local";
 
 const pipeline = createLocalPipeline(reportMockData[1]);
 
@@ -30,9 +34,9 @@ describe("picking stocks", () => {
   });
 
   it("holds equal shares, none past the cap, and leaves the rest as cash", () => {
-    expect(shares(4, 0.2)).toEqual([0.2, 0.2, 0.2, 0.2]);
-    expect(shares(2, 0.2)).toEqual([0.2, 0.2]);
-    expect(shares(3, 0.5).every(share => share === 1 / 3)).toBe(true);
+    expect(splitShares(4, 0.2)).toEqual([0.2, 0.2, 0.2, 0.2]);
+    expect(splitShares(2, 0.2)).toEqual([0.2, 0.2]);
+    expect(splitShares(3, 0.5).every(share => share === 1 / 3)).toBe(true);
   });
 });
 

@@ -10,12 +10,12 @@ export function StarterChart({ series }: { series: number[] }) {
   const id = useId();
   const min = Math.min(...series);
   const range = Math.max(...series) - min || 1;
-  const y = (value: number) =>
+  const toY = (value: number) =>
     PAD + (1 - (value - min) / range) * (HEIGHT - PAD * 2);
   const points = series
-    .map((value, i) => `${(i / (series.length - 1)) * WIDTH},${y(value)}`)
+    .map((value, i) => `${(i / (series.length - 1)) * WIDTH},${toY(value)}`)
     .join(" ");
-  const base = y(series[0] ?? 0);
+  const base = toY(series[0] ?? 0);
 
   return (
     <svg

@@ -11,7 +11,7 @@ const RISK_TONES = [
   "border-amber-500/30 bg-amber-500/5 text-amber-700 hover:bg-amber-500/10 aria-pressed:border-amber-500 aria-pressed:bg-amber-500/15 dark:text-amber-300",
   "border-rose-500/30 bg-rose-500/5 text-rose-700 hover:bg-rose-500/10 aria-pressed:border-rose-500 aria-pressed:bg-rose-500/15 dark:text-rose-300",
 ];
-const toneOf = (index: number) =>
+const getTone = (index: number) =>
   RISK_TONES[Math.min(index, RISK_TONES.length - 1)];
 
 type PercentInputProps = {
@@ -51,7 +51,7 @@ export function PercentInput({
             className={cn(
               CHIP,
               "flex flex-col items-center gap-1 py-4",
-              toneOf(index)
+              getTone(index)
             )}
           >
             <span className="text-2xl tracking-tight">

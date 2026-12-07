@@ -1,13 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { shared } from "@/lib/api/market";
+import { createSharedLoader } from "@/lib/api/market";
 
 afterEach(() => vi.useRealTimers());
 
 describe("an answer shared between everyone asking", () => {
   it("asks once for everyone asking at the same moment", async () => {
     const load = vi.fn(async () => ["a"]);
-    const ask = shared(1000, load);
+    const ask = createSharedLoader(1000, load);
 
     const answers = await Promise.all([ask("k"), ask("k"), ask("k")]);
 
@@ -18,7 +18,7 @@ describe("an answer shared between everyone asking", () => {
   it("keeps it for its time, then asks again", async () => {
     vi.useFakeTimers();
     const load = vi.fn(async () => ["a"]);
-    const ask = shared(10_000, load);
+    const ask = createSharedLoader(10_000, load);
 
     await ask("k");
     vi.advanceTimersByTime(9_000);
@@ -31,7 +31,7 @@ describe("an answer shared between everyone asking", () => {
   });
 
   it("keeps different things apart", async () => {
-    const ask = shared(1000, async key => [key]);
+    const ask = createSharedLoader(1000, async key => [key]);
     expect(await ask("one")).toEqual(["one"]);
     expect(await ask("two")).toEqual(["two"]);
   });
@@ -42,7 +42,7 @@ describe("an answer shared between everyone asking", () => {
       .fn<() => Promise<string[]>>()
       .mockResolvedValueOnce(["a"])
       .mockResolvedValue([]);
-    const ask = shared(10_000, load);
+    const ask = createSharedLoader(10_000, load);
 
     await ask("k");
     vi.advanceTimersByTime(11_000);

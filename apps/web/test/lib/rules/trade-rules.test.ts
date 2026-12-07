@@ -4,11 +4,11 @@ import { isExitRule } from "@/lib/rules/readings";
 import {
   describeRule,
   explainRule,
-  ruleOf,
+  toRule,
   type RuleSpec,
-  specOf,
+  toSpec,
 } from "@/lib/rules/spec";
-import { standingsFrom, withStandings } from "@/lib/rules/standings";
+import { toStandings, withStandings } from "@/lib/rules/standings";
 
 const isAbove100 = {
   left: { symbol: "AAPLc", indicator: { kind: "price" as const } },
@@ -33,14 +33,14 @@ const RULES: RuleSpec[] = [
 describe("rules about buying and selling", () => {
   it("are kept whole and put in words", () => {
     for (const spec of RULES) {
-      expect(specOf(ruleOf(spec, 1))).toEqual(spec);
+      expect(toSpec(toRule(spec, 1))).toEqual(spec);
       expect(describeRule(spec)).not.toMatch(/undefined|NaN|\[object/);
       expect(explainRule(spec).text).not.toMatch(/undefined|NaN|\[object/);
     }
   });
 
   it("are exits when they say when to sell", () => {
-    const exits = RULES.filter(spec => isExitRule(ruleOf(spec, 1)));
+    const exits = RULES.filter(spec => isExitRule(toRule(spec, 1)));
     expect(exits.map(({ type }) => type)).toEqual([
       "trailing-stop",
       "limit-sell",
@@ -63,8 +63,8 @@ describe("rules about buying and selling", () => {
   });
 
   it("stand as the API says they do", () => {
-    const rule = ruleOf({ type: "sell-by", date: "2027-03-31" }, 2);
-    const standings = standingsFrom([
+    const rule = toRule({ type: "sell-by", date: "2027-03-31" }, 2);
+    const standings = toStandings([
       {
         id: 2,
         standing: { reading: "The date has come", isBroken: true },

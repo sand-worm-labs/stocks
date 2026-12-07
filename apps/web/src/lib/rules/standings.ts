@@ -13,7 +13,7 @@ export type Standing = {
 // By the rule's place in the strategy's rules, which both apps number from the same list
 export type Standings = Map<number, Standing>;
 
-export const standingsFrom = (
+export const toStandings = (
   rules: { id: number; standing?: Standing }[]
 ): Standings =>
   new Map(

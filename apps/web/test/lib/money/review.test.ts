@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { SWAP_FEE_RATE } from "@/constants/trade";
-import { costLines, reviewOrders } from "@/lib/money/review";
+import { buildCostLines, reviewOrders } from "@/lib/money/review";
 import type { WalletTradePlan } from "@/lib/strategies/client";
 
 const planned = [
@@ -47,7 +47,7 @@ describe("the orders a purchase shows", () => {
 
 describe("what a purchase costs besides the stocks", () => {
   it("shows an example's swap fee on top of what is spent", () => {
-    const lines = costLines({
+    const lines = buildCostLines({
       isExample: true,
       spend: 100,
       total: 100 * (1 + SWAP_FEE_RATE),
@@ -58,7 +58,7 @@ describe("what a purchase costs besides the stocks", () => {
   });
 
   it("says the pools' fee is inside the price for a real purchase", () => {
-    const lines = costLines({ isExample: false, spend: 100, total: 100 });
+    const lines = buildCostLines({ isExample: false, spend: 100, total: 100 });
 
     expect(lines[1]).toEqual({
       label: "Pool fee (0.05%)",

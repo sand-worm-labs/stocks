@@ -40,7 +40,7 @@ function draftFrom({ input, recommendation }: Question): Draft | undefined {
   return String(value);
 }
 
-export const initialDrafts = (questions: Question[]): Drafts =>
+export const createInitialDrafts = (questions: Question[]): Drafts =>
   Object.fromEntries(questions.map(each => [each.id, draftFrom(each)]));
 
 function readPercent(text: string, min: number, max: number): Reading {
@@ -107,7 +107,7 @@ export function describeDraft(question: Question, draft: Draft | undefined) {
   }
 }
 
-export const answersFrom = (questions: Question[], drafts: Drafts): Answer[] =>
+export const toAnswers = (questions: Question[], drafts: Drafts): Answer[] =>
   questions.flatMap(question => {
     const reading = readDraft(question, drafts[question.id]);
     if ("error" in reading) return [];

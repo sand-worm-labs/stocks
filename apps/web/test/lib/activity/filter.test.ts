@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  activityCounts,
+  countActivity,
   filterActivity,
   groupByDay,
   parseActivityFilter,
@@ -53,7 +53,7 @@ describe("activity", () => {
   });
 
   it("counts what each filter shows", () => {
-    expect(activityCounts(activity)).toEqual({
+    expect(countActivity(activity)).toEqual({
       all: 4,
       trades: 1,
       agent: 1,

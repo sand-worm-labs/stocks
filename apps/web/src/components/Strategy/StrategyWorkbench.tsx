@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Section } from "@/components/Rules/Section";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { useRuleStandings } from "@/hooks/use-rule-standings";
-import { exitsFirst } from "@/lib/rules/readings";
+import { sortExitsFirst } from "@/lib/rules/readings";
 import { checkRules } from "@/lib/rules/spec";
 import { withStandings } from "@/lib/rules/standings";
 import { isTradeRule } from "@/lib/rules/trade-words";
@@ -36,7 +36,7 @@ export function StrategyWorkbench({
   const standings = useRuleStandings(portfolio.id, doc.rules.some(isTradeRule));
   const readings = useMemo(
     () =>
-      exitsFirst(
+      sortExitsFirst(
         withStandings(checkRules(portfolio, doc.rules, stocks), standings)
       ),
     [portfolio, doc.rules, stocks, standings]

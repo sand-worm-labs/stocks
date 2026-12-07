@@ -1,4 +1,4 @@
-export function briefFromPicks(labels: string[]) {
+export function buildBriefFromPicks(labels: string[]) {
   const list =
     labels.length > 1
       ? `${labels.slice(0, -1).join(", ")} and ${labels.at(-1)}`

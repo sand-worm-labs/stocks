@@ -10,7 +10,7 @@ import { useCashFaucet } from "@/hooks/scaffold-eth/use-cash-faucet";
 import { shortenAddress } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-import { CashClaimButton, usdcText } from "./CashClaimButton";
+import { CashClaimButton, formatUsdc } from "./CashClaimButton";
 import { FaucetLoading } from "./FaucetLoading";
 
 const FULL_WIDTH = "min-h-12 w-full text-[15px] font-medium";
@@ -46,7 +46,7 @@ export function CashFaucetPanel({
 
   const { symbol, balance, amountPerClaim } = reading.cash;
   const details = [
-    { label: "Each claim", value: `${usdcText(amountPerClaim)} ${symbol}` },
+    { label: "Each claim", value: `${formatUsdc(amountPerClaim)} ${symbol}` },
     { label: "How often", value: "Once a day" },
     {
       label: "To",
@@ -61,7 +61,7 @@ export function CashFaucetPanel({
         <div className="flex min-w-0 flex-col">
           <span className="text-ink-400 text-xs font-medium">Your balance</span>
           <span className="truncate text-[28px] leading-9 font-medium tracking-tight tabular-nums">
-            {account ? usdcText(balance) : "—"}{" "}
+            {account ? formatUsdc(balance) : "—"}{" "}
             <span className="text-ink-400 text-base">{symbol}</span>
           </span>
         </div>

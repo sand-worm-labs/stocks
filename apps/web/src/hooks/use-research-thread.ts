@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 
 import { useConversationSources } from "@/hooks/use-conversation-sources";
 import { watchThread } from "@/lib/agent/watch-thread";
-import { findingsOf } from "@/lib/notebook/findings";
+import { listFindings } from "@/lib/notebook/findings";
 import type { AgentMessage } from "@/types/agent";
 
 // What research has left in the strategy's conversation, wherever it was done: the pages read or linked and the latest notebook, read again as it goes.
@@ -21,7 +21,7 @@ export function useResearchThread(strategyId?: string, isResearching = false) {
     });
   }, [strategyId]);
 
-  const findings = findingsOf(messages);
+  const findings = listFindings(messages);
   const research = useConversationSources(
     messages,
     isResearching,

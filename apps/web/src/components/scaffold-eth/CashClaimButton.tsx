@@ -5,14 +5,18 @@ import { formatUnits } from "viem";
 
 import { buttonVariants } from "@/components/Button/Button";
 import { USDC_DECIMALS } from "@/scaffold.config";
-import { isReady, readyAt, waitText } from "@/utils/scaffold-eth/claim-status";
+import {
+  isReady,
+  computeReadyAt,
+  waitText,
+} from "@/utils/scaffold-eth/claim-status";
 import type { CashState } from "@/utils/scaffold-eth/read-cash";
 import { formatAmount } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 import { useNowSeconds } from "./useClock";
 
-export const usdcText = (value: bigint) =>
+export const formatUsdc = (value: bigint) =>
   formatAmount(Number(formatUnits(value, USDC_DECIMALS)));
 
 type CashClaimButtonProps = {
@@ -40,8 +44,8 @@ export function CashClaimButton({
     if (isClaiming) return "Claiming…";
     if (isOut) return "Faucet is empty";
     if (!ready)
-      return `Again in ${waitText(readyAt(lastClaim, cooldownSeconds) - now)}`;
-    return `Claim ${usdcText(amountPerClaim)} ${symbol}`;
+      return `Again in ${waitText(computeReadyAt(lastClaim, cooldownSeconds) - now)}`;
+    return `Claim ${formatUsdc(amountPerClaim)} ${symbol}`;
   };
 
   return (

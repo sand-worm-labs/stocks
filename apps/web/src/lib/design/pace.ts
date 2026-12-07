@@ -34,7 +34,7 @@ export const sleep: Sleep = (ms, signal) =>
   });
 
 /// The steps as they arrive, each held for its beat after it is given. What arrives during a beat waits its turn, so the order never changes.
-export async function* paced(
+export async function* paceSteps(
   steps: AsyncIterable<DesignStep>,
   signal: AbortSignal,
   wait: Sleep = sleep

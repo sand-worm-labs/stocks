@@ -17,7 +17,7 @@ type PortfoliosPageProps = { searchParams: Promise<{ q?: string }> };
 export default async function PortfoliosPage({
   searchParams,
 }: PortfoliosPageProps) {
-  const { q = "" } = await searchParams;
+  const { q: query = "" } = await searchParams;
   const [session, portfolios] = await Promise.all([
     getSession(),
     getPortfolios(),
@@ -42,10 +42,10 @@ export default async function PortfoliosPage({
         }
       />
       <PortfoliosLive
-        portfolios={searchPortfolios(portfolios, q)}
+        portfolios={searchPortfolios(portfolios, query)}
         addresses={addresses}
         mode={session.network.mode}
-        searching={q.trim() !== ""}
+        searching={query.trim() !== ""}
       />
     </div>
   );

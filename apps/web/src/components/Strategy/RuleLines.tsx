@@ -2,9 +2,9 @@ import { PiCheck, PiTrash, PiX } from "react-icons/pi";
 
 import { RULE_STATE, RULE_TYPE } from "@/constants/rules";
 import { TONE_TILE_CLASSNAME } from "@/constants/tone";
-import { fieldOf } from "@/lib/rules/edit";
+import { getField } from "@/lib/rules/edit";
 import { isExitRule } from "@/lib/rules/readings";
-import { explainRule, specOf } from "@/lib/rules/spec";
+import { explainRule, toSpec } from "@/lib/rules/spec";
 import type { Step } from "@/lib/strategy/explain";
 import { cn } from "@/lib/utils";
 import type { Rule } from "@/types/rules";
@@ -34,7 +34,8 @@ const RULE = "border-border-secondary dark:border-border-tertiary border-b";
 
 const ROW = "flex items-baseline gap-2.5 py-1.5 text-[15px] leading-6";
 
-const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+const capitalizeFirst = (text: string) =>
+  text.charAt(0).toUpperCase() + text.slice(1);
 
 // Given `onRule`, the rule is set on its own line, with the same controls the diagram has
 export function RuleLine({
@@ -44,20 +45,20 @@ export function RuleLine({
   rule: Rule;
   onRule?: RuleEditing;
 }) {
-  const spec = specOf(rule);
+  const spec = toSpec(rule);
   const { lead, text } = spec
     ? explainRule(spec)
     : { lead: "Always" as const, text: rule.label };
   const holds = rule.state === RULE_STATE.holds;
   // An exit is watched, and past its line it sells; it is not held to a line the way a limit is
   const exit = isExitRule(rule);
-  const field = spec && fieldOf(spec);
+  const field = spec && getField(spec);
   const schedule = spec?.type === RULE_TYPE.schedule ? spec : undefined;
 
   return (
     <li className={cn(RULE, ROW, "flex-wrap py-3")}>
       <span className={cn(WORD, LEADS[lead].className)}>{lead}</span>
-      <span className="flex-1">{capital(text)}</span>
+      <span className="flex-1">{capitalizeFirst(text)}</span>
       {spec && field && onRule && (
         <RuleField
           key={field.value}
@@ -150,7 +151,7 @@ export function StepLine({
               (kind === "split" || kind === "keep") && "font-medium"
             )}
           >
-            {capital(said)}
+            {capitalizeFirst(said)}
           </span>
         )}
       </div>

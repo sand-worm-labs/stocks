@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { filterPicker, pickedWith } from "@/lib/markets/picker";
+import { filterPicker, togglePick } from "@/lib/markets/picker";
 import type { Stock, StockCategory } from "@/types/markets";
 
 const stocks: Stock[] = [
@@ -56,9 +56,9 @@ describe("the picker's search", () => {
 
 describe("what a picked category brings in", () => {
   it("names the picked category that holds the stock", () => {
-    expect(pickedWith("NVDAc", categories, new Set(["chips"]))?.label).toBe(
+    expect(togglePick("NVDAc", categories, new Set(["chips"]))?.label).toBe(
       "AI chips"
     );
-    expect(pickedWith("TSLAc", categories, new Set(["chips"]))).toBeUndefined();
+    expect(togglePick("TSLAc", categories, new Set(["chips"]))).toBeUndefined();
   });
 });

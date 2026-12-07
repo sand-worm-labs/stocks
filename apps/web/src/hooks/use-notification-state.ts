@@ -16,7 +16,7 @@ const listeners = new Set<() => void>();
 // for no reason. Until the browser has said otherwise it is what the server drew the page with.
 let cache: { raw: string | undefined; state: NotificationState } | undefined;
 
-const cookieValue = () =>
+const readCookieValue = () =>
   document.cookie
     .split("; ")
     .find(part => part.startsWith(`${NOTIFICATIONS_COOKIE}=`))
@@ -40,7 +40,7 @@ export function useNotificationState(initial: NotificationState) {
   const server = useRef(initial);
 
   const read = () => {
-    const raw = cookieValue();
+    const raw = readCookieValue();
     let current = cache;
 
     if (!current || current.raw !== raw) {

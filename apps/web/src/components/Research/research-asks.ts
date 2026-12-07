@@ -3,7 +3,7 @@
 const KEEP =
   "Search the web, cite every source and add it to the research notebook.";
 
-export const researchStockAsk = (symbol: string) =>
+export const buildStockAsk = (symbol: string) =>
   `Research ${symbol}: what the company does, why it fits this strategy, its latest news and what could go wrong. ${KEEP}`;
 
-export const webSearchAsk = (search: string) => `${search}\n\n${KEEP}`;
+export const buildSearchAsk = (search: string) => `${search}\n\n${KEEP}`;

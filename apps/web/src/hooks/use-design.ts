@@ -5,9 +5,9 @@ import { useCallback, useEffect, useReducer, useRef } from "react";
 
 import { readAgentModel } from "@/lib/agent/model";
 import { followDesign, stopDesign } from "@/lib/design/client";
-import { paced } from "@/lib/design/pace";
+import { paceSteps } from "@/lib/design/pace";
 import { applyDesignStep, initialDesign } from "@/lib/design/state";
-import { errorMessage } from "@/lib/strategies/client";
+import { getErrorMessage } from "@/lib/strategies/client";
 import type { DesignStep } from "@/types/design";
 
 // How long the finished design stays as it is before the page becomes the strategy to confirm, so the last rule is seen landing
@@ -15,7 +15,7 @@ const SETTLE_MS = 900;
 
 type Action = { kind: "step"; step: DesignStep } | { kind: "restart" };
 
-function reducer(state: typeof initialDesign, action: Action) {
+function reduceDesign(state: typeof initialDesign, action: Action) {
   return action.kind === "restart"
     ? initialDesign
     : applyDesignStep(state, action.step);
@@ -25,7 +25,7 @@ function reducer(state: typeof initialDesign, action: Action) {
 /// the strategy to read and confirm. Leaving the page stops only the watching; the design goes on and is there when the person comes back.
 export function useDesign(strategyId: string) {
   const router = useRouter();
-  const [design, dispatch] = useReducer(reducer, initialDesign);
+  const [design, dispatch] = useReducer(reduceDesign, initialDesign);
   const [attempt, restart] = useReducer((count: number) => count + 1, 0);
   const isFinished = useRef(false);
 
@@ -35,7 +35,7 @@ export function useDesign(strategyId: string) {
 
     async function follow() {
       const model = await readAgentModel();
-      for await (const step of paced(
+      for await (const step of paceSteps(
         followDesign(strategyId, model, stop.signal),
         stop.signal
       )) {
@@ -49,7 +49,7 @@ export function useDesign(strategyId: string) {
         if (stop.signal.aborted) return;
         dispatch({
           kind: "step",
-          step: { type: "error", message: errorMessage(error) },
+          step: { type: "error", message: getErrorMessage(error) },
         });
       })
       .finally(() => {

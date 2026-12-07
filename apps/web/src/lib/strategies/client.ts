@@ -227,7 +227,7 @@ export type TrashedStrategy = {
 export const loadTrash = () =>
   call<TrashedStrategy[]>("/api/strategies/trash", "GET");
 
-export const errorMessage = (error: unknown) =>
+export const getErrorMessage = (error: unknown) =>
   error instanceof Error
     ? error.message
     : "Something went wrong. Try again in a moment";

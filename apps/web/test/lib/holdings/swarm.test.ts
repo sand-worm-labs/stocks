@@ -1,18 +1,18 @@
 import { describe, expect, it } from "vitest";
 
-import { type Body, radii, startAt, step } from "@/lib/holdings/swarm";
+import { type Body, computeRadii, startAt, step } from "@/lib/holdings/swarm";
 
 const SIZE = { w: 800, h: 400 };
 const calm = () => 0.5;
 
 describe("radii", () => {
   it("makes what is held more of wider", () => {
-    const [big, small] = radii([9000, 1000], SIZE);
+    const [big, small] = computeRadii([9000, 1000], SIZE);
     expect(big).toBeGreaterThan(small ?? 0);
   });
 
   it("never lets a bubble vanish or fill the box", () => {
-    const [tiny, huge] = radii([1, 1_000_000], SIZE);
+    const [tiny, huge] = computeRadii([1, 1_000_000], SIZE);
     expect(tiny).toBeGreaterThanOrEqual(20);
     expect(huge).toBeLessThanOrEqual(0.32 * SIZE.h);
   });

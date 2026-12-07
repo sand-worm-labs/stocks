@@ -2,7 +2,7 @@ import { ChartLegend } from "@/components/Charts/ChartLegend";
 
 import { CHART_COLORS } from "@/constants/chart";
 import { formatPercent } from "@/lib/format";
-import { growthRows } from "@/lib/report/performance";
+import { buildGrowthRows } from "@/lib/report/performance";
 import type { Report } from "@/types/report";
 
 import { GrowthChart } from "../charts/GrowthChart";
@@ -37,7 +37,7 @@ export function VsBenchmarkSection({
         .
       </SectionIntro>
       <ChartLegend items={LEGEND} />
-      <GrowthChart rows={growthRows(performance)} />
+      <GrowthChart rows={buildGrowthRows(performance)} />
       <div className="overflow-x-auto">
         <table className="w-full min-w-[420px] border-collapse text-[13px]">
           <thead>

@@ -10,13 +10,13 @@ import { EXPOSURES_PER_PAGE } from "@/constants/token";
 import { TONE_TEXT_CLASSNAME } from "@/constants/tone";
 import { formatDay } from "@/lib/dates";
 import { formatAmount, formatPercent, formatSignedAmount } from "@/lib/format";
-import type { exposureTo } from "@/lib/portfolios/portfolio";
+import type { listExposure } from "@/lib/portfolios/portfolio";
 import { changeTone } from "@/lib/tone";
 
 export function ExposureCard({
   exposures,
 }: {
-  exposures: ReturnType<typeof exposureTo>;
+  exposures: ReturnType<typeof listExposure>;
 }) {
   const [requested, setPage] = useState(0);
   const top = useRef<HTMLElement>(null);

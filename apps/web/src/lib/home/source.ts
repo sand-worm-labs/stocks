@@ -7,13 +7,13 @@ import { getBaseTokens } from "@/lib/markets/tokens";
 import { getStarters } from "@/lib/onboarding/source";
 import { getChartData } from "@/lib/portfolios/chart";
 import {
-  exposureTo,
-  heldSymbols,
+  listExposure,
+  listHeldSymbols,
   isLive,
   rankByValue,
 } from "@/lib/portfolios/portfolio";
 import { getPortfolios } from "@/lib/portfolios/source";
-import { maxWeightOf } from "@/lib/rules/readings";
+import { findMaxWeight } from "@/lib/rules/readings";
 import { getRules } from "@/lib/rules/source";
 
 import type { AttentionItem, LiveStock } from "@/types/home";
@@ -41,11 +41,11 @@ export async function getHome() {
     .filter(isLive)
     .reduce(
       (sum, { holdings }) =>
-        sum + holdings.reduce((s, holding) => s + holding.value, 0),
+        sum + holdings.reduce((total, holding) => total + holding.value, 0),
       0
     );
   const withAddress = (stock: Stock): LiveStock => {
-    const exposure = exposureTo(portfolios, stock.symbol);
+    const exposure = listExposure(portfolios, stock.symbol);
     const held = exposure.reduce((sum, { value }) => sum + value, 0);
     return {
       ...stock,
@@ -54,10 +54,12 @@ export async function getHome() {
       share: totalHeld && held ? held / totalHeld : undefined,
     };
   };
-  const held = heldSymbols(portfolios);
+  const held = listHeldSymbols(portfolios);
   const live = portfolios.filter(isLive);
   const [biggest] = rankByValue(portfolios);
-  const cap = biggest ? (maxWeightOf((await getRules(biggest)).rules) ?? 1) : 1;
+  const cap = biggest
+    ? (findMaxWeight((await getRules(biggest)).rules) ?? 1)
+    : 1;
 
   return {
     attention: portfolios
@@ -87,7 +89,7 @@ export async function getHome() {
     benchmarks,
     popularStocks: stocks
       .filter(isBuyable)
-      .sort((a, b) => (b.liquidity ?? 0) - (a.liquidity ?? 0))
+      .sort((first, second) => (second.liquidity ?? 0) - (first.liquidity ?? 0))
       .slice(0, POPULAR_COUNT)
       .map(withAddress),
   };

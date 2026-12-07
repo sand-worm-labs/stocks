@@ -23,7 +23,7 @@ import {
   SWAP_FEE_RATE,
 } from "@/constants/trade";
 import { formatAmount, formatPercent } from "@/lib/format";
-import { buyRoom, quoteBuy } from "@/lib/money/buy";
+import { computeBuyRoom, quoteBuy } from "@/lib/money/buy";
 import { readAmount } from "@/lib/portfolios/amount";
 import { cn } from "@/lib/utils";
 import type { Portfolio } from "@/types/portfolios";
@@ -63,7 +63,7 @@ function ExampleBuyDialog({
   className,
 }: BuyDialogProps) {
   const [open, setOpen] = useState(false);
-  const room = buyRoom(portfolio, symbol, cap);
+  const room = computeBuyRoom(portfolio, symbol, cap);
   const [text, setText] = useState(room.toFixed(2));
   const reading = readAmount(text, {
     min: MIN_BUY_AMOUNT,
@@ -123,9 +123,9 @@ function ExampleBuyDialog({
             reading={reading}
             min={MIN_BUY_AMOUNT}
             max={room}
-            quick={QUICK_FRACTIONS.map(f => ({
-              label: formatPercent(f),
-              amount: room * f,
+            quick={QUICK_FRACTIONS.map(fraction => ({
+              label: formatPercent(fraction),
+              amount: room * fraction,
             }))}
             slider
             note={`≈ ${quote.units.toFixed(4)} ${symbol}`}

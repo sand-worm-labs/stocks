@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 
-import { sandwormGraphql } from "@/lib/sandworm/browser";
+import { callSandwormGraphql } from "@/lib/sandworm/browser";
 
 // A model as Sandworm's model picker takes it, made from what OpenRouter says (the same as `useOpenRouterModel` in sandworm-web)
 export interface NormalizedModel {
@@ -103,7 +103,7 @@ export function useAgentModels() {
 
   useEffect(() => {
     let isCurrent = true;
-    modelsRead ??= sandwormGraphql<{ openRouterModels: RawModel[] }>(
+    modelsRead ??= callSandwormGraphql<{ openRouterModels: RawModel[] }>(
       MODELS_QUERY
     ).then(({ openRouterModels }) => openRouterModels.map(normalizeModel));
     modelsRead
@@ -125,7 +125,7 @@ export function useAgentModels() {
 // last had open is the nearest to it (the same as the API's `workspaceId`).
 async function readWorkspaceId() {
   try {
-    const { getPersonalWorkspace } = await sandwormGraphql<{
+    const { getPersonalWorkspace } = await callSandwormGraphql<{
       getPersonalWorkspace: { id: string };
     }>("query { getPersonalWorkspace { id } }");
     return getPersonalWorkspace.id;
@@ -135,7 +135,7 @@ async function readWorkspaceId() {
       !error.message.includes("getPersonalWorkspace")
     )
       throw error;
-    const { getUserWorkspaceInfo } = await sandwormGraphql<{
+    const { getUserWorkspaceInfo } = await callSandwormGraphql<{
       getUserWorkspaceInfo: { id: string };
     }>("query { getUserWorkspaceInfo { id } }");
     return getUserWorkspaceInfo.id;
@@ -147,7 +147,7 @@ let workspaceRead: Promise<{ id: string; model: string }> | undefined;
 function loadWorkspace() {
   workspaceRead ??= readWorkspaceId()
     .then(async workspaceId => {
-      const { getWorkspace } = await sandwormGraphql<{
+      const { getWorkspace } = await callSandwormGraphql<{
         getWorkspace: { assistantModel: string };
       }>(WORKSPACE_MODEL_QUERY, { workspaceId });
       return { id: workspaceId, model: getWorkspace.assistantModel };
@@ -205,7 +205,7 @@ export function useAgentModel() {
     tell();
     try {
       const { id: workspaceId } = await loadWorkspace();
-      await sandwormGraphql(SET_MODEL_MUTATION, { workspaceId, model: id });
+      await callSandwormGraphql(SET_MODEL_MUTATION, { workspaceId, model: id });
     } catch (error) {
       chosen = before;
       tell();

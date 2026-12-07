@@ -1,14 +1,14 @@
 import type { CategoryRecord } from "@/types/markets";
 
-import { tickerOf } from "./share";
-import { type BaseToken, marketHighlights } from "./tokens";
+import { getTicker } from "./share";
+import { type BaseToken, findMarketHighlights } from "./tokens";
 
 // The two filters that aren't categories
 export const ALL_TOKENS = "all";
 export const HIGHLIGHTED_TOKENS = "highlights";
 
 const isIn = (token: BaseToken, { tickers }: CategoryRecord) => {
-  const ticker = tickerOf(token);
+  const ticker = getTicker(token);
   return !!ticker && tickers.includes(ticker);
 };
 
@@ -19,7 +19,7 @@ export function filterByCategory(
 ) {
   if (categoryId === ALL_TOKENS) return tokens;
   if (categoryId === HIGHLIGHTED_TOKENS) {
-    const { gainers, losers, mostTraded } = marketHighlights(tokens);
+    const { gainers, losers, mostTraded } = findMarketHighlights(tokens);
     const ids = new Set(
       [...gainers, ...losers, ...mostTraded].map(({ id }) => id)
     );
@@ -29,7 +29,7 @@ export function filterByCategory(
   return chosen ? tokens.filter(token => isIn(token, chosen)) : [];
 }
 
-export const categoryCounts = (
+export const countCategories = (
   tokens: BaseToken[],
   categories: CategoryRecord[]
 ) =>
@@ -49,7 +49,7 @@ export const parseCategory = (value: unknown, known: string[]) =>
     : ALL_TOKENS;
 
 // The stocks of every category an idea names
-export function stocksNamedIn<S extends { symbol: string }>(
+export function findNamedStocks<S extends { symbol: string }>(
   idea: string,
   categories: { id: string; label: string; symbols: string[] }[],
   stocks: S[]

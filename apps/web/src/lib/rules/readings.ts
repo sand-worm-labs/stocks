@@ -1,14 +1,14 @@
 import { CONDITION_MODE, RULE_KIND } from "@/constants/rules";
-import { formatCompactUsd, formatPercent, pluralize } from "@/lib/format";
-import { portfolioValue } from "@/lib/portfolios/portfolio";
-import { holds } from "@/lib/strategy/evaluate";
+import { formatCompactUsd, formatPercent, formatCount } from "@/lib/format";
+import { computePortfolioValue } from "@/lib/portfolios/portfolio";
+import { isConditionTrue } from "@/lib/strategy/evaluate";
 import type { Stock } from "@/types/markets";
 import type { Portfolio } from "@/types/portfolios";
 
 import type { Rule } from "@/types/rules";
 import type { Condition, History } from "@/types/strategy";
 
-import { standingOf } from "./trading-days";
+import { readScheduleStanding } from "./trading-days";
 
 export type RuleReading = {
   rule: Rule;
@@ -20,11 +20,11 @@ export type RuleReading = {
   waitingUntil?: string;
 };
 
-const symbolsIn = (condition: Condition): string[] =>
+const listConditionSymbols = (condition: Condition): string[] =>
   "all" in condition
-    ? condition.all.flatMap(symbolsIn)
+    ? condition.all.flatMap(listConditionSymbols)
     : "any" in condition
-      ? condition.any.flatMap(symbolsIn)
+      ? condition.any.flatMap(listConditionSymbols)
       : [
           condition.left.symbol,
           ...("symbol" in condition.right ? [condition.right.symbol] : []),
@@ -32,11 +32,11 @@ const symbolsIn = (condition: Condition): string[] =>
 
 // Whether a condition is true as of the latest day, from each stock's own prices lined up at their ends. Missing when there
 // are no prices yet for a stock it reads.
-function conditionNow(
+function checkConditionNow(
   condition: Condition,
   stocks: Pick<Stock, "symbol" | "series">[]
 ): boolean | undefined {
-  const symbols = [...new Set(symbolsIn(condition))];
+  const symbols = [...new Set(listConditionSymbols(condition))];
   const series = symbols.map(
     symbol => stocks.find(stock => stock.symbol === symbol)?.series
   );
@@ -45,7 +45,7 @@ function conditionNow(
   const history: History = Object.fromEntries(
     symbols.map((symbol, i) => [symbol, (series[i] ?? []).slice(-length)])
   );
-  return holds(condition, history, length - 1);
+  return isConditionTrue(condition, history, length - 1);
 }
 
 // How a portfolio gets out of a stock, which every list of rules puts first
@@ -64,21 +64,21 @@ const EXIT_KINDS: Rule["kind"][] = [
 export const isExitRule = ({ kind }: Rule) => EXIT_KINDS.includes(kind);
 export const isExit = ({ rule }: RuleReading) => isExitRule(rule);
 
-export const exitsFirst = (readings: RuleReading[]) => [
+export const sortExitsFirst = (readings: RuleReading[]) => [
   ...readings.filter(isExit),
-  ...readings.filter(r => !isExit(r)),
+  ...readings.filter(reading => !isExit(reading)),
 ];
 
 // Rules and exits counted apart but said together, so every place that counts them gives the same numbers
-export const countedAs = (rules: number, exits: number) =>
+export const describeCounts = (rules: number, exits: number) =>
   [
-    (rules > 0 || exits === 0) && pluralize(rules, "rule"),
-    exits > 0 && pluralize(exits, "exit"),
+    (rules > 0 || exits === 0) && formatCount(rules, "rule"),
+    exits > 0 && formatCount(exits, "exit"),
   ]
     .filter(Boolean)
     .join(" · ");
 
-export const maxWeightOf = (rules: Rule[]) =>
+export const findMaxWeight = (rules: Rule[]) =>
   rules.find(({ kind }) => kind === RULE_KIND.maxWeight)?.limit;
 
 export function readRules(
@@ -87,16 +87,18 @@ export function readRules(
   stocks: Pick<Stock, "symbol" | "liquidity" | "series">[],
   now = new Date()
 ): RuleReading[] {
-  const total = portfolioValue(portfolio) ?? 0;
+  const total = computePortfolioValue(portfolio) ?? 0;
   const invested = portfolio.holdings.reduce((sum, { cost }) => sum + cost, 0);
-  const biggest = portfolio.holdings.toSorted((a, b) => b.value - a.value)[0];
+  const biggest = portfolio.holdings.toSorted(
+    (first, second) => second.value - first.value
+  )[0];
   const held = stocks.filter(
     ({ symbol, liquidity }) =>
       liquidity !== undefined &&
       portfolio.holdings.some(holding => holding.symbol === symbol)
   );
   const thinnest = held.toSorted(
-    (a, b) => (a.liquidity ?? 0) - (b.liquidity ?? 0)
+    (first, second) => (first.liquidity ?? 0) - (second.liquidity ?? 0)
   )[0];
   const thinnestLiquidity = thinnest?.liquidity;
 
@@ -139,10 +141,10 @@ export function readRules(
           symbol,
           change: value / cost - 1,
         }))
-        .toSorted((a, b) =>
+        .toSorted((first, second) =>
           kind === RULE_KIND.stopLoss
-            ? a.change - b.change
-            : b.change - a.change
+            ? first.change - second.change
+            : second.change - first.change
         )[0];
       if (!made)
         return {
@@ -175,7 +177,7 @@ export function readRules(
       };
     }
     if (kind === RULE_KIND.condition && rule.condition && rule.mode) {
-      const met = conditionNow(rule.condition, stocks);
+      const met = checkConditionNow(rule.condition, stocks);
       if (met === undefined)
         return {
           rule,
@@ -188,7 +190,7 @@ export function readRules(
       };
     }
     if (kind === RULE_KIND.schedule && rule.schedule) {
-      const standing = standingOf(rule.schedule, now);
+      const standing = readScheduleStanding(rule.schedule, now);
       if (standing.isToday) return { rule, reading: "Today is a trading day" };
       if (!standing.next)
         return { rule, reading: "There is no trading day ahead" };

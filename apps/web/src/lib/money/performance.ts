@@ -1,17 +1,22 @@
 import { formatDay, formatTime } from "@/lib/dates";
 
-import { isLive, portfolioValue } from "@/lib/portfolios/portfolio";
+import { isLive, computePortfolioValue } from "@/lib/portfolios/portfolio";
 import type { Portfolio } from "@/types/portfolios";
-import { returnsOf, sumLines, type ValuePoint, withLiveEnd } from "./history";
+import {
+  computeReturns,
+  sumLines,
+  type ValuePoint,
+  withLiveEnd,
+} from "./history";
 
 export type { ValuePoint };
 
-export const deposited = ({ holdings, cash }: Portfolio) =>
+export const sumDeposited = ({ holdings, cash }: Portfolio) =>
   holdings.reduce((sum, { cost }) => sum + cost, cash);
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
-export function stretch(series: number[], first: number, last: number) {
+export function stretchSeries(series: number[], first: number, last: number) {
   const start = series[0] ?? 0;
   const span = (series.at(-1) ?? start) - start || 1;
   return series.map(value => first + ((value - start) * (last - first)) / span);
@@ -31,9 +36,9 @@ export function holdPeriod({ startedAt }: Portfolio, now: string) {
 
 export function valueOverWeek(portfolio: Portfolio, now: string): ValuePoint[] {
   const { series } = portfolio;
-  const invested = deposited(portfolio);
-  const value = portfolioValue(portfolio) ?? invested;
-  const own = stretch(series, invested, value);
+  const invested = sumDeposited(portfolio);
+  const value = computePortfolioValue(portfolio) ?? invested;
+  const own = stretchSeries(series, invested, value);
   const { start, end } = holdPeriod(portfolio, now);
 
   return own.map((point, i) => {
@@ -48,16 +53,16 @@ export function valueOverWeek(portfolio: Portfolio, now: string): ValuePoint[] {
 }
 
 export function returnOnDeposit(portfolio: Portfolio) {
-  const put = deposited(portfolio);
-  return put ? profit(portfolio) / put : 0;
+  const put = sumDeposited(portfolio);
+  return put ? computeProfit(portfolio) / put : 0;
 }
 
-export function profit(portfolio: Portfolio) {
-  const invested = deposited(portfolio);
-  return (portfolioValue(portfolio) ?? invested) - invested;
+export function computeProfit(portfolio: Portfolio) {
+  const invested = sumDeposited(portfolio);
+  return (computePortfolioValue(portfolio) ?? invested) - invested;
 }
 
-export function totalValueOverWeek(
+export function computeWeekValue(
   portfolios: Portfolio[],
   now: string,
   histories?: Record<string, ValuePoint[]>
@@ -70,7 +75,7 @@ export function totalValueOverWeek(
         return history
           ? withLiveEnd(
               history,
-              portfolioValue(portfolio) ?? 0,
+              computePortfolioValue(portfolio) ?? 0,
               new Date(now).getTime()
             )
           : valueOverWeek(portfolio, now);
@@ -92,12 +97,12 @@ export function totalValueOverWeek(
 
 // How much the line is up from its start, not counting money put in or taken out along the way
 export const changeOver = (points: ValuePoint[]) =>
-  returnsOf(points).at(-1) ?? 0;
+  computeReturns(points).at(-1) ?? 0;
 
 // The furthest the line fell below the highest it had been, as a fraction at or below zero
-export function worstDipOf(points: ValuePoint[]) {
+export function findWorstDip(points: ValuePoint[]) {
   let high = 1;
-  return returnsOf(points).reduce((worst, gain) => {
+  return computeReturns(points).reduce((worst, gain) => {
     high = Math.max(high, 1 + gain);
     return Math.min(worst, (1 + gain) / high - 1);
   }, 0);

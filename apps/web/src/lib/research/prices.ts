@@ -1,5 +1,5 @@
 import { listOf } from "@/lib/api/market";
-import { callStocksApiRaw, stocksApiUrl } from "@/lib/api/stocks-api";
+import { callStocksApiRaw, getStocksApiUrl } from "@/lib/api/stocks-api";
 
 import { ResearchFailure } from "./failure";
 
@@ -21,7 +21,7 @@ export async function getDailyPrices(
   tickers: string[],
   years = 3
 ): Promise<DailyPrices> {
-  if (!stocksApiUrl())
+  if (!getStocksApiUrl())
     throw new ResearchFailure(
       "Prices come from the Stocks API, which isn't set up"
     );

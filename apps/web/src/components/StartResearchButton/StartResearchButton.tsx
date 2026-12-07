@@ -4,8 +4,8 @@ import { PiArrowRight, PiCircleNotch } from "react-icons/pi";
 
 import { useStartStrategy } from "@/components/Brief/useStartStrategy";
 import { buttonVariants } from "@/components/Button/Button";
-import { briefFromPicks } from "@/lib/brief/fromPicks";
-import { underlyingTicker } from "@/lib/markets/stock";
+import { buildBriefFromPicks } from "@/lib/brief/fromPicks";
+import { getUnderlyingTicker } from "@/lib/markets/stock";
 import { cn } from "@/lib/utils";
 
 export function StartResearchButton({
@@ -22,7 +22,7 @@ export function StartResearchButton({
       type="button"
       disabled={busy}
       aria-busy={busy}
-      onClick={() => start(briefFromPicks([underlyingTicker(symbol)]))}
+      onClick={() => start(buildBriefFromPicks([getUnderlyingTicker(symbol)]))}
       className={cn(
         buttonVariants({ intent: "dark", size: "compact" }),
         "rounded-xl disabled:cursor-wait disabled:opacity-70",

@@ -20,14 +20,14 @@ import { ASK_AGENT_EVENT } from "@/lib/agent/ask";
 import { addResearchNote } from "@/lib/agent/client";
 import { openCard } from "@/lib/agent/questions";
 import {
-  answersKept,
+  findKeptAnswers,
   hasRunningWork,
   withKeptTogether,
 } from "@/lib/agent/thread";
-import { threadChanged } from "@/lib/agent/watch-thread";
-import { pluralize } from "@/lib/format";
+import { notifyThreadChanged } from "@/lib/agent/watch-thread";
+import { formatCount } from "@/lib/format";
 import { startSaving } from "@/lib/notebook/saving";
-import { notebooksChanged } from "@/lib/notebook/watch-notebook";
+import { notifyNotebooksChanged } from "@/lib/notebook/watch-notebook";
 import type {
   AgentMessage,
   AgentScript,
@@ -137,8 +137,8 @@ function StoredAgent({
       try {
         await addResearchNote(strategyId, note);
         // The research panel reads it now too, not at its next look
-        notebooksChanged();
-        threadChanged();
+        notifyNotebooksChanged();
+        notifyThreadChanged();
         await reload();
       } finally {
         saved();
@@ -206,7 +206,7 @@ function AgentPanel({
     ? script.messages.find(({ from }) => from === "agent")?.id
     : undefined;
 
-  const inResearch = answersKept(messages);
+  const inResearch = findKeptAnswers(messages);
   const messageIds = withKeptTogether(messages)
     .map(({ id }) => id)
     .join(" ");
@@ -328,7 +328,7 @@ function AgentPanel({
                 onClick={() => setClosedCard(undefined)}
                 className="bg-hover-bg flex-none self-start rounded-full px-3.5 py-1.5 text-xs font-medium dark:bg-white/5"
               >
-                Answer {pluralize(card.items.length, "question")}
+                Answer {formatCount(card.items.length, "question")}
               </button>
             )}
             {state === "ready" && !thinking && !isAsking && (

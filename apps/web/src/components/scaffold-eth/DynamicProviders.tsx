@@ -27,7 +27,7 @@ const IDLE_FALLBACK_MS = 1500;
 type Intent = "signIn" | "linkWallet" | "profile";
 type SdkProps = { publish: (value: Published | undefined) => void };
 
-const noWallet = async () =>
+const rejectWithoutWallet = async () =>
   Promise.reject(new Error("Connect your wallet first"));
 
 const perform = (wallet: Published, intent: Intent) =>
@@ -113,8 +113,11 @@ export function DynamicProviders({ children }: { children: ReactNode }) {
             : "idle",
       isSignedIn: live?.isSignedIn ?? false,
       connecting: live?.connecting ?? false,
-      approve: live?.approve ?? { switchChain: noWallet, sign: noWallet },
-      send: live?.send ?? noWallet,
+      approve: live?.approve ?? {
+        switchChain: rejectWithoutWallet,
+        sign: rejectWithoutWallet,
+      },
+      send: live?.send ?? rejectWithoutWallet,
       address: live?.address,
       network: live?.network,
       preload,

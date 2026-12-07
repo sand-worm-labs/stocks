@@ -3,17 +3,17 @@ import { BadRequestException } from "@nestjs/common";
 import { MarketController } from "@/features/market/market.controller";
 
 const yahoo = {
-  quotes: jest.fn(),
-  history: jest.fn(),
-  chartSymbol: jest.fn(),
-  dailyPrices: jest.fn(),
+  fetchQuotes: jest.fn(),
+  getHistory: jest.fn(),
+  findChartSymbol: jest.fn(),
+  getDailyPrices: jest.fn(),
 };
 const coingecko = {
-  tokens: jest.fn(),
-  tokenHistory: jest.fn(),
-  ethPrice: jest.fn(),
+  fetchTokens: jest.fn(),
+  fetchTokenHistory: jest.fn(),
+  fetchEthPrice: jest.fn(),
 };
-const dexscreener = { quotes: jest.fn() };
+const dexscreener = { fetchPoolQuotes: jest.fn() };
 
 const controller = () =>
   new MarketController(
@@ -28,7 +28,7 @@ describe("the market endpoints", () => {
 
   it("reads a comma list, trimmed, with the empty ones dropped", () => {
     controller().listQuotes(" AAPL, NVDA ,,");
-    expect(yahoo.quotes).toHaveBeenCalledWith(["AAPL", "NVDA"]);
+    expect(yahoo.fetchQuotes).toHaveBeenCalledWith(["AAPL", "NVDA"]);
   });
 
   it("refuses a window that is not day, week or month", () => {
@@ -43,8 +43,8 @@ describe("the market endpoints", () => {
   it("passes a good window on, and asks for a day when none is given", () => {
     controller().fundHistory("SPY", "week");
     controller().fundHistory("SPY");
-    expect(yahoo.history).toHaveBeenNthCalledWith(1, "SPY", "week");
-    expect(yahoo.history).toHaveBeenNthCalledWith(2, "SPY", "day");
+    expect(yahoo.getHistory).toHaveBeenNthCalledWith(1, "SPY", "week");
+    expect(yahoo.getHistory).toHaveBeenNthCalledWith(2, "SPY", "day");
   });
 
   it("limits how many tickers and tokens one call may ask about", () => {
@@ -75,12 +75,12 @@ describe("the market endpoints", () => {
     );
 
     controller().listDailyPrices("AAPL,NVDA");
-    expect(yahoo.dailyPrices).toHaveBeenCalledWith(["AAPL", "NVDA"], 3);
+    expect(yahoo.getDailyPrices).toHaveBeenCalledWith(["AAPL", "NVDA"], 3);
   });
 
   it("wraps a symbol and a price in an object, so a missing one is plain", async () => {
-    yahoo.chartSymbol.mockResolvedValue("NASDAQ:META");
-    coingecko.ethPrice.mockResolvedValue(undefined);
+    yahoo.findChartSymbol.mockResolvedValue("NASDAQ:META");
+    coingecko.fetchEthPrice.mockResolvedValue(undefined);
     expect(await controller().getChartSymbol("META")).toEqual({
       symbol: "NASDAQ:META",
     });

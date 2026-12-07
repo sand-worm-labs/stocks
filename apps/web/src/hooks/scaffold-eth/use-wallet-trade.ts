@@ -6,7 +6,7 @@ import { useState } from "react";
 import { useWallet } from "@/components/scaffold-eth/WalletContext";
 import { testnetClient } from "@/services/web3/testnet-client";
 import {
-  errorMessage,
+  getErrorMessage,
   planWalletTrade,
   type WalletTradePlan,
   type WalletTradeRequest,
@@ -14,7 +14,7 @@ import {
 import {
   forgetPending,
   keepPending,
-  pendingOf,
+  readPending,
   recordPending,
 } from "@/lib/trade/pending";
 import { announceUsdcChanged } from "@/utils/scaffold-eth/usdc-changed";
@@ -35,7 +35,7 @@ export function useWalletTrade(strategyId: string) {
   ): Promise<WalletTradePlan> => {
     if (!address) throw new Error("Connect your wallet first");
     try {
-      const earlier = pendingOf(strategyId);
+      const earlier = readPending(strategyId);
       if (earlier) {
         setStep("Recording your last trade…");
         await recordPending(strategyId, earlier);
@@ -98,4 +98,4 @@ export function useWalletTrade(strategyId: string) {
 
 // A wallet that is turned down says so in a long line with the request in it; the first line is what a person needs
 export const tradeError = (error: unknown) =>
-  errorMessage(error).split("\n")[0]?.slice(0, 200);
+  getErrorMessage(error).split("\n")[0]?.slice(0, 200);

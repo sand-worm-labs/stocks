@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-import { keyboardArea, type KeyboardArea } from "@/lib/agent/keyboard";
+import { computeKeyboardArea, type KeyboardArea } from "@/lib/agent/keyboard";
 
 // The part of the screen the on-screen keyboard leaves free, while one is up. A fixed element is placed against the whole page,
 // which on a phone runs on behind the keyboard, so it has to be told.
@@ -12,7 +12,8 @@ export function useKeyboardArea() {
   useEffect(() => {
     const visible = window.visualViewport;
     if (!visible) return;
-    const read = () => setArea(keyboardArea(window.innerHeight, visible));
+    const read = () =>
+      setArea(computeKeyboardArea(window.innerHeight, visible));
     visible.addEventListener("resize", read);
     visible.addEventListener("scroll", read);
     return () => {

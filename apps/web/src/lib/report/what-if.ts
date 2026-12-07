@@ -5,7 +5,7 @@ export type GrowthPoint = { label: string; strategy: number; bench: number };
 // Weekly points: 252 trading days a year, one point every 5
 export const POINTS_PER_YEAR = 50;
 
-export function startingOn(
+export function simulateFrom(
   points: GrowthPoint[],
   amount: number,
   startAt: number
@@ -23,20 +23,20 @@ export function startingOn(
   return { line: scaled, strategyNow: last.strategy, benchNow: last.bench };
 }
 
-const at = (sorted: number[], share: number) =>
+const pickPercentile = (sorted: number[], share: number) =>
   sorted[Math.min(sorted.length - 1, Math.floor(share * sorted.length))] ?? 0;
 
 // How a year went, looking at every stretch of a year in the test: the one that 1 in 20 fell short of, the middle one, and the one that
 // 1 in 20 beat. Nothing without a year of history to look at.
-export function yearRange(points: GrowthPoint[]) {
+export function computeYearRange(points: GrowthPoint[]) {
   const returns = points
     .slice(POINTS_PER_YEAR)
     .map(({ strategy }, i) => strategy / (points[i]?.strategy ?? 1) - 1)
-    .toSorted((a, b) => a - b);
+    .toSorted((first, second) => first - second);
   if (returns.length < 8) return undefined;
   return {
-    bad: at(returns, 0.05),
-    typical: at(returns, 0.5),
-    good: at(returns, 0.95),
+    bad: pickPercentile(returns, 0.05),
+    typical: pickPercentile(returns, 0.5),
+    good: pickPercentile(returns, 0.95),
   };
 }

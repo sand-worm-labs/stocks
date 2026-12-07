@@ -1,11 +1,11 @@
 import { ApiError, call } from "@/lib/strategies/client";
 import type { DesignStep } from "@/types/design";
 
-const addressOf = (strategyId: string) =>
+const toDesignUrl = (strategyId: string) =>
   `/api/strategies/${encodeURIComponent(strategyId)}/design`;
 
 // Each whole line of the body as it arrives. A line split across two chunks is joined first.
-async function* linesOf(body: ReadableStream<Uint8Array>) {
+async function* readLines(body: ReadableStream<Uint8Array>) {
   const reader = body.getReader();
   const decoder = new TextDecoder();
   let pending = "";
@@ -31,7 +31,7 @@ export async function* followDesign(
   model: string,
   signal: AbortSignal
 ): AsyncGenerator<DesignStep> {
-  const response = await fetch(addressOf(strategyId), {
+  const response = await fetch(toDesignUrl(strategyId), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ model }),
@@ -47,11 +47,11 @@ export async function* followDesign(
     );
   }
 
-  for await (const line of linesOf(response.body)) {
+  for await (const line of readLines(response.body)) {
     if (line.trim()) yield JSON.parse(line) as DesignStep;
   }
 }
 
 // Ends the AI's part of the design. The stream then finishes it from the idea.
 export const stopDesign = (strategyId: string) =>
-  call<{ stopped: boolean }>(`${addressOf(strategyId)}/stop`, "POST");
+  call<{ stopped: boolean }>(`${toDesignUrl(strategyId)}/stop`, "POST");

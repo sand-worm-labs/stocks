@@ -17,7 +17,7 @@ const COPIED_MS = 1500;
 
 const EXPLORER = "https://basescan.org";
 
-const explorerUrl = (kind: AddressKind, value: string) =>
+const toExplorerUrl = (kind: AddressKind, value: string) =>
   `${EXPLORER}/${kind}/${value}`;
 
 type AddressProps = {
@@ -39,7 +39,7 @@ export function Address({
 }: AddressProps) {
   const [copied, setCopied] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const link = href === undefined ? explorerUrl(kind, value) : href;
+  const link = href === undefined ? toExplorerUrl(kind, value) : href;
 
   useEffect(() => () => clearTimeout(timer.current), []);
 

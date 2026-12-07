@@ -13,18 +13,18 @@ import {
   useNotificationState,
 } from "@/hooks/use-notification-state";
 import {
-  archive,
-  archivedOf,
-  archiveRead,
-  inboxOf,
+  archiveNotification,
+  listArchived,
+  archiveReadItems,
+  listInbox,
   isArchived,
   isUnread,
   markAllRead,
   markRead,
   type Notification,
   type NotificationState,
-  unarchive,
-  unreadCount,
+  restoreOne,
+  countUnread,
 } from "@/lib/notifications/notifications";
 
 type Notifications = {
@@ -70,23 +70,23 @@ export function NotificationsProvider({
     [notifications, state]
   );
   const archiveOne = useCallback(
-    (id: string) => saveNotificationState(archive(state, id)),
+    (id: string) => saveNotificationState(archiveNotification(state, id)),
     [state]
   );
   const unarchiveOne = useCallback(
-    (id: string) => saveNotificationState(unarchive(state, id)),
+    (id: string) => saveNotificationState(restoreOne(state, id)),
     [state]
   );
   const archiveAllRead = useCallback(
-    () => saveNotificationState(archiveRead(notifications, state)),
+    () => saveNotificationState(archiveReadItems(notifications, state)),
     [notifications, state]
   );
 
   const value = useMemo<Notifications>(
     () => ({
-      inbox: inboxOf(notifications, state),
-      archived: archivedOf(notifications, state),
-      unread: unreadCount(notifications, state),
+      inbox: listInbox(notifications, state),
+      archived: listArchived(notifications, state),
+      unread: countUnread(notifications, state),
       now,
       isUnread: id => isUnread(id, state),
       isArchived: id => isArchived(id, state),

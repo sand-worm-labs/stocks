@@ -33,7 +33,7 @@ const logsSchema = z.object({
 
 const headSchema = z.object({ result: z.string() });
 
-const rpc = async (method: string, params: unknown[]): Promise<unknown> => {
+const callRpc = async (method: string, params: unknown[]): Promise<unknown> => {
   const response = await fetch(BASE_RPC_URL, {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -55,11 +55,11 @@ export async function getTransfers(
 
   try {
     const head = parseInt(
-      headSchema.parse(await rpc("eth_blockNumber", [])).result,
+      headSchema.parse(await callRpc("eth_blockNumber", [])).result,
       16
     );
     const { result } = logsSchema.parse(
-      await rpc("eth_getLogs", [
+      await callRpc("eth_getLogs", [
         {
           address,
           fromBlock: `0x${(head - WINDOW_BLOCKS).toString(16)}`,
@@ -93,7 +93,7 @@ export async function getTransfers(
   }
 }
 
-export function activeWallets(transfers: Transfer[], exclude: string[]) {
+export function findActiveWallets(transfers: Transfer[], exclude: string[]) {
   const skip = new Set(exclude.map(address => address.toLowerCase()));
   const wallets = new Map<
     string,
@@ -119,6 +119,7 @@ export function activeWallets(transfers: Transfer[], exclude: string[]) {
   }
 
   return Array.from(wallets.values()).sort(
-    (a, b) => b.received + b.sent - (a.received + a.sent)
+    (first, second) =>
+      second.received + second.sent - (first.received + first.sent)
   );
 }

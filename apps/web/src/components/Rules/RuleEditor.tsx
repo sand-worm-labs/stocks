@@ -7,7 +7,7 @@ import { toast } from "sonner";
 
 import { ModelRules } from "@/components/Strategy/ModelRules";
 import { StrategyCanvas } from "@/components/Strategy/StrategyCanvas";
-import { buttonClassName } from "@/components/ui/button";
+import { getButtonClassName } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
   Popover,
@@ -15,10 +15,15 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { SegmentedControl } from "@/components/ui/segmented-control";
-import { addable, ruleWith, withoutRule, withRule } from "@/lib/rules/edit";
-import { exitsFirst } from "@/lib/rules/readings";
+import {
+  listAddableRules,
+  createRule,
+  withoutRule,
+  withRule,
+} from "@/lib/rules/edit";
+import { sortExitsFirst } from "@/lib/rules/readings";
 import { checkRules, type RuleSpec } from "@/lib/rules/spec";
-import { errorMessage, saveRules } from "@/lib/strategies/client";
+import { getErrorMessage, saveRules } from "@/lib/strategies/client";
 import type { Portfolio } from "@/types/portfolios";
 import type { Strategy } from "@/types/strategy";
 
@@ -51,10 +56,10 @@ export function RuleEditor({
     setSent(own === -1 ? [] : sent.slice(own + 1));
   }
   const readings = useMemo(
-    () => exitsFirst(checkRules(portfolio, rules, [])),
+    () => sortExitsFirst(checkRules(portfolio, rules, [])),
     [portfolio, rules]
   );
-  const choices = addable(rules);
+  const choices = listAddableRules(rules);
 
   async function change(next: RuleSpec[]) {
     const before = rules;
@@ -66,13 +71,13 @@ export function RuleEditor({
     } catch (error) {
       setRules(before);
       toast.error("Couldn't save the rules", {
-        description: errorMessage(error),
+        description: getErrorMessage(error),
       });
     }
   }
 
   const set = (type: RuleSpec["type"], value: number) => {
-    const rule = ruleWith(type, value);
+    const rule = createRule(type, value);
     if (!rule) return toast.error("That number can't be used for this rule");
     return change(withRule(rules, rule));
   };
@@ -98,7 +103,7 @@ export function RuleEditor({
         {choices.length > 0 && (
           <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger
-              className={buttonClassName({
+              className={getButtonClassName({
                 variant: "secondary",
                 className: "h-9 gap-1.5 font-medium",
               })}
@@ -117,7 +122,7 @@ export function RuleEditor({
                       type="button"
                       onClick={() => {
                         setOpen(false);
-                        const rule = ruleWith(type, start?.value);
+                        const rule = createRule(type, start?.value);
                         if (rule) void change(withRule(rules, rule));
                       }}
                       className="hover:bg-hover-bg flex w-full flex-col px-4 py-2 text-left text-sm"

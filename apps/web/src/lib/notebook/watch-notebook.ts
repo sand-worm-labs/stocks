@@ -6,7 +6,7 @@ const EVERY_MS = 5000;
 // Sent on the window when something on the page has written to a notebook, so it is read at once
 const CHANGED_EVENT = "stocks:notebook-changed";
 
-export const notebooksChanged = () =>
+export const notifyNotebooksChanged = () =>
   window.dispatchEvent(new Event(CHANGED_EVENT));
 
 export type NotebookReading = {
@@ -129,7 +129,7 @@ export function watchNotebook(ref: NotebookRef, listener: Listener) {
 }
 
 /// How many things have been done in a followed notebook. It going up has the notebook read at once.
-export function notebookRevised(documentId: string, revision: number) {
+export function notifyNotebookRevised(documentId: string, revision: number) {
   const watch = watches.get(documentId);
   if (!watch) return;
   const before = watch.revision;

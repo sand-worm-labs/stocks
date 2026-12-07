@@ -1,7 +1,7 @@
 import { AppLink } from "@/components/AppLink/AppLink";
 import {
   ALL_TOKENS,
-  categoryCounts,
+  countCategories,
   HIGHLIGHTED_TOKENS,
 } from "@/lib/markets/categories";
 import type { BaseToken } from "@/lib/markets/tokens";
@@ -23,7 +23,7 @@ export function CategoryChips({
   active,
   keep,
 }: CategoryChipsProps) {
-  const counted = categoryCounts(tokens, categories);
+  const counted = countCategories(tokens, categories);
   const hot = counted.filter(({ isHot }) => isHot);
   const chips = [
     { id: ALL_TOKENS, label: "All" },

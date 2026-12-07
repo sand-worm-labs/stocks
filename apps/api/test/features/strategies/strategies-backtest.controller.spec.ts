@@ -10,7 +10,7 @@ const controller = new StrategiesController(
   { steps: { confirmRules }, startResearch } as unknown as StrategyEngine,
   {} as StocksService,
   {
-    tokenOf: jest.fn().mockResolvedValue("their-token"),
+    getToken: jest.fn().mockResolvedValue("their-token"),
   } as unknown as SandwormSession,
   {} as ResearchChatLogService
 );

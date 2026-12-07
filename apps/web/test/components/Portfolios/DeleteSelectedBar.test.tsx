@@ -41,7 +41,7 @@ const show = (selected: Portfolio[], onClear = vi.fn()) =>
 
 beforeEach(() => {
   vi.clearAllMocks();
-  api.errorMessage.mockImplementation(error => String(error));
+  api.getErrorMessage.mockImplementation(error => String(error));
   api.deleteStrategy.mockResolvedValue({ deletedAt: "2026-12-03T00:00:00Z" });
 });
 

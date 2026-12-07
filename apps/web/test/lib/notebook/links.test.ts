@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { isBeingResearched, notebooksByMessage } from "@/lib/notebook/links";
-import { researchNotebookIn } from "@/lib/notebook/research-link";
+import { isBeingResearched, mapNotebooksByMessage } from "@/lib/notebook/links";
+import { findResearchNotebook } from "@/lib/notebook/research-link";
 import type { AgentMessage } from "@/types/agent";
 
 const WORKSPACE = "11111111-1111-1111-1111-111111111111";
@@ -16,7 +16,7 @@ const message = (
 
 describe("the notebooks of a conversation", () => {
   it("draws each once, after the last message about it", () => {
-    const placed = notebooksByMessage([
+    const placed = mapNotebooksByMessage([
       message("a", [{ type: "tool-run", notebookUrl: URL, steps: [] }]),
       message("b", [{ type: "text", text: `It is [here](${URL}).` }]),
     ]);
@@ -28,7 +28,7 @@ describe("the notebooks of a conversation", () => {
   });
 
   it("does not draw a link the person typed", () => {
-    const placed = notebooksByMessage([
+    const placed = mapNotebooksByMessage([
       message("a", [{ type: "text", text: URL }], "user"),
     ]);
 
@@ -70,7 +70,7 @@ describe("the notebook shown as the research", () => {
   it("is not the report written after it", () => {
     const messages = [linking(research), linking(report)];
 
-    const shown = researchNotebookIn(messages, [report]);
+    const shown = findResearchNotebook(messages, [report]);
 
     expect(shown?.documentId).toBe(research);
   });

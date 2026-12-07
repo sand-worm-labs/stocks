@@ -36,9 +36,9 @@ export const FRACTIONS = new Set<Indicator["kind"]>([
   "volatility",
 ]);
 
-const trimmed = (value: number) => String(Number(value.toFixed(1)));
+const formatShortNumber = (value: number) => String(Number(value.toFixed(1)));
 
-function plainIndicator(indicator: Indicator): string {
+function describeIndicator(indicator: Indicator): string {
   switch (indicator.kind) {
     case "price":
       return "price";
@@ -61,37 +61,41 @@ function plainIndicator(indicator: Indicator): string {
   }
 }
 
-function plainComparison({ left, op, right }: Comparison) {
-  const subject = `${left.symbol}'s ${plainIndicator(left.indicator)}`;
+function describeComparison({ left, op, right }: Comparison) {
+  const subject = `${left.symbol}'s ${describeIndicator(left.indicator)}`;
   const verb = op === ">" ? "is above" : "is below";
   const object =
     "value" in right
       ? FRACTIONS.has(left.indicator.kind)
-        ? `${trimmed(right.value * 100)}%`
+        ? `${formatShortNumber(right.value * 100)}%`
         : String(right.value)
       : right.symbol === left.symbol
-        ? `its own ${plainIndicator(right.indicator)}`
-        : `${right.symbol}'s ${plainIndicator(right.indicator)}`;
+        ? `its own ${describeIndicator(right.indicator)}`
+        : `${right.symbol}'s ${describeIndicator(right.indicator)}`;
   return `${subject} ${verb} ${object}`;
 }
 
-export function plainCondition(condition: Condition): string {
+export function describeRuleCondition(condition: Condition): string {
   if ("all" in condition)
     return condition.all
       .map(part =>
-        "any" in part ? `(${plainCondition(part)})` : plainCondition(part)
+        "any" in part
+          ? `(${describeRuleCondition(part)})`
+          : describeRuleCondition(part)
       )
       .join(" and ");
   if ("any" in condition)
     return condition.any
       .map(part =>
-        "all" in part ? `(${plainCondition(part)})` : plainCondition(part)
+        "all" in part
+          ? `(${describeRuleCondition(part)})`
+          : describeRuleCondition(part)
       )
       .join(" or ");
-  return plainComparison(condition);
+  return describeComparison(condition);
 }
 
-function meaningOf(indicator: Indicator): string {
+function describeMeaning(indicator: Indicator): string {
   const days = "days" in indicator ? indicator.days : 0;
   switch (indicator.kind) {
     case "price":
@@ -115,7 +119,7 @@ function meaningOf(indicator: Indicator): string {
   }
 }
 
-const percent = (share: number) => `${Math.round(share * 100)}%`;
+const formatPercent = (share: number) => `${Math.round(share * 100)}%`;
 
 export function explainStrategy(strategy: Strategy): Explained {
   const steps: Step[] = [];
@@ -152,7 +156,7 @@ export function explainStrategy(strategy: Strategy): Explained {
           depth,
           kind: "do",
           block: "filter",
-          text: `Out of ${from.join(", ")}, pick ${which} with the ${pick === "top" ? "highest" : "lowest"} ${plainIndicator(by)}, and hold ${count === 1 ? "it" : "them"}${weighting === "inverse-volatility" ? ", giving more to the steadier ones" : count === 1 ? "" : " equally"}.`,
+          text: `Out of ${from.join(", ")}, pick ${which} with the ${pick === "top" ? "highest" : "lowest"} ${describeIndicator(by)}, and hold ${count === 1 ? "it" : "them"}${weighting === "inverse-volatility" ? ", giving more to the steadier ones" : count === 1 ? "" : " equally"}.`,
           share,
         });
         return;
@@ -180,7 +184,7 @@ export function explainStrategy(strategy: Strategy): Explained {
             child,
             depth + 1,
             node.weighting === "specified" && total > 0
-              ? percent(Math.max(weight ?? 0, 0) / total)
+              ? formatPercent(Math.max(weight ?? 0, 0) / total)
               : undefined
           );
         }
@@ -202,7 +206,7 @@ export function explainStrategy(strategy: Strategy): Explained {
         steps.push({
           depth,
           kind: "if",
-          text: plainCondition(node.condition),
+          text: describeRuleCondition(node.condition),
           share,
         });
         steps.push({ depth: depth + 1, kind: "then", text: "" });
@@ -221,43 +225,45 @@ export function explainStrategy(strategy: Strategy): Explained {
   };
 }
 
-const readingsOf = (condition: Condition): Indicator[] =>
+const listConditionIndicators = (condition: Condition): Indicator[] =>
   "all" in condition
-    ? condition.all.flatMap(readingsOf)
+    ? condition.all.flatMap(listConditionIndicators)
     : "any" in condition
-      ? condition.any.flatMap(readingsOf)
+      ? condition.any.flatMap(listConditionIndicators)
       : [
           condition.left.indicator,
           ...("symbol" in condition.right ? [condition.right.indicator] : []),
         ];
 
-const indicatorsOf = (node: Node): Indicator[] => {
+const listNodeIndicators = (node: Node): Indicator[] => {
   switch (node.type) {
     case "group":
-      return node.children.flatMap(({ node: child }) => indicatorsOf(child));
+      return node.children.flatMap(({ node: child }) =>
+        listNodeIndicators(child)
+      );
     case "if":
       return [
-        ...readingsOf(node.condition),
-        ...indicatorsOf(node.then),
-        ...indicatorsOf(node.else),
+        ...listConditionIndicators(node.condition),
+        ...listNodeIndicators(node.then),
+        ...listNodeIndicators(node.else),
       ];
     case "filter":
       return [node.by];
     case "rebalance":
-      return indicatorsOf(node.child);
+      return listNodeIndicators(node.child);
     default:
       return [];
   }
 };
 
-export function termsOf(
+export function listTerms(
   strategy: Strategy
 ): { term: string; meaning: string }[] {
   const seen = new Map<string, { term: string; meaning: string }>();
-  for (const indicator of indicatorsOf(strategy.root)) {
-    const term = plainIndicator(indicator);
+  for (const indicator of listNodeIndicators(strategy.root)) {
+    const term = describeIndicator(indicator);
     if (indicator.kind !== "price" && !seen.has(term))
-      seen.set(term, { term, meaning: meaningOf(indicator) });
+      seen.set(term, { term, meaning: describeMeaning(indicator) });
   }
   return [...seen.values()];
 }

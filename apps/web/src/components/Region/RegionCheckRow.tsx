@@ -1,5 +1,5 @@
 import { CheckRow } from "@/components/Check/CheckRow";
-import { countryName, isRegionSupported } from "@/lib/region/countries";
+import { getCountryName, isRegionSupported } from "@/lib/region/countries";
 
 import { RegionPicker } from "./RegionPicker";
 
@@ -16,7 +16,7 @@ export function RegionCheckRow({ region }: { region?: string }) {
   }
 
   const supported = isRegionSupported(region);
-  const name = countryName(region);
+  const name = getCountryName(region);
 
   return (
     <CheckRow

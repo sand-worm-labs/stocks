@@ -34,7 +34,7 @@ const toFraction = (percent?: number) =>
 
 const column = createColumnHelper<LiveToken>();
 
-const compactUsd = (value?: number) =>
+const renderCompactUsd = (value?: number) =>
   value === undefined ? "—" : <Money value={value} compact />;
 
 function TokenName({
@@ -161,7 +161,7 @@ export function TokenTable({ tokens }: TokenTableProps) {
         sortUndefined: "last",
         meta: { className: "hidden md:table-cell" },
         cell: ({ getValue }) => (
-          <span className="tabular-nums">{compactUsd(getValue())}</span>
+          <span className="tabular-nums">{renderCompactUsd(getValue())}</span>
         ),
       }),
       column.accessor("liquidity", {
@@ -170,7 +170,7 @@ export function TokenTable({ tokens }: TokenTableProps) {
         sortUndefined: "last",
         meta: { className: "hidden lg:table-cell" },
         cell: ({ getValue }) => (
-          <span className="tabular-nums">{compactUsd(getValue())}</span>
+          <span className="tabular-nums">{renderCompactUsd(getValue())}</span>
         ),
       }),
       column.accessor("marketCap", {
@@ -179,7 +179,7 @@ export function TokenTable({ tokens }: TokenTableProps) {
         sortUndefined: "last",
         meta: { className: "hidden md:table-cell" },
         cell: ({ getValue }) => (
-          <span className="tabular-nums">{compactUsd(getValue())}</span>
+          <span className="tabular-nums">{renderCompactUsd(getValue())}</span>
         ),
       }),
       column.accessor("issuer", {

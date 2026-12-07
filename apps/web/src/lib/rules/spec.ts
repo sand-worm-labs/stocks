@@ -8,7 +8,7 @@ import {
 } from "@/constants/rules";
 import { formatCompactUsd, formatPercent } from "@/lib/format";
 import { describeCondition } from "@/lib/strategy/describe";
-import { plainCondition } from "@/lib/strategy/explain";
+import { describeRuleCondition } from "@/lib/strategy/explain";
 import { conditionSchema } from "@/lib/strategy/schema";
 import type { Stock } from "@/types/markets";
 import type { Portfolio } from "@/types/portfolios";
@@ -207,7 +207,7 @@ export function explainRule(spec: RuleSpec): {
     case RULE_TYPE.condition:
       return {
         lead: spec.mode === CONDITION_MODE.never ? "Never" : "Only",
-        text: `trade while ${plainCondition(spec.condition)}.`,
+        text: `trade while ${describeRuleCondition(spec.condition)}.`,
       };
     case RULE_TYPE.schedule:
       return {
@@ -217,7 +217,7 @@ export function explainRule(spec: RuleSpec): {
   }
 }
 
-export function ruleOf(spec: RuleSpec, id: number): Rule {
+export function toRule(spec: RuleSpec, id: number): Rule {
   const label = describeRule(spec);
   if (isTradeRule(spec))
     return {
@@ -299,7 +299,7 @@ export function ruleOf(spec: RuleSpec, id: number): Rule {
   }
 }
 
-export function specOf({
+export function toSpec({
   kind,
   limit,
   pause,
@@ -339,7 +339,7 @@ export function checkRules(
 ): RuleReading[] {
   return readRules(
     portfolio,
-    specs.map((spec, i) => ruleOf(spec, i + 1)),
+    specs.map((spec, i) => toRule(spec, i + 1)),
     stocks
   ).map(reading => ({
     ...reading,

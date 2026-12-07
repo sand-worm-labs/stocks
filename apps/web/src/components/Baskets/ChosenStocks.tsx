@@ -2,7 +2,7 @@ import { PiX } from "react-icons/pi";
 
 import { Card } from "@/components/ui/card";
 import { MAX_BASKET_STOCKS } from "@/constants/baskets";
-import { BasketForm, weightOf } from "@/lib/baskets/form";
+import { BasketForm, getWeight } from "@/lib/baskets/form";
 import type { PickableStock } from "@/types/baskets";
 
 type ChosenStocksProps = {
@@ -15,7 +15,7 @@ type ChosenStocksProps = {
 // Each stock's share as it will be, for the weights the screen can know: by liquidity it moves with the pools
 function shareText(form: BasketForm, symbol: string, total: number) {
   if (form.weighting === "liquidity" || !total) return "";
-  const weight = form.weighting === "equal" ? 1 : weightOf(form, symbol);
+  const weight = form.weighting === "equal" ? 1 : getWeight(form, symbol);
   return `${((weight / total) * 100).toFixed(2)}%`;
 }
 
@@ -23,7 +23,7 @@ export function ChosenStocks({ form, onOffer, onChange }: ChosenStocksProps) {
   const { symbols, weighting, weights } = form;
   const total =
     weighting === "custom"
-      ? symbols.reduce((sum, symbol) => sum + weightOf(form, symbol), 0)
+      ? symbols.reduce((sum, symbol) => sum + getWeight(form, symbol), 0)
       : symbols.length;
 
   return (

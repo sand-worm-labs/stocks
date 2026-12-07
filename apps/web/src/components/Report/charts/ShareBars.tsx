@@ -13,13 +13,15 @@ const FRAME = 56;
 // How much of the money, and how much of the risk, each stock carries. A bar longer for risk than for money is the stock moving the result.
 export function ShareBars({ holdings }: { holdings: Holding[] }) {
   // Plotly draws a horizontal bar chart from the bottom up, so the biggest holding goes last to be on top
-  const rows = holdings.toSorted((a, b) => a.riskShare - b.riskShare);
+  const rows = holdings.toSorted(
+    (first, second) => first.riskShare - second.riskShare
+  );
   const symbols = rows.map(({ symbol }) => symbol);
   const longest = Math.max(
     ...holdings.flatMap(({ weight, riskShare }) => [weight, riskShare])
   );
 
-  const bars = (name: string, values: number[], color: string): Data => ({
+  const toBarData = (name: string, values: number[], color: string): Data => ({
     type: "bar",
     orientation: "h",
     name,
@@ -68,12 +70,12 @@ export function ShareBars({ holdings }: { holdings: Holding[] }) {
         label="How much of the money and how much of the risk each stock carries"
         layout={layout}
         data={[
-          bars(
+          toBarData(
             "Money in it",
             rows.map(({ weight }) => weight),
             REPORT_COLORS.tint
           ),
-          bars(
+          toBarData(
             "Share of the risk",
             rows.map(({ riskShare }) => riskShare),
             REPORT_COLORS.benchmark

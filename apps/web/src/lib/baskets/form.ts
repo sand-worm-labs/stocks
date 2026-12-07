@@ -28,7 +28,7 @@ export const EMPTY_FORM: BasketForm = {
   weights: {},
 };
 
-export function formOf(basket: Basket): BasketForm {
+export function toForm(basket: Basket): BasketForm {
   const { name, symbol, visibility, weighting, stocks } = basket;
   const weights = Object.fromEntries(
     stocks.flatMap(stock =>
@@ -40,27 +40,27 @@ export function formOf(basket: Basket): BasketForm {
 }
 
 // A stock given no number yet counts as 1
-export const weightOf = (form: BasketForm, symbol: string) =>
+export const getWeight = (form: BasketForm, symbol: string) =>
   Number(form.weights[symbol] ?? "1");
 
-export function inputOf(form: BasketForm): BasketInput {
+export function toInput(form: BasketForm): BasketInput {
   const { name, symbol, visibility, weighting, symbols } = form;
   const stocks = symbols.map(each =>
     weighting === "custom"
-      ? { symbol: each, weight: weightOf(form, each) }
+      ? { symbol: each, weight: getWeight(form, each) }
       : { symbol: each }
   );
   return { name: name.trim(), symbol, visibility, weighting, stocks };
 }
 
 // Why it can't be saved yet, or nothing when it can
-export function whatIsMissing(form: BasketForm) {
+export function findMissing(form: BasketForm) {
   if (!form.symbols.length) return "Add at least one stock";
   if (!form.name.trim()) return "Give it a name";
   if (form.symbol.length < 2) return "Give it a symbol of 2 letters or more";
   const isUnweighted =
     form.weighting === "custom" &&
-    form.symbols.some(symbol => !(weightOf(form, symbol) > 0));
+    form.symbols.some(symbol => !(getWeight(form, symbol) > 0));
   if (isUnweighted) return "Every weight has to be above 0";
   return undefined;
 }

@@ -6,7 +6,7 @@ import { useWallet } from "@/components/scaffold-eth/WalletContext";
 import { TRADE_SIDE } from "@/lib/money/trade.constants";
 import {
   ApiError,
-  errorMessage,
+  getErrorMessage,
   planWalletTrade,
   type WalletTradePlan,
   type WalletTradeRequest,
@@ -57,7 +57,7 @@ export function useTradeQuote(
           if (!isCurrent) return;
           const isThinPool =
             error instanceof ApiError && error.code === THIN_POOL;
-          setQuote({ for: key, error: errorMessage(error), isThinPool });
+          setQuote({ for: key, error: getErrorMessage(error), isThinPool });
         });
     }, TYPING_PAUSE_MS);
     return () => {

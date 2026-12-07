@@ -1,17 +1,17 @@
 import { describe, expect, it } from "vitest";
 
-import { backtest } from "@/lib/strategy/backtest";
+import { runBacktest } from "@/lib/strategy/backtest";
 import { describeCondition } from "@/lib/strategy/describe";
-import { evaluate, symbolsOf } from "@/lib/strategy/evaluate";
+import { evaluate, listSymbols } from "@/lib/strategy/evaluate";
 import {
-  averageReturn,
-  cumulativeReturn,
-  ema,
-  maxDrawdown,
+  computeAverageReturn,
+  computeCumulativeReturn,
+  computeEma,
+  computeMaxDrawdown,
   priceDeviation,
-  rsi,
-  sma,
-  volatility,
+  computeRsi,
+  computeSma,
+  computeVolatility,
 } from "@/lib/strategy/indicators";
 import type { Condition, History, Node, Strategy } from "@/types/strategy";
 
@@ -20,26 +20,26 @@ const rising = (from: number, by: number, length: number) =>
 
 describe("indicators", () => {
   it("averages the last days, counting today", () => {
-    expect(sma([1, 2, 3, 4, 5], 4, 3)).toBe(4);
+    expect(computeSma([1, 2, 3, 4, 5], 4, 3)).toBe(4);
   });
 
   it("has no reading until there are enough days", () => {
-    expect(sma([1, 2], 1, 5)).toBeUndefined();
-    expect(cumulativeReturn([1, 2], 1, 5)).toBeUndefined();
-    expect(rsi([1, 2], 1, 5)).toBeUndefined();
+    expect(computeSma([1, 2], 1, 5)).toBeUndefined();
+    expect(computeCumulativeReturn([1, 2], 1, 5)).toBeUndefined();
+    expect(computeRsi([1, 2], 1, 5)).toBeUndefined();
   });
 
   it("reads the return over a span", () => {
-    expect(cumulativeReturn([100, 110, 121], 2, 2)).toBeCloseTo(0.21);
+    expect(computeCumulativeReturn([100, 110, 121], 2, 2)).toBeCloseTo(0.21);
   });
 
   it("puts RSI at 100 when it only rises and 0 when it only falls", () => {
-    expect(rsi(rising(10, 1, 20), 19, 14)).toBe(100);
-    expect(rsi(rising(40, -1, 20), 19, 14)).toBe(0);
+    expect(computeRsi(rising(10, 1, 20), 19, 14)).toBe(100);
+    expect(computeRsi(rising(40, -1, 20), 19, 14)).toBe(0);
   });
 
   it("reads no swing from a straight line of equal moves in percent", () => {
-    expect(volatility([100, 100, 100, 100], 3, 3)).toBe(0);
+    expect(computeVolatility([100, 100, 100, 100], 3, 3)).toBe(0);
   });
 });
 
@@ -52,17 +52,19 @@ const above = (symbol: string, value: number): Condition => ({
 describe("more indicators", () => {
   it("leans an exponential average toward the latest days", () => {
     const series = [10, 10, 10, 10, 20];
-    expect(ema(series, 4, 3)).toBeGreaterThan(sma(series, 4, 3) ?? 99);
-    expect(ema(series, 1, 3)).toBeUndefined();
+    expect(computeEma(series, 4, 3)).toBeGreaterThan(
+      computeSma(series, 4, 3) ?? 99
+    );
+    expect(computeEma(series, 1, 3)).toBeUndefined();
   });
 
   it("reads the worst fall from a high in the span", () => {
-    expect(maxDrawdown([100, 200, 100, 150], 3, 3)).toBeCloseTo(-0.5);
-    expect(maxDrawdown([100, 110, 120], 2, 2)).toBe(0);
+    expect(computeMaxDrawdown([100, 200, 100, 150], 3, 3)).toBeCloseTo(-0.5);
+    expect(computeMaxDrawdown([100, 110, 120], 2, 2)).toBe(0);
   });
 
   it("averages the daily moves", () => {
-    expect(averageReturn([100, 110, 121], 2, 2)).toBeCloseTo(0.1);
+    expect(computeAverageReturn([100, 110, 121], 2, 2)).toBeCloseTo(0.1);
   });
 
   it("reads no deviation from a flat price", () => {
@@ -119,7 +121,7 @@ describe("more blocks", () => {
 
   it("lists the stocks every condition reads", () => {
     expect(
-      symbolsOf(choose({ all: [above("AAA", 1), above("BBB", 1)] })).sort()
+      listSymbols(choose({ all: [above("AAA", 1), above("BBB", 1)] })).sort()
     ).toEqual(["AAA", "BBB"]);
   });
 
@@ -258,7 +260,7 @@ describe("evaluate", () => {
       },
       else: asset("CCC"),
     };
-    expect(symbolsOf(tree).sort()).toEqual(["AAA", "BBB", "CCC", "SPY"]);
+    expect(listSymbols(tree).sort()).toEqual(["AAA", "BBB", "CCC", "SPY"]);
   });
 });
 
@@ -273,7 +275,7 @@ describe("backtest", () => {
   });
 
   it("makes what the stock makes, less the fee on buying it", () => {
-    const result = backtest(
+    const result = runBacktest(
       hold("AAA"),
       { AAA: [100, 100, 100, 200] },
       { deposit: 1000, feeRate: 0.01 }
@@ -298,7 +300,7 @@ describe("backtest", () => {
         else: { type: "asset", symbol: "BBB" },
       },
     };
-    const result = backtest(
+    const result = runBacktest(
       strategy,
       { AAA: [100, 100, 200], BBB: [100, 100, 100] },
       { deposit: 1000, feeRate: 0 }
@@ -307,7 +309,7 @@ describe("backtest", () => {
   });
 
   it("measures the deepest fall from a high", () => {
-    const result = backtest(
+    const result = runBacktest(
       hold("AAA", "daily"),
       { AAA: [100, 100, 200, 100, 150] },
       { deposit: 1000, feeRate: 0 }
@@ -328,7 +330,7 @@ describe("backtest", () => {
         ],
       },
     };
-    const result = backtest(
+    const result = runBacktest(
       strategy,
       { AAA: rising(100, 10, 6), BBB: rising(100, 0, 6) },
       { deposit: 1000, feeRate: 0 }

@@ -44,7 +44,7 @@ export function ResizeHandle({
   // The right panel grows as its edge moves left
   const direction = side === "left" ? 1 : -1;
 
-  const resizer = () => {
+  const createResizer = () => {
     const { width, max } = measure(handle.current!, side);
     return (moved: number) => {
       const wanted = width + moved * direction;
@@ -54,7 +54,7 @@ export function ResizeHandle({
 
   const startDrag = (event: PointerEvent) => {
     if (isDisabled || event.button !== 0) return;
-    const moveBy = resizer();
+    const moveBy = createResizer();
     drag(event, moveBy, () => {});
   };
 
@@ -66,7 +66,7 @@ export function ResizeHandle({
     const moved = arrows[event.key];
     if (isDisabled || !moved) return;
     event.preventDefault();
-    resizer()(moved);
+    createResizer()(moved);
   };
 
   return (

@@ -1,4 +1,9 @@
-import { fromMarket, inParts, listOf, shared } from "@/lib/api/market";
+import {
+  fromMarket,
+  fetchInParts,
+  listOf,
+  createSharedLoader,
+} from "@/lib/api/market";
 
 // What a token's deepest pool on Base says right now. Changes are in percent, as the feed gives them.
 export type PoolQuote = {
@@ -17,8 +22,8 @@ export type PoolQuote = {
 const ADDRESSES_PER_CALL = 100;
 const KEPT_MS = 10_000;
 
-const poolsOf = shared<PoolQuote>(KEPT_MS, addresses =>
-  inParts(addresses.split(","), ADDRESSES_PER_CALL, part =>
+const poolsOf = createSharedLoader<PoolQuote>(KEPT_MS, addresses =>
+  fetchInParts(addresses.split(","), ADDRESSES_PER_CALL, part =>
     fromMarket<PoolQuote[]>(`/market/pools?addresses=${listOf(part)}`, [])
   )
 );

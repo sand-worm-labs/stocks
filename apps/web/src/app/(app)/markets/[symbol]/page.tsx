@@ -47,8 +47,8 @@ import { shareTicker } from "@/lib/markets/share";
 import { getStockDetail, getStocks } from "@/lib/markets/source";
 import { hasBasePool } from "@/lib/markets/stock";
 import { findToken, getBaseTokens } from "@/lib/markets/tokens";
-import { activeWallets, getTransfers } from "@/lib/markets/transfers";
-import { exposureTo } from "@/lib/portfolios/portfolio";
+import { findActiveWallets, getTransfers } from "@/lib/markets/transfers";
+import { listExposure } from "@/lib/portfolios/portfolio";
 import { getPortfolios } from "@/lib/portfolios/source";
 
 type TokenPageProps = {
@@ -60,7 +60,7 @@ const link = "text-accent dark:text-primary hover:underline";
 const external = { target: "_blank", rel: "noopener noreferrer" } as const;
 
 // A stock we list that the price list doesn't have still gets a page. Only a symbol we don't list at all is not found.
-async function unpricedPage(symbol: string) {
+async function renderUnpricedPage(symbol: string) {
   const stocks = await getStocks();
   const stock = stocks.find(listed => listed.symbol === symbol);
   if (!stock) notFound();
@@ -90,7 +90,7 @@ export default async function TokenPage({
     .parse(tabParam);
   const tokens = await getBaseTokens();
   const token = findToken(tokens, decodeURIComponent(symbol));
-  if (!token) return unpricedPage(decodeURIComponent(symbol));
+  if (!token) return renderUnpricedPage(decodeURIComponent(symbol));
 
   const pools = await getAllPoolQuotes(tokens.map(({ address }) => address));
   const pool = pools.find(
@@ -147,7 +147,7 @@ async function OverviewTab({ token }: TabProps) {
   ]);
   const listed = stocks.find(stock => stock.symbol === token.symbol);
   const offBase = listed && !hasBasePool(listed) ? listed : undefined;
-  const exposures = exposureTo(portfolios, token.symbol);
+  const exposures = listExposure(portfolios, token.symbol);
 
   return (
     <>
@@ -205,7 +205,7 @@ async function TransfersTab({
         <TransfersTable transfers={transfers} symbol={token.symbol} />
       ) : (
         <ActiveWallets
-          wallets={activeWallets(transfers, [
+          wallets={findActiveWallets(transfers, [
             pair ?? "",
             "0x0000000000000000000000000000000000000000",
           ])}

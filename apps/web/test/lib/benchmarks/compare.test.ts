@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { benchmarkLines } from "@/lib/benchmarks/compare";
+import { buildBenchmarkLines } from "@/lib/benchmarks/compare";
 import type { ValuePoint } from "@/lib/money/performance";
 
 const points: ValuePoint[] = [100, 101, 99, 103, 105].map((value, i) => ({
@@ -19,7 +19,7 @@ const fund = {
 
 describe("benchmarkLines", () => {
   it("starts where the portfolio started and ends on the benchmark's own change", () => {
-    const [line] = benchmarkLines([fund], points);
+    const [line] = buildBenchmarkLines([fund], points);
 
     expect(line?.values).toHaveLength(points.length);
     expect(line?.values[0]).toBeCloseTo(100);
@@ -28,7 +28,7 @@ describe("benchmarkLines", () => {
   });
 
   it("is nothing to draw without points", () => {
-    expect(benchmarkLines([fund], [])[0]?.values).toEqual([]);
+    expect(buildBenchmarkLines([fund], [])[0]?.values).toEqual([]);
   });
 
   it("is drawn from the fund's real prices when they are given, held to where the portfolio started", () => {
@@ -36,7 +36,7 @@ describe("benchmarkLines", () => {
       time: 1000 + i * 2,
       price,
     }));
-    const [line] = benchmarkLines([fund], points, { SPY: prices });
+    const [line] = buildBenchmarkLines([fund], points, { SPY: prices });
 
     expect(line?.values[0]).toBeCloseTo(100);
     expect(line?.values.at(-1)).toBeCloseTo(120);
@@ -44,6 +44,6 @@ describe("benchmarkLines", () => {
   });
 
   it("leaves out a fund with no real prices rather than drawing a made-up one", () => {
-    expect(benchmarkLines([fund], points, {})).toEqual([]);
+    expect(buildBenchmarkLines([fund], points, {})).toEqual([]);
   });
 });

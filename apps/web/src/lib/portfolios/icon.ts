@@ -5,7 +5,7 @@ import {
   PORTFOLIO_ICONS,
 } from "@/constants/portfolio-icons";
 
-export function iconFor(name: string, brief = ""): IconType {
+export function pickIcon(name: string, brief = ""): IconType {
   const byName = PORTFOLIO_ICONS.find(({ pattern }) => pattern.test(name));
   return (
     (byName ?? PORTFOLIO_ICONS.find(({ pattern }) => pattern.test(brief)))

@@ -19,14 +19,14 @@ import {
   withProposalStatus,
 } from "@/lib/agent/thread";
 import { watchThread } from "@/lib/agent/watch-thread";
-import { errorMessage } from "@/lib/strategies/client";
+import { getErrorMessage } from "@/lib/strategies/client";
 import type { AgentMessage, Answer } from "@/types/agent";
 
 export type ThreadState = "loading" | "ready" | "failed";
 
 const FOLLOW_MS = 3000;
 
-const said = (
+const createMessage = (
   id: string,
   from: AgentMessage["from"],
   text: string
@@ -36,7 +36,7 @@ const said = (
   blocks: [{ type: "text", text }],
 });
 
-const failed = (id: string, text: string): AgentMessage => ({
+const createErrorMessage = (id: string, text: string): AgentMessage => ({
   id: `${LOCAL_PREFIX}error-${id}`,
   from: "agent",
   blocks: [{ type: "error", text }],
@@ -117,7 +117,7 @@ export function useAgentThread(strategyId: string) {
   const deliver = useCallback(
     async (text: string, chosenModel: string) => {
       const id = String(++count.current);
-      const asked = said(`you-${id}`, "user", text);
+      const asked = createMessage(`you-${id}`, "user", text);
       isBusy.current = true;
       setMessages(shown => [...shown, asked]);
       setSuggestions([]);
@@ -141,7 +141,10 @@ export function useAgentThread(strategyId: string) {
       } catch (error) {
         setMessages(shown => [
           ...shown,
-          failed(id, `I couldn't answer that. ${errorMessage(error)}`),
+          createErrorMessage(
+            id,
+            `I couldn't answer that. ${getErrorMessage(error)}`
+          ),
         ]);
       } finally {
         isBusy.current = false;
@@ -184,7 +187,7 @@ export function useAgentThread(strategyId: string) {
       } catch (error) {
         setMessages(shown => [
           ...withProposalStatus(shown, messageId, "failed"),
-          failed(String(++count.current), errorMessage(error)),
+          createErrorMessage(String(++count.current), getErrorMessage(error)),
         ]);
       } finally {
         isBusy.current = false;

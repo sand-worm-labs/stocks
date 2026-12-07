@@ -10,7 +10,7 @@ import {
 } from "react-icons/pi";
 
 import { useResearchInStudio } from "@/components/Workspace/OpenResearchContext";
-import { pluralize } from "@/lib/format";
+import { formatCount } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { AgentBlock, ToolStep } from "@/types/agent";
 
@@ -141,7 +141,7 @@ export function ToolRunBlock({
   const progress = (
     <>
       <span className="text-ink-400 min-w-0 truncate">
-        {latest ?? pluralize(steps.length, "step")}
+        {latest ?? formatCount(steps.length, "step")}
       </span>
       {isKept && <KeptInResearch />}
       {hasMovedMoney && (

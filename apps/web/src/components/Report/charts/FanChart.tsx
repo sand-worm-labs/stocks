@@ -22,7 +22,8 @@ const MONTH_TICKS = [0, 3, 6, 9, 12];
 
 type Row = FanPoint & { range: [number, number] };
 
-const percent = (value: number) => formatPercent(value, { signed: true });
+const formatSignedPercent = (value: number) =>
+  formatPercent(value, { signed: true });
 
 export function FanChart({ fan }: { fan: FanPoint[] }) {
   const rows: Row[] = fan.map(point => ({
@@ -65,7 +66,7 @@ export function FanChart({ fan }: { fan: FanPoint[] }) {
               tickCount={6}
               tickLine={false}
               axisLine={false}
-              tickFormatter={(value: number) => percent(value)}
+              tickFormatter={(value: number) => formatSignedPercent(value)}
               tick={{ fill: CHART_COLORS.text, fontSize: 11 }}
             />
             <ReferenceLine
@@ -85,17 +86,17 @@ export function FanChart({ fan }: { fan: FanPoint[] }) {
                     rows={[
                       {
                         label: "Good year (1 in 20)",
-                        value: percent(row.high),
+                        value: formatSignedPercent(row.high),
                         color: CHART_COLORS.positive,
                       },
                       {
                         label: "Middle",
-                        value: percent(row.median),
+                        value: formatSignedPercent(row.median),
                         color: CHART_COLORS.primary,
                       },
                       {
                         label: "Bad year (1 in 20)",
-                        value: percent(row.low),
+                        value: formatSignedPercent(row.low),
                         color: CHART_COLORS.negative,
                       },
                     ]}

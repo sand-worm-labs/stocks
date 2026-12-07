@@ -8,7 +8,7 @@ import { SearchInput } from "@/components/SearchInput/SearchInput";
 import { Pagination } from "@/components/ui/pagination";
 import { formatAmount, formatPercent, formatSignedAmount } from "@/lib/format";
 import {
-  aggregateStocks,
+  groupStocks,
   groupHoldingsByModel,
   matchesSearch,
   type ModelHoldings,
@@ -82,7 +82,7 @@ export function HoldingsSection({
       caption: "USDC, for what you hold",
     },
   ];
-  const matching = aggregateStocks(models).filter(stock =>
+  const matching = groupStocks(models).filter(stock =>
     matchesSearch(stock, query)
   );
   const matchingModels = models
@@ -103,7 +103,7 @@ export function HoldingsSection({
         figures={figures}
       />
       <Reveal index={1}>
-        <HoldingsSwarm stocks={aggregateStocks(models)} />
+        <HoldingsSwarm stocks={groupStocks(models)} />
       </Reveal>
       <div className="flex flex-wrap items-center gap-3">
         <HoldingsViewTabs view={view} query={query} />

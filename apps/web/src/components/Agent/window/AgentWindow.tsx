@@ -17,10 +17,10 @@ import { useViewport } from "@/hooks/use-viewport";
 import {
   clampRect,
   DESKTOP_WIDTH,
-  dockedWidth,
+  clampDockedWidth,
   type Edge,
   EDGES,
-  firstRect,
+  createFirstRect,
   moveRect,
   type Rect,
   resizeRect,
@@ -59,17 +59,17 @@ export function AgentWindow({
 
   const isDesktop = viewport.width >= DESKTOP_WIDTH;
   const isFloating = isDesktop && mode === "floating";
-  const rect = clampRect(kept ?? firstRect(width, viewport), viewport);
+  const rect = clampRect(kept ?? createFirstRect(width, viewport), viewport);
 
   // With the keyboard up on a phone, the chat takes all that is left to see, over the header too
   const isTypingOnPhone = !isDesktop && isOnPhone && Boolean(keyboard);
 
-  const float = (next: Rect) =>
+  const floatWindow = (next: Rect) =>
     setAgentWindow({ mode: "floating", rect: next });
 
   const toggle = () => {
     if (isFloating) setAgentWindow({ mode: "docked" });
-    else float(rect);
+    else floatWindow(rect);
     keepAgentWindow();
   };
 
@@ -80,7 +80,7 @@ export function AgentWindow({
     if (isFloating) {
       drag(
         event,
-        (dx, dy) => float(moveRect(rect, dx, dy, viewport)),
+        (dx, dy) => floatWindow(moveRect(rect, dx, dy, viewport)),
         keepAgentWindow
       );
       return;
@@ -95,32 +95,32 @@ export function AgentWindow({
       event,
       (dx, dy) => {
         if (Math.hypot(dx, dy) < PULL_TO_FLOAT) return;
-        float(moveRect(from, dx, dy, viewport));
+        floatWindow(moveRect(from, dx, dy, viewport));
       },
       keepAgentWindow
     );
   };
 
   const resizeDocked = (from: number, dx: number) =>
-    setAgentWindow({ width: dockedWidth(from - dx, viewport) });
+    setAgentWindow({ width: clampDockedWidth(from - dx, viewport) });
 
   const startResize = (event: ReactPointerEvent, edge: Edge) => {
     event.preventDefault();
     if (!isFloating) {
-      const from = dockedWidth(width, viewport);
+      const from = clampDockedWidth(width, viewport);
       drag(event, dx => resizeDocked(from, dx), keepAgentWindow);
       return;
     }
     drag(
       event,
-      (dx, dy) => float(resizeRect(rect, edge, dx, dy, viewport)),
+      (dx, dy) => floatWindow(resizeRect(rect, edge, dx, dy, viewport)),
       keepAgentWindow
     );
   };
 
   const nudge = (edge: Edge, dx: number, dy: number) => {
-    if (isFloating) float(resizeRect(rect, edge, dx, dy, viewport));
-    else resizeDocked(dockedWidth(width, viewport), dx);
+    if (isFloating) floatWindow(resizeRect(rect, edge, dx, dy, viewport));
+    else resizeDocked(clampDockedWidth(width, viewport), dx);
     keepAgentWindow();
   };
 

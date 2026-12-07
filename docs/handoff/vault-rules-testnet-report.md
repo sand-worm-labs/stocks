@@ -3,9 +3,34 @@
 ## Read this first
 
 - All 20 rule types have a place in the vault. 15 the vault checks itself; 5 need price history and depend on a signal.
-- On Base Sepolia, 12 of 14 scenarios passed. The other 2 failed on the test harness or the public node, and have not been rerun to completion.
-- **These results are for the version that took signals straight from the keeper.** While the tests ran, another working session changed the contracts and keeper so that signals go through the Reactive contract. The changed version is not covered here.
-- Nothing was run on the Reactive Network. Nothing is committed. The contracts are not audited. Test money only.
+- **Buying on a date, buying at a price and selling at a price all work on Base Sepolia**, on the current contracts, made the way the app makes them.
+- **One fault found:** calling `invest()` with the wallet's own gas estimate can succeed and buy nothing. Not fixed.
+- The wider 14-scenario run was on an earlier version (signals straight from the keeper). 12 passed. Its two failures, the schedule and the limit sell, are covered by the later run.
+- The contracts are not audited. Test money only.
+
+## Date and price: the current contracts
+
+Each vault was planned by the app's own code, made through the deployed vault maker, and funded with 10 test USDC. A separate test wallet owned the vaults and called `invest()` or `runRules()` itself, so the keeper was not part of this run.
+
+| What was checked | Seen on chain | Contract |
+|---|---|---|
+| Buys on its date (yearly, 5 December, which was that day) | bought 0.2462 IOTc, no USDC left | `0x4F3486a47111413D664078e62Ad151a7b20B0098` |
+| Waits before its date (6 December) | bought nothing, kept 10 USDC, refused with `NotATradingDay` | `0xFa49D3ECc1da04264aC1402e33D6618A3682558c` |
+| Waits while the price is above the limit (41) | at 42.22 bought nothing, refused with `OverLimitPrice` | `0xa76b4126fD51CF2BD98293bF9F14710e94eA4D95` |
+| Buys once the price is under the limit | at 40.60 bought 0.2461 IOTc, paying 40.63 each | same |
+| Keeps the stock under the sell price (52.05) | `runRules()` sold nothing | `0x3fe9707FeC444Cf20Ed5a56E9e800eAAc309De3b` |
+| Sells over the sell price | at 53.07 sold all, 10.59 USDC in the vault | same |
+
+Prices were moved with real swaps and moved back: IOTc and VPGc ended within 0.04% of where they started. The test money was then returned to the wallet that funded it. A date is New York time, and market holidays are not known about. "Every year on 5 December" would buy again next year if money were waiting.
+
+### The fault: `invest()` can do nothing and still succeed
+
+`invest()` and `runRules()` carry on past a buy or sale that fails, including one that runs out of gas. A wallet's gas estimate only has to make the outer call succeed. On one such call (`0xd8a3915513198fa28f564687cbaa758f8b290944ada9d8b2feb912e1a44e75d9`) the limit was 742,157, 712,092 was used, nothing was bought and the transaction reported success. The same call with 3,000,000 bought.
+
+- **Not affected:** the keeper, which calls `buy` and `exitStock` directly, and so gets a real error.
+- **Affected:** an owner calling `invest()` or `runRules()` by hand, or the app if it adds such a button. Give those calls a generous fixed gas limit.
+- **The Reactive callback** has a fixed limit, so a vault with many stocks may do only part of the work in one call and the rest on a later one.
+- **A fix** would make the vault refuse to start a step without enough gas for it. It changes the contract's code, so the vault maker would have to be deployed again; worth doing with the next such deployment.
 
 ## How each rule is held to
 
@@ -17,7 +42,7 @@
 | min-hold, schedule | the vault checks the time |
 | condition, buy-dip, buy-when, sell-when, sell-on-fall | worked out off chain from price history; the vault enforces the answer but cannot check it |
 
-## Testnet results
+## Testnet results, earlier version
 
 Each scenario used real transactions and the real keeper, against a stand-in for the API that fed it the price history.
 
@@ -44,11 +69,13 @@ Each scenario used real transactions and the real keeper, against a stand-in for
 4. The keeper's code was being edited during this part of the run.
 5. It works because the test made a pool for the basket token. The app does not make such pools or offer a basket as a vault stock.
 
-The harness now waits longer on sends and waits for a new vault to be readable. That fix is untested: the rerun was stopped so it would not collide with the other session, which uses the same wallets and pools.
+The harness now waits longer on sends and waits for a new vault to be readable. That fix has not had a run of its own.
 
 ## Local checks
 
-Run before the signal change, so they need running again on the current tree.
+Rechecked on the committed code (commit `52a73b8c5`): the vault contract tests run for rules, calendar and vault (34 passed), and the API invest tests (39 passed, 6 database tests skipped).
+
+The table below is from before the signal change, so those counts describe the earlier tree.
 
 | Check | Result |
 |---|---|
@@ -77,7 +104,6 @@ Run before the signal change, so they need running again on the current tree.
 
 ## Left to do
 
-1. Settle the signal design, then rerun the contract tests and all 14 scenarios on it.
-2. Run the Reactive contract live on Lasna.
-3. Restore the KSSc test pool: it was about 3% above its starting price after testing. LYFTc was within 0.2%.
-4. Try "Allow buying" in the app.
+1. Fix the gas fault above with the next contract deployment.
+2. Rerun the full scenario list once the current changes in the other working sessions settle. Signals through the Reactive contract were tested in a separate session and are not covered here.
+3. Try "Allow buying" in the app.

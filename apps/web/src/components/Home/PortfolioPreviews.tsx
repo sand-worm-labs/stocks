@@ -1,5 +1,5 @@
 import { SectionHeader } from "@/components/SectionHeader/SectionHeader";
-import { pluralize } from "@/lib/format";
+import { formatCount } from "@/lib/format";
 import { rankByValue } from "@/lib/portfolios/portfolio";
 import type { Portfolio } from "@/types/portfolios";
 import type { Session } from "@/types/session";
@@ -19,8 +19,8 @@ export function PortfolioPreviews({
   const ranked = rankByValue(portfolios);
   const drafts = portfolios.filter(({ status }) => status === "draft").length;
   const meta = [
-    pluralize(ranked.length, "live strategy"),
-    drafts ? pluralize(drafts, "draft") : "",
+    formatCount(ranked.length, "live strategy"),
+    drafts ? formatCount(drafts, "draft") : "",
   ]
     .filter(Boolean)
     .join(" · ");

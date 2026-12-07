@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-import { appChainById } from "@/scaffold.config";
+import { findAppChain } from "@/scaffold.config";
 import { readUsdcBalance } from "@/utils/scaffold-eth/usdc";
 import { onUsdcChanged } from "@/utils/scaffold-eth/usdc-changed";
 
@@ -13,7 +13,7 @@ type Reading = { balance: number } | "loading" | "failed";
 export function useWalletUsdc() {
   const { status, address: connected, network } = useWallet("now");
   const address = connected as `0x${string}` | undefined;
-  const chain = appChainById(network);
+  const chain = findAppChain(network);
   const [done, setDone] = useState<{
     for: string;
     reading: Exclude<Reading, "loading">;

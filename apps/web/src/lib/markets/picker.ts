@@ -40,7 +40,7 @@ export function filterPicker(
   };
 }
 
-export const pickedWith = (
+export const togglePick = (
   symbol: string,
   categories: StockCategory[],
   pickedIds: Set<string>

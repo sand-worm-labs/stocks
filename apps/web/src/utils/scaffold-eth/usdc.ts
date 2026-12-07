@@ -12,7 +12,7 @@ type AppChain = (typeof APP_CHAINS)[number];
 
 const clients = new Map<number, PublicClient>();
 
-const clientFor = (chain: AppChain) => {
+const getClient = (chain: AppChain) => {
   const existing = clients.get(chain.id);
   if (existing) return existing;
   const created = createPublicClient({
@@ -24,7 +24,7 @@ const clientFor = (chain: AppChain) => {
 };
 
 export async function readUsdcBalance(chain: AppChain, address: `0x${string}`) {
-  const raw = await clientFor(chain).readContract({
+  const raw = await getClient(chain).readContract({
     address: USDC_ADDRESS[chain.id],
     abi: erc20Abi,
     functionName: "balanceOf",

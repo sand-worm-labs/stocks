@@ -36,8 +36,8 @@ export function RulesWatcher({
   }, [rules, summary]);
 
   useEffect(() => {
-    const quiet = () => void (quietUntil.current = Date.now() + QUIET_MS);
-    window.addEventListener(RULES_SAVED_EVENT, quiet);
+    const startQuiet = () => void (quietUntil.current = Date.now() + QUIET_MS);
+    window.addEventListener(RULES_SAVED_EVENT, startQuiet);
 
     const look = async () => {
       if (document.hidden || Date.now() < quietUntil.current) return;
@@ -62,7 +62,7 @@ export function RulesWatcher({
 
     const timer = setInterval(look, POLL_MS);
     return () => {
-      window.removeEventListener(RULES_SAVED_EVENT, quiet);
+      window.removeEventListener(RULES_SAVED_EVENT, startQuiet);
       clearInterval(timer);
     };
   }, [id, router]);

@@ -6,16 +6,20 @@ import { PiCoins } from "react-icons/pi";
 import { Card } from "@/components/ui/card";
 import { InfoTip } from "@/components/ui/info-tip";
 import { Slider } from "@/components/ui/slider";
-import { type GrowthPoint, startingOn, yearRange } from "@/lib/report/what-if";
+import {
+  type GrowthPoint,
+  simulateFrom,
+  computeYearRange,
+} from "@/lib/report/what-if";
 import { cn } from "@/lib/utils";
 
 import { Lines } from "./Lines";
 
 const PRESETS = [100, 500, 1000, 5000];
 
-const usdc = (amount: number) =>
+const formatUsdc = (amount: number) =>
   `${Math.round(amount).toLocaleString("en-US")} USDC`;
-const signed = (fraction: number) => {
+const formatSigned = (fraction: number) => {
   const rounded = Math.round(fraction * 100);
   return rounded === 0
     ? "0%"
@@ -38,8 +42,8 @@ export function WhatIf({
   const [startAt, setStartAt] = useState(0);
   const latest = Math.max(points.length - 2, 0);
 
-  const result = startingOn(points, amount, Math.min(startAt, latest));
-  const range = year ?? yearRange(points);
+  const result = simulateFrom(points, amount, Math.min(startAt, latest));
+  const range = year ?? computeYearRange(points);
   const start = points[Math.min(startAt, latest)];
   const gain = result ? result.strategyNow - amount : 0;
   const ahead = result ? result.strategyNow >= result.benchNow : true;
@@ -132,12 +136,12 @@ export function WhatIf({
                 This strategy
               </span>
               <span className="text-[28px] leading-9 font-semibold tracking-tight tabular-nums">
-                {usdc(result.strategyNow)}
+                {formatUsdc(result.strategyNow)}
               </span>
               <span className="text-ink-200 text-xs tabular-nums">
                 {gain >= 0 ? "+" : "−"}
-                {usdc(Math.abs(gain))} (
-                {signed(result.strategyNow / amount - 1)})
+                {formatUsdc(Math.abs(gain))} (
+                {formatSigned(result.strategyNow / amount - 1)})
               </span>
             </div>
             <div className="border-hover-border flex flex-col gap-0.5 rounded-xl border px-4 py-3.5">
@@ -145,7 +149,7 @@ export function WhatIf({
                 Holding the S&P 500
               </span>
               <span className="text-ink-200 text-[28px] leading-9 font-semibold tracking-tight tabular-nums">
-                {usdc(result.benchNow)}
+                {formatUsdc(result.benchNow)}
               </span>
               <span className="text-ink-400 text-xs tabular-nums">
                 {ahead ? "behind this strategy" : "ahead of this strategy"}
@@ -203,10 +207,10 @@ export function WhatIf({
               >
                 <dt className="text-ink-400 text-xs">{label}</dt>
                 <dd className="text-base font-semibold tabular-nums">
-                  {usdc(amount * (1 + change))}
+                  {formatUsdc(amount * (1 + change))}
                 </dd>
                 <dd className="text-ink-400 text-xs tabular-nums">
-                  {signed(change)}
+                  {formatSigned(change)}
                 </dd>
               </div>
             ))}

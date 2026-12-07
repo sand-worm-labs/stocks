@@ -4,7 +4,7 @@ import {
   SWAP_FEE_RATE,
 } from "@/constants/trade";
 
-import { portfolioValue } from "@/lib/portfolios/portfolio";
+import { computePortfolioValue } from "@/lib/portfolios/portfolio";
 import type { Portfolio } from "@/types/portfolios";
 
 export function quoteSale(
@@ -28,7 +28,7 @@ export function quoteSale(
         : holding.value,
     }))
     .filter(({ value }) => value > 0);
-  const total = (portfolioValue(portfolio) ?? 0) - fee - NETWORK_FEE;
+  const total = (computePortfolioValue(portfolio) ?? 0) - fee - NETWORK_FEE;
 
   return {
     held: selected.reduce((sum, { value }) => sum + value, 0),

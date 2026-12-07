@@ -12,7 +12,7 @@ export function keepPending(strategyId: string, trade: PendingTrade) {
   localStorage.setItem(keyOf(strategyId), JSON.stringify(trade));
 }
 
-export function pendingOf(strategyId: string): PendingTrade | undefined {
+export function readPending(strategyId: string): PendingTrade | undefined {
   const kept = localStorage.getItem(keyOf(strategyId));
   return kept ? (JSON.parse(kept) as PendingTrade) : undefined;
 }

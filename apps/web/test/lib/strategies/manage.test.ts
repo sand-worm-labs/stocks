@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   closeSummary,
-  daysLeftInTrash,
+  countDaysLeftInTrash,
   deleteConsequences,
 } from "@/lib/strategies/manage";
 
@@ -34,8 +34,8 @@ describe("what a person is told before closing or deleting", () => {
 
   it("counts the days a deleted strategy has left, rounding up, and never below none", () => {
     const now = Date.parse("2026-11-26T12:00:00Z");
-    expect(daysLeftInTrash("2026-12-26T12:00:00Z", now)).toBe(30);
-    expect(daysLeftInTrash("2026-11-27T01:00:00Z", now)).toBe(1);
-    expect(daysLeftInTrash("2026-11-20T00:00:00Z", now)).toBe(0);
+    expect(countDaysLeftInTrash("2026-12-26T12:00:00Z", now)).toBe(30);
+    expect(countDaysLeftInTrash("2026-11-27T01:00:00Z", now)).toBe(1);
+    expect(countDaysLeftInTrash("2026-11-20T00:00:00Z", now)).toBe(0);
   });
 });

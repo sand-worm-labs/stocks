@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { backtest } from "@/lib/strategy/backtest";
+import { runBacktest } from "@/lib/strategy/backtest";
 import { evaluate } from "@/lib/strategy/evaluate";
 import { explainStrategy } from "@/lib/strategy/explain";
 import { strategySchema } from "@/lib/strategy/schema";
@@ -33,10 +33,10 @@ describe("shorting a stock", () => {
     const falling = { AAA: [100, 100, 90, 80, 70, 60] };
     const rising = { AAA: [100, 100, 110, 120, 130, 140] };
     expect(
-      backtest(strategyOf(short), falling, { feeRate: 0 }).totalReturn
+      runBacktest(strategyOf(short), falling, { feeRate: 0 }).totalReturn
     ).toBeGreaterThan(0);
     expect(
-      backtest(strategyOf(short), rising, { feeRate: 0 }).totalReturn
+      runBacktest(strategyOf(short), rising, { feeRate: 0 }).totalReturn
     ).toBeLessThan(0);
   });
 

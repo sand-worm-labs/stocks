@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { lineChart, tickLabels } from "@/lib/report/line-chart";
+import { buildLineChart, tickLabels } from "@/lib/report/line-chart";
 
 const labels = Array.from({ length: 101 }, (_, i) => `d${i}`);
 
@@ -27,13 +27,13 @@ describe("lineChart", () => {
   ];
 
   it("fills only the strategy's line when asked for an area", () => {
-    const { data } = lineChart({ series, format: "percent", area: true });
+    const { data } = buildLineChart({ series, format: "percent", area: true });
     expect(data[0]).toMatchObject({ fill: "tozeroy" });
     expect(data[1]).not.toHaveProperty("fill");
   });
 
   it("draws a marked level as a dotted line with its label", () => {
-    const { layout } = lineChart({
+    const { layout } = buildLineChart({
       series,
       format: "percent",
       mark: { label: "You'd panic here", value: -30 },

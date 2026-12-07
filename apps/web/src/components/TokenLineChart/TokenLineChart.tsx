@@ -11,7 +11,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { ChartLoader } from "@/components/Charts/ChartLoader";
 import { CHART_COLORS } from "@/constants/chart";
-import { cssVar } from "@/lib/charts/css-var";
+import { readCssVar } from "@/lib/charts/css-var";
 import { cn } from "@/lib/utils";
 
 type TokenLineChartProps = {
@@ -23,7 +23,7 @@ type TokenLineChartProps = {
   className?: string;
 };
 
-function pointsOf(series: number[], stepSeconds: number) {
+function toPoints(series: number[], stepSeconds: number) {
   const now = Math.floor(Date.now() / 1000);
   return series.map((value, index) => {
     const stepsAgo = series.length - 1 - index;
@@ -53,13 +53,13 @@ export function TokenLineChart({
       handleScale: false,
       layout: {
         background: { type: ColorType.Solid, color: "transparent" },
-        textColor: cssVar("--ink-400"),
+        textColor: readCssVar("--ink-400"),
         fontFamily: "inherit",
         attributionLogo: true,
       },
       grid: {
         vertLines: { visible: false },
-        horzLines: { color: `hsl(${cssVar("--border-secondary")})` },
+        horzLines: { color: `hsl(${readCssVar("--border-secondary")})` },
       },
       rightPriceScale: { borderVisible: false },
       timeScale: {
@@ -74,7 +74,7 @@ export function TokenLineChart({
       lineWidth: 2,
       priceLineVisible: false,
     });
-    line.setData(pointsOf(series, stepSeconds));
+    line.setData(toPoints(series, stepSeconds));
     chart.timeScale().fitContent();
     setIsDrawn(true);
 

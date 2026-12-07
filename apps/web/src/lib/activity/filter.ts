@@ -23,7 +23,7 @@ export const filterActivity = (activity: Activity[], filter: ActivityFilter) =>
     ? activity
     : activity.filter(({ kind }) => ACTIVITY_KIND[kind].category === filter);
 
-export const activityCounts = (activity: Activity[]) =>
+export const countActivity = (activity: Activity[]) =>
   Object.fromEntries(
     ACTIVITY_FILTERS.map(filter => [
       filter,

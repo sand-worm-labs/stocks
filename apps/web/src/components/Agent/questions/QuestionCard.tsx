@@ -11,13 +11,13 @@ import { PiArrowRight, PiCheckBold, PiSparkleFill } from "react-icons/pi";
 
 import { buttonVariants } from "@/components/Button/Button";
 import {
-  answersFrom,
+  toAnswers,
   type Draft,
   type Drafts,
-  initialDrafts,
+  createInitialDrafts,
   readDraft,
 } from "@/lib/agent/questions";
-import { errorMessage } from "@/lib/strategies/client";
+import { getErrorMessage } from "@/lib/strategies/client";
 import { cn } from "@/lib/utils";
 import type { Answer, Question } from "@/types/agent";
 
@@ -47,7 +47,9 @@ export function QuestionCard({
   onApply,
   onClose,
 }: QuestionCardProps) {
-  const [drafts, setDrafts] = useState<Drafts>(() => initialDrafts(questions));
+  const [drafts, setDrafts] = useState<Drafts>(() =>
+    createInitialDrafts(questions)
+  );
   const [asked, setAsked] = useState(0);
   const [isSaving, setSaving] = useState(false);
   const [failure, setFailure] = useState<string>();
@@ -59,7 +61,7 @@ export function QuestionCard({
   const question = questions[index];
   const reading = question && readDraft(question, drafts[question.id]);
   const canGoOn = !reading || "value" in reading;
-  const answers = answersFrom(questions, drafts);
+  const answers = toAnswers(questions, drafts);
   const budget = answers.find(({ questionId }) => questionId === "budget");
 
   // Focus follows the question once the person is using the card, and is not taken from them as it first appears
@@ -88,7 +90,7 @@ export function QuestionCard({
     try {
       await onApply(answers);
     } catch (error) {
-      setFailure(errorMessage(error));
+      setFailure(getErrorMessage(error));
     } finally {
       setSaving(false);
     }

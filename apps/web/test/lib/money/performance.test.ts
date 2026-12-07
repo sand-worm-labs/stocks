@@ -3,10 +3,10 @@ import { describe, expect, it } from "vitest";
 import {
   changeOver,
   returnOnDeposit,
-  totalValueOverWeek,
+  computeWeekValue,
   valueOverWeek,
 } from "@/lib/money/performance";
-import { isLive, portfolioValue } from "@/lib/portfolios/portfolio";
+import { isLive, computePortfolioValue } from "@/lib/portfolios/portfolio";
 import { getPortfolios } from "@/lib/portfolios/source";
 
 // These tests are about the made-up strategies, which a person only gets when they ask for them in Settings
@@ -17,12 +17,12 @@ const live = (await getPortfolios()).find(isLive)!;
 
 describe("totalValueOverWeek", () => {
   it("is empty with nothing live", () => {
-    expect(totalValueOverWeek([], NOW)).toEqual([]);
+    expect(computeWeekValue([], NOW)).toEqual([]);
   });
 
   it("adds up what is held in each live portfolio, point by point", () => {
     const one = valueOverWeek(live, NOW);
-    const both = totalValueOverWeek([live, { ...live, id: "copy" }], NOW);
+    const both = computeWeekValue([live, { ...live, id: "copy" }], NOW);
     expect(both).toHaveLength(one.length);
     expect(both[0]?.value).toBeCloseTo((one[0]?.value ?? 0) * 2);
   });
@@ -36,16 +36,16 @@ describe("totalValueOverWeek with real histories", () => {
   ];
 
   it("uses a portfolio's real history, ending at its live value and the clock", () => {
-    const total = totalValueOverWeek([live], NOW, { [live.id]: history });
+    const total = computeWeekValue([live], NOW, { [live.id]: history });
 
     expect(total[0]?.value).toBe(100);
     expect(total.at(-1)?.time).toBe(Math.floor(nowMs / 1000));
-    expect(total.at(-1)?.value).toBeCloseTo(portfolioValue(live) ?? 0);
+    expect(total.at(-1)?.value).toBeCloseTo(computePortfolioValue(live) ?? 0);
   });
 
   it("draws a portfolio with no history the old way", () => {
-    expect(totalValueOverWeek([live], NOW, {})).toEqual(
-      totalValueOverWeek([live], NOW)
+    expect(computeWeekValue([live], NOW, {})).toEqual(
+      computeWeekValue([live], NOW)
     );
   });
 });

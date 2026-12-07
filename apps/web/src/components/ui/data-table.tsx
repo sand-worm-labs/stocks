@@ -101,7 +101,7 @@ export function DataTable<TData>({
       initialState: { pagination: { pageSize } },
     }),
   });
-  const href = (row: TData) => getRowHref?.(row) ?? null;
+  const findHref = (row: TData) => getRowHref?.(row) ?? null;
   const rows = [...table.getTopRows(), ...table.getCenterRows()];
 
   const { pageIndex, pageSize: size } = table.getState().pagination;
@@ -156,11 +156,11 @@ export function DataTable<TData>({
             <TableRow
               key={row.id}
               className={cn(
-                href(row.original) &&
+                findHref(row.original) &&
                   "hover:bg-inputBg/60 cursor-pointer dark:hover:bg-white/5"
               )}
               onClick={event => {
-                const target = href(row.original);
+                const target = findHref(row.original);
                 if (
                   target &&
                   !(event.target as HTMLElement).closest("a, button")

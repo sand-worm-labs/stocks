@@ -5,7 +5,7 @@ import { type ReactNode, useEffect, useState } from "react";
 import { useLivePortfolios } from "@/components/Portfolios/useLivePortfolios";
 import { buildAllocation } from "@/lib/home/allocation";
 import { buildKpis } from "@/lib/home/kpis";
-import { totalValueOverWeek } from "@/lib/money/performance";
+import { computeWeekValue } from "@/lib/money/performance";
 import type { ChartData } from "@/lib/portfolios/chart";
 import type { Benchmark } from "@/types/benchmarks";
 import type { Portfolio } from "@/types/portfolios";
@@ -46,7 +46,7 @@ export function HomeSummaryLive({
   return (
     <HomeSummary
       kpis={buildKpis(live)}
-      points={totalValueOverWeek(live, clock, chart?.histories)}
+      points={computeWeekValue(live, clock, chart?.histories)}
       slices={buildAllocation(live)}
       benchmarks={benchmarks}
       funds={chart?.funds}

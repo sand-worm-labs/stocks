@@ -18,7 +18,14 @@ type DesignAgentPanelProps = {
 };
 
 // What the agent is doing, said beside the orb, for each part of the design
-function statusOf({ phase, said, name, findings, focus, rules }: DesignState) {
+function describeStatus({
+  phase,
+  said,
+  name,
+  findings,
+  focus,
+  rules,
+}: DesignState) {
   if (phase === "done") return "Done. Opening your rules…";
   if (phase === "failed") return "I couldn't finish designing it";
   if (!said && !name) return "Reading your idea…";
@@ -71,10 +78,10 @@ export function DesignAgentPanel({
               <BriefOrb className="block size-8 flex-none opacity-60" />
             )}
             <span
-              key={statusOf(design)}
+              key={describeStatus(design)}
               className="animate-fade-up text-ink-400 text-[13px] font-medium"
             >
-              {statusOf(design)}
+              {describeStatus(design)}
             </span>
           </div>
 

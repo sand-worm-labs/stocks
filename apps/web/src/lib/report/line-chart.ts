@@ -38,7 +38,7 @@ type LineChartInput = {
 };
 
 // The first line is the strategy's, in the brand colour, and is the only one filled when `area` is on; the others are what it is compared with.
-export function lineChart({
+export function buildLineChart({
   series,
   format,
   mark,

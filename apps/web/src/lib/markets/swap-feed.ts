@@ -31,7 +31,7 @@ const withId = (swap: Swap, log: Log): Swap => ({
   id: `${log.transactionHash}:${log.logIndex}`,
 });
 
-async function rpc<T>(method: string, params: unknown[]): Promise<T> {
+async function callRpc<T>(method: string, params: unknown[]): Promise<T> {
   const response = await fetch(BASE_RPC_URL, {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -77,12 +77,12 @@ export function getRecentSwaps(): Promise<Swap[]> {
     );
     if (!addresses.length) return [];
 
-    const head = parseInt(await rpc<string>("eth_blockNumber", []), 16);
+    const head = parseInt(await callRpc<string>("eth_blockNumber", []), 16);
     const now = Date.now();
     const requests = Array.from(
       { length: Math.ceil(addresses.length / ADDRESSES_PER_REQUEST) },
       (_, i) =>
-        rpc<Log[]>("eth_getLogs", [
+        callRpc<Log[]>("eth_getLogs", [
           {
             address: addresses.slice(
               i * ADDRESSES_PER_REQUEST,
@@ -103,7 +103,7 @@ export function getRecentSwaps(): Promise<Swap[]> {
         const swap = pool && decodeSwap(log, pool, at);
         return swap ? [withId(swap, log)] : [];
       })
-      .sort((a, b) => b.at - a.at);
+      .sort((first, second) => second.at - first.at);
   })();
 
   history = { at: Date.now(), swaps };

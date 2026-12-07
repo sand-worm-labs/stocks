@@ -17,7 +17,7 @@ const CODE_STYLE =
   "text-primary dark:text-ink-100 rounded-[4px] bg-[#F5E6FD] px-1 py-0.5 font-mono text-[0.9em] dark:bg-white/10";
 
 // A link out to the web shows where it leads by the site's logo
-function webLink(key: number, url: string, label: string) {
+function renderWebLink(key: number, url: string, label: string) {
   if (isNotebookLink(url))
     return (
       <NotebookAnchor key={key} url={url} className={LINK_STYLE}>
@@ -39,7 +39,7 @@ function webLink(key: number, url: string, label: string) {
   );
 }
 
-function inline(text: string): ReactNode[] {
+function renderInline(text: string): ReactNode[] {
   return text.split(INLINE).map((part, index) => {
     if (part.startsWith("**") && part.endsWith("**") && part.length > 4)
       return <strong key={index}>{part.slice(2, -2)}</strong>;
@@ -53,8 +53,8 @@ function inline(text: string): ReactNode[] {
       );
 
     const link = /^\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)$/.exec(part);
-    if (link) return webLink(index, link[2]!, link[1]!);
-    if (/^https?:\/\//.test(part)) return webLink(index, part, part);
+    if (link) return renderWebLink(index, link[2]!, link[1]!);
+    if (/^https?:\/\//.test(part)) return renderWebLink(index, part, part);
     return part;
   });
 }
@@ -75,7 +75,7 @@ const ROW = /^\s*\|(.*)\|\s*$/;
 // The row of dashes under a table's headings, which says it is one and is not shown
 const DIVIDER = /^[\s|:-]+$/;
 
-const cellsOf = (row: string) => row.split("|").map(cell => cell.trim());
+const splitCells = (row: string) => row.split("|").map(cell => cell.trim());
 
 // A page's headings, as Sandworm sizes them. In the chat every heading is a line of bold.
 const PAGE_HEADINGS = [
@@ -85,7 +85,7 @@ const PAGE_HEADINGS = [
 ];
 
 // Lines are grouped: a run of list lines is one list, a heading stands alone, and the rest are a paragraph until a blank line
-function pieces(text: string): Piece[] {
+function splitPieces(text: string): Piece[] {
   const result: Piece[] = [];
   for (const line of text.replace(/\r\n/g, "\n").split("\n")) {
     const last = result[result.length - 1];
@@ -95,8 +95,8 @@ function pieces(text: string): Piece[] {
     const row = ROW.exec(line);
 
     if (row && last?.kind === "table") {
-      if (!DIVIDER.test(line)) last.rows.push(cellsOf(row[1]!));
-    } else if (row) result.push({ kind: "table", rows: [cellsOf(row[1]!)] });
+      if (!DIVIDER.test(line)) last.rows.push(splitCells(row[1]!));
+    } else if (row) result.push({ kind: "table", rows: [splitCells(row[1]!)] });
     else if (!line.trim()) result.push({ kind: "paragraph", lines: [] });
     else if (RULE.test(line))
       result.push({ kind: "rule" }, { kind: "paragraph", lines: [] });
@@ -140,7 +140,7 @@ export function Markdown({
   isDocument = false,
   headingClassName,
 }: MarkdownProps) {
-  const headingStyle = (level: number) =>
+  const getHeadingStyle = (level: number) =>
     isDocument
       ? cn(
           headingClassName,
@@ -153,13 +153,13 @@ export function Markdown({
 
   return (
     <div className={cn("flex flex-col", isDocument ? "gap-4" : "gap-3")}>
-      {pieces(text).map((piece, index) => {
+      {splitPieces(text).map((piece, index) => {
         if (piece.kind === "rule")
           return <hr key={index} className="border-border-secondary my-1" />;
         if (piece.kind === "heading")
           return (
-            <p key={index} className={headingStyle(piece.level)}>
-              {inline(piece.text)}
+            <p key={index} className={getHeadingStyle(piece.level)}>
+              {renderInline(piece.text)}
             </p>
           );
         if (piece.kind === "table") {
@@ -174,7 +174,7 @@ export function Markdown({
                   <tr>
                     {headings.map((cell, at) => (
                       <th key={at} className="px-3 py-1.5 font-semibold">
-                        {inline(cell)}
+                        {renderInline(cell)}
                       </th>
                     ))}
                   </tr>
@@ -187,7 +187,7 @@ export function Markdown({
                     >
                       {cells.map((cell, column) => (
                         <td key={column} className="px-3 py-1.5 align-top">
-                          {inline(cell)}
+                          {renderInline(cell)}
                         </td>
                       ))}
                     </tr>
@@ -201,7 +201,7 @@ export function Markdown({
           return (
             <ul key={index} className={cn("list-disc", listSpacing)}>
               {piece.items.map((item, at) => (
-                <li key={at}>{inline(item)}</li>
+                <li key={at}>{renderInline(item)}</li>
               ))}
             </ul>
           );
@@ -213,7 +213,7 @@ export function Markdown({
               className={cn("list-decimal", listSpacing)}
             >
               {piece.items.map((item, at) => (
-                <li key={at}>{inline(item)}</li>
+                <li key={at}>{renderInline(item)}</li>
               ))}
             </ol>
           );
@@ -221,8 +221,8 @@ export function Markdown({
           <p key={index}>
             {piece.lines.flatMap((line, at) =>
               at === 0
-                ? inline(line)
-                : [<br key={`br-${at}`} />, ...inline(line)]
+                ? renderInline(line)
+                : [<br key={`br-${at}`} />, ...renderInline(line)]
             )}
           </p>
         );

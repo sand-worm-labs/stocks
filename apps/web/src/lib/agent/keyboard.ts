@@ -6,7 +6,7 @@ const SHORTEST_KEYBOARD = 150;
 
 type VisibleViewport = { height: number; offsetTop: number; scale: number };
 
-export function keyboardArea(
+export function computeKeyboardArea(
   pageHeight: number,
   { height, offsetTop, scale }: VisibleViewport
 ): KeyboardArea | undefined {

@@ -1,18 +1,18 @@
 import type { Node, Strategy } from "@/types/strategy";
 
 import {
-  assetDisplay,
-  cashDisplay,
-  defined,
+  toAssetDisplay,
+  toCashDisplay,
+  dropUndefined,
   filterDisplay,
   groupChips,
   groupDisplay,
-  ifDisplay,
+  toIfDisplay,
   rebalanceDisplay,
-  sharesOf,
+  computeShares,
   startDisplay,
 } from "./display";
-import { BLOCK_WIDTH, GAP, heightOf, INDENT } from "./layout";
+import { BLOCK_WIDTH, GAP, computeHeight, INDENT } from "./layout";
 import type {
   BlockDisplay,
   FlowEdge,
@@ -20,36 +20,39 @@ import type {
   FlowNode,
   GraphView,
 } from "./types";
-import { editorHeight } from "../condition";
+import { computeEditorHeight } from "../condition";
 
-const onlyStocks = (node: Node) =>
+const isOnlyStocks = (node: Node) =>
   node.type === "group" &&
   node.children.every(child => child.node.type === "asset");
 
-const blocksIn = (node: Node): number => {
+const countBlocks = (node: Node): number => {
   switch (node.type) {
     case "group":
       return (
         1 +
-        node.children.reduce((sum, { node: child }) => sum + blocksIn(child), 0)
+        node.children.reduce(
+          (sum, { node: child }) => sum + countBlocks(child),
+          0
+        )
       );
     case "if":
-      return 1 + blocksIn(node.then) + blocksIn(node.else);
+      return 1 + countBlocks(node.then) + countBlocks(node.else);
     case "rebalance":
-      return 1 + blocksIn(node.child);
+      return 1 + countBlocks(node.child);
     default:
       return 1;
   }
 };
 
 // The paths of the boxes that hold others, which can be folded away
-export function foldablePaths(
+export function findFoldablePaths(
   strategy: Strategy,
   { tidy }: GraphView = {}
 ): string[] {
   const paths: string[] = [];
   const walk = (node: Node, path: string) => {
-    if (node.type === "group" && !(tidy && onlyStocks(node))) {
+    if (node.type === "group" && !(tidy && isOnlyStocks(node))) {
       paths.push(path);
       node.children.forEach(({ node: child }, i) =>
         walk(child, `${path}.${i}`)
@@ -91,9 +94,9 @@ export function toGraph(strategy: Strategy, view: GraphView = {}): FlowGraph {
     const isRoomy = view.editable && display.block === "filter";
     const editorRoom =
       view.editable && display.spec.type === "if" && !display.folded
-        ? editorHeight(display.spec.condition)
+        ? computeEditorHeight(display.spec.condition)
         : 0;
-    cursor += heightOf(display, isRoomy) + editorRoom + GAP;
+    cursor += computeHeight(display, isRoomy) + editorRoom + GAP;
     widest = Math.max(widest, x + BLOCK_WIDTH);
     return id;
   };
@@ -123,26 +126,26 @@ export function toGraph(strategy: Strategy, view: GraphView = {}): FlowGraph {
   const add = (node: Node, path: string, depth: number): string => {
     switch (node.type) {
       case "asset":
-        return place(path, path, depth, assetDisplay(node));
+        return place(path, path, depth, toAssetDisplay(node));
 
       case "cash":
-        return place(path, path, depth, cashDisplay());
+        return place(path, path, depth, toCashDisplay());
 
       case "filter":
         return place(path, path, depth, filterDisplay(node));
 
       case "group": {
         const display = groupDisplay(node);
-        const shares = sharesOf(node);
+        const shares = computeShares(node);
 
-        if (view.tidy && onlyStocks(node)) {
+        if (view.tidy && isOnlyStocks(node)) {
           return place(path, path, depth, {
             ...display,
             chips: groupChips(node, shares),
           });
         }
         const hidden = node.children.reduce(
-          (sum, { node: child }) => sum + blocksIn(child),
+          (sum, { node: child }) => sum + countBlocks(child),
           0
         );
         const folded = placeHolder(path, depth, display, hidden);
@@ -153,7 +156,11 @@ export function toGraph(strategy: Strategy, view: GraphView = {}): FlowGraph {
           const childId = add(child, `${path}.${order}`, depth + 1);
           connect(id, childId, {
             label: shares.label(weight),
-            data: defined({ order, weight, share: shares.points(weight) }),
+            data: dropUndefined({
+              order,
+              weight,
+              share: shares.points(weight),
+            }),
           });
         });
         return id;
@@ -161,7 +168,7 @@ export function toGraph(strategy: Strategy, view: GraphView = {}): FlowGraph {
 
       case "rebalance": {
         const display = rebalanceDisplay(node);
-        const folded = placeHolder(path, depth, display, blocksIn(node) - 1);
+        const folded = placeHolder(path, depth, display, countBlocks(node) - 1);
         if (folded) return folded;
 
         const id = place(path, path, depth, { ...display, foldable: true });
@@ -171,8 +178,8 @@ export function toGraph(strategy: Strategy, view: GraphView = {}): FlowGraph {
       }
 
       case "if": {
-        const display = ifDisplay(node);
-        const folded = placeHolder(path, depth, display, blocksIn(node) - 1);
+        const display = toIfDisplay(node);
+        const folded = placeHolder(path, depth, display, countBlocks(node) - 1);
         if (folded) return folded;
 
         const id = place(path, path, depth, { ...display, foldable: true });
@@ -193,7 +200,10 @@ export function toGraph(strategy: Strategy, view: GraphView = {}): FlowGraph {
     }
   };
 
-  const size = () => ({ width: widest, height: Math.max(cursor - GAP, 0) });
+  const measureSize = () => ({
+    width: widest,
+    height: Math.max(cursor - GAP, 0),
+  });
   const start = place("start", "", 0, startDisplay(strategy));
 
   if (view.separateRebalance && strategy.root.type === "rebalance") {
@@ -201,10 +211,10 @@ export function toGraph(strategy: Strategy, view: GraphView = {}): FlowGraph {
     connect(start, inside, { data: { order: 0 } });
     const apart = place("root", "root", 1, rebalanceDisplay(strategy.root));
     connect(start, apart, { data: { order: 1 } });
-    return { nodes, edges, size: size() };
+    return { nodes, edges, size: measureSize() };
   }
 
   const root = add(strategy.root, "root", 1);
   connect(start, root, { data: { order: 0 } });
-  return { nodes, edges, size: size() };
+  return { nodes, edges, size: measureSize() };
 }

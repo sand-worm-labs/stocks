@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Connect an agent" };
 
 type Params = Promise<Record<string, string | string[] | undefined>>;
 
-const first = (value: string | string[] | undefined) =>
+const takeFirst = (value: string | string[] | undefined) =>
   Array.isArray(value) ? value[0] : value;
 
 // Where an agent such as Claude sends a person to connect it. Someone who isn't signed in is sent through the sign-in first and brought back
@@ -21,7 +21,7 @@ export default async function AuthorizePage({
   const params = Object.fromEntries(
     Object.entries(await searchParams).map(([key, value]) => [
       key,
-      first(value),
+      takeFirst(value),
     ])
   );
   const checked = await checkAuthorizeRequest(params);

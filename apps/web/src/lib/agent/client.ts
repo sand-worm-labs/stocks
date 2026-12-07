@@ -3,11 +3,11 @@ import type { AgentMessage, AgentThread, Answer } from "@/types/agent";
 
 // The conversation with the agent about one strategy, kept by the API for the signed-in person. The browser calls it as them, with the
 // session cookie, on this origin.
-const addressOf = (strategyId: string) =>
+const toAgentUrl = (strategyId: string) =>
   `/api/strategies/${encodeURIComponent(strategyId)}/agent`;
 
 export const loadThread = (strategyId: string) =>
-  call<AgentThread>(addressOf(strategyId), "GET");
+  call<AgentThread>(toAgentUrl(strategyId), "GET");
 
 // The person's message as it was kept, and the agent's answer to it. `superseded` are steps it had asked to confirm that this answer takes
 // off the table.
@@ -18,11 +18,11 @@ export const sendMessage = (strategyId: string, text: string, model: string) =>
     superseded: string[];
     // The person's AI credit is used up, which is why this wasn't answered
     isOutOfCredit?: boolean;
-  }>(`${addressOf(strategyId)}/messages`, "POST", { text, model });
+  }>(`${toAgentUrl(strategyId)}/messages`, "POST", { text, model });
 
 // Gives up the answer being worked on. The message that asked for it then comes back saying it was stopped.
 export const stopAnswer = (strategyId: string) =>
-  call<{ stopped: boolean }>(`${addressOf(strategyId)}/stop`, "POST");
+  call<{ stopped: boolean }>(`${toAgentUrl(strategyId)}/stop`, "POST");
 
 // The step's own message as it stands now, and the agent's answer when there is one
 export const decideStep = (
@@ -31,7 +31,7 @@ export const decideStep = (
   decision: "confirm" | "cancel"
 ) =>
   call<{ messages: AgentMessage[] }>(
-    `${addressOf(strategyId)}/messages/${encodeURIComponent(messageId)}`,
+    `${toAgentUrl(strategyId)}/messages/${encodeURIComponent(messageId)}`,
     "POST",
     {
       decision,
@@ -41,7 +41,7 @@ export const decideStep = (
 // Keeps an answer in the strategy's research notebook
 export const addResearchNote = (strategyId: string, note: string) =>
   call<{ notebookUrl: string; isAlreadyAdded: boolean }>(
-    `${addressOf(strategyId)}/research-notes`,
+    `${toAgentUrl(strategyId)}/research-notes`,
     "POST",
     { note }
   );
@@ -53,7 +53,7 @@ export const answerQuestions = (
   answers: Answer[]
 ) =>
   call<{ messages: AgentMessage[] }>(
-    `${addressOf(strategyId)}/questions/${encodeURIComponent(messageId)}`,
+    `${toAgentUrl(strategyId)}/questions/${encodeURIComponent(messageId)}`,
     "POST",
     { answers }
   );

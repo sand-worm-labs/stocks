@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { listBaskets } from "@/lib/baskets/client";
 import { listOffers } from "@/lib/invest/client";
-import { errorMessage } from "@/lib/strategies/client";
+import { getErrorMessage } from "@/lib/strategies/client";
 import type { BasketSummary } from "@/types/baskets";
 import type { Offer } from "@/types/invest";
 
@@ -15,13 +15,14 @@ export function useInvestLists() {
   const [problem, setProblem] = useState<string>();
 
   const refresh = useCallback(() => {
-    const failed = (error: unknown) => setProblem(errorMessage(error));
-    listOffers().then(setOffers).catch(failed);
+    const reportProblem = (error: unknown) =>
+      setProblem(getErrorMessage(error));
+    listOffers().then(setOffers).catch(reportProblem);
     listBaskets()
       .then(baskets =>
         setDrafts(baskets.filter(({ status }) => status === "draft"))
       )
-      .catch(failed);
+      .catch(reportProblem);
   }, []);
   useEffect(refresh, [refresh]);
 

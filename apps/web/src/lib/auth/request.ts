@@ -17,7 +17,7 @@ export const isSecureRequest = (request: Request) =>
 
 // Where this app is, as a person's browser and an agent reach it. Behind a proxy the request's own address is the proxy's, so the forwarded
 // host and protocol say where it really is.
-export function appOrigin(request: Request) {
+export function getAppOrigin(request: Request) {
   const host =
     request.headers.get("x-forwarded-host") ??
     request.headers.get("host") ??

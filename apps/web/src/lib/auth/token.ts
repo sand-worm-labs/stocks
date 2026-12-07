@@ -9,7 +9,7 @@ const CHAT_TICKET_SECONDS = 60;
 const SHARE_LINK_SECONDS = 30 * 24 * 60 * 60;
 
 // Read on use, so the app can start without it
-function secret() {
+function getSecret() {
   const value = process.env.AUTH_SECRET;
   if (!value || value.length < 32) {
     throw new Error(
@@ -33,7 +33,7 @@ export const signFor = (
     .setAudience(audience)
     .setIssuedAt()
     .setExpirationTime(`${seconds}s`)
-    .sign(secret());
+    .sign(getSecret());
 
 /** The token's claims, or nothing if it is missing, forged, expired or for another audience. */
 export async function readFor(
@@ -42,7 +42,7 @@ export async function readFor(
 ) {
   if (!token) return undefined;
   try {
-    const { payload } = await jwtVerify(token, secret(), {
+    const { payload } = await jwtVerify(token, getSecret(), {
       issuer: ISSUER,
       audience,
       algorithms: [ALGORITHM],
@@ -53,7 +53,7 @@ export async function readFor(
   }
 }
 
-async function subjectFor(audience: string, token: string | null | undefined) {
+async function readSubject(audience: string, token: string | null | undefined) {
   const payload = await readFor(audience, token);
   return payload?.sub;
 }
@@ -62,17 +62,17 @@ export const signSession = (userId: string) =>
   signFor("session", userId, SESSION_TTL_SECONDS);
 
 export const readSession = (token: string | undefined) =>
-  subjectFor("session", token);
+  readSubject("session", token);
 
 export const signChatTicket = (userId: string) =>
   signFor("chat", userId, CHAT_TICKET_SECONDS);
 
 export const readChatTicket = (ticket: string | null) =>
-  subjectFor("chat", ticket);
+  readSubject("chat", ticket);
 
 // A share link opens one strategy's report with no sign-in
 export const signReportShare = (strategyId: string) =>
   signFor("report-share", strategyId, SHARE_LINK_SECONDS);
 
 export const readReportShare = (token: string) =>
-  subjectFor("report-share", token);
+  readSubject("report-share", token);

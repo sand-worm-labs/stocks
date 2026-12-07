@@ -29,7 +29,7 @@ export function PositionBox({
   const { toAllow = 0 } = position;
   if (!hasShares && !waiting && !toCollect) return null;
 
-  const row = (
+  const renderRow = (
     label: string,
     amount: string,
     action: string,
@@ -48,23 +48,28 @@ export function PositionBox({
   return (
     <div className="bg-hover-bg flex flex-col gap-2 rounded-2xl p-3 dark:bg-white/5">
       {hasShares &&
-        row(
+        renderRow(
           "Yours",
           value === undefined ? "" : `${value.toFixed(2)} USDC`,
           "Take out",
           onLeave
         )}
       {toAllow > 0 &&
-        row(
+        renderRow(
           "Waiting for your OK",
           `${toAllow.toFixed(2)} USDC`,
           "Allow buying",
           () => onAllow(toAllow)
         )}
       {toCollect > 0 &&
-        row("Ready", `${toCollect.toFixed(2)} USDC`, "Collect", onClaim)}
+        renderRow("Ready", `${toCollect.toFixed(2)} USDC`, "Collect", onClaim)}
       {waiting > 0 &&
-        row("Waiting", `${waiting.toFixed(2)} USDC`, "Take back", onCancel)}
+        renderRow(
+          "Waiting",
+          `${waiting.toFixed(2)} USDC`,
+          "Take back",
+          onCancel
+        )}
     </div>
   );
 }

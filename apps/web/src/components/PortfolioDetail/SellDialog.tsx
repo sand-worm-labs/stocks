@@ -32,10 +32,10 @@ import {
   QUICK_FRACTIONS,
   SELL_PRICE_IMPACT,
 } from "@/constants/trade";
-import { formatAmount, formatPercent, pluralize } from "@/lib/format";
+import { formatAmount, formatPercent, formatCount } from "@/lib/format";
 import { quoteSale } from "@/lib/money/sell";
 import { readAmount } from "@/lib/portfolios/amount";
-import { errorMessage, sellStrategy } from "@/lib/strategies/client";
+import { getErrorMessage, sellStrategy } from "@/lib/strategies/client";
 import { cn } from "@/lib/utils";
 import type { Portfolio } from "@/types/portfolios";
 import type { Session } from "@/types/session";
@@ -91,7 +91,7 @@ function RecordedSellDialog({
   );
   const symbol = picked;
   const everything = symbol === undefined;
-  const holding = portfolio.holdings.find(h => h.symbol === symbol);
+  const holding = portfolio.holdings.find(held => held.symbol === symbol);
   const held = holding?.value ?? 0;
   // What was typed, so a half-written number is left as it is; the share it makes is read from it
   const [text, setText] = useState(held.toFixed(2));
@@ -102,7 +102,9 @@ function RecordedSellDialog({
     over: most => `You only hold ${most.toFixed(2)} USDC of it`,
   });
   const share = everything ? 1 : reading.fraction;
-  const symbols = symbol ? [symbol] : portfolio.holdings.map(h => h.symbol);
+  const symbols = symbol
+    ? [symbol]
+    : portfolio.holdings.map(held => held.symbol);
   const quote = quoteSale(portfolio, symbols, share);
   if (!quote) return null;
 
@@ -134,7 +136,7 @@ function RecordedSellDialog({
       setOpen(false);
       router.refresh();
     } catch (error) {
-      toast.error("Couldn't sell", { description: errorMessage(error) });
+      toast.error("Couldn't sell", { description: getErrorMessage(error) });
     }
   };
 
@@ -150,7 +152,7 @@ function RecordedSellDialog({
     { label: "Swap fee", value: <Money value={quote.fee} /> },
   ];
   const afterwards = quote.remaining
-    ? `${pluralize(quote.remaining, "stock")} at about ${formatPercent(quote.restWeight)} each, cash ${formatPercent(quote.cashWeight)}`
+    ? `${formatCount(quote.remaining, "stock")} at about ${formatPercent(quote.restWeight)} each, cash ${formatPercent(quote.cashWeight)}`
     : "everything is cash";
 
   return (
@@ -178,7 +180,7 @@ function RecordedSellDialog({
             <DialogDescription>
               {holding
                 ? `You hold ${holding.units} · worth ${formatAmount(holding.value)} USDC`
-                : `${pluralize(portfolio.holdings.length, "stock")} · worth ${formatAmount(quote.held)} USDC`}
+                : `${formatCount(portfolio.holdings.length, "stock")} · worth ${formatAmount(quote.held)} USDC`}
             </DialogDescription>
           </div>
         </div>
@@ -195,8 +197,8 @@ function RecordedSellDialog({
                 setPicked(chosen);
                 setText(
                   (
-                    portfolio.holdings.find(h => h.symbol === chosen)?.value ??
-                    0
+                    portfolio.holdings.find(held => held.symbol === chosen)
+                      ?.value ?? 0
                   ).toFixed(2)
                 );
               }}
@@ -228,9 +230,9 @@ function RecordedSellDialog({
             reading={reading}
             min={MIN_SELL_AMOUNT}
             max={held}
-            quick={QUICK_FRACTIONS.map(f => ({
-              label: formatPercent(f),
-              amount: held * f,
+            quick={QUICK_FRACTIONS.map(fraction => ({
+              label: formatPercent(fraction),
+              amount: held * fraction,
             }))}
             slider
             note={`≈ ${(holding.units * share).toFixed(4)} ${symbol}`}

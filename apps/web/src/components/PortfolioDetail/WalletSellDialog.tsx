@@ -21,7 +21,7 @@ import {
 } from "@/components/ui/select";
 import { ALL } from "@/constants/components/portfolio-detail/sell-dialog";
 import { MIN_SELL_AMOUNT, QUICK_FRACTIONS } from "@/constants/trade";
-import { formatAmount, formatPercent, pluralize } from "@/lib/format";
+import { formatAmount, formatPercent, formatCount } from "@/lib/format";
 import { TRADE_SIDE } from "@/lib/money/trade.constants";
 import { readAmount } from "@/lib/portfolios/amount";
 import type { Portfolio } from "@/types/portfolios";
@@ -45,7 +45,7 @@ export function WalletSellDialog({
     pickable ? portfolio.holdings[0]?.symbol : fixed
   );
   const everything = symbol === undefined;
-  const holding = portfolio.holdings.find(h => h.symbol === symbol);
+  const holding = portfolio.holdings.find(held => held.symbol === symbol);
   const held = holding?.value ?? 0;
   const [text, setText] = useState(held.toFixed(2));
   const reading = readAmount(text, {
@@ -90,7 +90,7 @@ export function WalletSellDialog({
             <DialogDescription>
               {holding
                 ? `You hold ${holding.units} · worth about ${formatAmount(held)} USDC`
-                : pluralize(portfolio.holdings.length, "stock")}
+                : formatCount(portfolio.holdings.length, "stock")}
               . The USDC goes to your wallet.
             </DialogDescription>
           </div>
@@ -108,8 +108,8 @@ export function WalletSellDialog({
                 setSymbol(chosen);
                 setText(
                   (
-                    portfolio.holdings.find(h => h.symbol === chosen)?.value ??
-                    0
+                    portfolio.holdings.find(held => held.symbol === chosen)
+                      ?.value ?? 0
                   ).toFixed(2)
                 );
               }}
@@ -141,9 +141,9 @@ export function WalletSellDialog({
             reading={reading}
             min={MIN_SELL_AMOUNT}
             max={held}
-            quick={QUICK_FRACTIONS.map(f => ({
-              label: formatPercent(f),
-              amount: held * f,
+            quick={QUICK_FRACTIONS.map(fraction => ({
+              label: formatPercent(fraction),
+              amount: held * fraction,
             }))}
             slider
           />

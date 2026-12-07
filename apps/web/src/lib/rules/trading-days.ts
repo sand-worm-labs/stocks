@@ -47,19 +47,19 @@ export const MONTHS = [
 const TIME_ZONE = "America/New_York";
 const DAY_MS = 86_400_000;
 
-export const todayIn = (now: Date) =>
+export const getToday = (now: Date) =>
   new Intl.DateTimeFormat("en-CA", { timeZone: TIME_ZONE }).format(now);
 
-const dateOf = (day: string) => new Date(`${day}T00:00:00Z`);
-const textOf = (date: Date) => date.toISOString().slice(0, 10);
-const weekdayOf = (date: Date) => ((date.getUTCDay() + 6) % 7) + 1;
-const lastDayOf = (date: Date) =>
+const toDate = (day: string) => new Date(`${day}T00:00:00Z`);
+const toDayText = (date: Date) => date.toISOString().slice(0, 10);
+const getWeekday = (date: Date) => ((date.getUTCDay() + 6) % 7) + 1;
+const getLastDay = (date: Date) =>
   new Date(
     Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0)
   ).getUTCDate();
 
 // Which day, week, month, quarter or year a date falls in, counted on one line, so "every second one" can be told
-function periodOf(every: Period, date: Date) {
+function getPeriodNumber(every: Period, date: Date) {
   const days = Math.floor(date.getTime() / DAY_MS);
   const months = date.getUTCFullYear() * 12 + date.getUTCMonth();
   if (every === "day") return days;
@@ -72,20 +72,21 @@ function periodOf(every: Period, date: Date) {
 
 export function isTradingDay(rule: TradingDays, day: string) {
   if (rule.from && day < rule.from) return false;
-  const date = dateOf(day);
+  const date = toDate(day);
   const interval = rule.interval ?? 1;
   if (interval > 1 && rule.from) {
     const apart =
-      periodOf(rule.every, date) - periodOf(rule.every, dateOf(rule.from));
+      getPeriodNumber(rule.every, date) -
+      getPeriodNumber(rule.every, toDate(rule.from));
     if (apart % interval !== 0) return false;
   }
 
   if (rule.every === "day") return true;
   if (rule.every === "week")
-    return rule.weekdays?.includes(weekdayOf(date)) ?? false;
+    return rule.weekdays?.includes(getWeekday(date)) ?? false;
 
   const isTheDay =
-    date.getUTCDate() === Math.min(rule.day ?? 1, lastDayOf(date));
+    date.getUTCDate() === Math.min(rule.day ?? 1, getLastDay(date));
   if (rule.every === "month") return isTheDay;
   if (rule.every === "quarter") return isTheDay && date.getUTCMonth() % 3 === 0;
   return isTheDay && date.getUTCMonth() === (rule.month ?? 1) - 1;
@@ -94,21 +95,21 @@ export function isTradingDay(rule: TradingDays, day: string) {
 // The first trading day on or after `day`
 export function nextTradingDay(rule: TradingDays, day: string) {
   const start = rule.from && rule.from > day ? rule.from : day;
-  const first = dateOf(start).getTime();
+  const first = toDate(start).getTime();
   // Far enough for the longest gap a rule can have: 52 years
   for (let i = 0; i <= 53 * 366; i++) {
-    const candidate = textOf(new Date(first + i * DAY_MS));
+    const candidate = toDayText(new Date(first + i * DAY_MS));
     if (isTradingDay(rule, candidate)) return candidate;
   }
   return undefined;
 }
 
-const listed = (names: string[]) =>
+const joinNames = (names: string[]) =>
   names.length < 2
     ? (names[0] ?? "")
     : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 
-function ordinal(day: number) {
+function toOrdinal(day: number) {
   const tail =
     day % 100 > 10 && day % 100 < 14
       ? "th"
@@ -120,14 +121,16 @@ function ordinal(day: number) {
 export function describeDays(rule: TradingDays) {
   const interval = rule.interval ?? 1;
   const day = rule.day ?? 1;
-  const onDay = day >= 31 ? "the last day" : `the ${ordinal(day)}`;
+  const onDay = day >= 31 ? "the last day" : `the ${toOrdinal(day)}`;
 
   if (rule.every === "day")
     return interval > 1 ? `every ${interval} days` : "every day";
   if (rule.every === "week") {
-    const chosen = [...(rule.weekdays ?? [])].sort((a, b) => a - b);
+    const chosen = [...(rule.weekdays ?? [])].sort(
+      (first, second) => first - second
+    );
     const isWeekdays = chosen.join() === "1,2,3,4,5";
-    const names = listed(chosen.map(one => WEEKDAYS[one - 1] ?? ""));
+    const names = joinNames(chosen.map(one => WEEKDAYS[one - 1] ?? ""));
     if (interval > 1)
       return `every ${interval} weeks on ${isWeekdays ? "weekdays" : names}`;
     return `every ${isWeekdays ? "weekday" : names}`;
@@ -148,9 +151,9 @@ export function describeDays(rule: TradingDays) {
 }
 
 // A date as a person reads it: "Mon 7 Dec", with the year when it isn't this one
-export function dayWords(day: string, today: string) {
-  const date = dateOf(day);
-  const weekday = WEEKDAYS[weekdayOf(date) - 1]?.slice(0, 3);
+export function formatDay(day: string, today: string) {
+  const date = toDate(day);
+  const weekday = WEEKDAYS[getWeekday(date) - 1]?.slice(0, 3);
   const month = MONTHS[date.getUTCMonth()]?.slice(0, 3);
   const year =
     day.slice(0, 4) === today.slice(0, 4) ? "" : ` ${day.slice(0, 4)}`;
@@ -158,9 +161,9 @@ export function dayWords(day: string, today: string) {
 }
 
 // Where the rule stands now: whether today is a trading day, and if not, when the next one is
-export function standingOf(rule: TradingDays, now: Date) {
-  const today = todayIn(now);
+export function readScheduleStanding(rule: TradingDays, now: Date) {
+  const today = getToday(now);
   if (isTradingDay(rule, today)) return { isToday: true as const };
   const next = nextTradingDay(rule, today);
-  return { isToday: false as const, next: next && dayWords(next, today) };
+  return { isToday: false as const, next: next && formatDay(next, today) };
 }

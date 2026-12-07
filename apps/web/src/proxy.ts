@@ -2,17 +2,17 @@ import { type NextRequest, NextResponse } from "next/server";
 
 import { ONBOARDING_COOKIES, ONBOARDING_PATH } from "@/constants/onboarding";
 import {
-  authRequired,
+  isAuthRequired,
   DEFAULT_AFTER_SIGN_IN,
   SESSION_COOKIE,
   SIGN_IN_PATH,
 } from "@/lib/auth/config";
 import { readSession } from "@/lib/auth/token";
-import { onboardedMarker } from "@/lib/onboarding/profile-marker";
+import { getOnboardedMarker } from "@/lib/onboarding/profile-marker";
 
 const SHARE_PATH = "/share/";
 
-const safeNext = (next: string | null) =>
+const toSafeNextPath = (next: string | null) =>
   next?.startsWith("/") && !next.startsWith("//") ? next : undefined;
 
 // The way into the app, in this order, for every page but the sign-in page:
@@ -22,7 +22,7 @@ const safeNext = (next: string | null) =>
 // Who signed in, and with which provider, makes no difference here: it is our own session that is read.
 export async function proxy(request: NextRequest) {
   // On by default. Only switched off to work on the app without a wallet.
-  if (!authRequired()) return NextResponse.next();
+  if (!isAuthRequired()) return NextResponse.next();
 
   const { pathname, search } = request.nextUrl;
   if (pathname.startsWith(SHARE_PATH)) return NextResponse.next();
@@ -40,10 +40,10 @@ export async function proxy(request: NextRequest) {
 
   const onboarded =
     request.cookies.get(ONBOARDING_COOKIES.done)?.value ===
-    onboardedMarker(userId);
+    getOnboardedMarker(userId);
 
   if (onSignIn) {
-    const next = safeNext(request.nextUrl.searchParams.get("next"));
+    const next = toSafeNextPath(request.nextUrl.searchParams.get("next"));
     return NextResponse.redirect(
       new URL(
         onboarded ? (next ?? DEFAULT_AFTER_SIGN_IN) : ONBOARDING_PATH,

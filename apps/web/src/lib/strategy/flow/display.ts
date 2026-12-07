@@ -17,11 +17,11 @@ const WEIGHT_TYPE = {
   "inverse-volatility": "Inverse volatility",
 } as const;
 
-const percent = (share: number) => `${Math.round(share * 100)}%`;
-const points = (share: number) => Math.round(share * 1000) / 10;
+const formatPercent = (share: number) => `${Math.round(share * 100)}%`;
+const toPercentPoints = (share: number) => Math.round(share * 1000) / 10;
 
 // A spec is what the strategy is made again from, so a field it doesn't have is left out rather than kept as undefined
-export const defined = <T extends object>(spec: T): T =>
+export const dropUndefined = <T extends object>(spec: T): T =>
   Object.fromEntries(
     Object.entries(spec).filter(([, value]) => value !== undefined)
   ) as T;
@@ -33,7 +33,7 @@ export const startDisplay = ({ name, schedule }: Strategy): BlockDisplay => ({
   spec: { type: "start", name, schedule },
 });
 
-export function assetDisplay({
+export function toAssetDisplay({
   symbol,
   side,
   via,
@@ -41,12 +41,12 @@ export function assetDisplay({
   return {
     block: "asset",
     title: symbol,
-    detail: assetDetail(side, via),
-    spec: defined({ type: "asset" as const, symbol, side, via }),
+    detail: describeAsset(side, via),
+    spec: dropUndefined({ type: "asset" as const, symbol, side, via }),
   };
 }
 
-function assetDetail(
+function describeAsset(
   side: NodeOf<"asset">["side"],
   via: NodeOf<"asset">["via"]
 ) {
@@ -55,7 +55,7 @@ function assetDetail(
   return "Buy and hold";
 }
 
-export const cashDisplay = (): BlockDisplay => ({
+export const toCashDisplay = (): BlockDisplay => ({
   block: "cash",
   title: "Cash",
   detail: "Wait in USDC",
@@ -83,7 +83,7 @@ export function filterDisplay({
         : "Held equally",
     weightType: WEIGHT_TYPE[weighting ?? "equal"],
     chips: from.map(symbol => ({ symbol })),
-    spec: defined({ type, pick, count, by, from, weighting, days }),
+    spec: dropUndefined({ type, pick, count, by, from, weighting, days }),
   };
 }
 
@@ -93,7 +93,7 @@ export function groupDisplay(node: NodeOf<"group">): BlockDisplay {
     title: node.name ?? "Group",
     detail: WEIGHTING[node.weighting],
     weightType: WEIGHT_TYPE[node.weighting],
-    spec: defined({
+    spec: dropUndefined({
       type: "group" as const,
       name: node.name,
       weighting: node.weighting,
@@ -103,24 +103,24 @@ export function groupDisplay(node: NodeOf<"group">): BlockDisplay {
 }
 
 // How much of a group each child holds, when the group sets the shares itself: as words for a line, and as points to keep
-export function sharesOf(node: NodeOf<"group">) {
+export function computeShares(node: NodeOf<"group">) {
   const total = node.children.reduce(
     (sum, { weight }) => sum + Math.max(weight ?? 0, 0),
     0
   );
-  const fractionOf = (weight?: number) =>
+  const computeFraction = (weight?: number) =>
     node.weighting === "specified" && total > 0
       ? Math.max(weight ?? 0, 0) / total
       : undefined;
 
   return {
     label: (weight?: number) => {
-      const fraction = fractionOf(weight);
-      return fraction === undefined ? undefined : percent(fraction);
+      const fraction = computeFraction(weight);
+      return fraction === undefined ? undefined : formatPercent(fraction);
     },
     points: (weight?: number) => {
-      const fraction = fractionOf(weight);
-      return fraction === undefined ? undefined : points(fraction);
+      const fraction = computeFraction(weight);
+      return fraction === undefined ? undefined : toPercentPoints(fraction);
     },
   };
 }
@@ -128,7 +128,7 @@ export function sharesOf(node: NodeOf<"group">) {
 // A group of nothing but stocks is drawn as one box with a tag for each, rather than a box for each
 export function groupChips(
   node: NodeOf<"group">,
-  shares: ReturnType<typeof sharesOf>
+  shares: ReturnType<typeof computeShares>
 ): Chip[] {
   return node.children.map(({ node: child, weight }) => ({
     symbol: child.type === "asset" ? child.symbol : "",
@@ -147,7 +147,7 @@ export function rebalanceDisplay(node: NodeOf<"rebalance">): BlockDisplay {
   };
 }
 
-export const ifDisplay = ({ condition }: NodeOf<"if">): BlockDisplay => ({
+export const toIfDisplay = ({ condition }: NodeOf<"if">): BlockDisplay => ({
   block: "if",
   title: "If",
   detail: describeCondition(condition),

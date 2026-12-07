@@ -97,8 +97,8 @@ const url = process.env.TEST_DATABASE_URL;
       await import("@/infrastructure/datasource/datasource.constants");
     const { Basket } =
       await import("@/features/baskets/entities/basket.entity");
-    const { Wallet } =
-      await import("@/features/accounts/entities/wallet.entity");
+    const { AccountsService } =
+      await import("@/features/accounts/accounts.service");
     const { IndexerService } =
       await import("@/infrastructure/indexer/indexer.service");
     const tokens = await import("@/features/auth/core/token");
@@ -123,14 +123,9 @@ const url = process.env.TEST_DATABASE_URL;
     mine = await tokens.signSession(ME);
 
     const baskets = app.get(DataSource).getRepository(Basket);
-    const wallets = app.get(DataSource).getRepository(Wallet);
     await baskets.clear();
-    await wallets.clear();
-    await wallets.insert({
-      userId: ME,
-      chainId: TRADE_CHAIN.id,
-      address: MY_WALLET,
-    });
+    const accounts = app.get(AccountsService);
+    await accounts.ensure(ME, [MY_WALLET], TRADE_CHAIN.id);
     deployedId = randomUUID();
     await baskets.save({
       id: deployedId,

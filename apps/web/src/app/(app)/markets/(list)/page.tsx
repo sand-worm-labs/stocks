@@ -10,7 +10,7 @@ import { Reveal } from "@/components/Reveal/Reveal";
 import { SearchInput } from "@/components/SearchInput/SearchInput";
 import {
   ALL_TOKENS,
-  categoryCounts,
+  countCategories,
   filterByCategory,
   parseCategory,
 } from "@/lib/markets/categories";
@@ -19,7 +19,7 @@ import {
   ALL_ISSUERS,
   filterByIssuer,
   getBaseTokens,
-  issuerCounts,
+  countIssuers,
   searchTokens,
 } from "@/lib/markets/tokens";
 
@@ -32,17 +32,17 @@ type MarketsPageProps = {
 export default async function MarketsPage({ searchParams }: MarketsPageProps) {
   const {
     issuer: issuerParam,
-    q = "",
+    q: query = "",
     category: categoryParam,
   } = await searchParams;
   const [tokens, categories] = await Promise.all([
     getBaseTokens(),
     getCategories(),
   ]);
-  const issuers = issuerCounts(tokens);
+  const issuers = countIssuers(tokens);
   const category = parseCategory(
     categoryParam,
-    categoryCounts(tokens, categories).map(({ id }) => id)
+    countCategories(tokens, categories).map(({ id }) => id)
   );
   const issuer = issuers.some(option => option.issuer === issuerParam)
     ? (issuerParam as string)
@@ -69,7 +69,10 @@ export default async function MarketsPage({ searchParams }: MarketsPageProps) {
           tokens={tokens}
           categories={categories}
           active={category}
-          keep={{ ...(q && { q }), ...(issuer !== ALL_ISSUERS && { issuer }) }}
+          keep={{
+            ...(query && { q: query }),
+            ...(issuer !== ALL_ISSUERS && { issuer }),
+          }}
         />
         <div className="flex flex-wrap items-center gap-3">
           <SearchInput
@@ -83,7 +86,7 @@ export default async function MarketsPage({ searchParams }: MarketsPageProps) {
             active={issuer}
             defaultValue={ALL_ISSUERS}
             keep={{
-              ...(q && { q }),
+              ...(query && { q: query }),
               ...(category !== ALL_TOKENS && { category }),
             }}
             options={[
@@ -107,7 +110,7 @@ export default async function MarketsPage({ searchParams }: MarketsPageProps) {
                 filterByCategory(tokens, category, categories),
                 issuer
               ),
-              q
+              query
             )}
           />
         </Reveal>

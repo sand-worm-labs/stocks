@@ -30,9 +30,9 @@ export type Swap = {
 
 export type SwapLog = { address: string; topics: string[]; data: string };
 
-const word = (data: string, index: number) =>
+const readWord = (data: string, index: number) =>
   BigInt(`0x${data.slice(2 + index * WORD, 2 + (index + 1) * WORD)}`);
-const signed = (value: bigint) => Number(BigInt.asIntN(256, value));
+const toSigned = (value: bigint) => Number(BigInt.asIntN(256, value));
 
 export function decodeSwap(
   log: SwapLog,
@@ -48,16 +48,16 @@ export function decodeSwap(
 
   if (topic === V3_SWAP) {
     const [amount0, amount1] = [
-      signed(word(log.data, 0)),
-      signed(word(log.data, 1)),
+      toSigned(readWord(log.data, 0)),
+      toSigned(readWord(log.data, 1)),
     ];
-    ratio = (Number(word(log.data, 2)) / TWO_96) ** 2;
+    ratio = (Number(readWord(log.data, 2)) / TWO_96) ** 2;
     [stock, quote] = stockIsToken0 ? [amount0, amount1] : [amount1, amount0];
     stock = -stock;
     quote = -quote;
   } else if (topic === V2_SWAP) {
     const [in0, in1, out0, out1] = [0, 1, 2, 3].map(i =>
-      Number(word(log.data, i))
+      Number(readWord(log.data, i))
     ) as [number, number, number, number];
     ratio =
       in0 > 0 && out1 > 0 ? out1 / in0 : in1 > 0 && out0 > 0 ? in1 / out0 : 0;

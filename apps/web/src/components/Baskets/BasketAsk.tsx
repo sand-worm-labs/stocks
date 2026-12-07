@@ -8,7 +8,7 @@ import { buttonVariants } from "@/components/Button/Button";
 import { Card } from "@/components/ui/card";
 import { SparkleAI } from "@/components/ui/sparkle-ai";
 import { suggestBasket } from "@/lib/baskets/client";
-import { errorMessage } from "@/lib/strategies/client";
+import { getErrorMessage } from "@/lib/strategies/client";
 import type { BasketSuggestion } from "@/types/baskets";
 
 type BasketAskProps = {
@@ -34,7 +34,7 @@ export function BasketAsk({ current, onSuggestion, onUndo }: BasketAskProps) {
       setRequest("");
     } catch (error) {
       toast.error("The agent couldn't choose", {
-        description: errorMessage(error),
+        description: getErrorMessage(error),
       });
     } finally {
       setIsAsking(false);

@@ -7,9 +7,12 @@ import type { Address } from "viem";
 import { useWallet } from "@/components/scaffold-eth/WalletContext";
 import { FAUCET_CHAIN } from "@/constants/faucet";
 import { testnetClient } from "@/services/web3/testnet-client";
-import { cashClaimCall } from "@/utils/scaffold-eth/cash-claim-call";
+import { buildCashClaimCall } from "@/utils/scaffold-eth/cash-claim-call";
 import { type CashState, readCash } from "@/utils/scaffold-eth/read-cash";
-import { announceUsdcChanged, onUsdcChanged } from "@/utils/scaffold-eth/usdc-changed";
+import {
+  announceUsdcChanged,
+  onUsdcChanged,
+} from "@/utils/scaffold-eth/usdc-changed";
 
 type Reading =
   | { status: "loading" }
@@ -63,7 +66,7 @@ export function useCashFaucet(faucet: Address) {
   const claim = useCallback(async () => {
     setIsClaiming(true);
     try {
-      const { to, data } = cashClaimCall(faucet);
+      const { to, data } = buildCashClaimCall(faucet);
       const hash = await send({ chainId: FAUCET_CHAIN.id, to, data });
       toast("Claiming…", {
         description: "Waiting for the network to confirm it.",
@@ -74,7 +77,7 @@ export function useCashFaucet(faucet: Address) {
       toast.success("Claimed test USDC");
       announceUsdcChanged();
     } catch (error) {
-      toast.error("Couldn't claim", { description: messageOf(error) });
+      toast.error("Couldn't claim", { description: getMessage(error) });
     } finally {
       setIsClaiming(false);
     }
@@ -84,7 +87,7 @@ export function useCashFaucet(faucet: Address) {
 }
 
 // A wallet that is turned down says so in a long line with the request in it; the first line is what a person needs
-function messageOf(error: unknown): string {
+function getMessage(error: unknown): string {
   const message =
     error instanceof Error ? error.message : "Try again in a moment.";
   return message.split("\n")[0]?.slice(0, 160) ?? message;

@@ -3,7 +3,7 @@ import { PiCaretDown } from "react-icons/pi";
 
 import { RULE_STATE } from "@/constants/rules";
 import { isExit, type RuleReading } from "@/lib/rules/readings";
-import { explainStrategy, termsOf } from "@/lib/strategy/explain";
+import { explainStrategy, listTerms } from "@/lib/strategy/explain";
 import { cn } from "@/lib/utils";
 import type { Strategy } from "@/types/strategy";
 
@@ -64,7 +64,7 @@ export function ModelRules({
   onRule?: RuleEditing;
 }) {
   const { steps } = explainStrategy(strategy);
-  const terms = termsOf(strategy);
+  const terms = listTerms(strategy);
   const broken = readings.some(
     reading => !isExit(reading) && reading.rule.state === RULE_STATE.broken
   );

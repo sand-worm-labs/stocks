@@ -18,7 +18,7 @@ export function TokenAnalytics({
   const { symbol, series, marketCap, volume, change7d } = token;
   const low = Math.min(...series);
   const high = Math.max(...series);
-  const ratio = (top?: number, bottom?: number) =>
+  const formatRatio = (top?: number, bottom?: number) =>
     top !== undefined && bottom ? formatPercent(top / bottom) : "—";
 
   return (
@@ -42,11 +42,11 @@ export function TokenAnalytics({
         rows={[
           {
             label: "Volume against market cap",
-            value: ratio(volume, marketCap),
+            value: formatRatio(volume, marketCap),
           },
           {
             label: "Liquidity against market cap",
-            value: ratio(liquidity, marketCap),
+            value: formatRatio(liquidity, marketCap),
           },
           {
             label: "Pool liquidity",

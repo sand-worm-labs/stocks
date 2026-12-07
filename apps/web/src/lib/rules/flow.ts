@@ -6,9 +6,9 @@ import {
 } from "@/constants/rules";
 import { BLOCK_WIDTH, INDENT } from "@/lib/strategy/flow/layout";
 
-import { fieldOf } from "./edit";
+import { getField } from "./edit";
 import { isExit, type RuleReading } from "./readings";
-import { explainRule, type RuleSpec, specOf } from "./spec";
+import { explainRule, type RuleSpec, toSpec } from "./spec";
 import type { TradingDays } from "./trading-days";
 
 type CheckKind = "checks" | "rule" | "orders";
@@ -65,19 +65,19 @@ const EXITS_ID = "exits";
 export const CHECK_WIDTH = BLOCK_WIDTH;
 
 // What of a rule the diagram needs to let it be set
-function editorOf(rule: Parameters<typeof specOf>[0]) {
-  const spec = specOf(rule);
+function getEditor(rule: Parameters<typeof toSpec>[0]) {
+  const spec = toSpec(rule);
   if (!spec) return {};
   const schedule = spec.type === RULE_TYPE.schedule ? spec : undefined;
   return {
     ruleType: spec.type,
     ruleId: rule.id,
-    field: fieldOf(spec),
+    field: getField(spec),
     schedule,
   };
 }
 
-const stateOf = (closeness?: number): CheckState =>
+const toCheckState = (closeness?: number): CheckState =>
   closeness === undefined
     ? RULE_STATE.holds
     : closeness > 1
@@ -86,7 +86,7 @@ const stateOf = (closeness?: number): CheckState =>
         ? WATCHING
         : RULE_STATE.holds;
 
-const ordersLine = (broken: boolean, approval: boolean) =>
+const describeOrders = (broken: boolean, approval: boolean) =>
   broken
     ? "Held back until every rule holds"
     : approval
@@ -94,7 +94,7 @@ const ordersLine = (broken: boolean, approval: boolean) =>
       : "Placed once every rule holds";
 
 // Whether a rule that a trade is checked against is broken. An exit past its line is not that: it is sold, not held back.
-const brokenIn = (readings: RuleReading[]) =>
+const hasBrokenRule = (readings: RuleReading[]) =>
   readings.some(
     reading => !isExit(reading) && reading.rule.state === RULE_STATE.broken
   );
@@ -117,7 +117,7 @@ export function toChecks(all: RuleReading[], from: string, top: number) {
         kind: "checks",
         title: "Every trade is checked",
         detail: "Against each rule below. All must hold.",
-        state: brokenIn(readings) ? RULE_STATE.broken : RULE_STATE.holds,
+        state: hasBrokenRule(readings) ? RULE_STATE.broken : RULE_STATE.holds,
         count: readings.length,
         exitCount: all.length - readings.length,
         brokenCount: readings.filter(
@@ -126,7 +126,7 @@ export function toChecks(all: RuleReading[], from: string, top: number) {
       },
     },
     ...readings.map(({ rule, closeness, reading, waitingUntil }) => {
-      const spec = specOf(rule);
+      const spec = toSpec(rule);
       const near =
         closeness === undefined
           ? undefined
@@ -151,10 +151,10 @@ export function toChecks(all: RuleReading[], from: string, top: number) {
               ? RULE_STATE.broken
               : waitingUntil
                 ? WATCHING
-                : stateOf(closeness),
+                : toCheckState(closeness),
           word: waitingUntil ? "Waiting" : undefined,
           closeness,
-          ...editorOf(rule),
+          ...getEditor(rule),
         },
       };
     }),
@@ -218,13 +218,13 @@ export function toExits(all: RuleReading[], from: string, top: number) {
           lead: "Always" as const,
           state: triggered
             ? WATCHING
-            : stateOf(closeness) === WATCHING
+            : toCheckState(closeness) === WATCHING
               ? WATCHING
               : RULE_STATE.holds,
           word: triggered ? "Sell now" : "Watching",
           exit: true,
           closeness,
-          ...editorOf(rule),
+          ...getEditor(rule),
         },
       };
     }),
@@ -246,7 +246,7 @@ export function toExits(all: RuleReading[], from: string, top: number) {
 }
 
 export function toOrders(readings: RuleReading[], from: string, top: number) {
-  const broken = brokenIn(readings);
+  const broken = hasBrokenRule(readings);
   const approval = readings.some(
     ({ rule }) => rule.kind === RULE_KIND.approval
   );
@@ -263,7 +263,7 @@ export function toOrders(readings: RuleReading[], from: string, top: number) {
       title: "Orders go out",
       detail: isWaiting
         ? `Buys wait for ${waitingUntil}`
-        : ordersLine(broken, approval),
+        : describeOrders(broken, approval),
       state: broken
         ? RULE_STATE.broken
         : isWaiting

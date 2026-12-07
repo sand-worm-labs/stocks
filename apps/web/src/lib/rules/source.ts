@@ -10,9 +10,9 @@ import { getOwnStrategy } from "@/lib/strategies/source";
 import type { Portfolio } from "@/types/portfolios";
 
 import type { StrategyRow } from "@/types/rules";
-import { ruleOf, type RuleSpec } from "./spec";
+import { toRule, type RuleSpec } from "./spec";
 
-function generatedProfile(portfolio: Portfolio) {
+function generateProfile(portfolio: Portfolio) {
   const seed = seedOf(portfolio.id);
   const live = portfolio.status === "live";
   const spent =
@@ -75,7 +75,7 @@ export async function getRules(portfolio: Portfolio) {
   const own = await getOwnStrategy(portfolio.id);
   if (own)
     return {
-      rules: own.rules.map((spec, i) => ruleOf(spec, i + 1)),
+      rules: own.rules.map((spec, i) => toRule(spec, i + 1)),
       strategy: own.summary,
       assumption: own.assumption,
     };
@@ -89,9 +89,9 @@ export async function getRules(portfolio: Portfolio) {
   }
 
   const { rules, strategy, assumption } =
-    rulesByPortfolioMockData[portfolio.id] ?? generatedProfile(portfolio);
+    rulesByPortfolioMockData[portfolio.id] ?? generateProfile(portfolio);
   return {
-    rules: rules.map((spec, i) => ruleOf(spec, i + 1)),
+    rules: rules.map((spec, i) => toRule(spec, i + 1)),
     strategy,
     assumption,
   };

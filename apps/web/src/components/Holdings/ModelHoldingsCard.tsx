@@ -9,7 +9,7 @@ import { Card } from "@/components/ui/card";
 import { ALLOCATION_FILLS } from "@/constants/cards";
 import { TONE_TEXT_CLASSNAME } from "@/constants/tone";
 import { formatDay } from "@/lib/dates";
-import { formatPercent, pluralize } from "@/lib/format";
+import { formatPercent, formatCount } from "@/lib/format";
 import type { ModelHoldings } from "@/lib/holdings/groups";
 import { changeTone } from "@/lib/tone";
 import { cn } from "@/lib/utils";
@@ -51,7 +51,7 @@ export function ModelHoldingsCard({
               {portfolio.name}
             </AppLink>
             <span className="text-ink-400 text-sm">
-              {pluralize(rows.length, "stock")} · created{" "}
+              {formatCount(rows.length, "stock")} · created{" "}
               {formatDay(portfolio.createdAt)}
             </span>
           </div>

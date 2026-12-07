@@ -1,7 +1,7 @@
 import type { AgentBlock, AgentMessage } from "@/types/agent";
 import type { Finding } from "@/types/design";
 
-import { findingsOf } from "./findings";
+import { listFindings } from "./findings";
 import { isNotebookLink } from "./links";
 import type { NotebookOutput, NotebookTile, NotebookView } from "./view";
 
@@ -23,7 +23,7 @@ export function isOutsidePage(url: string) {
 }
 
 // What a line says once its addresses are taken out of it. A link's own words stay, as they may be the page's title.
-const wordsOf = (line: string) =>
+const toPlainWords = (line: string) =>
   line
     .replace(LINK, (_link, label?: string) => label ?? "")
     .replace(LIST_MARK, "")
@@ -36,11 +36,11 @@ const wordsOf = (line: string) =>
     .replace(/^sources?$/i, "");
 
 // Each link of a text with the sentence it was given for: its own line, or the one before when the link stands alone
-function linksIn(text: string): Finding[] {
+function findLinks(text: string): Finding[] {
   const lines = text.replace(NOT_READ, "").split("\n");
   let said = "";
   return lines.flatMap(line => {
-    said = wordsOf(line) || said;
+    said = toPlainWords(line) || said;
     return [...line.matchAll(LINK)].map(match => ({
       text: said,
       url: (match[2] ?? match[3])!,
@@ -49,18 +49,18 @@ function linksIn(text: string): Finding[] {
 }
 
 // What an agent answered in words, whether it was our agent or Sandworm's
-const answersIn = (block: AgentBlock) => {
+const listAnswerTexts = (block: AgentBlock) => {
   if (block.type === "text") return [block.text];
   if (block.type !== "sandworm-run") return [];
   return block.parts.flatMap(part => (part.type === "text" ? [part.text] : []));
 };
 
 // The links of one thing a notebook cell shows
-function linksOfOutput(output: NotebookOutput): Finding[] {
+function findOutputLinks(output: NotebookOutput): Finding[] {
   if (output.type === "markdown" || output.type === "text")
-    return linksIn(output.text);
+    return findLinks(output.text);
   if (output.type === "table")
-    return output.rows.flatMap(row => linksIn(row.map(String).join(" ")));
+    return output.rows.flatMap(row => findLinks(row.map(String).join(" ")));
   if (output.type !== "html") return [];
   return [...output.html.matchAll(ANCHOR)].map(([, url, label]) => ({
     text: label!.trim(),
@@ -68,38 +68,38 @@ function linksOfOutput(output: NotebookOutput): Finding[] {
   }));
 }
 
-const linksOfTile = (tile: NotebookTile) =>
-  tile.kind === "cell" ? tile.outputs.flatMap(linksOfOutput) : [];
+const findTileLinks = (tile: NotebookTile) =>
+  tile.kind === "cell" ? tile.outputs.flatMap(findOutputLinks) : [];
 
 /// The outside pages one message of the agent's links to in its own words
-export const pagesOfAnswer = ({ blocks }: AgentMessage): Finding[] =>
+export const listAnswerPages = ({ blocks }: AgentMessage): Finding[] =>
   blocks
-    .flatMap(answersIn)
-    .flatMap(linksIn)
+    .flatMap(listAnswerTexts)
+    .flatMap(findLinks)
     .filter(({ url }) => isOutsidePage(url));
 
 /// The sources a research result was handed in with, those that have a page to open
-export const savedSourcesOf = (
+export const toSavedSources = (
   sources: { title: string; url?: string }[]
 ): Finding[] =>
   sources.flatMap(({ title, url }) => (url ? [{ text: title, url }] : []));
 
 /// Every outside page the research rests on, once each: what it found, then the pages linked in an agent's answer or in the notebook,
 /// then those saved with its result
-export function sourcesOf(
+export function listSources(
   messages: AgentMessage[],
   view?: NotebookView,
   saved: Finding[] = []
 ): Finding[] {
-  const findings = findingsOf(messages);
+  const findings = listFindings(messages);
   const known = new Set(findings.map(({ url }) => url));
   const answered = messages
     .filter(({ from }) => from === "agent")
-    .flatMap(({ blocks }) => blocks.flatMap(answersIn))
-    .flatMap(linksIn);
+    .flatMap(({ blocks }) => blocks.flatMap(listAnswerTexts))
+    .flatMap(findLinks);
   // The dashboard can hold cells the notebook doesn't show, so both are read
   const tiles = view ? [...view.notebook, ...view.dashboard] : [];
-  const written = tiles.flatMap(linksOfTile);
+  const written = tiles.flatMap(findTileLinks);
   const linked = [...answered, ...written, ...saved].filter(({ url }) => {
     if (known.has(url) || !isOutsidePage(url)) return false;
     known.add(url);

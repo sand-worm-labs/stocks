@@ -22,7 +22,7 @@ export type ResearchInputs = {
   benchmark: string;
 };
 
-const about = (what: string) =>
+const describeOrigin = (what: string) =>
   `**${what}** Made by Sandworm Stocks for this strategy, on real daily prices of the shares each token follows. It holds the plan's weights, looks again every 21 trading days, pays the cost on each trade, and sells everything if the portfolio falls to its stop. It does not model a token drifting from its share, or a pool's depth. Past results don't predict future ones.`;
 
 // The test itself, in plain python so anyone can read it and nothing has to be installed. It reads `DATA` and leaves its working in
@@ -195,7 +195,7 @@ print("${RESULT_MARKER}" + json.dumps({"kind": "${kind}", "idx": idx, "strategy"
 
 // The real daily closes of the shares each token follows (Yahoo Finance), the S&P 500 as SPY, and the plan's weights, as the first cell of a
 // notebook that tests the plan. Everything after it reads `DATA`.
-export function pricesCell(inputs: ResearchInputs): NotebookCell {
+export function buildPricesCell(inputs: ResearchInputs): NotebookCell {
   const data = JSON.stringify({
     dates: inputs.dates,
     closes: inputs.closes,
@@ -215,9 +215,9 @@ export function pricesCell(inputs: ResearchInputs): NotebookCell {
 // The notebook of one strategy's research: its summary first, then a backtest, and a look at its risk. Both parts are given the same real
 // prices and hold the same test, so a number in one can be checked in the other, and the whole is something a person can open, read and run
 // again.
-export function researchNotebook(inputs: ResearchInputs): NotebookPlan {
-  const prices = pricesCell(inputs);
-  const summary = `# ${inputs.name}\n${about("Research.")}\n\nTwo parts follow: **Backtest**, how the plan would have done against the S&P 500, and **Risk**, how far it fell and where the risk sits.`;
+export function buildResearchNotebook(inputs: ResearchInputs): NotebookPlan {
+  const prices = buildPricesCell(inputs);
+  const summary = `# ${inputs.name}\n${describeOrigin("Research.")}\n\nTwo parts follow: **Backtest**, how the plan would have done against the S&P 500, and **Risk**, how far it fell and where the risk sits.`;
   const test = (title: string, body: string): NotebookCell => ({
     type: "python",
     title,

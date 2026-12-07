@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { answersKept, withKeptTogether } from "@/lib/agent/thread";
+import { findKeptAnswers, withKeptTogether } from "@/lib/agent/thread";
 import type { AgentMessage } from "@/types/agent";
 
 const ran = (id: string, tool: string): AgentMessage => ({
@@ -50,7 +50,7 @@ const said = (id: string, from: "user" | "agent"): AgentMessage => ({
 
 describe("answers already in the research", () => {
   it("are the ones the agent kept something for", () => {
-    const kept = answersKept([
+    const kept = findKeptAnswers([
       said("ask", "user"),
       ran("cell", "add_cell"),
       said("research", "agent"),

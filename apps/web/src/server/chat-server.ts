@@ -37,7 +37,7 @@ export function createChat() {
   const who = new WeakMap<WebSocket, string>();
 
   // People, not tabs: someone with the page open twice is one in the room
-  const online = (room: string) =>
+  const countOnline = (room: string) =>
     new Set([...(rooms.get(room) ?? [])].map(socket => who.get(socket))).size;
   const tell = (room: string, event: ServerEvent) =>
     rooms.get(room)?.forEach(socket => send(socket, event));
@@ -58,9 +58,9 @@ export function createChat() {
       type: "hello",
       me: { id: userId, name: nameOf(userId) },
       history: history.get(room) ?? [],
-      online: online(room),
+      online: countOnline(room),
     });
-    tell(room, { type: "online", count: online(room) });
+    tell(room, { type: "online", count: countOnline(room) });
 
     let last = 0;
     socket.on("message", data => {
@@ -88,7 +88,7 @@ export function createChat() {
     socket.on("close", () => {
       rooms.get(room)?.delete(socket);
       if (!rooms.get(room)?.size) rooms.delete(room);
-      else tell(room, { type: "online", count: online(room) });
+      else tell(room, { type: "online", count: countOnline(room) });
     });
   });
 

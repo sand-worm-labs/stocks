@@ -6,7 +6,7 @@ import { ResearchWaiting } from "@/components/Workspace/ResearchWaiting";
 vi.mock("@/lib/strategies/client", () => ({
   finishResearch: vi.fn().mockResolvedValue({ stage: "researching" }),
   retryResearch: vi.fn(),
-  errorMessage: (error: unknown) => String(error),
+  getErrorMessage: (error: unknown) => String(error),
 }));
 
 const show = (props: Partial<Parameters<typeof ResearchWaiting>[0]> = {}) =>

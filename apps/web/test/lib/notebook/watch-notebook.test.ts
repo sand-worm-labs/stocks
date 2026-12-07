@@ -3,8 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { loadNotebookView, type NotebookView } from "@/lib/notebook/view";
 import {
   type NotebookReading,
-  notebookRevised,
-  notebooksChanged,
+  notifyNotebookRevised,
+  notifyNotebooksChanged,
   watchNotebook,
 } from "@/lib/notebook/watch-notebook";
 
@@ -66,7 +66,7 @@ describe("watching a notebook", () => {
     const heard: NotebookReading[] = [];
     const stop = watchNotebook(ref("c"), reading => heard.push(reading));
 
-    notebooksChanged();
+    notifyNotebooksChanged();
     expect(heard.at(-1)?.isUpdating).toBe(true);
     finish(viewOf("too early"));
     await wait(0);
@@ -81,12 +81,12 @@ describe("watching a notebook", () => {
 
   it("reads at once when more has been done in it", async () => {
     const stop = watchNotebook(ref("d"), vi.fn());
-    notebookRevised("d", 1);
+    notifyNotebookRevised("d", 1);
     await wait(0);
 
-    notebookRevised("d", 1);
+    notifyNotebookRevised("d", 1);
     expect(load).toHaveBeenCalledTimes(1);
-    notebookRevised("d", 2);
+    notifyNotebookRevised("d", 2);
     await wait(0);
 
     expect(load).toHaveBeenCalledTimes(2);

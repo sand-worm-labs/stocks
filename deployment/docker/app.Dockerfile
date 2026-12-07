@@ -6,9 +6,10 @@
 #   docker build -f deployment/docker/app.Dockerfile --build-arg APP_DIR=apps/web -t stocks-web .
 #
 # Each app is installed on its own from its own lockfile, as apps/api/Dockerfile
-# does: the root workspace's overrides aren't in the lockfiles, so installing
-# through the workspace refuses a frozen install. NEXT_PUBLIC_* values are baked
-# in at build time. The api has its own Dockerfile.
+# does. The lockfiles record the workspace's overrides, which live only in
+# pnpm-workspace.yaml, so it is copied in: without it pnpm refuses a frozen
+# install. NEXT_PUBLIC_* values are baked in at build time. The api has its own
+# Dockerfile.
 ARG NODE_VERSION=22.14.0
 FROM node:${NODE_VERSION}-slim
 ENV PNPM_HOME=/pnpm \
@@ -24,7 +25,7 @@ ARG APP_DIR
 RUN test -n "${APP_DIR}" || (echo "Set --build-arg APP_DIR=apps/<dir>" && exit 1)
 WORKDIR /app
 # Install from the manifests alone, so a code change reuses this layer
-COPY ${APP_DIR}/package.json ${APP_DIR}/pnpm-lock.yaml ./
+COPY pnpm-workspace.yaml ${APP_DIR}/package.json ${APP_DIR}/pnpm-lock.yaml ./
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
     pnpm install --frozen-lockfile
 

@@ -36,7 +36,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: api, context: apps/api, file: apps/api/Dockerfile }
+          - { name: api, context: ., file: apps/api/Dockerfile }
           - { name: web, context: ., file: deployment/docker/app.Dockerfile, dir: apps/web }
           - { name: mcp, context: ., file: deployment/docker/app.Dockerfile, dir: apps/mcp }
           - { name: agent, context: ., file: deployment/docker/app.Dockerfile, dir: apps/agent }

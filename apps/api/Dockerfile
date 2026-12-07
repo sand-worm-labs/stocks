@@ -1,17 +1,22 @@
+# Built from the repo root, so it can read the workspace's pnpm-workspace.yaml:
+#
+#   docker build -f apps/api/Dockerfile -t stocks-api .
+#
+# The lockfile records the workspace's overrides, and pnpm refuses a frozen install when the config it sees doesn't have them.
 FROM node:22-alpine AS base
 RUN corepack enable
 WORKDIR /app
 
 FROM base AS build
-COPY package.json pnpm-lock.yaml ./
+COPY pnpm-workspace.yaml apps/api/package.json apps/api/pnpm-lock.yaml ./
 RUN pnpm install --frozen-lockfile
-COPY tsconfig.json tsconfig.build.json nest-cli.json ./
-COPY src ./src
+COPY apps/api/tsconfig.json apps/api/tsconfig.build.json apps/api/nest-cli.json ./
+COPY apps/api/src ./src
 RUN pnpm build
 
 FROM base AS production
 ENV NODE_ENV=production
-COPY package.json pnpm-lock.yaml ./
+COPY pnpm-workspace.yaml apps/api/package.json apps/api/pnpm-lock.yaml ./
 RUN pnpm install --frozen-lockfile --prod
 COPY --from=build /app/dist ./dist
 USER node

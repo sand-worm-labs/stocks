@@ -18,7 +18,9 @@ services:
       retries: 20
 
   api:
-    build: ./apps/api
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
     ports:
       - "4000:4000"
     # What the web app is set up with is what the API needs too, above all the same AUTH_SECRET: both read the sign-in cookie. What is set

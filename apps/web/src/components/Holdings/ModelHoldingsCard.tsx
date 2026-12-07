@@ -9,7 +9,7 @@ import { Card } from "@/components/ui/card";
 import { ALLOCATION_FILLS } from "@/constants/cards";
 import { TONE_TEXT_CLASSNAME } from "@/constants/tone";
 import { formatDay } from "@/lib/dates";
-import { formatPercent, formatCount } from "@/lib/format";
+import { formatCount, formatPercent } from "@/lib/format";
 import type { ModelHoldings } from "@/lib/holdings/groups";
 import { changeTone } from "@/lib/tone";
 import { cn } from "@/lib/utils";

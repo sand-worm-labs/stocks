@@ -1,6 +1,6 @@
 import { returnOnDeposit } from "@/lib/money/performance";
 import type { Portfolio } from "@/types/portfolios";
-import { isLive, computePortfolioValue } from "./portfolio";
+import { computePortfolioValue, isLive } from "./portfolio";
 
 export const PORTFOLIO_VIEWS = [
   { id: "all", label: "All" },

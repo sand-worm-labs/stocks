@@ -7,7 +7,7 @@ import { MarketTabs } from "@/components/Markets/MarketTabs";
 import { ParetoChart } from "@/components/Markets/ParetoChart";
 import { PageHeader } from "@/components/PageHeader/PageHeader";
 import { Reveal } from "@/components/Reveal/Reveal";
-import { getBaseTokens, computePareto } from "@/lib/markets/tokens";
+import { computePareto, getBaseTokens } from "@/lib/markets/tokens";
 
 export const metadata: Metadata = { title: "Market summary" };
 

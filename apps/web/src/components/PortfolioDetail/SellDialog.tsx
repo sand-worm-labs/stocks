@@ -32,7 +32,7 @@ import {
   QUICK_FRACTIONS,
   SELL_PRICE_IMPACT,
 } from "@/constants/trade";
-import { formatAmount, formatPercent, formatCount } from "@/lib/format";
+import { formatAmount, formatCount, formatPercent } from "@/lib/format";
 import { quoteSale } from "@/lib/money/sell";
 import { readAmount } from "@/lib/portfolios/amount";
 import { getErrorMessage, sellStrategy } from "@/lib/strategies/client";

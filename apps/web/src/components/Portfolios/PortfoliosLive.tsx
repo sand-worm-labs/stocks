@@ -12,8 +12,8 @@ import { SegmentedControl } from "@/components/ui/segmented-control";
 import { UsdcMark } from "@/components/UsdcMark/UsdcMark";
 import { SUMMARY_CARD_SURFACE } from "@/constants/cards";
 import { useStoredChoice } from "@/hooks/use-stored-choice";
-import { sumDeposited, computeProfit } from "@/lib/money/performance";
-import { isLive, computePortfolioValue } from "@/lib/portfolios/portfolio";
+import { computeProfit, sumDeposited } from "@/lib/money/performance";
+import { computePortfolioValue, isLive } from "@/lib/portfolios/portfolio";
 import {
   countByView,
   isInView,

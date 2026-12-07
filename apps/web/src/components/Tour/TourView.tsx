@@ -13,7 +13,7 @@ import { useElementHeight } from "@/hooks/use-element-height";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import { useViewport } from "@/hooks/use-viewport";
 
-import { place, computeSpotlight } from "./layout";
+import { computeSpotlight, place } from "./layout";
 import type { TourStep } from "./steps";
 import { TourCard } from "./TourCard";
 import { useTargetRect } from "./useTargetRect";

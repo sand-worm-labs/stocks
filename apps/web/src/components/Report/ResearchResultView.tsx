@@ -1,7 +1,7 @@
 import { PiChartLineUp, PiShieldWarning, PiTrendDown } from "react-icons/pi";
 
 import { ShareBars } from "@/components/Report/charts/ShareBars";
-import { toBlockLink, type SectionId } from "@/lib/research/outline";
+import { type SectionId, toBlockLink } from "@/lib/research/outline";
 import type { ResearchResult } from "@/lib/research/result";
 
 import { Lines } from "./Lines";

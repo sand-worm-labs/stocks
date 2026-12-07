@@ -7,9 +7,9 @@ import { getBaseTokens } from "@/lib/markets/tokens";
 import { getStarters } from "@/lib/onboarding/source";
 import { getChartData } from "@/lib/portfolios/chart";
 import {
+  isLive,
   listExposure,
   listHeldSymbols,
-  isLive,
   rankByValue,
 } from "@/lib/portfolios/portfolio";
 import { getPortfolios } from "@/lib/portfolios/source";

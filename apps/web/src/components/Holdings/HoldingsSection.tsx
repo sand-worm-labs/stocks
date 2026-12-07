@@ -8,8 +8,8 @@ import { SearchInput } from "@/components/SearchInput/SearchInput";
 import { Pagination } from "@/components/ui/pagination";
 import { formatAmount, formatPercent, formatSignedAmount } from "@/lib/format";
 import {
-  groupStocks,
   groupHoldingsByModel,
+  groupStocks,
   matchesSearch,
   type ModelHoldings,
   type StockRow,

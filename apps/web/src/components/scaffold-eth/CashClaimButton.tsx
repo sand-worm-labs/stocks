@@ -4,15 +4,15 @@ import { PiCircleNotch } from "react-icons/pi";
 import { formatUnits } from "viem";
 
 import { buttonVariants } from "@/components/Button/Button";
+import { formatAmount } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import { USDC_DECIMALS } from "@/scaffold.config";
 import {
-  isReady,
   computeReadyAt,
+  isReady,
   waitText,
 } from "@/utils/scaffold-eth/claim-status";
 import type { CashState } from "@/utils/scaffold-eth/read-cash";
-import { formatAmount } from "@/lib/format";
-import { cn } from "@/lib/utils";
 
 import { useNowSeconds } from "./useClock";
 

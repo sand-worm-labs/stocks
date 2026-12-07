@@ -15,12 +15,12 @@ import { useKeyboardArea } from "@/hooks/use-keyboard-area";
 import { usePointerDrag } from "@/hooks/use-pointer-drag";
 import { useViewport } from "@/hooks/use-viewport";
 import {
-  clampRect,
-  DESKTOP_WIDTH,
   clampDockedWidth,
+  clampRect,
+  createFirstRect,
+  DESKTOP_WIDTH,
   type Edge,
   EDGES,
-  createFirstRect,
   moveRect,
   type Rect,
   resizeRect,

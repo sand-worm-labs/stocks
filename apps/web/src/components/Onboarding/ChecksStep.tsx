@@ -3,10 +3,10 @@
 import { PiInfo } from "react-icons/pi";
 
 import { RegionCheckRow } from "@/components/Region/RegionCheckRow";
-import { Tooltip } from "@/components/Tooltip/Tooltip";
-import { Card } from "@/components/ui/card";
 import { UsdcCheckRow } from "@/components/scaffold-eth/UsdcCheckRow";
 import { WalletCheckRow } from "@/components/scaffold-eth/WalletCheckRow";
+import { Tooltip } from "@/components/Tooltip/Tooltip";
+import { Card } from "@/components/ui/card";
 
 import { ContinueButton } from "./ContinueButton";
 import { StepHeading } from "./StepHeading";

@@ -16,8 +16,8 @@ import {
 } from "@/components/ui/popover";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import {
-  listAddableRules,
   createRule,
+  listAddableRules,
   withoutRule,
   withRule,
 } from "@/lib/rules/edit";

@@ -3,8 +3,8 @@
 import type { Address } from "viem";
 
 import { buttonVariants } from "@/components/Button/Button";
-import { UsdcMark } from "@/components/UsdcMark/UsdcMark";
 import { ConnectWalletButton } from "@/components/scaffold-eth/ConnectWalletButton";
+import { UsdcMark } from "@/components/UsdcMark/UsdcMark";
 import { FAUCET_CHAIN } from "@/constants/faucet";
 import { useCashFaucet } from "@/hooks/scaffold-eth/use-cash-faucet";
 import { shortenAddress } from "@/lib/format";

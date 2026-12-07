@@ -28,7 +28,7 @@ import {
 import { toSavedSources } from "@/lib/notebook/sources";
 import { getOrders, getReport } from "@/lib/report/source";
 import { hasBudget } from "@/lib/rules/edit";
-import { sortExitsFirst, readRules } from "@/lib/rules/readings";
+import { readRules, sortExitsFirst } from "@/lib/rules/readings";
 import { getRules } from "@/lib/rules/source";
 import { checkRules } from "@/lib/rules/spec";
 import { getSession } from "@/lib/session/source";

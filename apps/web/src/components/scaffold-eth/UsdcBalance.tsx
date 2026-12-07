@@ -1,8 +1,8 @@
 "use client";
 
+import { useWalletUsdc } from "@/hooks/scaffold-eth/useWalletUsdc";
 import { formatAmount } from "@/lib/format";
 
-import { useWalletUsdc } from "@/hooks/scaffold-eth/useWalletUsdc";
 
 const NONE = "Connect a wallet to see it";
 

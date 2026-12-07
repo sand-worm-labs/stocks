@@ -11,9 +11,9 @@ import {
 import { RULE_TYPE } from "@/constants/rules";
 import {
   describeDays,
+  getToday,
   MONTHS,
   type Period,
-  getToday,
   type TradingDays,
   WEEKDAYS,
 } from "@/lib/rules/trading-days";

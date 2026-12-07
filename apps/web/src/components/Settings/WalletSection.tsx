@@ -1,7 +1,7 @@
 import { buttonVariants } from "@/components/Button/Button";
-import { GetTestUsdcButton } from "@/components/scaffold-eth/GetTestUsdcButton";
 import { TradingModeSelect } from "@/components/PromptBox/TradingModeSelect";
 import { ConnectWalletButton } from "@/components/scaffold-eth/ConnectWalletButton";
+import { GetTestUsdcButton } from "@/components/scaffold-eth/GetTestUsdcButton";
 import { UsdcBalance } from "@/components/scaffold-eth/UsdcBalance";
 import { WalletAddress } from "@/components/scaffold-eth/WalletAddress";
 import type { Session } from "@/types/session";

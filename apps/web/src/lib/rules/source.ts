@@ -10,7 +10,7 @@ import { getOwnStrategy } from "@/lib/strategies/source";
 import type { Portfolio } from "@/types/portfolios";
 
 import type { StrategyRow } from "@/types/rules";
-import { toRule, type RuleSpec } from "./spec";
+import { type RuleSpec, toRule } from "./spec";
 
 function generateProfile(portfolio: Portfolio) {
   const seed = seedOf(portfolio.id);

@@ -2,7 +2,7 @@ import type { ComponentType, ReactNode } from "react";
 
 import { Card } from "@/components/ui/card";
 import { InfoTip } from "@/components/ui/info-tip";
-import { type SectionId, getSectionNumber } from "@/lib/research/outline";
+import { getSectionNumber, type SectionId } from "@/lib/research/outline";
 
 export type Icon = ComponentType<{ size?: number; "aria-hidden"?: boolean }>;
 

@@ -1,5 +1,5 @@
 import { CONDITION_MODE, RULE_KIND } from "@/constants/rules";
-import { formatCompactUsd, formatPercent, formatCount } from "@/lib/format";
+import { formatCompactUsd, formatCount, formatPercent } from "@/lib/format";
 import { computePortfolioValue } from "@/lib/portfolios/portfolio";
 import { isConditionTrue } from "@/lib/strategy/evaluate";
 import type { Stock } from "@/types/markets";

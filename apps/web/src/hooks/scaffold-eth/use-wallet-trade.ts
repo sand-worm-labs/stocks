@@ -4,7 +4,6 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { useWallet } from "@/components/scaffold-eth/WalletContext";
-import { testnetClient } from "@/services/web3/testnet-client";
 import {
   getErrorMessage,
   planWalletTrade,
@@ -17,6 +16,7 @@ import {
   readPending,
   recordPending,
 } from "@/lib/trade/pending";
+import { testnetClient } from "@/services/web3/testnet-client";
 import { announceUsdcChanged } from "@/utils/scaffold-eth/usdc-changed";
 
 // Blocks to wait past an approval, so the node the wallet asks next has seen it

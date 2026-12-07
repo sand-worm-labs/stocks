@@ -2,11 +2,11 @@
 
 import { useEffect, useState } from "react";
 
+import { useWallet } from "@/components/scaffold-eth/WalletContext";
 import { findAppChain } from "@/scaffold.config";
 import { readUsdcBalance } from "@/utils/scaffold-eth/usdc";
 import { onUsdcChanged } from "@/utils/scaffold-eth/usdc-changed";
 
-import { useWallet } from "@/components/scaffold-eth/WalletContext";
 
 type Reading = { balance: number } | "loading" | "failed";
 

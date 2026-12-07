@@ -7,10 +7,10 @@ import {
   INDICATORS,
 } from "@/constants/components/strategy/filter-fields";
 import {
+  createComparison,
   fromList,
   JOINER,
   type Match,
-  createComparison,
   toList,
 } from "@/lib/strategy/condition";
 import { describeCondition } from "@/lib/strategy/describe";

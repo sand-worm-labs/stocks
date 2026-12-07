@@ -17,9 +17,9 @@ import {
 import { getCategories } from "@/lib/markets/source";
 import {
   ALL_ISSUERS,
+  countIssuers,
   filterByIssuer,
   getBaseTokens,
-  countIssuers,
   searchTokens,
 } from "@/lib/markets/tokens";
 

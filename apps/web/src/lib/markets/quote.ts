@@ -1,4 +1,4 @@
-import { fromMarket, fetchInParts, listOf } from "@/lib/api/market";
+import { fetchInParts, fromMarket, listOf } from "@/lib/api/market";
 
 import { getUnderlyingTicker } from "./stock";
 

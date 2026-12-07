@@ -4,8 +4,8 @@ import { useState } from "react";
 
 import { useWallet } from "@/components/scaffold-eth/WalletContext";
 import { testnetClient } from "@/services/web3/testnet-client";
-import { announceUsdcChanged } from "@/utils/scaffold-eth/usdc-changed";
 import type { WalletPlan } from "@/types/invest";
+import { announceUsdcChanged } from "@/utils/scaffold-eth/usdc-changed";
 
 // Blocks to wait past a transaction another one follows, so the node the wallet asks next has seen it
 const CONFIRMATIONS_BEFORE_NEXT = 2;

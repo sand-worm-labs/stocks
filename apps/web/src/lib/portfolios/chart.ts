@@ -7,9 +7,9 @@ import {
 } from "@/lib/markets/history";
 import { getBaseTokens } from "@/lib/markets/tokens";
 import {
+  buildWalletHistory,
   valueHistory,
   type ValuePoint,
-  buildWalletHistory,
 } from "@/lib/money/history";
 import { getOwnStrategies } from "@/lib/strategies/source";
 import type { Benchmark } from "@/types/benchmarks";

@@ -2,8 +2,8 @@
 
 import { PlotlyChart } from "@/components/Report/charts/PlotlyChart";
 import {
-  type Line,
   buildLineChart,
+  type Line,
   type LineFormat,
 } from "@/lib/report/line-chart";
 import { REPORT_COLORS } from "@/lib/report/plotly-theme";

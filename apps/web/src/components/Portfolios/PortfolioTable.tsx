@@ -17,9 +17,9 @@ import { formatDay } from "@/lib/dates";
 import { formatPercent } from "@/lib/format";
 import { computeProfit, returnOnDeposit } from "@/lib/money/performance";
 import {
-  isLive,
   computePortfolioValue,
   describeStatus,
+  isLive,
 } from "@/lib/portfolios/portfolio";
 import { changeTone } from "@/lib/tone";
 import { cn } from "@/lib/utils";

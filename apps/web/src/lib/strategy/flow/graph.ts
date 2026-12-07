@@ -1,18 +1,18 @@
 import type { Node, Strategy } from "@/types/strategy";
 
 import {
-  toAssetDisplay,
-  toCashDisplay,
+  computeShares,
   dropUndefined,
   filterDisplay,
   groupChips,
   groupDisplay,
-  toIfDisplay,
   rebalanceDisplay,
-  computeShares,
   startDisplay,
+  toAssetDisplay,
+  toCashDisplay,
+  toIfDisplay,
 } from "./display";
-import { BLOCK_WIDTH, GAP, computeHeight, INDENT } from "./layout";
+import { BLOCK_WIDTH, computeHeight, GAP, INDENT } from "./layout";
 import type {
   BlockDisplay,
   FlowEdge,

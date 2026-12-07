@@ -1,7 +1,7 @@
 import { SWAP_FEE_RATE } from "@/constants/trade";
 
 import type { History, Schedule, Strategy, Weights } from "@/types/strategy";
-import { type Band, findBands, evaluate } from "./evaluate";
+import { type Band, evaluate, findBands } from "./evaluate";
 
 const EVERY: Record<Schedule, number> = { daily: 1, weekly: 5, monthly: 21 };
 

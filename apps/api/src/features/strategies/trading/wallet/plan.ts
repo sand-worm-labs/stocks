@@ -305,15 +305,16 @@ function checkBuyRules(
   if (refusal) refuse(refusal, 409);
   if (isThinPoolAccepted) return;
 
-  const floors = rules.filter(isFloor);
-  const thin = findBuyRefusal(floors, purchase, stocks);
-  if (thin) throw new ThinPoolError(thin);
-
+  // A missing pool is said before the floor, which would only call it a thin one
   const testOnly = testOnlyOf(purchase, stocks);
   if (testOnly.length)
     throw new ThinPoolError(
       `No pool on Base for ${testOnly.join(", ")}. This buys on our test market only.`
     );
+
+  const floors = rules.filter(isFloor);
+  const thin = findBuyRefusal(floors, purchase, stocks);
+  if (thin) throw new ThinPoolError(thin);
 }
 
 // What a trade would do, and the transactions the person's wallet has to send for it, in order. Nothing is sent or recorded here.

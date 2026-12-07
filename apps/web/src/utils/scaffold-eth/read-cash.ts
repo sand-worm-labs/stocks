@@ -1,8 +1,8 @@
 import { type Address, erc20Abi } from "viem";
 
+import { cashFaucetAbi } from "@/contracts/cash-abi";
 import { testnetClient } from "@/services/web3/testnet-client";
 
-import { cashFaucetAbi } from "@/contracts/cash-abi";
 
 export type CashState = {
   symbol: string;

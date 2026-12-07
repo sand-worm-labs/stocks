@@ -2,8 +2,8 @@ import { type NextRequest, NextResponse } from "next/server";
 
 import { ONBOARDING_COOKIES, ONBOARDING_PATH } from "@/constants/onboarding";
 import {
-  isAuthRequired,
   DEFAULT_AFTER_SIGN_IN,
+  isAuthRequired,
   SESSION_COOKIE,
   SIGN_IN_PATH,
 } from "@/lib/auth/config";

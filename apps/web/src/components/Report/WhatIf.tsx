@@ -7,9 +7,9 @@ import { Card } from "@/components/ui/card";
 import { InfoTip } from "@/components/ui/info-tip";
 import { Slider } from "@/components/ui/slider";
 import {
+  computeYearRange,
   type GrowthPoint,
   simulateFrom,
-  computeYearRange,
 } from "@/lib/report/what-if";
 import { cn } from "@/lib/utils";
 

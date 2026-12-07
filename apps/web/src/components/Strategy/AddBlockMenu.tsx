@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/popover";
 import { SearchField } from "@/components/ui/search-field";
 import { BLOCKS, WEIGHTINGS } from "@/lib/strategy/catalog";
-import { NEEDS_STOCK, type NewBlock, createBlock } from "@/lib/strategy/edit";
+import { createBlock, NEEDS_STOCK, type NewBlock } from "@/lib/strategy/edit";
 import { cn } from "@/lib/utils";
 import type { Node } from "@/types/strategy";
 

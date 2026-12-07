@@ -34,12 +34,12 @@ import { useInView } from "@/hooks/use-in-view";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import type { BenchmarkLine } from "@/lib/benchmarks/compare";
 import { buildTradingChartOptions } from "@/lib/charts/options";
-import { type ComparedFund, buildTooltip } from "@/lib/charts/tooltip";
+import { buildTooltip, type ComparedFund } from "@/lib/charts/tooltip";
 import {
   ACCENT,
+  findMarkerTimes,
   getFormats,
   LINE_COLORS,
-  findMarkerTimes,
   ownLine,
   REVEAL_MS,
   toRisingTimes,

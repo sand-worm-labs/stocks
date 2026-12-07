@@ -1,6 +1,6 @@
 import { formatDay, formatTime } from "@/lib/dates";
 
-import { isLive, computePortfolioValue } from "@/lib/portfolios/portfolio";
+import { computePortfolioValue, isLive } from "@/lib/portfolios/portfolio";
 import type { Portfolio } from "@/types/portfolios";
 import {
   computeReturns,

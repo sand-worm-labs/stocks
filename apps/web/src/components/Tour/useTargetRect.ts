@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 
 import { HEADER, ROOM } from "@/constants/components/tour/product-tour";
 
-import { type Rect, isSameRect } from "./layout";
+import { isSameRect, type Rect } from "./layout";
 
 // A thing that stays put as the page moves (a sticky bar, the header) is not chased by a scroll
 function isFixedInPlace(element: HTMLElement) {

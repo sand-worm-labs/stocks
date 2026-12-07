@@ -2,10 +2,10 @@
 
 import { CheckRow } from "@/components/Check/CheckRow";
 import { GetTestUsdcButton } from "@/components/scaffold-eth/GetTestUsdcButton";
+import { useWalletUsdc } from "@/hooks/scaffold-eth/useWalletUsdc";
 import { formatAmount } from "@/lib/format";
 
 import { SwitchNetworkButton } from "./SwitchNetworkButton";
-import { useWalletUsdc } from "@/hooks/scaffold-eth/useWalletUsdc";
 
 type Row = {
   status: "pass" | "warn";

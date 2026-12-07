@@ -26,8 +26,8 @@ import { useResearchThread } from "@/hooks/use-research-thread";
 import { formatCount } from "@/lib/format";
 import {
   confirmRules,
-  getErrorMessage,
   finishResearch,
+  getErrorMessage,
   skipResearch,
 } from "@/lib/strategies/client";
 

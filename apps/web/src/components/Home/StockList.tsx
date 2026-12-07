@@ -8,7 +8,7 @@ import { StockAvatar } from "@/components/StockAvatar/StockAvatar";
 import { Card, CardRow } from "@/components/ui/card";
 import type { RouteId } from "@/config/routes";
 import { TONE_TEXT_CLASSNAME } from "@/constants/tone";
-import { formatPercent, formatCount } from "@/lib/format";
+import { formatCount, formatPercent } from "@/lib/format";
 import { changeTone } from "@/lib/tone";
 import { cn } from "@/lib/utils";
 import { listItemHoverClassName } from "@/styles/interactive";

@@ -4,12 +4,12 @@ import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { base } from "viem/chains";
 
-import { findAppChain } from "@/scaffold.config";
 import {
   readTradingMode,
   type TradingMode,
   writeTradingMode,
 } from "@/lib/trading-mode/client";
+import { findAppChain } from "@/scaffold.config";
 
 import { useWallet } from "./WalletContext";
 

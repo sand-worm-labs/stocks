@@ -1,4 +1,4 @@
-import { fromMarket, createSharedLoader } from "@/lib/api/market";
+import { createSharedLoader, fromMarket } from "@/lib/api/market";
 
 export type BaseToken = {
   id: string;

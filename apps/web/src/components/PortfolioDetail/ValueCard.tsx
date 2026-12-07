@@ -5,9 +5,9 @@ import { formatPercent } from "@/lib/format";
 import { withLiveEnd } from "@/lib/money/history";
 import {
   changeOver,
+  findWorstDip,
   holdPeriod,
   valueOverWeek,
-  findWorstDip,
 } from "@/lib/money/performance";
 import type { ChartData } from "@/lib/portfolios/chart";
 import { computePortfolioValue } from "@/lib/portfolios/portfolio";

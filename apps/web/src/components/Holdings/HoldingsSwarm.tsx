@@ -11,8 +11,8 @@ import { formatAmount, formatPercent } from "@/lib/format";
 import type { StockRow } from "@/lib/holdings/groups";
 import {
   type Body,
-  getGainTint,
   computeRadii,
+  getGainTint,
   type Size,
   startAt,
   step,

@@ -5,9 +5,10 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { buttonVariants } from "@/components/Button/Button";
-import { GetTestUsdcButton } from "@/components/scaffold-eth/GetTestUsdcButton";
 import { AmountField } from "@/components/Money/AmountField";
 import { Money } from "@/components/Money/Money";
+import { GetTestUsdcButton } from "@/components/scaffold-eth/GetTestUsdcButton";
+import { UsdcBalance } from "@/components/scaffold-eth/UsdcBalance";
 import { StockAvatar } from "@/components/StockAvatar/StockAvatar";
 import { WalletTradeFooter } from "@/components/Trading/WalletTradeFooter";
 import {
@@ -27,8 +28,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { UsdcMark } from "@/components/UsdcMark/UsdcMark";
-import { UsdcBalance } from "@/components/scaffold-eth/UsdcBalance";
-import { useWalletUsdc } from "@/hooks/scaffold-eth/useWalletUsdc";
 import {
   ADD_FUNDS_CHOICES,
   DEFAULT_ADD_FUNDS,
@@ -36,7 +35,8 @@ import {
   QUICK_FRACTIONS,
   TESTNET_DEPOSIT_MAX,
 } from "@/constants/trade";
-import { formatAmount, formatPercent, formatCount } from "@/lib/format";
+import { useWalletUsdc } from "@/hooks/scaffold-eth/useWalletUsdc";
+import { formatAmount, formatCount, formatPercent } from "@/lib/format";
 import { splitDeposit } from "@/lib/money/deposit";
 import { TRADE_SIDE } from "@/lib/money/trade.constants";
 import { readAmount } from "@/lib/portfolios/amount";

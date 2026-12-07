@@ -14,8 +14,8 @@ import {
   SandwormError,
 } from "./client";
 import {
-  type NotebookPlan,
   buildResearchNotebook,
+  type NotebookPlan,
   RESULT_MARKER,
 } from "./notebooks";
 import {

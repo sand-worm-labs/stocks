@@ -1,8 +1,8 @@
 import {
-  fromMarket,
-  fetchInParts,
-  listOf,
   createSharedLoader,
+  fetchInParts,
+  fromMarket,
+  listOf,
 } from "@/lib/api/market";
 
 // What a token's deepest pool on Base says right now. Changes are in percent, as the feed gives them.

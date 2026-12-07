@@ -16,9 +16,9 @@ import { useTheme } from "next-themes";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
-import { APP_CHAINS } from "@/scaffold.config";
 import { ONBOARDING_PATH } from "@/constants/onboarding";
 import { DEFAULT_AFTER_SIGN_IN, SIGN_IN_PATH } from "@/lib/auth/config";
+import { APP_CHAINS } from "@/scaffold.config";
 import { env } from "env.mjs";
 
 import type { ApproveWith, Published, SendTransaction } from "./WalletContext";

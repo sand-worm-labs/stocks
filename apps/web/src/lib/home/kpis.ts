@@ -1,11 +1,11 @@
 import {
   formatAmount,
+  formatCount,
   formatPercent,
   formatSignedAmount,
-  formatCount,
 } from "@/lib/format";
 import { sumDeposited } from "@/lib/money/performance";
-import { isLive, computePortfolioValue } from "@/lib/portfolios/portfolio";
+import { computePortfolioValue, isLive } from "@/lib/portfolios/portfolio";
 import { changeTone } from "@/lib/tone";
 
 import type { Kpi } from "@/types/home";

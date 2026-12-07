@@ -1,8 +1,8 @@
 "use client";
 
 import { StatusMark } from "@/components/Check/CheckRow";
-import { Card } from "@/components/ui/card";
 import { useWallet } from "@/components/scaffold-eth/WalletContext";
+import { Card } from "@/components/ui/card";
 import { buildGettingStarted } from "@/lib/home/gettingStarted";
 import { cn } from "@/lib/utils";
 

@@ -21,7 +21,7 @@ import {
 } from "@/components/ui/select";
 import { ALL } from "@/constants/components/portfolio-detail/sell-dialog";
 import { MIN_SELL_AMOUNT, QUICK_FRACTIONS } from "@/constants/trade";
-import { formatAmount, formatPercent, formatCount } from "@/lib/format";
+import { formatAmount, formatCount, formatPercent } from "@/lib/format";
 import { TRADE_SIDE } from "@/lib/money/trade.constants";
 import { readAmount } from "@/lib/portfolios/amount";
 import type { Portfolio } from "@/types/portfolios";

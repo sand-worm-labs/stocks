@@ -3,9 +3,9 @@ import { formatAmount, formatSignedAmount } from "@/lib/format";
 import type { ValuePoint } from "@/lib/money/history";
 
 import {
+  formatPercent,
   formatSignedPercentPoints,
   ownLine,
-  formatPercent,
   toPlottedValue,
   type View,
 } from "./trading";

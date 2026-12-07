@@ -10,7 +10,7 @@ import { Card } from "@/components/ui/card";
 import { UsdcMark } from "@/components/UsdcMark/UsdcMark";
 import { TONE_TEXT_CLASSNAME } from "@/constants/tone";
 import { formatPercent } from "@/lib/format";
-import { sumDeposited, computeProfit } from "@/lib/money/performance";
+import { computeProfit, sumDeposited } from "@/lib/money/performance";
 import { computePortfolioValue } from "@/lib/portfolios/portfolio";
 import { changeTone } from "@/lib/tone";
 import { cn } from "@/lib/utils";

@@ -2,6 +2,8 @@ import { createEnv } from "@t3-oss/env-nextjs"
 import { z } from "zod"
 
 export const env = createEnv({
+  // A setting given but left empty (an unset build argument in the image) is one that isn't set
+  emptyStringAsUndefined: true,
   server: {
     // Signs the sign-in nonce and the session. A random string of 32 characters or more, kept secret.
     AUTH_SECRET: z.string().min(32).optional(),

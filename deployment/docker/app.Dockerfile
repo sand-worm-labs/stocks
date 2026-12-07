@@ -31,6 +31,9 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
 
 COPY ${APP_DIR} ./
 ARG NEXT_PUBLIC_DYNAMIC_ENVIRONMENT_ID
+ARG NEXT_PUBLIC_WEB_APP_URL
+ARG NEXT_PUBLIC_LANDING_URL
+ARG NEXT_PUBLIC_CASH_FAUCET_ADDRESS
 # Build when the app has a build script (web); mcp and agent run TypeScript through tsx
 RUN env | grep -E '^NEXT_PUBLIC_[A-Z0-9_]*=.' > .env.production || true; \
     if node -e "process.exit(require('./package.json').scripts?.build ? 0 : 1)"; then \

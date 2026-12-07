@@ -5,7 +5,8 @@
 #   Run workflow    -> the same, by hand
 #
 # The `production` environment (Settings > Environments) holds:
-#   variables: NEXT_PUBLIC_DYNAMIC_ENVIRONMENT_ID (baked into web)
+#   variables: NEXT_PUBLIC_DYNAMIC_ENVIRONMENT_ID, NEXT_PUBLIC_WEB_APP_URL,
+#              NEXT_PUBLIC_LANDING_URL, NEXT_PUBLIC_CASH_FAUCET_ADDRESS (baked into web)
 #              COOLIFY_URL, COOLIFY_RESOURCE_UUID (the stack's resource in Coolify)
 #   secrets:   COOLIFY_TOKEN (Coolify > Keys & Tokens, with deploy permission)
 name: images
@@ -62,6 +63,9 @@ jobs:
           build-args: |
             APP_DIR=${{ matrix.dir }}
             NEXT_PUBLIC_DYNAMIC_ENVIRONMENT_ID=${{ vars.NEXT_PUBLIC_DYNAMIC_ENVIRONMENT_ID }}
+            NEXT_PUBLIC_WEB_APP_URL=${{ vars.NEXT_PUBLIC_WEB_APP_URL }}
+            NEXT_PUBLIC_LANDING_URL=${{ vars.NEXT_PUBLIC_LANDING_URL }}
+            NEXT_PUBLIC_CASH_FAUCET_ADDRESS=${{ vars.NEXT_PUBLIC_CASH_FAUCET_ADDRESS }}
 
   deploy:
     needs: build

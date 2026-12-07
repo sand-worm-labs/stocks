@@ -1,0 +1,26 @@
+# The maintenance page: a Docker Compose resource of its own in Coolify, next to
+# the stack, so it stays up whatever happens to the stack. Deploy it first.
+#   - an app's container is gone: the catch-all router (priority 50, under the apps' 60)
+#   - web answers 502-504: the stocks-down middleware on web's router
+# Setting: DOMAIN, as in the stack.
+services:
+  down:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    configs:
+      - { source: page, target: /usr/share/nginx/html/index.html }
+    mem_limit: 32m
+    labels:
+      traefik.enable: "true"
+      traefik.http.routers.stocks-down.rule: Host(`${DOMAIN:?}`) || Host(`www.${DOMAIN:?}`)
+      traefik.http.routers.stocks-down.priority: "50"
+      traefik.http.routers.stocks-down.entrypoints: https
+      traefik.http.routers.stocks-down.tls: "true"
+      traefik.http.routers.stocks-down.tls.certresolver: letsencrypt
+      traefik.http.services.stocks-down.loadbalancer.server.port: "80"
+      traefik.http.middlewares.stocks-down.errors.status: "502-504"
+      traefik.http.middlewares.stocks-down.errors.service: stocks-down
+      traefik.http.middlewares.stocks-down.errors.query: /
+configs:
+  page:
+    file: ./down.html

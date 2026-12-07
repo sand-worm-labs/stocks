@@ -1,0 +1,147 @@
+# Sandworm Stocks: one Docker Compose resource in Coolify, from this file.
+# Images are built in CI (.github/workflows/images.yml) and only pulled here,
+# so the server never builds. Traefik (Coolify's proxy) routes by the labels:
+#
+#   DOMAIN        web          ws.DOMAIN   realtime (market and chat sockets)
+#   api.DOMAIN    api          mcp.DOMAIN  mcp
+#   agent and the database are internal only.
+#
+# Settings: stack/.env.example, entered in Coolify (never in git).
+x-pull: &pull
+  pull_policy: always
+  restart: unless-stopped
+  env_file: .env
+x-tls: &tls
+  traefik.enable: "true"
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: stocks
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      POSTGRES_DB: stocks
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U stocks"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    mem_limit: 512m
+
+  # Runs its migrations when it starts, so it never serves an old schema
+  api:
+    <<: *pull
+    image: ghcr.io/sand-worm-labs/stocks-api:${IMAGE_TAG:?}
+    environment:
+      PORT: "4000"
+      DATABASE_URL: postgresql://stocks:${POSTGRES_PASSWORD:?}@db:5432/stocks
+      AGENT_APP_URL: http://agent:4200
+      REALTIME_WS_URL: wss://ws.${DOMAIN:?}
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+    mem_limit: 512m
+    labels:
+      <<: *tls
+      traefik.http.routers.stocks-api.rule: Host(`api.${DOMAIN:?}`)
+      traefik.http.routers.stocks-api.priority: "60"
+      traefik.http.routers.stocks-api.entrypoints: https
+      traefik.http.routers.stocks-api.tls: "true"
+      traefik.http.routers.stocks-api.tls.certresolver: letsencrypt
+      traefik.http.services.stocks-api.loadbalancer.server.port: "4000"
+
+  web:
+    <<: *pull
+    image: ghcr.io/sand-worm-labs/stocks-web:${IMAGE_TAG:?}
+    command: ["node", "node_modules/next/dist/bin/next", "start", "-p", "3000", "-H", "0.0.0.0"]
+    environment:
+      STOCKS_API_URL: http://api:4000
+      REALTIME_WS_URL: wss://ws.${DOMAIN:?}
+      APP_URL: https://${DOMAIN:?}
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/',{redirect:'manual'}).then(r=>process.exit(r.status<500?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 30s
+    mem_limit: 768m
+    labels:
+      <<: *tls
+      traefik.http.routers.stocks-web.rule: Host(`${DOMAIN:?}`) || Host(`www.${DOMAIN:?}`)
+      traefik.http.routers.stocks-web.priority: "60"
+      traefik.http.routers.stocks-web.middlewares: stocks-down
+      traefik.http.routers.stocks-web.entrypoints: https
+      traefik.http.routers.stocks-web.tls: "true"
+      traefik.http.routers.stocks-web.tls.certresolver: letsencrypt
+      traefik.http.services.stocks-web.loadbalancer.server.port: "3000"
+
+  # The web image, running its realtime server (live market and chat)
+  realtime:
+    <<: *pull
+    image: ghcr.io/sand-worm-labs/stocks-web:${IMAGE_TAG:?}
+    command: ["node", "node_modules/tsx/dist/cli.mjs", "src/server/run-realtime.ts"]
+    environment:
+      REALTIME_PORT: "3002"
+      STOCKS_API_URL: http://api:4000
+    depends_on:
+      api:
+        condition: service_healthy
+    mem_limit: 384m
+    labels:
+      <<: *tls
+      traefik.http.routers.stocks-ws.rule: Host(`ws.${DOMAIN:?}`)
+      traefik.http.routers.stocks-ws.priority: "60"
+      traefik.http.routers.stocks-ws.entrypoints: https
+      traefik.http.routers.stocks-ws.tls: "true"
+      traefik.http.routers.stocks-ws.tls.certresolver: letsencrypt
+      traefik.http.services.stocks-ws.loadbalancer.server.port: "3002"
+
+  mcp:
+    <<: *pull
+    image: ghcr.io/sand-worm-labs/stocks-mcp:${IMAGE_TAG:?}
+    command: ["node", "node_modules/tsx/dist/cli.mjs", "src/index.ts"]
+    environment:
+      PORT: "4100"
+      API_URL: http://api:4000
+      STOCKS_API_URL: http://api:4000
+    depends_on:
+      api:
+        condition: service_healthy
+    mem_limit: 384m
+    labels:
+      <<: *tls
+      traefik.http.routers.stocks-mcp.rule: Host(`mcp.${DOMAIN:?}`)
+      traefik.http.routers.stocks-mcp.priority: "60"
+      traefik.http.routers.stocks-mcp.entrypoints: https
+      traefik.http.routers.stocks-mcp.tls: "true"
+      traefik.http.routers.stocks-mcp.tls.certresolver: letsencrypt
+      traefik.http.services.stocks-mcp.loadbalancer.server.port: "4100"
+
+  # Internal: the api calls it
+  agent:
+    <<: *pull
+    image: ghcr.io/sand-worm-labs/stocks-agent:${IMAGE_TAG:?}
+    command: ["node", "node_modules/tsx/dist/cli.mjs", "src/index.ts"]
+    environment:
+      PORT: "4200"
+      STOCKS_API_URL: http://api:4000
+      STOCKS_MCP_URL: http://mcp:4100/mcp
+    depends_on:
+      api:
+        condition: service_healthy
+    mem_limit: 512m
+
+volumes:
+  db-data:

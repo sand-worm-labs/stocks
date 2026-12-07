@@ -1,0 +1,59 @@
+# Deploying Sandworm Stocks on Coolify
+
+One server, managed by Coolify, with Traefik in front. Images are built in CI
+and only pulled on the server, so a 6 GB server is enough (Coolify ~1 GB,
+Stocks ~1.5-2.5 GB). Adapted from sandworm-web's `deployment/coolify`.
+
+```
+deployment/
+  server/bootstrap.sh        fresh Ubuntu → Coolify host (firewall, swap, fail2ban, Coolify)
+  docker/app.Dockerfile      web, mcp, agent (one recipe, APP_DIR build arg); the api has apps/api/Dockerfile
+  stack/docker-compose.yml   the product: database, api, web, realtime, mcp, agent, Traefik routing
+  stack/.env.example         every setting the stack reads
+  down/                      the maintenance page, its own resource: up while the stack is down
+.github/workflows/images.yml build → GHCR → deploy on Coolify
+```
+
+| Host | Service |
+| --- | --- |
+| `DOMAIN`, `www.DOMAIN` | web |
+| `api.DOMAIN` | api |
+| `ws.DOMAIN` | realtime (market and chat sockets) |
+| `mcp.DOMAIN` | mcp |
+| (internal) | agent, database |
+
+The api runs its migrations when it starts. The testnet market maker is not
+part of the stack: run it from a laptop (`apps/market-maker`).
+
+## Setting up the server
+
+1. **Server.** Fresh **Ubuntu 22.04/24.04** (not a cPanel image: cPanel holds
+   ports 80/443 and Coolify needs them). 2 vCPU / 6 GB is enough. Add your SSH key.
+2. **DNS.** A records to the server's IP: `DOMAIN`, `www.`, `api.`, `ws.`, `mcp.`.
+3. **Bootstrap.** As root on the server:
+   ```bash
+   scp deployment/server/bootstrap.sh root@<server>: && ssh root@<server> ./bootstrap.sh
+   ```
+4. **Coolify dashboard** over an SSH tunnel (its ports are closed to the internet):
+   ```bash
+   ssh -L 8000:localhost:8000 -L 6001:localhost:6001 -L 6002:localhost:6002 root@<server>
+   ```
+   Open http://localhost:8000 and create the admin account straight away.
+5. **GHCR access** on the server, if the images are private:
+   `docker login ghcr.io` with a GitHub token that can read packages.
+6. **Maintenance page.** New resource → Docker Compose → this repo,
+   `deployment/down/docker-compose.yml`, setting `DOMAIN`. Deploy it.
+7. **The stack.** New resource → Docker Compose → this repo,
+   `deployment/stack/docker-compose.yml`. Enter every setting from
+   `stack/.env.example`. Deploy.
+8. **CI.** In GitHub, environment `production`: variables
+   `NEXT_PUBLIC_DYNAMIC_ENVIRONMENT_ID`, `COOLIFY_URL`, `COOLIFY_RESOURCE_UUID`
+   (the stack's resource) and secret `COOLIFY_TOKEN` (Coolify > Keys & Tokens).
+   From then on, a push to `main` builds and deploys.
+
+## Day to day
+
+- **Deploy:** push to `main`, or run the `images` workflow by hand.
+- **Roll back:** set `IMAGE_TAG` to `production-<sha>` of a good build and redeploy.
+- **Logs and restarts:** in Coolify, per service.
+- **Backups:** Coolify > the database > Backups, scheduled daily.

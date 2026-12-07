@@ -51,6 +51,25 @@ part of the stack: run it from a laptop (`apps/market-maker`).
    (the stack's resource) and secret `COOLIFY_TOKEN` (Coolify > Keys & Tokens).
    From then on, a push to `main` builds and deploys.
 
+## Without Coolify (a plain Docker host)
+
+The server at 153.75.250.72 runs this way: AlmaLinux with Docker CE, no Coolify.
+Everything lives in `/opt/stocks`, as one compose project:
+
+```
+docker-compose.yml   stack/docker-compose.yml
+down.yml, down.html  down/
+traefik.yml          traefik/docker-compose.yml (named as Coolify's proxy, so the labels work unchanged)
+deploy.sh            server/deploy.sh: pull, up -d, prune
+.env                 every setting from stack/.env.example (root only)
+```
+
+The server needs `docker login ghcr.io` with a token that can read packages.
+CI deploys with the `production` environment's `DEPLOY_HOST`,
+`DEPLOY_KNOWN_HOSTS` and secret `DEPLOY_SSH_KEY`. That key's line in root's
+`authorized_keys` starts `command="/opt/stocks/deploy.sh"`, so it can run
+nothing else. By hand: `ssh root@<server> /opt/stocks/deploy.sh`.
+
 ## Day to day
 
 - **Deploy:** push to `main`, or run the `images` workflow by hand.

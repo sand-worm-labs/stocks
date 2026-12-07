@@ -9,6 +9,10 @@
 #              NEXT_PUBLIC_LANDING_URL, NEXT_PUBLIC_CASH_FAUCET_ADDRESS (baked into web)
 #              COOLIFY_URL, COOLIFY_RESOURCE_UUID (the stack's resource in Coolify)
 #   secrets:   COOLIFY_TOKEN (Coolify > Keys & Tokens, with deploy permission)
+#
+# Or, for a plain Docker host without Coolify (deployment/server/deploy.sh), which wins when set:
+#   variables: DEPLOY_HOST (the server's address), DEPLOY_KNOWN_HOSTS (ssh-keyscan of it)
+#   secrets:   DEPLOY_SSH_KEY (a key the server lets run only deploy.sh)
 name: images
 
 on:
@@ -72,7 +76,22 @@ jobs:
     runs-on: ubuntu-latest
     environment: production
     steps:
+      # A plain Docker host (/opt/stocks): its deploy key runs deployment/server/deploy.sh and nothing else
+      - name: Deploy over SSH
+        if: ${{ vars.DEPLOY_HOST != '' }}
+        env:
+          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+          DEPLOY_KNOWN_HOSTS: ${{ vars.DEPLOY_KNOWN_HOSTS }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy
+          chmod 600 ~/.ssh/deploy
+          ssh -i ~/.ssh/deploy -o StrictHostKeyChecking=yes "root@$DEPLOY_HOST" deploy
+
       - name: Deploy on Coolify
+        if: ${{ vars.DEPLOY_HOST == '' }}
         env:
           COOLIFY_URL: ${{ vars.COOLIFY_URL }}
           COOLIFY_RESOURCE_UUID: ${{ vars.COOLIFY_RESOURCE_UUID }}

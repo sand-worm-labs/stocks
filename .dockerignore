@@ -4,3 +4,5 @@
 **/.env*
 !**/.env.example
 .git
+# Images run the apps, never their tests; a web test also reaches into apps/api, which the web image has no copy of
+**/test

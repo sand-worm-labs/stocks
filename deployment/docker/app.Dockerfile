@@ -34,6 +34,11 @@ ARG NEXT_PUBLIC_DYNAMIC_ENVIRONMENT_ID
 ARG NEXT_PUBLIC_WEB_APP_URL
 ARG NEXT_PUBLIC_LANDING_URL
 ARG NEXT_PUBLIC_CASH_FAUCET_ADDRESS
+# Where the web's /api/* rewrites send requests. Next.js fixes rewrites when it
+# builds, so the value set when the container runs is never read: without this
+# the image keeps next.config's localhost:4000, which inside the container is
+# nothing. api:4000 is the api service on the stack's network.
+ARG STOCKS_API_URL=http://api:4000
 # Build when the app has a build script (web); mcp and agent run TypeScript through tsx
 RUN env | grep -E '^NEXT_PUBLIC_[A-Z0-9_]*=.' > .env.production || true; \
     if node -e "process.exit(require('./package.json').scripts?.build ? 0 : 1)"; then \

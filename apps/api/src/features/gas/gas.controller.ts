@@ -10,6 +10,8 @@ import { GasService } from "./gas.service";
 
 const topUpSchema = z.object({
   address: z.string().regex(/^0x[a-fA-F0-9]{40}$/),
+  // What Dynamic has just handed the browser, which names the wallets it vouches for, new ones included
+  token: z.string().max(10_000).optional(),
 });
 
 @ApiTags("Wallet")
@@ -23,8 +25,9 @@ export class GasController {
   @HttpCode(200)
   topUp(
     @Asking() { ownerId }: Caller,
-    @Body(new ZodPipe(topUpSchema)) { address }: z.infer<typeof topUpSchema>
+    @Body(new ZodPipe(topUpSchema))
+    { address, token }: z.infer<typeof topUpSchema>
   ) {
-    return this.gas.ensure(ownerId, address);
+    return this.gas.ensure(ownerId, address, token);
   }
 }

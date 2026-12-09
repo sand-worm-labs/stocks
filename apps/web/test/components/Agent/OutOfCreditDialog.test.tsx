@@ -16,6 +16,14 @@ describe("the out of AI credit popup", () => {
     expect(onClose).toHaveBeenCalled();
   });
 
+  it("sends the person to Discord to claim more credit", () => {
+    render(<OutOfCreditDialog open onClose={vi.fn()} />);
+
+    const link = screen.getByRole("link", { name: /Join Discord/ });
+
+    expect(link.getAttribute("href")).toBe("https://discord.gg/pftQtpcjK2");
+  });
+
   it("is not there until the credit is used up", () => {
     render(<OutOfCreditDialog open={false} onClose={vi.fn()} />);
 

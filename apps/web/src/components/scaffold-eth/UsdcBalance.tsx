@@ -3,7 +3,6 @@
 import { useWalletUsdc } from "@/hooks/scaffold-eth/useWalletUsdc";
 import { formatAmount } from "@/lib/format";
 
-
 const NONE = "Connect a wallet to see it";
 
 export function UsdcBalance() {

@@ -33,6 +33,11 @@ export type Published = {
   address?: string;
   network?: number | string;
   openSignIn: () => void;
+  // Signing in without a wallet of their own: Dynamic makes one for the person. Google opens Google's own page; email sends a code that
+  // `verifyEmailCode` takes. Each fails with a message fit to show.
+  signInWithGoogle: () => void;
+  sendEmailCode: (email: string) => Promise<void>;
+  verifyEmailCode: (code: string) => Promise<void>;
   linkWallet: () => void;
   openProfile: () => void;
   signOut: () => Promise<void>;
@@ -47,6 +52,9 @@ export type Wallet = Pick<
   | "address"
   | "network"
   | "openSignIn"
+  | "signInWithGoogle"
+  | "sendEmailCode"
+  | "verifyEmailCode"
   | "linkWallet"
   | "openProfile"
   | "signOut"
@@ -69,6 +77,9 @@ const WalletContext = createContext<Wallet>({
   send: NO_WALLET,
   preload: () => NOTHING,
   openSignIn: NOTHING,
+  signInWithGoogle: NOTHING,
+  sendEmailCode: NO_WALLET,
+  verifyEmailCode: NO_WALLET,
   linkWallet: NOTHING,
   openProfile: NOTHING,
   signOut: async () => undefined,

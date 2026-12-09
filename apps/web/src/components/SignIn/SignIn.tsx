@@ -2,7 +2,7 @@ import { SandwormLogo } from "@/components/SandwormLogo/SandwormLogo";
 import { env } from "env.mjs";
 
 import { AuraPanel } from "./AuraPanel";
-import { WalletOptions } from "./WalletOptions";
+import { SignInOptions } from "./SignInOptions";
 
 export function SignIn() {
   return (
@@ -14,12 +14,12 @@ export function SignIn() {
             Welcome to Sandworm
           </h1>
           <p className="text-ink-200 mb-6 max-w-xs text-center text-sm leading-5 font-medium">
-            Connect a wallet to sign in. New here? We create your Sandworm
-            account when you connect.
+            Sign in, or create your account. New here? We set up everything you
+            need to start.
           </p>
 
           <div className="flex w-full flex-col">
-            <WalletOptions />
+            <SignInOptions />
           </div>
 
           <p className="text-ink-400 absolute bottom-4 max-w-[19rem] text-center text-xs font-medium">

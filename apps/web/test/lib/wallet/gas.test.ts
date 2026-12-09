@@ -17,9 +17,11 @@ describe("topUpGas", () => {
       return { status: "sent" };
     };
 
-    await topUpGas("0xabc");
+    await topUpGas("0xabc", "jwt");
 
-    expect(asked).toEqual([["/api/wallet/gas", "POST", { address: "0xabc" }]]);
+    expect(asked).toEqual([
+      ["/api/wallet/gas", "POST", { address: "0xabc", token: "jwt" }],
+    ]);
   });
 
   it("never stops the send when it can't be given, as the wallet may have gas of its own", async () => {

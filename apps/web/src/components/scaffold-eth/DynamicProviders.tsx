@@ -24,8 +24,11 @@ const IDLE_TIMEOUT_MS = 3000;
 // For a browser without requestIdleCallback
 const IDLE_FALLBACK_MS = 1500;
 
-type Intent = "signIn" | "linkWallet" | "profile";
+type Intent = "signIn" | "google" | "linkWallet" | "profile";
 type SdkProps = { publish: (value: Published | undefined) => void };
+
+const notReadyYet = () =>
+  Promise.reject(new Error("Sign-in is still loading. Try again in a moment"));
 
 const rejectWithoutWallet = async () =>
   Promise.reject(new Error("Connect your wallet first"));
@@ -33,6 +36,7 @@ const rejectWithoutWallet = async () =>
 const perform = (wallet: Published, intent: Intent) =>
   ({
     signIn: wallet.openSignIn,
+    google: wallet.signInWithGoogle,
     linkWallet: wallet.linkWallet,
     profile: wallet.openProfile,
   })[intent]();
@@ -122,6 +126,12 @@ export function DynamicProviders({ children }: { children: ReactNode }) {
       network: live?.network,
       preload,
       openSignIn: () => act("signIn"),
+      signInWithGoogle: () => act("google"),
+      // A code is asked for from a page that wanted the SDK as it opened, so it is there; if it isn't yet, the person is told to try again
+      sendEmailCode: (email: string) =>
+        liveRef.current?.sendEmailCode(email) ?? notReadyYet(),
+      verifyEmailCode: (code: string) =>
+        liveRef.current?.verifyEmailCode(code) ?? notReadyYet(),
       linkWallet: () => act("linkWallet"),
       openProfile: () => act("profile"),
       signOut: async () => {

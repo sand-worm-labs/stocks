@@ -1,4 +1,5 @@
 export const SANDWORM_APP_URL = "https://app.sandwormlab.xyz/";
+export const SANDWORM_DISCORD_URL = "https://discord.gg/pftQtpcjK2";
 
 export const BRIEF_PROMPTS = [
   "Buy $100 of Nvidia and Apple",

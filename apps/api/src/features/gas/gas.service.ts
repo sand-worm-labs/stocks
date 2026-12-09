@@ -3,6 +3,7 @@ import { type Address, createPublicClient, http, parseEther } from "viem";
 
 import { settings } from "@/config/settings";
 import { AccountsService } from "@/features/accounts/accounts.service";
+import { verifyDynamicToken } from "@/features/auth/dynamic/dynamic-token";
 import { StrategyError } from "@/features/strategies/lifecycle/strategy-error";
 import { TRADE_CHAIN } from "@/features/strategies/trading/trade.constants";
 
@@ -23,14 +24,14 @@ export class GasService {
 
   async ensure(
     userId: string,
-    address: string
+    address: string,
+    token?: string
   ): Promise<{ status: GasTopUp | "off" }> {
     const { cdpKeyId, cdpKeySecret } = settings().gas;
     if (!cdpKeyId || !cdpKeySecret) return { status: "off" };
 
-    const wallets = await this.accounts.wallets(userId, TRADE_CHAIN.id);
     const wallet = address.toLowerCase();
-    if (!wallets.includes(wallet))
+    if (!(await this.isTheirs(userId, wallet, token)))
       throw new StrategyError("That isn't one of your wallets", 404);
 
     // Asked twice at once (two tabs, a retry), it is one top-up
@@ -44,6 +45,20 @@ export class GasService {
         .catch(() => undefined);
     }
     return { status: await done };
+  }
+
+  // A wallet the person has signed in with, or one Dynamic vouches for in the token it has now. A new email or Google sign-in is made its wallet
+  // just after it signs in, so the wallet isn't among those kept yet, and the first transaction it sends is the one that needs the gas.
+  private async isTheirs(userId: string, wallet: string, token?: string) {
+    const kept = await this.accounts.wallets(userId, TRADE_CHAIN.id);
+    if (kept.includes(wallet)) return true;
+
+    const environmentId = settings().auth.dynamicEnvironmentId;
+    if (!token || !environmentId) return false;
+    const vouched = await verifyDynamicToken(token, environmentId).catch(
+      () => undefined
+    );
+    return vouched?.wallets.includes(wallet) ?? false;
   }
 
   private run(

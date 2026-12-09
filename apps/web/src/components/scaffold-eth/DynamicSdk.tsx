@@ -8,8 +8,10 @@ import {
   DynamicContextProvider,
   DynamicUserProfile,
   getMinAuthToken,
+  useConnectWithOtp,
   useDynamicContext,
   useDynamicModals,
+  useSocialAccounts,
 } from "@dynamic-labs/sdk-react-core";
 import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
@@ -51,6 +53,11 @@ const toSafeNextPath = (next: string | null) =>
 
 type Publish = (value: Published | undefined) => void;
 
+// Dynamic's name for Google, from its ProviderEnum, which its React SDK doesn't pass on
+const GOOGLE = "google" as Parameters<
+  ReturnType<typeof useSocialAccounts>["signInWithSocialAccount"]
+>[0];
+
 // The connected wallet, if it is one that can pay on Base. Anything else is told so in words, not with an error from the SDK.
 function findEthereumWallet(
   wallet: ReturnType<typeof useDynamicContext>["primaryWallet"]
@@ -79,6 +86,13 @@ function Bridge({
     handleLogOut,
   } = useDynamicContext();
   const { setShowLinkNewWalletModal } = useDynamicModals();
+  const { signInWithSocialAccount } = useSocialAccounts({
+    onError: () =>
+      toast.error("We couldn't sign you in with Google", {
+        description: "Try again, or use your email.",
+      }),
+  });
+  const { connectWithEmail, verifyOneTimePassword } = useConnectWithOtp();
 
   // The actions are reached through a ref, so that they are always the latest and a change to one isn't a reason to
   // tell the app again
@@ -87,6 +101,9 @@ function Bridge({
     setShowDynamicUserProfile,
     setShowLinkNewWalletModal,
     handleLogOut,
+    signInWithSocialAccount,
+    connectWithEmail,
+    verifyOneTimePassword,
   });
 
   // What approving uses, reached through a ref so it is always the wallet as it is now
@@ -97,6 +114,9 @@ function Bridge({
       setShowDynamicUserProfile,
       setShowLinkNewWalletModal,
       handleLogOut,
+      signInWithSocialAccount,
+      connectWithEmail,
+      verifyOneTimePassword,
     };
     wallet.current = primaryWallet;
   });
@@ -123,7 +143,8 @@ function Bridge({
       await current.switchNetwork(chainId);
     const account = current.address as `0x${string}`;
     // A test wallet starts with no ETH, which every transaction is paid in, so it is given a little first, unseen
-    if (chainId === TRADE_CHAIN.id) await topUpGas(account);
+    if (chainId === TRADE_CHAIN.id)
+      await topUpGas(account, getMinAuthToken() ?? undefined);
     const client = await current.getWalletClient();
     // The wallet is on the chain asked for by now, so viem has nothing to check the chain against
     return client.sendTransaction({ account, to, data, chain: null });
@@ -142,6 +163,12 @@ function Bridge({
       address,
       network,
       openSignIn: () => actions.current.setShowAuthFlow(true),
+      signInWithGoogle: () =>
+        void actions.current.signInWithSocialAccount(GOOGLE),
+      sendEmailCode: email => actions.current.connectWithEmail(email),
+      verifyEmailCode: async code => {
+        await actions.current.verifyOneTimePassword(code);
+      },
       linkWallet: () => actions.current.setShowLinkNewWalletModal(true),
       openProfile: () => actions.current.setShowDynamicUserProfile(true),
       signOut: async () => {

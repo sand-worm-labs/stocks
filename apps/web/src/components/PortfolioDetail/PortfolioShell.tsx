@@ -4,6 +4,7 @@ import { AgentWorkspace } from "@/components/Agent/AgentWorkspace";
 import { BackLink } from "@/components/BackLink/BackLink";
 import { PageTabs } from "@/components/Flow/PageTabs";
 import { StrategyNotebook } from "@/components/Notebook/StrategyNotebook";
+import { ResearchResultView } from "@/components/Report/ResearchResultView";
 import { StrategyManage } from "@/components/Strategy/StrategyManage";
 import { PriceWarnings } from "@/components/Trading/PriceWarnings";
 import { RecordPendingTrade } from "@/components/Trading/RecordPendingTrade";
@@ -14,6 +15,7 @@ import { computePortfolioValue } from "@/lib/portfolios/portfolio";
 import { findMaxWeight } from "@/lib/rules/readings";
 import { getRules } from "@/lib/rules/source";
 import { getSession } from "@/lib/session/source";
+import { getOwnStrategy } from "@/lib/strategies/source";
 import type { Portfolio } from "@/types/portfolios";
 
 import type { PortfolioTab } from "@/types/ui";
@@ -31,11 +33,13 @@ export async function PortfolioShell({
   current: PortfolioTab;
   children: ReactNode;
 }) {
-  const [session, { rules }, script] = await Promise.all([
+  const [session, { rules }, script, own] = await Promise.all([
     getSession(),
     getRules(portfolio),
     getLiveScript(portfolio),
+    getOwnStrategy(portfolio.id),
   ]);
+  const result = own?.research?.result;
   const { mode, chain } = session.network;
 
   // A strategy that is trading or closed is read as a market is: a header, then tabs, the chat one of them. The studio is for making one.
@@ -86,6 +90,34 @@ export async function PortfolioShell({
         />
       }
       links={<PortfolioTabs portfolioId={portfolio.id} current={current} />}
+      research={
+        portfolio.own && (
+          <StrategyNotebook
+            strategyId={portfolio.id}
+            empty={
+              <p className="text-ink-400 py-10 text-center text-sm">
+                Nothing researched yet. Ask in the chat.
+              </p>
+            }
+          />
+        )
+      }
+      backtest={
+        own &&
+        (result ? (
+          <Versions strategyId={own.id} kind="backtest" amount={own.budget}>
+            <ResearchResultView
+              result={result}
+              amount={own.budget}
+              show="backtest"
+            />
+          </Versions>
+        ) : (
+          <p className="text-ink-400 py-10 text-center text-sm">
+            It was bought without a backtest.
+          </p>
+        ))
+      }
       sources={
         portfolio.own && (
           <SourcesPanel
@@ -106,10 +138,6 @@ export async function PortfolioShell({
         />
       )}
       {children}
-      {/* Research asked for in the chat of a strategy that is already running */}
-      {portfolio.own && current === "overview" && (
-        <StrategyNotebook strategyId={portfolio.id} />
-      )}
     </PageTabs>
   );
 }

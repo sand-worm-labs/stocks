@@ -12,6 +12,7 @@ import { ReportActionBar } from "@/components/Report/ReportActionBar";
 import { ReportActions } from "@/components/Report/ReportActions";
 import { ReportDocument } from "@/components/Report/ReportDocument";
 import { ReportHeader } from "@/components/Report/ReportHeader";
+import { Versions } from "@/components/Versions/Versions";
 import { routeHref } from "@/config/routes";
 import { getReportScript, getResultScript } from "@/lib/agent/source";
 import { getPortfolio } from "@/lib/portfolios/source";
@@ -76,7 +77,10 @@ export default async function ReportPage({
   if (document && (own?.status === "live" || own?.status === "closed"))
     return (
       <PortfolioShell portfolio={portfolio} current="report">
-        {document}
+        {/* Every report it has had, as the studio lists them while it is made */}
+        <Versions strategyId={own.id} kind="report" amount={own.budget}>
+          {document}
+        </Versions>
       </PortfolioShell>
     );
 

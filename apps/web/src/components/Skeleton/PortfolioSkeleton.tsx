@@ -2,16 +2,22 @@
 
 import { useParams, usePathname } from "next/navigation";
 
-import { AppLink } from "@/components/AppLink/AppLink";
+import { BackLink } from "@/components/BackLink/BackLink";
 import { PortfolioTabs } from "@/components/PortfolioDetail/PortfolioTabs";
 import { Card } from "@/components/ui/card";
+import { TAB } from "@/constants/tabs";
+import { cn } from "@/lib/utils";
 
 import type { PortfolioTab } from "@/types/ui";
 import { Skeleton, SkeletonText } from "./Skeleton";
 
+// The tabs a trading strategy shows in its page, after the links to its other pages
+const PAGE_TABS = ["Research", "Backtest", "Sources", "Chat"];
+
 function findTab(pathname: string): PortfolioTab {
   if (pathname.endsWith("/rules")) return "rules";
   if (pathname.endsWith("/activity")) return "activity";
+  if (pathname.endsWith("/report")) return "report";
   return "overview";
 }
 
@@ -29,34 +35,36 @@ export function PortfolioSkeleton() {
   const tab = findTab(usePathname() ?? "");
 
   return (
-    <div className="flex flex-col gap-4">
-      <p className="text-ink-400 flex items-center gap-2 text-sm">
-        <AppLink
-          route="portfolios"
-          className="hover:text-ink-100 transition-colors"
-        >
-          Strategies
-        </AppLink>
-        /
-        <SkeletonText lineHeight={20} className="w-40" />
-      </p>
-      <div className="flex flex-col gap-6">
-        <header className="flex flex-col gap-4">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="flex items-center gap-4">
-              <Skeleton className="size-14 flex-none rounded-2xl" />
-              <div className="flex flex-col gap-1.5">
-                <SkeletonText lineHeight={40} className="w-64 max-w-full" />
-                <SkeletonText lineHeight={20} className="w-80 max-w-full" />
-              </div>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <Skeleton className="h-10 w-28 rounded-full" />
-              <Skeleton className="h-10 w-24 rounded-full" />
-            </div>
+    <div className="flex flex-col gap-6">
+      <BackLink route="portfolios" />
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex items-center gap-4">
+          <Skeleton className="size-14 flex-none rounded-2xl" />
+          <div className="flex flex-col gap-1.5">
+            <SkeletonText lineHeight={40} className="w-64 max-w-full" />
+            <SkeletonText lineHeight={20} className="w-80 max-w-full" />
           </div>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Skeleton className="h-10 w-28 rounded-full" />
+          <Skeleton className="h-10 w-24 rounded-full" />
+        </div>
+      </header>
+      {/* Every tab the page will have, so the row doesn't change when it arrives */}
+      <div className="border-border-secondary dark:border-border-tertiary -mx-4 flex flex-none gap-1 overflow-x-auto border-b px-4 md:mx-0 md:px-0">
+        <div data-shown="true" className="group/links flex gap-1">
           <PortfolioTabs portfolioId={id} current={tab} />
-        </header>
+        </div>
+        {PAGE_TABS.map(label => (
+          <span
+            key={label}
+            className={cn(TAB, "text-ink-400 border-transparent")}
+          >
+            {label}
+          </span>
+        ))}
+      </div>
+      <div className="flex flex-col gap-4">
         {tab === "overview" ? (
           <>
             <BlockSkeleton height={248} />

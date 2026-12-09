@@ -1,8 +1,15 @@
 "use client";
 
-import { type ReactNode, useEffect, useState } from "react";
+import {
+  type CSSProperties,
+  type ReactNode,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 
 import { TAB } from "@/constants/tabs";
+import { useScreenTop } from "@/hooks/use-screen-top";
 import { ASK_AGENT_EVENT } from "@/lib/agent/ask";
 import { cn } from "@/lib/utils";
 
@@ -97,27 +104,59 @@ export function WorkspaceTabs({
 
       {banner && <div className="empty:hidden">{banner}</div>}
 
-      {tabs.map(
-        ({ id, label, isScrolledInside, content }) =>
-          opened.includes(id) && (
-            <section
-              key={id}
-              role="tabpanel"
-              aria-label={label}
-              hidden={id !== current}
-              className={cn(
-                isScrolledInside
-                  ? // The chat scrolls itself, so it is given the screen's height rather than the page's
-                    "bg-block-surface flex h-[calc(100dvh-14rem)] min-h-[28rem] flex-col overflow-hidden rounded-3xl"
-                  : "flex flex-col gap-6",
-                // Last, as the class too: a panel's own display would otherwise win over the attribute
-                id !== current && "hidden"
-              )}
-            >
+      {tabs.map(({ id, label, isScrolledInside, content }) => {
+        if (!opened.includes(id)) return null;
+        const isShown = id === current;
+        if (isScrolledInside)
+          return (
+            <ScreenPanel key={id} label={label} isShown={isShown}>
               {content}
-            </section>
-          )
-      )}
+            </ScreenPanel>
+          );
+        return (
+          <section
+            key={id}
+            role="tabpanel"
+            aria-label={label}
+            hidden={!isShown}
+            // Last, as the class too: a panel's own display would otherwise win over the attribute
+            className={cn("flex flex-col gap-6", !isShown && "hidden")}
+          >
+            {content}
+          </section>
+        );
+      })}
     </div>
+  );
+}
+
+type ScreenPanelProps = {
+  label: string;
+  isShown: boolean;
+  children: ReactNode;
+};
+
+// The chat scrolls itself, so it is given what is left of the screen below the tabs, never more: its box ends where the page's bottom
+// padding starts (above the bottom tabs on a phone), so only what it says scrolls, never the page around it
+function ScreenPanel({ label, isShown, children }: ScreenPanelProps) {
+  const ref = useRef<HTMLElement>(null);
+  const top = useScreenTop(ref, isShown);
+
+  return (
+    <section
+      ref={ref}
+      role="tabpanel"
+      aria-label={label}
+      hidden={!isShown}
+      // A custom property isn't one of CSSProperties' keys, so the style is cast to it
+      style={{ "--screen-top": `${top}px` } as CSSProperties}
+      className={cn(
+        "bg-block-surface flex min-h-[24rem] flex-col overflow-hidden rounded-3xl",
+        "h-[calc(100dvh-var(--screen-top)-5.5rem-env(safe-area-inset-bottom))] md:h-[calc(100dvh-var(--screen-top)-4rem)]",
+        !isShown && "hidden"
+      )}
+    >
+      {children}
+    </section>
   );
 }

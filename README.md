@@ -183,7 +183,7 @@ pnpm start   # everything, from the build
 | Realtime (chat and live market) | ws://localhost:3002 |
 | Postgres | localhost:5433 |
 
-The API reads the same settings file as the web app, `apps/web/.env.local` (Docker Compose passes it in), so both have the same `AUTH_SECRET`. Put `COINGECKO_API_KEY=…` there too.
+The API reads the same settings file as the web app, `apps/web/.env.local` (Docker Compose passes it in), so both have the same `AUTH_SECRET`. Put `COINGECKO_API_KEY=…` there too. So that a new test wallet needs no Base Sepolia ETH of its own, put a Coinbase Developer Platform key there too (`CDP_API_KEY_ID`, `CDP_API_KEY_SECRET`): the API then tops a wallet up from CDP's faucet before it sends a transaction.
 
 One app on its own:
 

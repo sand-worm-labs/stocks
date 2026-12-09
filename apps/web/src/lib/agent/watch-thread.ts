@@ -10,12 +10,17 @@ const CHANGED_EVENT = "stocks:thread-changed";
 export const notifyThreadChanged = () =>
   window.dispatchEvent(new Event(CHANGED_EVENT));
 
-type Listener = (messages: AgentMessage[], otherNotebooks: string[]) => void;
+type Listener = (
+  messages: AgentMessage[],
+  otherNotebooks: string[],
+  isWorking: boolean
+) => void;
 
 type Watch = {
   listeners: Set<Listener>;
   messages?: AgentMessage[];
   otherNotebooks?: string[];
+  isWorking?: boolean;
   // What was last handed out, as words, so the same conversation is not handed out again
   seen?: string;
   // Reads are numbered, so a slow one that lands after a newer one is dropped
@@ -34,13 +39,16 @@ async function read(strategyId: string, watch: Watch) {
   if (!thread || turn < watch.taken) return;
   watch.taken = turn;
 
-  const { messages, otherNotebooks = [] } = thread;
-  const seen = JSON.stringify([messages, otherNotebooks]);
+  const { messages, otherNotebooks = [], isWorking = false } = thread;
+  const seen = JSON.stringify([messages, otherNotebooks, isWorking]);
   if (seen === watch.seen) return;
   watch.seen = seen;
   watch.messages = messages;
   watch.otherNotebooks = otherNotebooks;
-  watch.listeners.forEach(listener => listener(messages, otherNotebooks));
+  watch.isWorking = isWorking;
+  watch.listeners.forEach(listener =>
+    listener(messages, otherNotebooks, isWorking)
+  );
 }
 
 function start(strategyId: string) {
@@ -69,7 +77,12 @@ export function watchThread(strategyId: string, listener: Listener) {
   const watch = known ?? start(strategyId);
   watch.listeners.add(listener);
   if (!known) void read(strategyId, watch);
-  if (watch.messages) listener(watch.messages, watch.otherNotebooks ?? []);
+  if (watch.messages)
+    listener(
+      watch.messages,
+      watch.otherNotebooks ?? [],
+      watch.isWorking ?? false
+    );
 
   return () => {
     watch.listeners.delete(listener);

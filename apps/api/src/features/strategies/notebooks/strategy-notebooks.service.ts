@@ -1,4 +1,5 @@
 import { Injectable } from "@nestjs/common";
+import PQueue from "p-queue";
 import { DataSource } from "typeorm";
 
 import {
@@ -32,7 +33,8 @@ const isRefusal = (error: unknown) =>
 // time it is needed, and none is forgotten when the strategy moves on to a new version.
 @Injectable()
 export class StrategyNotebooks {
-  private readonly turns = new Map<string, Promise<unknown>>();
+  // Its own queue, apart from the strategy's: notebooks are opened from inside the work that queue runs, which would wait on itself
+  private readonly queues = new Map<string, PQueue>();
 
   constructor(private readonly dataSource: DataSource) {}
 
@@ -122,13 +124,11 @@ export class StrategyNotebooks {
     return notebook;
   }
 
-  // One at a time for each strategy: two asking at once would each make a folder
+  // One at a time for each strategy, on p-queue as the strategy's own queue is: two asking at once would each make a folder
   private queueInTurn<T>(strategyId: string, work: () => Promise<T>) {
-    const before = this.turns.get(strategyId) ?? Promise.resolve();
-    const turn = before.catch(() => undefined).then(work);
-    this.turns.set(strategyId, turn);
-    return turn.finally(() => {
-      if (this.turns.get(strategyId) === turn) this.turns.delete(strategyId);
-    });
+    const known = this.queues.get(strategyId);
+    const queue = known ?? new PQueue({ concurrency: 1 });
+    if (!known) this.queues.set(strategyId, queue);
+    return queue.add(work);
   }
 }

@@ -71,6 +71,8 @@ export type Thread = {
   suggestions: string[];
   // Notebooks of the strategy that are not its research, which the page must not show as if they were
   otherNotebooks: string[];
+  // Something is running or waiting in the strategy's queue, so the page can show it is at work and offer to stop it
+  isWorking: boolean;
 };
 
 // A step an agent from outside took, as the MCP server tells it: what to say of it, what kind of step it was, and, when they came with it, what
@@ -154,6 +156,7 @@ export class AgentThread {
       messages: oldestFirst.map(row => asNow(toMessage(row), record)),
       suggestions,
       otherNotebooks,
+      isWorking: this.queue.isBusy(strategyId),
     };
   }
 

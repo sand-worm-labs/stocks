@@ -22,9 +22,9 @@ export function OutOfCreditDialog({ open, onClose }: OutOfCreditDialogProps) {
         <PiBatteryWarning aria-hidden="true" className="text-error size-16" />
         <DialogTitle className="text-3xl">You're out of AI credit</DialogTitle>
         <DialogDescription className="max-w-[420px] text-base">
-          The chat can't answer until you have more. Buying more is coming soon.
-          Your strategies stay as they are, and the buttons on their pages still
-          work.
+          The chat can't answer until you have more. Buy credits in Sandworm
+          under Settings &gt; Credits. Your strategies stay as they are, and the
+          buttons on their pages still work.
         </DialogDescription>
         <DialogClose className="bg-ink-500 dark:bg-ink-100 dark:text-ink-500 mt-2 w-full max-w-[280px] rounded-full px-6 py-3 text-base font-medium text-white">
           Got it

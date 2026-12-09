@@ -146,6 +146,8 @@ export type AgentThread = {
   suggestions: string[];
   // The ids of the strategy's notebooks that are not its research
   otherNotebooks?: string[];
+  // Something is running or waiting in the strategy's queue, whoever asked for it, so it can be stopped from here
+  isWorking?: boolean;
 };
 
 type AgentStatus = { label: string; tone: Tone };

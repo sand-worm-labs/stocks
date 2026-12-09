@@ -246,7 +246,7 @@ const url = process.env.TEST_DATABASE_URL;
       stubEnv("AGENT_APP_URL", "http://agent.test");
       stubEnv("AUTH_SECRET", "a".repeat(32));
       const realFetch = globalThis.fetch;
-      const body = JSON.stringify({ error: "The AI credit is used up" });
+      const body = JSON.stringify({ error: "You're out of AI credit, so the AI couldn't answer that. Buy credits in Sandworm under Settings > Credits." });
       globalThis.fetch = async () => new Response(body, { status: 402 });
       const ask = { model: "openai/gpt-5", sandwormToken: "s" };
 

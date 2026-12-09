@@ -154,7 +154,8 @@ export const MESSAGES = {
   toolsUnavailable:
     "The Stocks tools could not be reached, so nothing was done. Try again in a moment.",
   wentWrong: "Something went wrong on our side",
-  outOfCredit: "The AI credit is used up",
+  outOfCredit:
+    "You're out of AI credit, so the AI couldn't answer that. Buy credits in Sandworm under Settings > Credits.",
   notFound: "Not found",
   usePost: "Use POST",
 } as const;

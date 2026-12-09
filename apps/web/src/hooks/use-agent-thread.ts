@@ -18,7 +18,7 @@ import {
   withMessage,
   withProposalStatus,
 } from "@/lib/agent/thread";
-import { watchThread } from "@/lib/agent/watch-thread";
+import { notifyThreadChanged, watchThread } from "@/lib/agent/watch-thread";
 import { getErrorMessage } from "@/lib/strategies/client";
 import type { AgentMessage, Answer } from "@/types/agent";
 
@@ -57,6 +57,8 @@ export function useAgentThread(strategyId: string) {
   } = useSendQueue();
   const [model] = useAgentModel();
   const [isOutOfCredit, setIsOutOfCredit] = useState(false);
+  // The API is at work on the strategy: a message that waited its turn, a backtest, or an answer whose request this page no longer holds
+  const [isWorking, setIsWorking] = useState(false);
   const count = useRef(0);
   const isBusy = useRef(false);
 
@@ -65,6 +67,7 @@ export function useAgentThread(strategyId: string) {
       const thread = await loadThread(strategyId);
       setMessages(shown => mergeThread(shown, thread.messages));
       setSuggestions(thread.suggestions);
+      setIsWorking(thread.isWorking ?? false);
       setState("ready");
     } catch {
       setState(current => (current === "ready" ? current : "failed"));
@@ -84,7 +87,8 @@ export function useAgentThread(strategyId: string) {
   // What an agent outside the app does is added to the conversation too, so it shows without the person leaving and coming back
   useEffect(
     () =>
-      watchThread(strategyId, kept => {
+      watchThread(strategyId, (kept, _others, isAtWork) => {
+        setIsWorking(isAtWork);
         if (!isBusy.current) setMessages(shown => mergeThread(shown, kept));
       }),
     [strategyId]
@@ -161,9 +165,12 @@ export function useAgentThread(strategyId: string) {
 
   // What is waiting is dropped, and the message being answered comes back saying it was stopped. If the stop doesn't get through,
   // the button is still there.
+  // Everything the API is doing for the strategy is stopped too, not only what this page sent, so it is read again straight after
   const stop = useCallback(() => {
     clearQueue();
-    void stopAnswer(strategyId).catch(() => undefined);
+    void stopAnswer(strategyId)
+      .then(notifyThreadChanged)
+      .catch(() => undefined);
   }, [strategyId, clearQueue]);
 
   const decide = useCallback(
@@ -227,7 +234,8 @@ export function useAgentThread(strategyId: string) {
     messages,
     suggestions,
     state,
-    thinking,
+    // Its own message on the way, or anything the API is still doing for the strategy: either can be stopped
+    thinking: thinking || isWorking,
     queued,
     unqueue,
     send,

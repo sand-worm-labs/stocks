@@ -95,9 +95,9 @@ export const TEXT = {
   // Said when the person's AI credit is used up
   outOfCredit: {
     unanswered:
-      "You're out of AI credit, so the AI couldn't answer that. Buying more is coming soon.",
+      "You're out of AI credit, so the AI couldn't answer that. Buy credits in Sandworm under Settings > Credits.",
     answeredByRules:
-      "You're out of AI credit, so this is only the app's own short answer.",
+      "You're out of AI credit, so this is only the app's own short answer. Buy credits in Sandworm under Settings > Credits.",
   },
   // Said when the model could not be asked at all, as it is run through the person's Sandworm login
   signedOut: {

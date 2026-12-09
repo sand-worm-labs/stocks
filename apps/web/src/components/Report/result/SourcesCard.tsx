@@ -1,6 +1,7 @@
 import { PiArrowUpRight, PiBooks } from "react-icons/pi";
 
 import { buttonVariants } from "@/components/Button/Button";
+import { PublicNotebookLink } from "@/components/Notebook/PublicNotebookLink";
 import { SourceLogo } from "@/components/SourceLink/SourceLogo";
 import type { ResearchResult } from "@/lib/research/result";
 
@@ -71,15 +72,13 @@ export function SourcesCard({
         </tbody>
       </ReportTable>
       <div className="flex flex-wrap items-center gap-2">
-        <a
-          href={notebook.url}
-          target="_blank"
-          rel="noopener noreferrer"
+        <PublicNotebookLink
+          url={notebook.url}
           className={buttonVariants({ intent: "outline", size: "compact" })}
         >
           Open the research notebook
           <PiArrowUpRight size={14} aria-hidden="true" />
-        </a>
+        </PublicNotebookLink>
       </div>
       {dataNote && <p className="text-ink-400 text-xs">{dataNote}</p>}
     </ResultSection>

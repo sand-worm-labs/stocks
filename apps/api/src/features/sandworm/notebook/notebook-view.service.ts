@@ -1,6 +1,7 @@
 import { Injectable } from "@nestjs/common";
 
 import { settings } from "@/config/settings";
+import { SANDWORM_WEB_URL } from "@/features/research/sandworm-link";
 import { SandwormApi } from "@/features/auth/sandworm/sandworm-api.service";
 import { SandwormSession } from "@/features/auth/sandworm/sandworm-session.service";
 import { readNotebookDoc } from "@/infrastructure/sandworm/notebook-doc";
@@ -17,6 +18,27 @@ export class NotebookViewService {
     private readonly sandworm: SandwormApi,
     private readonly session: SandwormSession
   ) {}
+
+  /// The notebook shared by a link alone, which anyone can open without signing in to Sandworm, and nothing lists or searches. Sandworm shows
+  /// the copy it takes as it is published, so this is asked for each time one is opened, and the link stays the same every time.
+  async publishUnlisted(
+    userId: string,
+    { workspaceId, documentId }: NotebookRef
+  ) {
+    const client = await this.sandworm.as(userId);
+    const { setDocumentUnlisted } = await client.graphql<{
+      setDocumentUnlisted: { slug: string | null };
+    }>(
+      `mutation ($workspaceId: String!, $documentId: String!) {
+        setDocumentUnlisted(workspaceId: $workspaceId, documentId: $documentId) { slug }
+      }`,
+      { workspaceId, documentId }
+    );
+    if (!setDocumentUnlisted.slug)
+      throw new SandwormError("Sandworm gave no link to share the notebook by");
+    const origin = SANDWORM_WEB_URL().replace(/\/$/, "");
+    return { url: `${origin}/notebooks/${setDocumentUnlisted.slug}` };
+  }
 
   async readView(userId: string, { workspaceId, documentId }: NotebookRef) {
     const { wsUrl } = settings().sandworm;

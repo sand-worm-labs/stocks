@@ -10,6 +10,7 @@ import {
   PiTextT,
   PiWarningCircle,
 } from "react-icons/pi";
+import { PublicNotebookLink } from "@/components/Notebook/PublicNotebookLink";
 
 import { formatCount } from "@/lib/format";
 import type { AgentBlock, RunPart, RunStatus } from "@/types/agent";
@@ -176,14 +177,12 @@ export function SandwormRunBlock({
         {isRunning && <Dots />}
       </span>
       {notebookUrl && (
-        <a
-          href={notebookUrl}
-          target="_blank"
-          rel="noopener noreferrer"
+        <PublicNotebookLink
+          url={notebookUrl}
           className="text-ink-400 hover:text-ink-100 ml-auto text-xs whitespace-nowrap transition-colors"
         >
           Open notebook ↗
-        </a>
+        </PublicNotebookLink>
       )}
     </>
   );

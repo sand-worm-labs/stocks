@@ -51,6 +51,17 @@ export class SandwormController {
     return this.notebooks.readView(ownerId, { workspaceId, documentId });
   }
 
+  // The notebook's link for anyone to open without a Sandworm login: it is published unlisted, from here, as the person who owns it
+  @Post("notebooks/:workspaceId/:documentId/public")
+  @HttpCode(200)
+  publish(
+    @Asking() { ownerId }: Caller,
+    @Param("workspaceId", new ZodPipe(idSchema)) workspaceId: string,
+    @Param("documentId", new ZodPipe(idSchema)) documentId: string
+  ) {
+    return this.notebooks.publishUnlisted(ownerId, { workspaceId, documentId });
+  }
+
   // For the Stocks MCP server: how to open Sandworm's own MCP server as this person, so an agent has every Sandworm tool beside the Stocks ones
   // with no second sign-in
   @Get("mcp-access")

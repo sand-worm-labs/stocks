@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { PublicNotebookLink } from "@/components/Notebook/PublicNotebookLink";
 
 import { useResearchInStudio } from "@/components/Workspace/OpenResearchContext";
 import { cn } from "@/lib/utils";
@@ -22,14 +23,9 @@ export function NotebookAnchor({
     research?.documentId !== undefined && url.includes(research.documentId);
   if (!isInStudio)
     return (
-      <a
-        href={url}
-        target="_blank"
-        rel="noopener noreferrer"
-        className={className}
-      >
+      <PublicNotebookLink url={url} className={className}>
         {children}
-      </a>
+      </PublicNotebookLink>
     );
 
   return (

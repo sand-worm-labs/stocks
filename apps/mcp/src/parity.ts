@@ -117,6 +117,8 @@ export const NOT_FOR_AGENTS = {
     "Buying, selling and closing with real test USDC is signed by the person's own wallet in the app, which an agent can't do for them. It sets the trade up with propose_trade, and the person confirms it",
   "POST /strategies/:id/wallet-trade/confirm":
     "Records a transaction the person's wallet has just sent from the app",
+  "POST /sandworm/notebooks/:workspaceId/:documentId/public":
+    "A screen's link: it publishes a notebook unlisted so it opens with no Sandworm login. An agent publishes one itself with Sandworm's publish_notebook, visibility unlisted",
   "GET /sandworm/notebooks/:workspaceId/:documentId/view":
     "A screen: it draws a research notebook in the chat. An agent reads one with Sandworm's get_notebook, get_dashboard and get_run_results",
   "GET /sandworm/mcp-access":

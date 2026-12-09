@@ -9,6 +9,12 @@ export type NotebookLink = NotebookRef & { url: string };
 
 export const isNotebookLink = (url: string) => url.match(NOTEBOOK) !== null;
 
+/// The notebook a Sandworm link leads to, or nothing when it leads to none
+export function readNotebookRef(url: string): NotebookRef | undefined {
+  const [link] = findNotebookLinks(url);
+  return link && { workspaceId: link.workspaceId, documentId: link.documentId };
+}
+
 const findNotebookLinks = (text: string): NotebookLink[] =>
   [...text.matchAll(NOTEBOOK)].map(([url, workspaceId, documentId]) => ({
     url,

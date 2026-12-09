@@ -17,6 +17,13 @@ const MAIN_BUTTON = buttonVariants({
   size: "compact",
   className: "h-9 gap-2 px-4 disabled:opacity-70",
 });
+// The same words as the window it opens
+const TRADE_LABEL = "Review and trade";
+const SECOND_BUTTON = buttonVariants({
+  intent: "outline",
+  size: "compact",
+  className: "h-9 gap-2 px-4 disabled:opacity-70",
+});
 
 type DraftHeaderProps = {
   id: string;
@@ -31,11 +38,15 @@ type DraftHeaderProps = {
     isBusy: boolean;
     isBlocked: boolean;
   };
-  // What takes the main button's place once the results are in
+  // Trading with nothing backtested yet, while the rules are set: marks it ready, then opens the same Review and trade window. Only a
+  // strategy the person made can be traded.
+  trade?: { onTrade: () => void; isBusy: boolean; isBlocked: boolean };
+  // What takes the main button's place once it is ready to trade
   actions?: ReactNode;
 };
 
-// The head of a strategy that is being made: where it has got to, what it is, and at most two buttons: Manage and the one thing to do next
+// The head of a strategy that is being made: where it has got to, what it is, Manage, and what to do next. Review and trade is always the
+// main button, in the same place, as trading is what moves money; Run backtest sits beside it, outlined, while the rules are set.
 export function DraftHeader({
   id,
   name,
@@ -43,6 +54,7 @@ export function DraftHeader({
   phase,
   status,
   confirm,
+  trade,
   actions,
 }: DraftHeaderProps) {
   return (
@@ -89,12 +101,33 @@ export function DraftHeader({
             type="button"
             onClick={confirm.onConfirm}
             disabled={confirm.isBusy || confirm.isBlocked}
-            className={MAIN_BUTTON}
+            className={SECOND_BUTTON}
           >
             {confirm.isBusy && (
               <PiCircleNotch aria-hidden="true" className="animate-spin" />
             )}
             {confirm.label}
+          </button>
+        )}
+        {phase === "rules" && trade && (
+          <button
+            type="button"
+            onClick={trade.onTrade}
+            disabled={trade.isBusy || trade.isBlocked}
+            className={MAIN_BUTTON}
+          >
+            {TRADE_LABEL}
+          </button>
+        )}
+        {/* Kept in its place while the backtest runs, so the way to trade never moves */}
+        {phase === "researching" && isReal && (
+          <button
+            type="button"
+            disabled
+            title="Wait for the backtest to finish"
+            className={MAIN_BUTTON}
+          >
+            {TRADE_LABEL}
           </button>
         )}
         {actions}

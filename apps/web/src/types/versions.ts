@@ -58,3 +58,26 @@ export type Backtests = { backtests: BacktestLine[] };
 
 // One backtest whole (GET /strategies/:id/backtests/:runId), to read an earlier one as it was
 export type Backtest = BacktestLine & { result?: ResearchResult };
+
+// What one version's card shows, the same for rules, backtests and reports
+export type VersionLink = { label: string; url: string };
+
+export type VersionItemProps = {
+  label: string;
+  isCurrent: boolean;
+  day: string;
+  // How it stands, on the right of its first line
+  status: string;
+  stocks: string[];
+  rules: string[];
+  // What changed from the one before, when it is said
+  changes?: string;
+  findings?: {
+    headline?: string;
+    verdict?: string;
+    metrics?: { label: string; value: string }[];
+  };
+  links: VersionLink[];
+  // The button that moves to it, when it can be moved to
+  move?: { label: string; isBusy: boolean; onMove: () => void };
+};

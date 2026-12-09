@@ -13,8 +13,7 @@ import { RulesList } from "@/components/Rules/RulesList";
 import { RulesWatcher } from "@/components/Rules/RulesWatcher";
 import { RevisionNotice } from "@/components/Strategy/RevisionNotice";
 import { Card } from "@/components/ui/card";
-import { BacktestVersions } from "@/components/Versions/BacktestVersions";
-import { VersionsPanel } from "@/components/Versions/VersionsPanel";
+import { Versions } from "@/components/Versions/Versions";
 import {
   REPORT_ACTIONS,
   RESEARCH_ACTIONS,
@@ -50,9 +49,9 @@ export async function DraftWorkspace({ portfolio }: { portfolio: Portfolio }) {
     getSession(),
     getOwnStrategy(portfolio.id),
   ]);
-  // A purchase nobody has asked to research gets one card, not the rules and report: there are no results to show for it
-  // A bare order to buy has no summary: there was no goal or horizon to read
-  const isPlainPurchase = own?.summary.length === 0 || own?.stage === "ready";
+  // A bare order to buy gets one card, not the rules and report: it has no summary, as there was no goal or horizon to read. A strategy
+  // bought without a backtest keeps its page, and buys through the same window as one that was backtested.
+  const isPlainPurchase = own?.summary.length === 0;
   if (own && !own.research && isPlainPurchase)
     return <QuickBuyWorkspace portfolio={portfolio} own={own} />;
   const real = Boolean(own);
@@ -125,7 +124,7 @@ export async function DraftWorkspace({ portfolio }: { portfolio: Portfolio }) {
             // One element: the notice slot takes a single child
             <div className="flex flex-col gap-3">
               {own.basedOn && <RevisionNotice basedOn={own.basedOn} />}
-              <VersionsPanel strategyId={own.id} isTrading={false} />
+              <Versions strategyId={own.id} kind="rules" isTrading={false} />
             </div>
           )
         }
@@ -169,28 +168,20 @@ export async function DraftWorkspace({ portfolio }: { portfolio: Portfolio }) {
         backtest={
           result &&
           own && (
-            <BacktestVersions
-              strategyId={own.id}
-              amount={own.budget}
-              show="backtest"
-            >
+            <Versions strategyId={own.id} kind="backtest" amount={own.budget}>
               <ResearchResultView
                 result={result}
                 amount={own.budget}
                 show="backtest"
               />
-            </BacktestVersions>
+            </Versions>
           )
         }
         report={
           result && own ? (
-            <BacktestVersions
-              strategyId={own.id}
-              amount={own.budget}
-              show="report"
-            >
+            <Versions strategyId={own.id} kind="report" amount={own.budget}>
               <ReportSummary id={own.id} result={result} amount={own.budget} />
-            </BacktestVersions>
+            </Versions>
           ) : (
             // One element, not a fragment: a fragment of several children comes across to the client as a list with no keys
             <div className="flex flex-col gap-4">

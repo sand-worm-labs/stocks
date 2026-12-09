@@ -5,6 +5,7 @@ import {
   Fragment,
   type ReactNode,
   useCallback,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -21,6 +22,7 @@ import { StrategyNotebook } from "@/components/Notebook/StrategyNotebook";
 
 import { RESEARCH_EVENT } from "@/constants/research";
 import { type Tone } from "@/constants/tone";
+import { OPEN_BUY_EVENT } from "@/constants/trade";
 import { useIdeaCoverage } from "@/hooks/use-idea-coverage";
 import { useResearchThread } from "@/hooks/use-research-thread";
 import { formatCount } from "@/lib/format";
@@ -127,6 +129,13 @@ export function ModelWorkspace({
   const [confirming, setConfirming] = useState(false);
   const [skipping, setSkipping] = useState(false);
   const [isStopped, setStopped] = useState(false);
+  // Buying without a backtest opens the buy window once the page has the orders it planned
+  const isBuyWanted = useRef(false);
+  useEffect(() => {
+    if (!isBuyWanted.current || stage !== "ready") return;
+    isBuyWanted.current = false;
+    window.dispatchEvent(new Event(OPEN_BUY_EVENT));
+  }, [stage]);
 
   // The research is done: kept, then shown. If it can't be kept the page stays as it is, and a reload picks the research up again.
   const finish = useCallback(async () => {
@@ -168,13 +177,14 @@ export function ModelWorkspace({
     }
   };
 
-  // The other way on from the rules: buy what they describe, with nothing researched
+  // The other way on from the rules: buy what they describe, with nothing researched, in the same window as after a backtest
   const handleBuyNow = async () => {
     if (phase !== "rules" || confirming) return;
     setConfirming(true);
     try {
       await skipResearch(id);
-      // The page comes back as the purchase card, so no phase is moved here
+      isBuyWanted.current = true;
+      // The page comes back ready, with the orders to buy, so no phase is moved here
       router.refresh();
     } catch (error) {
       toast.error("Couldn't get it ready to buy", {
@@ -279,25 +289,14 @@ export function ModelWorkspace({
       <section aria-label="Rules" className="flex flex-col gap-3">
         {phase === "rules" ? (
           <>
-            <div className="flex min-h-9 flex-wrap items-center gap-x-3">
-              {/* Only what stands in the way of confirming */}
-              <span className="text-ink-400 text-sm">
+            {/* Only what stands in the way of confirming or buying */}
+            {(!hasStocks || !hasBudget) && (
+              <p className="text-ink-400 text-sm">
                 {!hasStocks
                   ? "Say what to invest in first."
-                  : !hasBudget && "Set a budget to go on."}
-              </span>
-              {/* A backtest is optional, so there is a way past it that isn't one of the header's buttons */}
-              {real && (
-                <button
-                  type="button"
-                  onClick={handleBuyNow}
-                  disabled={confirming || !hasStocks || !hasBudget}
-                  className="text-ink-400 hover:text-ink-100 ml-auto text-sm underline underline-offset-4 disabled:opacity-50"
-                >
-                  Buy without backtest
-                </button>
-              )}
-            </div>
+                  : "Set a budget to go on."}
+              </p>
+            )}
             {rules}
           </>
         ) : (
@@ -359,7 +358,18 @@ export function ModelWorkspace({
               isBusy: confirming,
               isBlocked: !hasStocks || !hasBudget,
             }}
-            actions={isReportShown && buy}
+            // A backtest is optional, so trading is always beside it
+            trade={
+              real
+                ? {
+                    onTrade: () => void handleBuyNow(),
+                    isBusy: confirming,
+                    isBlocked: !hasStocks || !hasBudget,
+                  }
+                : undefined
+            }
+            // Ready to trade with or without a backtest, and bought through the same window either way
+            actions={phase === "ready" && (isReportShown || real) && buy}
           />
         }
         sources={

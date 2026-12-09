@@ -22,3 +22,6 @@ export const ADD_FUNDS_CHOICES = [
   { value: 1000, label: "1,000 USDC" },
   { value: 5000, label: "5,000 USDC" },
 ];
+
+// Sent on the window to open the Review and trade window, from a button that isn't its own (Buy without backtest)
+export const OPEN_BUY_EVENT = "sandworm:open-buy";

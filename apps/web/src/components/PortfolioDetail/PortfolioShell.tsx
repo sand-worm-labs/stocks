@@ -7,7 +7,7 @@ import { StrategyNotebook } from "@/components/Notebook/StrategyNotebook";
 import { StrategyManage } from "@/components/Strategy/StrategyManage";
 import { PriceWarnings } from "@/components/Trading/PriceWarnings";
 import { RecordPendingTrade } from "@/components/Trading/RecordPendingTrade";
-import { VersionsPanel } from "@/components/Versions/VersionsPanel";
+import { Versions } from "@/components/Versions/Versions";
 import { SourcesPanel } from "@/components/Workspace/SourcesPanel";
 import { getLiveScript } from "@/lib/agent/source";
 import { computePortfolioValue } from "@/lib/portfolios/portfolio";
@@ -93,7 +93,8 @@ export async function PortfolioShell({
       />
       <PriceWarnings portfolios={[portfolio]} />
       {portfolio.own && (
-        <VersionsPanel
+        <Versions
+          kind="rules"
           strategyId={portfolio.id}
           isTrading={portfolio.status !== "draft"}
         />

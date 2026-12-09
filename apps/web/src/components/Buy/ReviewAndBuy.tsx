@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { buttonVariants } from "@/components/Button/Button";
 import { RecordPendingTrade } from "@/components/Trading/RecordPendingTrade";
@@ -10,6 +10,7 @@ import {
   DialogDescription,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { OPEN_BUY_EVENT } from "@/constants/trade";
 
 import { BuyReview, type BuyReviewProps } from "./BuyReview";
 
@@ -26,6 +27,13 @@ export function ReviewAndBuy({
   ...review
 }: ReviewAndBuyProps) {
   const [open, setOpen] = useState(defaultOpen);
+
+  // Buying without a backtest opens this same window, so there is one way to buy whichever way the person came
+  useEffect(() => {
+    const openIt = () => setOpen(true);
+    window.addEventListener(OPEN_BUY_EVENT, openIt);
+    return () => window.removeEventListener(OPEN_BUY_EVENT, openIt);
+  }, []);
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>

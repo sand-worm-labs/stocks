@@ -65,16 +65,19 @@ const show = (props: {
   );
 
 describe("the report taking its place when research is done", () => {
-  it.each(["researching", "ready"] as const)(
-    "shows nothing in its place while a real run is %s and the page doesn't have it yet",
-    stage => {
-      show({ stage, hasResult: false });
-      expect(screen.queryByText("The real report")).not.toBeInTheDocument();
-      expect(
-        screen.queryByRole("button", { name: "Buy" })
-      ).not.toBeInTheDocument();
-    }
-  );
+  it("shows no report and no way to buy while the backtest runs", () => {
+    show({ stage: "researching", hasResult: false });
+    expect(screen.queryByText("The real report")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Buy" })
+    ).not.toBeInTheDocument();
+  });
+
+  it("can be bought without a backtest: no report, but the same way to buy", () => {
+    show({ stage: "ready", hasResult: false });
+    expect(screen.queryByText("The real report")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Buy" })).toBeInTheDocument();
+  });
 
   it("shows the report once it has arrived", () => {
     show({ stage: "ready", hasResult: true });

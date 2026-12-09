@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 
 import { AgentWorkspace } from "@/components/Agent/AgentWorkspace";
-import { FlowLayout } from "@/components/Flow/FlowLayout";
-import { PortfolioBreadcrumb } from "@/components/Flow/PortfolioBreadcrumb";
+import { BackLink } from "@/components/BackLink/BackLink";
+import { PageTabs } from "@/components/Flow/PageTabs";
 import { StrategyNotebook } from "@/components/Notebook/StrategyNotebook";
 import { StrategyManage } from "@/components/Strategy/StrategyManage";
 import { PriceWarnings } from "@/components/Trading/PriceWarnings";
@@ -19,6 +19,7 @@ import type { Portfolio } from "@/types/portfolios";
 import type { PortfolioTab } from "@/types/ui";
 import { AddFundsDialog } from "./AddFundsDialog";
 import { PortfolioHeader } from "./PortfolioHeader";
+import { PortfolioTabs } from "./PortfolioTabs";
 import { SellDialog } from "./SellDialog";
 
 export async function PortfolioShell({
@@ -37,20 +38,54 @@ export async function PortfolioShell({
   ]);
   const { mode, chain } = session.network;
 
+  // A strategy that is trading or closed is read as a market is: a header, then tabs, the chat one of them. The studio is for making one.
   return (
-    <FlowLayout
-      steps={
-        <>
-          <PortfolioBreadcrumb name={portfolio.name} />
+    <PageTabs
+      // As on a market's page: the way back, then what the strategy is and what can be done with it, above the tabs so every tab has it
+      title={
+        <div className="flex flex-col gap-6">
+          <BackLink route="portfolios" />
           {portfolio.own && <RecordPendingTrade strategyId={portfolio.id} />}
-        </>
+          <PortfolioHeader
+            portfolio={portfolio}
+            mode={mode}
+            chain={chain}
+            actions={
+              <>
+                {portfolio.status === "live" && (
+                  <>
+                    <AddFundsDialog
+                      portfolios={[portfolio]}
+                      cap={findMaxWeight(rules) ?? 1}
+                    />
+                    <SellDialog portfolio={portfolio} pickable mode={mode} />
+                  </>
+                )}
+                {portfolio.own && (
+                  <StrategyManage
+                    id={portfolio.id}
+                    name={portfolio.name}
+                    status={portfolio.status}
+                    stocks={portfolio.holdings.length}
+                    value={
+                      (computePortfolioValue(portfolio) ?? 0) - portfolio.cash
+                    }
+                    cash={portfolio.cash}
+                    isWallet={portfolio.trading === "wallet"}
+                  />
+                )}
+              </>
+            }
+          />
+        </div>
       }
-      aside={
+      chat={
         <AgentWorkspace
           script={script}
           strategyId={portfolio.own ? portfolio.id : undefined}
         />
       }
+      links={<PortfolioTabs portfolioId={portfolio.id} current={current} />}
       sources={
         portfolio.own && (
           <SourcesPanel
@@ -61,38 +96,9 @@ export async function PortfolioShell({
         )
       }
     >
-      <PortfolioHeader
-        portfolio={portfolio}
-        current={current}
-        mode={mode}
-        chain={chain}
-        actions={
-          <>
-            {portfolio.status === "live" && (
-              <>
-                <AddFundsDialog
-                  portfolios={[portfolio]}
-                  cap={findMaxWeight(rules) ?? 1}
-                />
-                <SellDialog portfolio={portfolio} pickable mode={mode} />
-              </>
-            )}
-            {portfolio.own && (
-              <StrategyManage
-                id={portfolio.id}
-                name={portfolio.name}
-                status={portfolio.status}
-                stocks={portfolio.holdings.length}
-                value={(computePortfolioValue(portfolio) ?? 0) - portfolio.cash}
-                cash={portfolio.cash}
-                isWallet={portfolio.trading === "wallet"}
-              />
-            )}
-          </>
-        }
-      />
       <PriceWarnings portfolios={[portfolio]} />
-      {portfolio.own && (
+      {/* The rules' versions are read with the rules */}
+      {portfolio.own && current === "rules" && (
         <Versions
           kind="rules"
           strategyId={portfolio.id}
@@ -101,7 +107,9 @@ export async function PortfolioShell({
       )}
       {children}
       {/* Research asked for in the chat of a strategy that is already running */}
-      {portfolio.own && <StrategyNotebook strategyId={portfolio.id} />}
-    </FlowLayout>
+      {portfolio.own && current === "overview" && (
+        <StrategyNotebook strategyId={portfolio.id} />
+      )}
+    </PageTabs>
   );
 }

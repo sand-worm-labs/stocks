@@ -8,12 +8,8 @@ import { formatCount } from "@/lib/format";
 import type { Portfolio } from "@/types/portfolios";
 import type { Session } from "@/types/session";
 
-import type { PortfolioTab } from "@/types/ui";
-import { PortfolioTabs } from "./PortfolioTabs";
-
 type PortfolioHeaderProps = {
   portfolio: Portfolio;
-  current: PortfolioTab;
   actions?: ReactNode;
   mode: Session["network"]["mode"];
   chain: string;
@@ -21,12 +17,11 @@ type PortfolioHeaderProps = {
 
 export function PortfolioHeader({
   portfolio,
-  current,
   actions,
   mode,
   chain,
 }: PortfolioHeaderProps) {
-  const { id, name, brief, status, startedAt, holdings } = portfolio;
+  const { name, brief, status, startedAt, holdings } = portfolio;
 
   return (
     <header className="flex flex-col gap-4">
@@ -54,7 +49,6 @@ export function PortfolioHeader({
         </div>
         {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
       </div>
-      <PortfolioTabs portfolioId={id} current={current} />
     </header>
   );
 }

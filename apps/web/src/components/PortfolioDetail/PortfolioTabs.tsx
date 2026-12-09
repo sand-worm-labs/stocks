@@ -1,6 +1,8 @@
 import { AppLink } from "@/components/AppLink/AppLink";
 
 import type { RouteId } from "@/config/routes";
+import { TAB } from "@/constants/tabs";
+import { cn } from "@/lib/utils";
 import type { PortfolioTab } from "@/types/ui";
 
 const TABS: { id: PortfolioTab | "report"; route: RouteId; label: string }[] = [
@@ -17,18 +19,20 @@ export function PortfolioTabs({
   portfolioId: string;
   current: PortfolioTab;
 }) {
+  // In the row with Sources and Chat. The current page looks chosen only while the page, not one of those, is shown.
   return (
-    <nav
-      aria-label="Strategy"
-      className="border-border-secondary dark:border-border-tertiary flex gap-1 border-b"
-    >
+    <nav aria-label="Strategy pages" className="flex gap-1">
       {TABS.map(({ id, route, label }) => (
         <AppLink
           key={id}
           route={route}
           slug={portfolioId}
           isCurrent={id === current}
-          className="text-ink-400 hover:text-ink-100 aria-[current=page]:text-ink-100 aria-[current=page]:border-ink-100 -mb-px border-b-2 border-transparent px-3 py-2 text-sm font-medium transition-colors"
+          className={cn(
+            TAB,
+            "text-ink-400 hover:text-ink-100 border-transparent",
+            "group-data-[shown=true]/links:aria-[current=page]:border-ink-100 group-data-[shown=true]/links:aria-[current=page]:text-ink-100"
+          )}
         >
           {label}
         </AppLink>

@@ -4,7 +4,7 @@
 #
 #   DOMAIN        web          ws.DOMAIN   realtime (market and chat sockets)
 #   api.DOMAIN    api          mcp.DOMAIN  mcp
-#   agent and the database are internal only.
+#   agent, gas-keeper and the database are internal only.
 #
 # Settings: stack/.env.example, entered in Coolify (never in git).
 x-pull: &pull
@@ -145,6 +145,13 @@ services:
       api:
         condition: service_healthy
     mem_limit: 512m
+
+  # Internal: keeps the testnet wallets in WATCHED_ADDRESSES funded from Coinbase's faucet
+  gas-keeper:
+    <<: *pull
+    image: ghcr.io/sand-worm-labs/stocks-gas-keeper:${IMAGE_TAG:?}
+    command: ["node", "node_modules/tsx/dist/cli.mjs", "src/index.ts"]
+    mem_limit: 192m
 
 volumes:
   db-data:

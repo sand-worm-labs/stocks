@@ -7,8 +7,8 @@ Stocks ~1.5-2.5 GB). Adapted from sandworm-web's `deployment/coolify`.
 ```
 deployment/
   server/bootstrap.sh        fresh Ubuntu → Coolify host (firewall, swap, fail2ban, Coolify)
-  docker/app.Dockerfile      web, mcp, agent (one recipe, APP_DIR build arg); the api has apps/api/Dockerfile
-  stack/docker-compose.yml   the product: database, api, web, realtime, mcp, agent, Traefik routing
+  docker/app.Dockerfile      web, mcp, agent, gas-keeper (one recipe, APP_DIR build arg); the api has apps/api/Dockerfile
+  stack/docker-compose.yml   the product: database, api, web, realtime, mcp, agent, gas-keeper, Traefik routing
   stack/.env.example         every setting the stack reads
   down/                      the maintenance page, its own resource: up while the stack is down
 .github/workflows/images.yml build → GHCR → deploy on Coolify
@@ -20,7 +20,7 @@ deployment/
 | `api.DOMAIN` | api |
 | `ws.DOMAIN` | realtime (market and chat sockets) |
 | `mcp.DOMAIN` | mcp |
-| (internal) | agent, database |
+| (internal) | agent, gas-keeper, database |
 
 The api runs its migrations when it starts. The testnet market maker is not
 part of the stack: run it from a laptop (`apps/market-maker`).

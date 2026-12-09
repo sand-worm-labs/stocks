@@ -5,6 +5,7 @@ packages:
   - apps/api
   - apps/mcp
   - apps/agent
+  - apps/gas-keeper
 
 # pnpm reads overrides only here in a workspace; they were in apps/web/package.json
 overrides:

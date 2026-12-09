@@ -1,0 +1,32 @@
+{
+  "name": "@sandworm/stocks-gas-keeper",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.33.0",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "description": "Keeps our testnet wallets (the market maker's above all) holding at least 0.01 Base Sepolia ETH, by asking Coinbase's faucet for more whenever one falls below it.",
+  "scripts": {
+    "start": "tsx --env-file-if-exists=.env src/index.ts",
+    "serve": "while true; do tsx --env-file-if-exists=.env src/index.ts; echo 'The gas keeper stopped; starting it again'; sleep 5; done",
+    "dev": "while true; do tsx watch --env-file-if-exists=.env src/index.ts; echo 'The gas keeper stopped; starting it again'; sleep 5; done",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
+    "format:check": "prettier --check \"src/**/*.ts\" \"test/**/*.ts\""
+  },
+  "dependencies": {
+    "@coinbase/cdp-sdk": "1.62.0",
+    "tsx": "^4.20.6",
+    "viem": "^2.58.6",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "prettier": "^3.10.1",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.4"
+  }
+}

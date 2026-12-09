@@ -78,7 +78,7 @@ fi
 # ─── DEPENDENCIES ────────────────────────────────────────────────────────────
 echo "▶ Checking node_modules..."
 # The apps are one pnpm workspace (pnpm-workspace.yaml), so one install at the top gives every app its packages
-for dir in . apps/web apps/api apps/mcp apps/agent; do
+for dir in . apps/web apps/api apps/mcp apps/agent apps/gas-keeper; do
   [ -d "$dir/node_modules" ] || { echo "  Installing..."; pnpm install; break; }
 done
 

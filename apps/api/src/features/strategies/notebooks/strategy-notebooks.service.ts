@@ -87,8 +87,7 @@ export class StrategyNotebooks {
         return await this.nest(sandworm, strategy, folder, kind, title);
       } catch (error) {
         if (!isRefusal(error)) throw error;
-        // What was in a deleted folder went with it, so all of it is forgotten
-        await this.rows.delete({ strategyId: strategy.id });
+        // Nothing is forgotten: a new folder is made below, and each version keeps the notebooks it had
       }
     }
 

@@ -86,10 +86,10 @@ const url = process.env.TEST_DATABASE_URL;
     );
   });
 
-  it("starts a new folder when Sandworm no longer takes the old one", async () => {
+  it("starts a new folder when Sandworm no longer takes the old one, and forgets none of the notebooks", async () => {
     const sandworm = fakeSandworm();
     const kept = notebooks();
-    await kept.open(sandworm, STRATEGY, "research");
+    const research = await kept.open(sandworm, STRATEGY, "research");
     const old = await kept.find(STRATEGY.id, "folder");
     sandworm.createNotebook.mockRejectedValueOnce(
       new SandwormError("Parent not found")
@@ -99,7 +99,7 @@ const url = process.env.TEST_DATABASE_URL;
 
     const folder = await kept.find(STRATEGY.id, "folder");
     expect(folder?.id).not.toBe(old?.id);
-    expect(await kept.find(STRATEGY.id, "research")).toBeUndefined();
+    expect(await kept.find(STRATEGY.id, "research")).toEqual(research);
   });
 
   it("keeps the folder when Sandworm can't be reached", async () => {

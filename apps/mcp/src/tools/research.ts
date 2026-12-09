@@ -21,7 +21,7 @@ export function addResearchTools(server: McpServer, api: Api) {
   addTool(
     server,
     "buy_without_research",
-    "Make a strategy ready to buy with no research and no backtest: its stocks in equal parts. This is the normal way for someone who just wants to buy and hold. `amount` is the USDC to put in, only as the person said it. Nothing is bought: the person presses Buy in the app and signs with their wallet.",
+    "Make a strategy ready to buy with no research and no backtest: its stocks in equal parts. This is the normal way for someone who just wants to buy and hold. `amount` is the USDC to put in, only as the person said it. Nothing is bought yet: follow it with propose_trade, which puts the buy in their chat to confirm with one press and sign in their wallet.",
     { strategyId, amount: z.number().positive().optional() },
     ({ strategyId: id, amount }) =>
       api.post(`/strategies/${path(id)}/skip-research`, { amount })

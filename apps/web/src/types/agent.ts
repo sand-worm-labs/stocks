@@ -89,6 +89,14 @@ export type QuestionsStatus =
   | "superseded"
   | "locked";
 
+// What the agent asked to be traded; the prices are the pools' at the moment it is signed
+export type WalletTrade = {
+  action: "buy" | "sell" | "close" | "rebalance";
+  amount?: number;
+  symbols?: string[];
+  share?: number;
+};
+
 export type AgentBlock =
   | { type: "text"; text: string }
   // Something that went wrong, on the screen's side or in answering. It isn't an answer, so it isn't drawn as one.
@@ -130,6 +138,8 @@ export type AgentBlock =
       rows: StrategyRow[];
       status: ProposalStatus;
       confirmLabel: string;
+      // Set when the card is a trade for the person's wallet to sign, which the card does itself
+      trade?: WalletTrade;
     };
 
 // `at` is when it was said, once the API has kept it

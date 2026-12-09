@@ -42,6 +42,7 @@ export const TOOL_FOR = {
   "POST /strategies/:id/research": "submit_research",
   "POST /strategies/:id/research/log": "log_research",
   "POST /strategies/:id/agent/reply": "save_reply",
+  "POST /strategies/:id/agent/trades": "propose_trade",
   "POST /strategies/:id/agent/notebooks": "open_strategy_notebook",
   "POST /strategies/:id/agent/research-notes": "add_to_research",
   "POST /strategies/:id/share": "share_report",
@@ -113,7 +114,7 @@ export const NOT_FOR_AGENTS = {
   "POST /strategies/:id/agent/log":
     "The MCP server's own mirror of what an agent did, told to the chat after each tool call; an agent doesn't call it, it just uses the tools",
   "POST /strategies/:id/wallet-trade/plan":
-    "Buying, selling and closing with real test USDC is signed by the person's own wallet in the app, which an agent can't do for them",
+    "Buying, selling and closing with real test USDC is signed by the person's own wallet in the app, which an agent can't do for them. It sets the trade up with propose_trade, and the person confirms it",
   "POST /strategies/:id/wallet-trade/confirm":
     "Records a transaction the person's wallet has just sent from the app",
   "GET /sandworm/notebooks/:workspaceId/:documentId/view":

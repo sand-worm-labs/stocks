@@ -15,6 +15,8 @@ export class StrategyVersion {
   @Column("jsonb", { nullable: true }) focus: Json | null;
   @Column("numeric", { precision: 24, scale: 6, transformer: numeric })
   budget: number;
+  // What a strategy made ready to buy without research would buy. With research the orders are kept with its run.
+  @Column("jsonb", { nullable: true }) orders: Json[] | null;
   @CreateDateColumn({ name: "created_at", type: "timestamptz" })
   createdAt: Date;
 }

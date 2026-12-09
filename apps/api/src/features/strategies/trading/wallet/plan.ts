@@ -50,7 +50,7 @@ import { marketSymbol } from "@/features/money/venue-prices";
 import { RULE_TYPE } from "@/features/strategies/rules/rules.constants";
 
 // A wallet may hold this much less of a stock than the ledger says, from rounding, and still sell "all" of it
-const ROUNDING_UNITS = 10n;
+export const ROUNDING_UNITS = 10n;
 
 const wallet = z.string().regex(/^0x[a-fA-F0-9]{40}$/);
 const amount = z.number().positive().finite().max(TESTNET_DEPOSIT_MAX);
@@ -79,6 +79,8 @@ export const planSchema = z.discriminatedUnion("action", [
   }),
   // Everything it holds, to close it
   z.object({ action: z.literal(TRADE_ACTION.close), wallet, slippageBps }),
+  // What it holds put back inside its cap and its band: what has drifted past them sold, and what that frees spent on what is under its target
+  z.object({ action: z.literal(TRADE_ACTION.rebalance), wallet, slippageBps }),
 ]);
 
 export type PlanRequest = z.infer<typeof planSchema>;
@@ -87,13 +89,20 @@ export type PlanRequest = z.infer<typeof planSchema>;
 export const toTradeRef = (strategyId: string): Hex =>
   keccak256(toBytes(strategyId));
 
-type Wanted = { symbol: string; token: Address; pool: Pool; amountIn: bigint };
+export type Wanted = {
+  symbol: string;
+  token: Address;
+  pool: Pool;
+  amountIn: bigint;
+};
 
-const toUsdcUnits = (value: number) =>
+export const toUsdcUnits = (value: number) =>
   parseUnits(value.toFixed(USDC_DECIMALS), USDC_DECIMALS);
-const asUsdc = (value: bigint) => Number(formatUnits(value, USDC_DECIMALS));
-const asStock = (value: bigint) => Number(formatUnits(value, STOCK_DECIMALS));
-const refuse = (
+export const asUsdc = (value: bigint) =>
+  Number(formatUnits(value, USDC_DECIMALS));
+export const asStock = (value: bigint) =>
+  Number(formatUnits(value, STOCK_DECIMALS));
+export const refuse = (
   message: string,
   status: StrategyError["status"] = 422
 ): never => {
@@ -101,7 +110,7 @@ const refuse = (
 };
 
 // The token and pool of each stock named, refused if the market has none for one of them
-async function findStockMarkets(chain: StockChain, names: string[]) {
+export async function findStockMarkets(chain: StockChain, names: string[]) {
   const tokens = await chain.tokens();
   return Promise.all(
     names.map(async symbol => {
@@ -116,7 +125,7 @@ async function findStockMarkets(chain: StockChain, names: string[]) {
   );
 }
 
-function checkWallet({ funding }: StrategyRecord, from: Address) {
+export function checkWallet({ funding }: StrategyRecord, from: Address) {
   if (funding?.from && funding.from.toLowerCase() !== from.toLowerCase())
     refuse(
       `This strategy was bought from ${funding.from}. Connect that wallet to trade it`,
@@ -134,9 +143,14 @@ async function spendOf(
   if (record.status === "draft") {
     if (record.stage !== "ready") refuse("It isn't ready to trade", 409);
     const { plan, holdings } = fill(record, total);
+    if (plan === 0)
+      refuse(
+        "It has no stocks lined up to buy yet. Open the strategy and press Review and trade again, or ask the agent to make it ready to buy",
+        409
+      );
     if (total > plan + 0.005)
       refuse(
-        `The plan spends ${plan.toFixed(2)} USDC. Edit the rules to spend more`,
+        `This strategy's budget is ${plan.toFixed(2)} USDC. Raise the budget in its rules to put in more`,
         400
       );
     return holdings.map(({ symbol, cost }) => ({ symbol, spend: cost }));
@@ -260,7 +274,7 @@ async function sellLegs(
 }
 
 // What the rules about buying are checked against: this buy, and what is already in
-function toPurchase(
+export function toPurchase(
   record: StrategyRecord,
   amount: number,
   quoted: { symbol: string; amountIn: bigint; amountOut: bigint }[]
@@ -277,7 +291,7 @@ function toPurchase(
 }
 
 // The fewest tokens a buy may hand over: what the slippage allows, or more when a limit price asks for it
-function computeLeastOut(
+export function computeLeastOut(
   { rules }: StrategyRecord,
   symbol: string,
   amountIn: bigint,
@@ -292,7 +306,7 @@ function computeLeastOut(
 
 // Every rule about buying must allow it. The liquidity floor is checked last and alone, so the person is asked about a thin pool only when
 // nothing else stands in the way, and their yes lifts that rule for this buy only. A stock with no pool on Base is asked about too.
-function checkBuyRules(
+export function checkBuyRules(
   rules: StrategyRecord["rules"],
   purchase: Parameters<typeof findBuyRefusal>[1],
   stocks: Listed[],
@@ -317,6 +331,36 @@ function checkBuyRules(
   if (thin) throw new ThinPoolError(thin);
 }
 
+// A transaction the wallet is to send. `isTrade` marks one that trades, which the app records when it is mined, apart from the leave that comes first.
+export type WalletCall = {
+  to: Address;
+  data: Hex;
+  label: string;
+  isTrade?: boolean;
+};
+
+// The leave the basket needs to take what is spent, for each token that doesn't have it yet
+export async function findApprovals(
+  chain: StockChain,
+  from: Address,
+  spent: { token: Address; label: string; need: bigint }[]
+): Promise<WalletCall[]> {
+  const approvals = await Promise.all(
+    spent.map(async ({ token, label, need }) => {
+      const allowed = await chain.allowance(token, from, TEST_MARKET.basket);
+      if (allowed >= need) return undefined;
+      // Without limit, so it is asked once: the basket can only ever take from the wallet that is calling it
+      const data = encodeFunctionData({
+        abi: erc20Abi,
+        functionName: "approve",
+        args: [TEST_MARKET.basket, maxUint256],
+      });
+      return { to: token, data, label: `Allow trading ${label}` };
+    })
+  );
+  return approvals.filter(call => call !== undefined);
+}
+
 // What a trade would do, and the transactions the person's wallet has to send for it, in order. Nothing is sent or recorded here.
 export async function planTrade(
   service: StrategyService,
@@ -330,6 +374,9 @@ export async function planTrade(
   // Each stock's daily prices and pool on the real market, asked for only when a rule reads them
   listed: () => Promise<Listed[]> = async () => []
 ) {
+  // A rebalance is two trades in one plan, which planRebalanceTrade works out
+  if (request.action === TRADE_ACTION.rebalance)
+    throw new Error("A rebalance is planned by planRebalanceTrade");
   const record = await service.getOwned(ownerId, id);
   if (record.status === "closed") refuse("This strategy is closed", 409);
   if (record.status === "live" && record.funding?.mode !== "live")
@@ -407,19 +454,7 @@ export async function planTrade(
           label: symbol,
           need: amountIn,
         }));
-  const approvals = await Promise.all(
-    spent.map(async ({ token, label, need }) => {
-      const allowed = await chain.allowance(token, from, TEST_MARKET.basket);
-      if (allowed >= need) return undefined;
-      // Without limit, so it is asked once: the basket can only ever take from the wallet that is calling it
-      const data = encodeFunctionData({
-        abi: erc20Abi,
-        functionName: "approve",
-        args: [TEST_MARKET.basket, maxUint256],
-      });
-      return { to: token, data, label: `Allow trading ${label}` };
-    })
-  );
+  const approvals = await findApprovals(chain, from, spent);
 
   const deadline = BigInt(
     Math.floor(now.getTime() / 1000) + TRADE_DEADLINE_SECONDS
@@ -468,7 +503,7 @@ export async function planTrade(
 
   return {
     chainId: TRADE_CHAIN.id,
-    calls: [...approvals.filter(call => call !== undefined), trade],
+    calls: [...approvals, { ...trade, isTrade: true }] as WalletCall[],
     legs: preview,
     total: preview.reduce((sum, { usdc }) => sum + usdc, 0),
   };

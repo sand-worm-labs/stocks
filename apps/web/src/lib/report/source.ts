@@ -16,5 +16,7 @@ export async function getOrders(
   strategyId?: string
 ): Promise<Order[]> {
   const own = strategyId ? await getOwnStrategy(strategyId) : undefined;
-  return [...(own?.orders ?? ordersMockData[version])];
+  // Made-up stocks are for the demo strategies only: a real strategy with nothing lined up to buy shows nothing, not someone else's stocks
+  if (own) return [...(own.orders ?? [])];
+  return [...ordersMockData[version]];
 }

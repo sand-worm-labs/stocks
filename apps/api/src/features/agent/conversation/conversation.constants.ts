@@ -77,6 +77,9 @@ export const TITLE = {
   sellEverything: "Sell everything",
   takeOut: (amount: string) => `Take out ${amount}`,
   sell: (share: string, what: string) => `Sell ${share} of ${what}`,
+  buy: (amount: string) => `Buy ${amount}`,
+  rebalance: "Put it back in balance",
+  addFunds: (amount: string) => `Add ${amount}`,
 } as const;
 
 // A step is only ever proposed; this is said with every one
@@ -136,7 +139,7 @@ export const TEXT = {
     "This strategy is closed, so there is nothing left to move. It holds nothing.",
 
   walletTrades:
-    "This strategy trades from your wallet, so your wallet signs every move: use Add funds, Sell or Close on its page.",
+    "This strategy trades from your wallet, so your wallet signs every move. Ask me to add funds, sell or close and I will set it up for you to confirm, or use the buttons on its page.",
   addFromWallet:
     "Money goes in as real test USDC from your wallet now, and this is a simulated strategy from before that, so it takes no more.",
 
@@ -238,6 +241,36 @@ export const TEXT = {
         "I can't buy a stock from the chat. Buying spends test USDC from your wallet, which signs it on the strategy's page.",
     },
     toolIntro: "This is the step I would take.",
+    wallet: {
+      intro:
+        "Your wallet signs this, at the prices of that moment, and you see them before you do. Nothing moves until you confirm there.",
+      notReady:
+        "It has nothing lined up to buy yet. Make it ready first (buy_without_research, or confirm its rules for a backtest), then ask again. One made ready before this was kept properly needs making ready once more.",
+      closed: "This strategy is closed, so there is nothing to trade.",
+      notTrading:
+        "It isn't trading yet, so there is nothing to sell. Buy it first.",
+      nothingHeld: "It holds nothing to sell.",
+      howMuch: "How much do you want to put in, in USDC?",
+      overBudget: (plan: string) =>
+        `This strategy's budget is ${plan}. Raise the budget in its rules to put in more.`,
+      simulated:
+        "This is a simulated strategy from before trades used test USDC from a wallet. It can only be closed, from its page.",
+      buyRow: "Buy",
+      acrossRow: "Across",
+      sellRow: "Sell",
+      closeRow: "Sell everything and close",
+      nothingToPutBack:
+        "Every stock is inside its band and its cap, so there is nothing to put back.",
+      rebalanceIntro:
+        "This sells what has drifted past its band or its cap and spends what that frees on what is under its target.",
+      overCapRow: "Over its cap",
+      outOfBandRow: "Drifted past its band",
+      sellsRow: "Sells",
+      buysRow: "Buys",
+      feesRow: "Fees",
+      walletRow: "Signed by",
+      walletValue: "Your wallet",
+    },
     sellRow: (share: string, symbol: string) => `${share} of ${symbol}`,
     closeRow: (symbol: string) => `sell all of ${symbol}`,
   },
@@ -253,6 +286,8 @@ export const TEXT = {
     sold: (received: string, cash: string) =>
       `Sold. You received ${received} after fees, and ${cash} is now in cash.`,
     tool: (title: string) => `Done: ${title}.`,
+    walletTrade:
+      "Done. It was signed in your wallet and is recorded on the strategy.",
     backtestStarted: "The rules are locked and the backtest is running.",
     stocks: (count: number) => `${count} stock${count === 1 ? "" : "s"}`,
   },

@@ -81,7 +81,7 @@ export function BuyReview({
     max: plan,
     under: least => `The least you can buy is ${least.toFixed(2)} USDC`,
     over: most =>
-      `The plan spends ${most.toFixed(2)} USDC. Edit the rules to spend more`,
+      `This strategy's budget is ${most.toFixed(2)} USDC. Raise the budget in its rules to put in more`,
   });
   const scale = reading.amount === undefined ? 0 : reading.amount / plan;
   const spend = reading.amount ?? 0;

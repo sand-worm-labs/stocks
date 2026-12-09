@@ -149,6 +149,8 @@ export type WalletTradeRequest = { slippageBps?: number } & (
       amount?: number;
     }
   | { action: "close" }
+  // What has drifted past its band or its cap sold, and what that frees spent on what is under its target
+  | { action: "rebalance" }
 );
 export type WalletTradeLeg = {
   symbol: string;
@@ -161,10 +163,18 @@ export type WalletTradeLeg = {
 };
 export type WalletTradePlan = {
   chainId: number;
-  // The transactions the wallet sends, in order: any leave the trading contract needs, then the trade itself
-  calls: { to: `0x${string}`; data: `0x${string}`; label: string }[];
+  // The transactions the wallet sends, in order: any leave the trading contract needs, then the trade itself. A rebalance has two trades, each
+  // marked, and each is recorded as it is mined.
+  calls: {
+    to: `0x${string}`;
+    data: `0x${string}`;
+    label: string;
+    isTrade?: boolean;
+  }[];
   legs: WalletTradeLeg[];
   total: number;
+  // Said when part of what was asked is left out, and why
+  note?: string;
 };
 export const planWalletTrade = (
   id: string,

@@ -46,9 +46,8 @@ export function useWalletTrade(strategyId: string) {
         ...request,
         wallet: address,
       });
-      let hash = "";
       for (const [index, call] of plan.calls.entries()) {
-        const isTrade = index === plan.calls.length - 1;
+        const isTrade = call.isTrade ?? index === plan.calls.length - 1;
         const count =
           plan.calls.length > 1
             ? ` (${index + 1} of ${plan.calls.length})`
@@ -59,11 +58,10 @@ export function useWalletTrade(strategyId: string) {
           to: call.to,
           data: call.data,
         });
-        hash = sent;
         // Kept before waiting: from here the money may move whatever happens to this page
         if (isTrade)
           keepPending(strategyId, {
-            hash,
+            hash: sent,
             isClosing: request.action === "close",
           });
 
@@ -78,13 +76,16 @@ export function useWalletTrade(strategyId: string) {
             "The network turned it down, often because the price moved. Nothing was traded; try again"
           );
         }
+        // Written down as each trade is mined, so a second one that is turned down leaves the first recorded
+        if (isTrade) {
+          setStep("Recording it…");
+          await recordPending(strategyId, {
+            hash: sent,
+            isClosing: request.action === "close",
+          });
+        }
       }
 
-      setStep("Recording it…");
-      await recordPending(strategyId, {
-        hash,
-        isClosing: request.action === "close",
-      });
       announceUsdcChanged();
       router.refresh();
       return plan;

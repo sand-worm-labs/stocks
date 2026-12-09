@@ -38,7 +38,7 @@ describe("the way to deploying", () => {
 
   it("makes it ready on the sixth message, unless they refused", () => {
     const words = deployPaceWords(strategy(), 6);
-    expect(words).toContain("Call buy_without_research now");
+    expect(words).toContain("Call buy_without_research and then propose_trade");
     expect(words).toContain("said no");
   });
 
@@ -54,9 +54,9 @@ describe("the way to deploying", () => {
     );
   });
 
-  it("points to Buy once it is ready", () => {
+  it("has the buy set up for them to confirm once it is ready", () => {
     const ready = strategy({ stage: "ready" });
-    expect(deployPaceWords(ready, 3)).toContain("press Buy");
+    expect(deployPaceWords(ready, 3)).toContain("propose_trade");
   });
 
   const stopped: [string, Partial<StrategyRecord>][] = [

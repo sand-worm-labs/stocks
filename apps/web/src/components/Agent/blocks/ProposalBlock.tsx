@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 import type { AgentBlock, ProposalStatus } from "@/types/agent";
 
 import { BlockFrame } from "./BlockFrame";
+import { TradeFooter } from "./TradeFooter";
 import { useAgent } from "../AgentContext";
 
 type ProposalBlockProps = { block: Extract<AgentBlock, { type: "proposal" }> };
@@ -35,9 +36,9 @@ const OUTCOME: Record<
 };
 
 export function ProposalBlock({
-  block: { id, title, rows, status, confirmLabel },
+  block: { id, title, rows, status, confirmLabel, trade },
 }: ProposalBlockProps) {
-  const { decide } = useAgent();
+  const { decide, strategyId } = useAgent();
   const isWorking = status === "working";
   const outcome =
     status === "pending" || isWorking ? undefined : OUTCOME[status];
@@ -63,54 +64,63 @@ export function ProposalBlock({
           </div>
         ))}
       </dl>
-      <div className="border-border-secondary dark:border-border-tertiary flex items-center gap-2 border-t px-3 py-2.5">
-        {outcome && Icon && (
-          <span
-            role="status"
-            className={cn(
-              "flex items-center gap-1.5 text-[13px] font-medium",
-              outcome.className
-            )}
-          >
-            <Icon aria-hidden="true" size={15} />
-            {outcome.text}
-          </span>
-        )}
-        {(status === "pending" || isWorking) && (
-          <>
-            <button
-              type="button"
-              disabled={isWorking || !decide}
-              aria-busy={isWorking}
-              onClick={() => decide?.(id, "confirm")}
+      {trade && strategyId && status === "pending" ? (
+        <TradeFooter
+          messageId={id}
+          trade={trade}
+          confirmLabel={confirmLabel}
+          strategyId={strategyId}
+        />
+      ) : (
+        <div className="border-border-secondary dark:border-border-tertiary flex items-center gap-2 border-t px-3 py-2.5">
+          {outcome && Icon && (
+            <span
+              role="status"
               className={cn(
-                buttonVariants({ intent: "dark", size: "compact" }),
-                "gap-1.5 disabled:cursor-wait disabled:opacity-70"
+                "flex items-center gap-1.5 text-[13px] font-medium",
+                outcome.className
               )}
             >
-              {isWorking && (
-                <PiCircleNotch
-                  aria-hidden="true"
-                  size={14}
-                  className="animate-spin"
-                />
-              )}
-              {isWorking ? "Working…" : confirmLabel}
-            </button>
-            <button
-              type="button"
-              disabled={isWorking || !decide}
-              onClick={() => decide?.(id, "cancel")}
-              className={cn(
-                buttonVariants({ intent: "outline", size: "compact" }),
-                "disabled:opacity-50"
-              )}
-            >
-              Cancel
-            </button>
-          </>
-        )}
-      </div>
+              <Icon aria-hidden="true" size={15} />
+              {outcome.text}
+            </span>
+          )}
+          {(status === "pending" || isWorking) && (
+            <>
+              <button
+                type="button"
+                disabled={isWorking || !decide}
+                aria-busy={isWorking}
+                onClick={() => decide?.(id, "confirm")}
+                className={cn(
+                  buttonVariants({ intent: "dark", size: "compact" }),
+                  "gap-1.5 disabled:cursor-wait disabled:opacity-70"
+                )}
+              >
+                {isWorking && (
+                  <PiCircleNotch
+                    aria-hidden="true"
+                    size={14}
+                    className="animate-spin"
+                  />
+                )}
+                {isWorking ? "Working…" : confirmLabel}
+              </button>
+              <button
+                type="button"
+                disabled={isWorking || !decide}
+                onClick={() => decide?.(id, "cancel")}
+                className={cn(
+                  buttonVariants({ intent: "outline", size: "compact" }),
+                  "disabled:opacity-50"
+                )}
+              >
+                Cancel
+              </button>
+            </>
+          )}
+        </div>
+      )}
     </BlockFrame>
   );
 }

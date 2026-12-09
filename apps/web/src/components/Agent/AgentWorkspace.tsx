@@ -56,6 +56,8 @@ type Conversation = {
   queued?: QueuedMessage[];
   unqueue?: (id: string) => void;
   decide?: (messageId: string, decision: "confirm" | "cancel") => void;
+  // The strategy the kept conversation is about, which a trade card in it trades
+  strategyId?: string;
   answer?: (messageId: string, answers: Answer[]) => Promise<void>;
   suggestions?: string[];
   state?: ThreadState;
@@ -152,7 +154,7 @@ function StoredAgent({
         addToResearch={addToResearch}
         script={{ ...script, messages: [] }}
         intro={script.messages}
-        conversation={{ ...thread, answer, decide }}
+        conversation={{ ...thread, answer, decide, strategyId }}
         actions={actions}
       />
       <OutOfCreditDialog
@@ -188,6 +190,7 @@ function AgentPanel({
     queued = [],
     unqueue = () => {},
     decide,
+    strategyId: conversationStrategyId,
     answer,
     suggestions = [],
     state = "ready",
@@ -196,8 +199,13 @@ function AgentPanel({
   const stream = useRef<HTMLDivElement>(null);
   const [atBottom, setAtBottom] = useState(true);
   const context = useMemo(
-    () => ({ send, decide, addToResearch }),
-    [send, decide, addToResearch]
+    () => ({
+      send,
+      decide,
+      addToResearch,
+      strategyId: conversationStrategyId,
+    }),
+    [send, decide, addToResearch, conversationStrategyId]
   );
   // Nothing is drawn until the kept conversation is in, so it arrives whole and in order instead of piece by piece
   const messages =

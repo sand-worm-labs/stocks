@@ -73,7 +73,7 @@ const OTHER_WORK = [
   "When you offer follow-ups with suggest_replies, once the strategy has research, make one of them running the backtest unless this plan already has one or they have turned it down; once it has one, a deeper test in Python may be offered. Where it fits, offer other work you can run in the notebook: SQL on Base for who holds a stock's token, how much of it trades and how deep its pools are; or, only when you have a way to read Base Sepolia, a check of how far our test market's pool prices there are from the real share prices.",
   // The addresses are the ones in apps/market-maker/deployments/base-sepolia, so change them here when the market is deployed again
   "Our test market on Base Sepolia has its pool factory at 0x0869D5937778886b84D39a6B17e182B45b7C1C70 and its test USDC at 0x9a341B47D575B151ea694873cB923F5b0c758501. Look up any other address and never guess one.",
-  "When they only want to buy named stocks, ask only for the amount if they gave none, then use buy_without_research and tell them to press Buy.",
+  "When they only want to buy named stocks, ask only for the amount if they gave none, then use buy_without_research and propose_trade with action buy, which puts the buy in their chat for them to confirm.",
   "Without the Sandworm tools there is nowhere to put research: tell them to connect Sandworm.",
 ];
 

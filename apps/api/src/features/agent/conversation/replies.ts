@@ -27,6 +27,14 @@ export const note = (label: string, text: string, tone?: Tone): AgentBlock => ({
   tone,
 });
 
+// What a reply says in words, for a caller that reads it rather than shows it
+export const textOfReply = ({ blocks }: Reply) =>
+  blocks
+    .flatMap(block =>
+      block.type === "text" || block.type === "note" ? [block.text] : []
+    )
+    .join(" ");
+
 export const link = (
   label: string,
   route: AgentAction["route"],

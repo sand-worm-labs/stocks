@@ -45,6 +45,13 @@ export async function executeStep(
   step: ProposedStep,
   runTool: RunTool
 ): Promise<Reply> {
+  // Signed in the person's wallet from the card, so there is nothing left to do here but say it is done
+  if (step.kind === "wallet-trade") {
+    return reply(
+      say(TEXT.done.walletTrade),
+      offer(CHIP.howIsItDoing, CHIP.whatDoIHold)
+    );
+  }
   if (step.kind === "tool") {
     const result = await runTool(step.tool, step.args);
     return buildToolReply(step.tool, result);

@@ -7,9 +7,30 @@ import type { Api } from "../api";
 const strategyId = z.string();
 
 // What can be done to a strategy that is trading. Buying, and anything that trades a strategy bought from the person's wallet, is signed by that
-// wallet in the app, which an agent can't do for them, so there is no tool that buys. These act on simulated strategies, started before buys
-// used real test USDC, and the app refuses them for anything else.
+// wallet, which an agent can't do for them. `propose_trade` is how it is asked for: it puts the trade in the chat as a card the person confirms
+// with one press, and their wallet then signs it. The tools after it act on simulated strategies, started before buys used real test USDC, and
+// the app refuses them for anything else.
 export function addTradingTools(server: McpServer, api: Api) {
+  addTool(
+    server,
+    "propose_trade",
+    [
+      "Set up a trade for the person to confirm, and do it whenever they ask to buy, trade, add money, sell, close or rebalance. Nothing is traded and nothing is signed by you: the trade appears in their chat as a card with the amounts, they press one button and their wallet asks them to sign, at the prices of that moment.",
+      "`action` is buy (starts a strategy that is ready to buy, or puts more into one that is trading), sell, close (sells everything and ends it) or rebalance (sells what has drifted past its band or its cap and spends what that frees on what is under its target; the cap is never bought past, and nothing is needed but the action).",
+      "For buy, `amount` is the USDC to put in, as the person said it; leave it out to buy a strategy that is ready for its whole budget, which is the most it can take. For sell, `symbols` names the stocks to sell (all of what it holds when left out) and `share` is how much of them, above 0 and up to 1 (1 is all).",
+      "If the strategy can't be traded that way (it isn't ready, the amount is over its budget, it holds nothing) the answer says why instead and no card is made: tell the person that, in their words. After a card is made it shows in the chat just above your reply: say in one short sentence that it is the card above waiting for their confirm, and don't repeat its numbers.",
+    ].join(" "),
+    {
+      strategyId,
+      action: z.enum(["buy", "sell", "close", "rebalance"]),
+      amount: z.number().positive().max(100_000).optional(),
+      symbols: z.array(z.string().max(20)).max(50).optional(),
+      share: z.number().gt(0).max(1).optional(),
+    },
+    ({ strategyId: id, ...trade }) =>
+      api.post(`/strategies/${path(id)}/agent/trades`, trade)
+  );
+
   addTool(
     server,
     "change_funds",

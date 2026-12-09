@@ -75,8 +75,8 @@ import {
 import {
   PlanRequest,
   planSchema,
-  planTrade,
 } from "@/features/strategies/trading/wallet/plan";
+import { planWalletAction } from "@/features/strategies/trading/wallet/plan-action";
 
 import { ResearchChatLogService } from "./research-chat-log.service";
 import { StrategyEngine } from "./strategy-engine.service";
@@ -606,7 +606,7 @@ export class StrategiesController {
     @Param("id") id: string,
     @Body(new ZodPipe(planSchema)) body: PlanRequest
   ) {
-    return planTrade(
+    return planWalletAction(
       this.engine.steps,
       this.engine.chain,
       () => this.stocks.readPrices(),

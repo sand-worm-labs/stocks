@@ -46,11 +46,18 @@ export function QuoteLines({
     );
   if (!plan) return null;
 
+  const isMixed = new Set(plan.legs.map(({ side }) => side)).size > 1;
   const isBuy = plan.legs[0]?.side === TRADE_SIDE.buy;
+  const sold = plan.legs
+    .filter(({ side }) => side === TRADE_SIDE.sell)
+    .reduce((sum, { usdc }) => sum + usdc, 0);
+  const bought = plan.legs
+    .filter(({ side }) => side === TRADE_SIDE.buy)
+    .reduce((sum, { usdc }) => sum + usdc, 0);
 
   return (
     <dl className="text-[13px]">
-      {plan.legs.map(({ symbol, usdc, units, impact }) => (
+      {plan.legs.map(({ symbol, side, usdc, units, impact }) => (
         <div
           key={symbol}
           className="border-border-secondary dark:border-border-tertiary flex items-center justify-between gap-3 border-t py-2"
@@ -61,7 +68,7 @@ export function QuoteLines({
           </dt>
           <dd className="flex flex-col items-end tabular-nums">
             <span>
-              {isBuy
+              {side === TRADE_SIDE.buy
                 ? `${units.toFixed(4)} for ${formatAmount(usdc)} USDC`
                 : `${units.toFixed(4)} for about ${formatAmount(usdc)} USDC`}
             </span>
@@ -71,10 +78,26 @@ export function QuoteLines({
           </dd>
         </div>
       ))}
-      <div className="border-border-secondary dark:border-border-tertiary flex justify-between gap-3 border-t pt-2 font-medium">
-        <dt>{isBuy ? "Leaves your wallet" : "Comes to your wallet"}</dt>
-        <dd className="tabular-nums">{formatAmount(plan.total)} USDC</dd>
-      </div>
+      {isMixed ? (
+        <>
+          <div className="border-border-secondary dark:border-border-tertiary flex justify-between gap-3 border-t pt-2">
+            <dt>Sold, comes to your wallet</dt>
+            <dd className="tabular-nums">{formatAmount(sold)} USDC</dd>
+          </div>
+          <div className="flex justify-between gap-3 pt-1 font-medium">
+            <dt>Spent on what is under, leaves your wallet</dt>
+            <dd className="tabular-nums">{formatAmount(bought)} USDC</dd>
+          </div>
+        </>
+      ) : (
+        <div className="border-border-secondary dark:border-border-tertiary flex justify-between gap-3 border-t pt-2 font-medium">
+          <dt>{isBuy ? "Leaves your wallet" : "Comes to your wallet"}</dt>
+          <dd className="tabular-nums">{formatAmount(plan.total)} USDC</dd>
+        </div>
+      )}
+      {plan.note && (
+        <p className="text-ink-400 pt-2 text-xs leading-5">{plan.note}</p>
+      )}
     </dl>
   );
 }

@@ -20,6 +20,7 @@ import {
   computeStanding,
 } from "@/features/money/standing";
 import { capOf, formatUsdc } from "./strategy-facts";
+import { walletTradeReply } from "./wallet-trade-proposal";
 import { RULE_TYPE } from "@/features/strategies/rules/rules.constants";
 
 // A step the agent asks the person to confirm, with what it would do spelled out, and the button that does it
@@ -114,6 +115,13 @@ export function sellReply(
 
   const chosen = symbols.length ? symbols : heldNames;
   const howMuch = share ?? 1;
+  // A strategy bought from a wallet is sold from it, so the person signs it in their wallet
+  if (record.funding?.mode === "live")
+    return walletTradeReply(context, {
+      action: "sell",
+      symbols: symbols.length ? symbols : undefined,
+      share: howMuch,
+    });
   try {
     const lines = buildSaleLines(
       record,
@@ -158,6 +166,8 @@ export function sellReply(
 // Closing: everything sold at today's prices and the cash taken out, all in one step the person confirms
 export function closeReply(context: Context): Reply {
   const { record, stocks, now } = context;
+  if (record.funding?.mode === "live")
+    return walletTradeReply(context, { action: "close" });
   const { positions, cash } = computeStanding(record, stocks);
   try {
     const lines = positions.length

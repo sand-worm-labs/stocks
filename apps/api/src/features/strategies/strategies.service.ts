@@ -240,7 +240,7 @@ export class StrategiesService {
         budget: version.budget,
         basedOn: row.basedOn ?? undefined,
         report: run?.report ?? undefined,
-        orders: run?.orders ?? undefined,
+        orders: run?.orders ?? version.orders ?? undefined,
         holdings,
         cash,
         ledger: entries.map(({ at, ...line }) => ({
@@ -349,6 +349,9 @@ async function saveStrategy(
       // Only a record that carries it sets it, so a save from a copy without the field (the web app's) keeps what is there
       ...(record.focus && { focus: record.focus }),
       budget: record.budget,
+      // Without research there is no run to keep the orders with, and a strategy made ready to buy would lose them on the next read
+      ...(!record.research &&
+        !record.report && { orders: record.orders ?? null }),
     },
     ["strategyId", "version"]
   );

@@ -5,7 +5,7 @@ import type { StrategyRecord } from "@/features/strategies/types/strategy-record
 import { MESSAGES_TO_DEPLOY } from "../agent.constants";
 
 const IS_READY =
-  "It is ready to deploy: nothing is bought until they press Buy and sign. Unless they have said no or not yet, end by pointing them to Buy in one sentence.";
+  "It is ready to deploy: nothing is bought until they confirm the buy card and sign in their wallet. Unless they have said no or not yet, make the card with propose_trade (action buy) and say in one sentence that it is waiting for them.";
 
 // Only the person can choose what is missing, so it is asked for and never filled in for them
 function describeAsking(messageNumber: number) {
@@ -18,7 +18,7 @@ function describeOffering(messageNumber: number) {
   if (messageNumber < MESSAGES_TO_DEPLOY)
     return "It has what deploying needs: answer them, then offer in one sentence to make it ready to buy now. Call buy_without_research only when they say yes.";
   if (messageNumber === MESSAGES_TO_DEPLOY)
-    return "Call buy_without_research now and tell them to press Buy, with one sentence suggesting a backtest first. Don't if anywhere in this chat they said no, not yet, or that they want research or a backtest first.";
+    return "Call buy_without_research and then propose_trade (action buy) now, and tell them the buy is waiting for their confirm, with one sentence suggesting a backtest first. Don't if anywhere in this chat they said no, not yet, or that they want research or a backtest first.";
   // Pushed once: a refusal can be older than the part of the chat the model is given
   return "Don't push deploying again. Make it ready with buy_without_research only if they ask, or have just given what you asked for to deploy it.";
 }

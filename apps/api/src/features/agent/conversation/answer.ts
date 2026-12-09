@@ -3,6 +3,7 @@ import type { Context } from "./context";
 import type { Intent } from "./understand";
 import { CHIP, LINK, NOTE, TEXT } from "./conversation.constants";
 import { MONEY_INTENTS } from "./understand.constants";
+import { walletTradeReply } from "./wallet-trade-proposal";
 import {
   buildCashReply,
   buildClosedReply,
@@ -66,6 +67,33 @@ function deleteReply({ record }: Context): Reply {
 const isTradingFromWallet = ({ record }: Context) =>
   record.funding?.mode !== "testnet";
 
+// Money moves from the person's wallet, which signs it from a card in the chat: buying more, selling and closing are proposed as such
+function buildWalletReply(intent: Intent, context: Context): Reply {
+  const isTrading = context.record.status === "live";
+  switch (intent.kind) {
+    case "add-funds":
+      return walletTradeReply(context, {
+        action: "buy",
+        amount: intent.amount,
+      });
+    case "sell":
+      return isTrading
+        ? sellReply(context, intent)
+        : walletTradeReply(context, { action: "sell" });
+    case "close":
+      return isTrading
+        ? closeReply(context)
+        : walletTradeReply(context, { action: "close" });
+    case "rebalance":
+      return walletTradeReply(context, { action: "rebalance" });
+    default:
+      return reply(
+        note(NOTE.fromYourWallet, TEXT.walletTrades, "warning"),
+        offer(CHIP.howIsItDoing)
+      );
+  }
+}
+
 /// What the agent says to one thing the person asked, from the strategy as it stands. What can be said at any stage is said; a step that moves
 /// money is only proposed for a strategy that is trading on testnet, and is only carried out after the person confirms it.
 export function answer(intent: Intent, context: Context): Reply {
@@ -96,6 +124,9 @@ export function answer(intent: Intent, context: Context): Reply {
       ? reply(say(TEXT.closedNothingToMove))
       : buildClosedReply(context);
   }
+  // "Buy it" for a strategy that is ready is the same step as adding funds to one that trades: the wallet signs it from a card
+  if (intent.kind === "add-funds" && !isTrading(context))
+    return walletTradeReply(context, { action: "buy", amount: intent.amount });
   if (!isTrading(context)) return buildNotTradingReply(context);
 
   switch (intent.kind) {
@@ -107,11 +138,7 @@ export function answer(intent: Intent, context: Context): Reply {
       return buildCashReply(context);
   }
 
-  if (isTradingFromWallet(context))
-    return reply(
-      note(NOTE.fromYourWallet, TEXT.walletTrades, "warning"),
-      offer(CHIP.howIsItDoing)
-    );
+  if (isTradingFromWallet(context)) return buildWalletReply(intent, context);
 
   switch (intent.kind) {
     case "add-funds":
@@ -127,5 +154,7 @@ export function answer(intent: Intent, context: Context): Reply {
       return buildMoreOfReply(context, intent);
     case "close":
       return closeReply(context);
+    case "rebalance":
+      return walletTradeReply(context, { action: "rebalance" });
   }
 }

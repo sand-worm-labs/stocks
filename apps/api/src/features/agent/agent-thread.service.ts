@@ -40,7 +40,7 @@ import {
   getTimeAfter,
   toMessage,
 } from "./conversation/message-rows";
-import { note, offer, reply, say } from "./conversation/replies";
+import { note, offer, reply, say, textOfReply } from "./conversation/replies";
 import { asNow } from "./questions/questions-now";
 import type { Question } from "./types/question.types";
 import { computeStanding } from "@/features/money/standing";
@@ -53,6 +53,7 @@ import {
 } from "./conversation/summary-reply";
 import { INTENT_OF_TOOL } from "./conversation/tool-intents";
 import { readIntent } from "./conversation/understand";
+import { walletTradeReply } from "./conversation/wallet-trade-proposal";
 import { MOST_MESSAGES, PROPOSAL_LIFETIME_MS } from "./agent.constants";
 import { versionOf } from "@/features/strategies/lifecycle/versions";
 import { AgentMessageRow } from "./entities/agent-message.entity";
@@ -64,6 +65,7 @@ import type {
   ProposedStep,
   Reply,
   ToolStep,
+  WalletTrade,
 } from "./types/agent-message.types";
 
 export type Thread = {
@@ -191,9 +193,7 @@ export class AgentThread {
     );
     if (!isWaiting) return answered;
 
-    answered.catch(error =>
-      this.sayCouldNotAnswer(ownerId, strategyId, error)
-    );
+    answered.catch(error => this.sayCouldNotAnswer(ownerId, strategyId, error));
     const messages = asked ? [toMessage(asked)] : [];
     return { messages, superseded: [], isQueued: true };
   }
@@ -223,7 +223,9 @@ export class AgentThread {
         ? error.message
         : TEXT.modelFailed.unanswered;
     const said = reply(note("I couldn't answer that", why, "negative"));
-    const row = this.messages.create(toRow(ownerId, strategyId, said, new Date()));
+    const row = this.messages.create(
+      toRow(ownerId, strategyId, said, new Date())
+    );
     await this.messages.save(row).catch(() => undefined);
   }
 
@@ -287,7 +289,13 @@ export class AgentThread {
       ? undefined
       : await this.fillFrom(ownerId, strategyId, text);
     if (filled)
-      return this.sayFromRules(ownerId, strategyId, text, filled, isAlreadyKept);
+      return this.sayFromRules(
+        ownerId,
+        strategyId,
+        text,
+        filled,
+        isAlreadyKept
+      );
 
     if (!agentUrl || !model) {
       const said = await this.answerByRules(ownerId, strategyId, text);
@@ -606,6 +614,24 @@ export class AgentThread {
     });
   }
 
+  /// A trade for the person's wallet, put in the chat as a card. An agent that is asked to buy or sell calls this, and the person confirms the card
+  /// with one press. A trade the strategy can't make says why, to be passed on, and puts nothing in the chat.
+  async proposeTrade(ownerId: string, strategyId: string, trade: WalletTrade) {
+    const context = await this.buildContext(ownerId, strategyId);
+    const said = walletTradeReply(context, trade);
+    if (!said.proposal) return { isProposed: false, reason: textOfReply(said) };
+
+    await this.dataSource.transaction(async tx => {
+      await supersedePending(tx, strategyId);
+      const rows = tx.getRepository(AgentMessageRow);
+      await rows.save(
+        rows.create(toRow(ownerId, strategyId, said, new Date()))
+      );
+    });
+    const { title, rows } = said.proposal;
+    return { isProposed: true, title, rows };
+  }
+
   /// The person's answer to a step the agent proposed. A step is carried out once, by the first confirm, and only while it is fresh.
   async decide(
     ownerId: string,
@@ -622,7 +648,9 @@ export class AgentThread {
     if (!proposed?.proposal)
       throw new StrategyError("That is no longer in the conversation", 404);
 
+    // A trade for the wallet is priced as it is signed, so waiting doesn't make its numbers old
     const isStale =
+      proposed.proposal.step.kind !== "wallet-trade" &&
       Date.now() - proposed.createdAt.getTime() > PROPOSAL_LIFETIME_MS;
     if (decision === "cancel" || isStale) {
       const isClaimed = await this.claim(messageId, "pending", "cancelled");

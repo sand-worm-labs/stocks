@@ -12,5 +12,9 @@ export const LEDGER_KIND = {
 } as const;
 export type LedgerKind = (typeof LEDGER_KIND)[keyof typeof LEDGER_KIND];
 
-// What a wallet can be asked to trade: either side, or everything at once
-export const TRADE_ACTION = { ...TRADE_SIDE, close: "close" } as const;
+// What a wallet can be asked to trade: either side, everything at once, or a sale and a purchase that put the mix back
+export const TRADE_ACTION = {
+  ...TRADE_SIDE,
+  close: "close",
+  rebalance: "rebalance",
+} as const;

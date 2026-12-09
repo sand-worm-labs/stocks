@@ -96,6 +96,12 @@ const url = process.env.TEST_DATABASE_URL;
     expect(await strategies.get("missing")).toBeUndefined();
   });
 
+  it("keeps the orders of a strategy made ready to buy without research, which has no run to keep them with", async () => {
+    const orders = [{ symbol: "NVDAc", spend: 100, receive: 1, impact: 0.01 }];
+    await strategies.save(record("a", ME, { stage: "ready", orders }));
+    expect((await strategies.get("a"))?.orders).toEqual(orders);
+  });
+
   it("replaces a record saved again under its id, and records each event once", async () => {
     await strategies.save(record("a"));
     await strategies.save(

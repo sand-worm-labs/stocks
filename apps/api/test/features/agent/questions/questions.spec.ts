@@ -143,3 +143,42 @@ describe("a card read back", () => {
     });
   });
 });
+
+describe("a trade card for the wallet, as the strategy stands now", () => {
+  const card: AgentMessage = {
+    id: "t",
+    from: "agent",
+    at: "2026-12-03T10:00:00.000Z",
+    blocks: [
+      {
+        type: "proposal",
+        id: "t",
+        title: "Buy 100.00 USDC",
+        rows: [],
+        status: "pending",
+        confirmLabel: "Buy 100.00 USDC",
+        trade: { action: "buy", amount: 100 },
+      },
+    ],
+  };
+  const traded = (at: string, status = "live") =>
+    ({ status, ledger: [{ at }] }) as unknown as StrategyRecord;
+
+  it("stays pending, however long it waits, as its prices come when it is signed", () => {
+    const [block] = asNow(card, traded("2026-12-03T09:00:00.000Z")).blocks;
+    expect(block).toMatchObject({ status: "pending" });
+  });
+
+  it("is taken off the table once the strategy has been traded another way, so it can't trade twice", () => {
+    const [block] = asNow(card, traded("2026-12-03T11:00:00.000Z")).blocks;
+    expect(block).toMatchObject({ status: "cancelled" });
+  });
+
+  it("is taken off the table once the strategy is closed", () => {
+    const [block] = asNow(
+      card,
+      traded("2026-12-03T09:00:00.000Z", "closed")
+    ).blocks;
+    expect(block).toMatchObject({ status: "cancelled" });
+  });
+});

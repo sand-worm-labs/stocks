@@ -32,6 +32,7 @@ export type Intent =
     }
   | { kind: "more-of"; symbol?: string; named?: string; target?: number }
   | { kind: "close" }
+  | { kind: "rebalance" }
   | { kind: "delete" }
   | { kind: "change-rules" }
   | { kind: "change-stocks" }
@@ -107,6 +108,7 @@ export function readIntent(
 
   if (WORDS.confirm.test(text)) return { kind: "confirm" };
   if (WORDS.close.test(text)) return { kind: "close" };
+  if (WORDS.rebalance.test(text)) return { kind: "rebalance" };
   if (WORDS.deleteIt.test(text)) return { kind: "delete" };
   if (WORDS.changeStocks.test(text)) return { kind: "change-stocks" };
   if (WORDS.changeRules.test(text) && !anyNamed.length)

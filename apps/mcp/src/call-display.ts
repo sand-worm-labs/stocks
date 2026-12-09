@@ -217,6 +217,12 @@ const SENTENCES: Record<string, (args: Args, result: Result) => string> = {
   set_focus: describeFocus,
   confirm_rules: () => "Locked the rules and started the backtest",
   buy_without_research: () => "Made it ready to buy, with no research",
+  propose_trade: args => {
+    const action = readString(args.action);
+    if (action === "close") return "Set up closing the strategy to confirm";
+    if (action === "rebalance") return "Set up a rebalance to confirm";
+    return `Set up ${action === "sell" ? "a sale" : "a buy"} to confirm`;
+  },
   retry_research: () => "Started the research again",
   open_strategy_notebook: args =>
     `Opened the ${readString(args.kind)} notebook`,

@@ -290,14 +290,103 @@ describe("a strategy that is trading on testnet", () => {
 });
 
 describe("a strategy that trades from a wallet", () => {
-  it("answers questions, but does not propose money steps that the strategy cannot do yet", async () => {
+  it("answers questions, and proposes the money steps as cards its wallet signs", async () => {
     const record = await live("live");
     expect(ask(record, "How is it doing?").blocks.length).toBeGreaterThan(0);
-    const result = ask(record, "Add 100 USDC");
-    expect(result.proposal).toBeUndefined();
-    expect(blockOf(result.blocks, "note")?.text).toMatch(
-      /trades from your wallet/
+
+    const added = ask(record, "Add 100 USDC");
+    expect(added.proposal).toMatchObject({
+      title: "Add 100.00 USDC",
+      step: { kind: "wallet-trade", trade: { action: "buy", amount: 100 } },
+    });
+    expect(textOf(added.blocks)).toMatch(/wallet signs this/);
+
+    const sold = ask(record, "sell half of everything");
+    expect(sold.proposal?.step).toMatchObject({
+      kind: "wallet-trade",
+      trade: { action: "sell", share: 0.5 },
+    });
+
+    expect(ask(record, "close it").proposal?.step).toEqual({
+      kind: "wallet-trade",
+      trade: { action: "close" },
+    });
+  });
+
+  it("proposes putting a strategy back in balance, naming what is over its cap, and says when nothing is", async () => {
+    const record = await live("live");
+    const [first] = record.holdings;
+    // One stock has grown to three times what it was, so it is past its band
+    const grown = {
+      ...record,
+      holdings: record.holdings.map(holding =>
+        holding.symbol === first!.symbol
+          ? {
+              ...holding,
+              units: holding.units * 3,
+              cost: holding.cost * 3,
+              value: holding.value * 3,
+            }
+          : holding
+      ),
+    };
+    const { proposal } = answer({ kind: "rebalance" }, contextOf(grown));
+    expect(proposal).toMatchObject({
+      title: "Put it back in balance",
+      step: { kind: "wallet-trade", trade: { action: "rebalance" } },
+    });
+    expect(proposal?.rows.map(({ label }) => label)).toEqual(
+      expect.arrayContaining(["Sells", "Fees", "Signed by"])
     );
+
+    // Where its plan put every stock, and with no cap to be over
+    const uncapped = {
+      ...record,
+      rules: record.rules.filter(({ type }) => type !== "max-weight"),
+    };
+    const none = answer({ kind: "rebalance" }, contextOf(uncapped));
+    expect(none.proposal).toBeUndefined();
+    expect(textOf(none.blocks)).toMatch(/nothing to put back/);
+  });
+
+  it("reads rebalancing in the ways it is said", () => {
+    for (const message of [
+      "rebalance it",
+      "trim what is over its cap",
+      "put it back in balance",
+    ])
+      expect(readIntent(message, { held: [], listed: stocks }).kind).toBe(
+        "rebalance"
+      );
+  });
+
+  it("reads buying and trading as putting money in", () => {
+    for (const message of ["trade", "buy it", "buy 100 USDC", "deploy it"])
+      expect(readIntent(message, { held: [], listed: stocks }).kind).toBe(
+        "add-funds"
+      );
+  });
+
+  it("asks how much when none was said, and never moves cash out, which a wallet strategy does not hold", async () => {
+    const record = await live("live");
+    const asked = ask(record, "add funds");
+    expect(asked.proposal).toBeUndefined();
+    expect(textOf(asked.blocks)).toMatch(/How much/);
+    expect(ask(record, "take out 50").proposal).toBeUndefined();
+  });
+
+  it("proposes buying a strategy that is ready, for its budget at most", async () => {
+    const created = await draft();
+    await service.confirmRules("u1", created.id);
+    const ready = await service.finishResearch("u1", created.id);
+    const { proposal } = answer({ kind: "add-funds" }, contextOf(ready));
+    expect(proposal?.step).toMatchObject({
+      kind: "wallet-trade",
+      trade: { action: "buy", amount: 400 },
+    });
+    const over = answer({ kind: "add-funds", amount: 900 }, contextOf(ready));
+    expect(over.proposal).toBeUndefined();
+    expect(blockOf(over.blocks, "note")?.text).toMatch(/budget is 400/);
   });
 });
 

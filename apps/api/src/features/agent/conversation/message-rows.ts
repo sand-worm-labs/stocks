@@ -45,6 +45,9 @@ function listCards({ id, proposal, questions }: AgentMessageRow): AgentBlock[] {
       rows: proposal.rows,
       status: proposal.status,
       confirmLabel: proposal.confirmLabel,
+      ...(proposal.step.kind === "wallet-trade" && {
+        trade: proposal.step.trade,
+      }),
     });
   return cards;
 }

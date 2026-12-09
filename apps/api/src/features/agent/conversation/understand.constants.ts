@@ -3,6 +3,8 @@
 export const WORDS = {
   close:
     /\b(close (it|this|the strategy)|stop trading|shut (it )?down|wind (it )?down|end (it|the strategy|trading))\b/,
+  rebalance:
+    /\b(rebalance|re-balance|rebalancing|back in balance|back (in|to) (its )?(band|cap|target|line)|trim (it|them)?|over (its|the) cap)\b/,
   deleteIt: /\b(delete|trash|get rid of|remove (it|this|the strategy))\b/,
   sell: /\b(sell|exit|liquidate|dump|cash out|close out)\b/,
   everything:
@@ -11,7 +13,7 @@ export const WORDS = {
   buyMore:
     /\b(buy|more|increase|raise|bigger|overweight|boost|top up|put|invest|add|go)\b/,
   addFunds:
-    /\b(add|deposit|put in|put|top up|fund|invest|contribute|transfer)\b/,
+    /\b(add|deposit|put in|put|top up|fund|invest|contribute|transfer|buy|trade|deploy|go ahead)\b/,
   changeRules:
     /\b(change|raise|lower|loosen|tighten|edit|update|remove|drop|delete|set|add|make)\b.*\b(rules?|caps?|limits?|stop[- ]?loss|take[- ]?profit|budget|liquidity)\b|\b(stop[- ]?loss|take[- ]?profit)\b/,
   changeStocks:
@@ -38,6 +40,7 @@ export const MONEY_INTENTS: Intent["kind"][] = [
   "sell",
   "more-of",
   "close",
+  "rebalance",
 ];
 
 // What only reads the strategy, so the rules can still answer it when the model can't

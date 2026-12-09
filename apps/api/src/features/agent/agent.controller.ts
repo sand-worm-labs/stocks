@@ -7,6 +7,7 @@ import { ForPeople } from "@/core/decorators/for-people.decorator";
 import { ZodPipe } from "@/core/pipes/zod.pipe";
 import { SandwormSession } from "@/features/auth/sandworm/sandworm-session.service";
 import { NOTEBOOK_KINDS } from "@/features/strategies/notebooks/notebook.constants";
+import { TESTNET_DEPOSIT_MAX } from "@/features/strategies/trading/trade.constants";
 
 import { AgentNotebooks } from "./agent-notebooks.service";
 import { AgentThread } from "./agent-thread.service";
@@ -74,6 +75,13 @@ const noteSchema = z.object({
   note: z.string().trim().min(1).max(REPLY_MAX_LENGTH),
 });
 const notebookSchema = z.object({ kind: z.enum(NOTEBOOK_KINDS) });
+// A trade for the person's wallet to sign. Its prices come when they confirm, so only what they asked for is here.
+const tradeSchema = z.object({
+  action: z.enum(["buy", "sell", "close", "rebalance"]),
+  amount: z.number().positive().finite().max(TESTNET_DEPOSIT_MAX).optional(),
+  symbols: symbols.optional(),
+  share: z.number().gt(0).max(1).optional(),
+});
 // What the person asked an agent, in their words, and its closing reply. The reply is long, as it is written by a model.
 const replySchema = z.object({
   request: z.string().trim().min(1).max(REQUEST_MAX_LENGTH).optional(),
@@ -187,6 +195,17 @@ export class AgentController {
     @Body(new ZodPipe(noteSchema)) { note }: z.infer<typeof noteSchema>
   ) {
     return this.researchNotes.add(ownerId, id, note);
+  }
+
+  // Puts a trade in the chat as a card, which the person confirms with one press and their wallet signs. Nothing is traded here.
+  @Post("trades")
+  @HttpCode(200)
+  proposeTrade(
+    @Asking() { ownerId }: Caller,
+    @Param("id") id: string,
+    @Body(new ZodPipe(tradeSchema)) trade: z.infer<typeof tradeSchema>
+  ) {
+    return this.thread.proposeTrade(ownerId, id, trade);
   }
 
   // Confirms or cancels a step the agent proposed in one of its messages

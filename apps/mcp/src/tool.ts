@@ -62,6 +62,8 @@ export const TOOL_KIND = {
   answer_questions: "write",
   confirm_rules: "write",
   buy_without_research: "write",
+  // Only puts a card in the chat: the person confirms it, and their wallet signs
+  propose_trade: "write",
   retry_research: "write",
   submit_research: "write",
   log_research: "write",

@@ -83,7 +83,19 @@ export type AgentBlock =
       rows: Fact[];
       status: ProposalStatus;
       confirmLabel: string;
+      // Set when the card is a trade to sign in the wallet, which the page does itself instead of asking the API to
+      trade?: WalletTrade;
     };
+
+// A trade the person's own wallet signs, as the agent asks for it. The numbers are worked out when the person confirms, at that moment's prices.
+export type WalletTrade = {
+  action: "buy" | "sell" | "close" | "rebalance";
+  // USDC to spend: starting the strategy, or putting more into one that is trading. Left out, a strategy that isn't trading yet spends its plan.
+  amount?: number;
+  // A sale of only these stocks, and the share of them to sell (1 is all)
+  symbols?: string[];
+  share?: number;
+};
 
 // The step itself, in the words the strategy's own steps take
 export type ProposedStep =
@@ -93,7 +105,9 @@ export type ProposedStep =
   // Ends the strategy: everything sold and the cash taken out
   | { kind: "close" }
   // Any other step the model asked for through a tool that moves money or removes something. It is run, as the person, only when they confirm.
-  | { kind: "tool"; tool: string; args: Record<string, unknown> };
+  | { kind: "tool"; tool: string; args: Record<string, unknown> }
+  // Signed in the person's wallet, from the card in the page. Confirming only closes the card once that has happened.
+  | { kind: "wallet-trade"; trade: WalletTrade };
 
 // A step proposed in a message, and what became of it. It is carried out once, and only after the person confirms.
 export type Proposal = {

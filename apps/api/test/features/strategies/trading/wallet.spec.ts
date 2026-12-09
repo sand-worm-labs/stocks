@@ -16,8 +16,10 @@ import {
   createStrategyService,
   type StrategyService,
 } from "@/features/strategies/lifecycle/strategy-lifecycle";
+import { RULE_TYPE } from "@/features/strategies/rules/rules.constants";
 import { TEST_MARKET } from "@/features/strategies/trading/trade.constants";
 import { confirmTrade } from "@/features/strategies/trading/wallet/confirm";
+import { planRebalanceTrade } from "@/features/strategies/trading/wallet/plan-rebalance";
 import {
   type PlanRequest,
   planTrade,
@@ -164,6 +166,27 @@ describe("planning a purchase from a wallet", () => {
     expect(legs.every(({ minOut }) => minOut > 0n)).toBe(true);
   });
 
+  it("says there is nothing lined up to buy, not that the plan spends nothing, when a ready strategy has no orders", async () => {
+    const { record, chain, tokens } = await setUp();
+    const marketPrices = async () =>
+      Object.fromEntries([...tokens.keys()].map(symbol => [symbol, 100]));
+    await expect(
+      planTrade(
+        {
+          ...service,
+          getOwned: async () => ({ ...record, orders: undefined }),
+        },
+        chain,
+        marketPrices,
+        "u1",
+        record.id,
+        { action: "buy", wallet: ME, amount: 100 },
+        NOW,
+        marketStocks
+      )
+    ).rejects.toThrow(/no stocks lined up/);
+  });
+
   it("asks for no leave it already has", async () => {
     const { plan, allowances } = await setUp();
     allowances.set(TEST_MARKET.usdc, maxUint256);
@@ -176,7 +199,7 @@ describe("planning a purchase from a wallet", () => {
     const { plan, balances, spendable, chain, id } = await setUp();
     await expect(
       plan({ action: "buy", wallet: ME, amount: spendable + 1 })
-    ).rejects.toThrow(/plan spends/);
+    ).rejects.toThrow(/budget is/);
     balances.set(TEST_MARKET.usdc, usdc(5));
     await expect(
       plan({ action: "buy", wallet: ME, amount: 100 })
@@ -518,5 +541,102 @@ describe("trading a strategy bought from a wallet", () => {
     await expect(plan({ action: "sell", wallet: ME })).rejects.toThrow(
       /simulated/
     );
+  });
+});
+
+describe("putting a strategy bought from a wallet back where its rules want it", () => {
+  // One stock has grown to three times what it was, so it is far past its band and the others are under theirs
+  async function grown() {
+    const context = await bought(400);
+    const [first, ...others] = context.record.holdings;
+    const record = {
+      ...context.record,
+      ledger: context.record.ledger!.map(line =>
+        line.symbol === first!.symbol
+          ? { ...line, units: (line.units ?? 0) * 3 }
+          : line
+      ),
+    };
+    context.balances.set(
+      context.tokens.get(first!.symbol)!,
+      parseUnits((first!.units * 3).toFixed(8), 8)
+    );
+    const rebalance = (request: { slippageBps?: number } = {}) =>
+      planRebalanceTrade(
+        { ...service, getOwned: async () => record },
+        context.chain,
+        marketOf(context),
+        "u1",
+        context.id,
+        { action: "rebalance", wallet: ME, ...request },
+        NOW,
+        marketStocks
+      );
+    return { ...context, record, first: first!.symbol, others, rebalance };
+  }
+
+  it("sells what has grown past its band and spends the proceeds on what is under, as two trades in one plan", async () => {
+    const { rebalance, first, others } = await grown();
+    const planned = await rebalance();
+
+    const sold = planned.legs.filter(({ side }) => side === "sell");
+    const bought = planned.legs.filter(({ side }) => side === "buy");
+    expect(sold.map(({ symbol }) => symbol)).toEqual([first]);
+    expect(bought.map(({ symbol }) => symbol).sort()).toEqual(
+      others.map(({ symbol }) => symbol).sort()
+    );
+    // The purchase never spends more than the sale is sure to bring in
+    const sure = sold.reduce((sum, { minimum }) => sum + minimum, 0);
+    expect(bought.reduce((sum, { usdc }) => sum + usdc, 0)).toBeLessThanOrEqual(
+      sure
+    );
+    const trades = planned.calls.filter(call => call.isTrade);
+    expect(trades.map(({ label }) => label)).toEqual([
+      "Sell what is over",
+      "Buy what is under",
+    ]);
+    expect(planned.calls.at(-1)).toEqual(trades[1]);
+  });
+
+  it("is refused when every stock is inside its band and its cap", async () => {
+    const { plan, record, chain, tokens, id } = await bought(400);
+    // Without the cap, which the four stocks of this plan are past from the start
+    const uncapped = {
+      ...record,
+      rules: record.rules.filter(({ type }) => type !== RULE_TYPE.maxWeight),
+    };
+    await expect(
+      planRebalanceTrade(
+        { ...service, getOwned: async () => uncapped },
+        chain,
+        async () =>
+          Object.fromEntries([...tokens.keys()].map(symbol => [symbol, 100])),
+        "u1",
+        id,
+        { action: "rebalance", wallet: ME },
+        NOW,
+        marketStocks
+      )
+    ).rejects.toThrow(/nothing to put back/);
+    expect(plan).toBeDefined();
+  });
+
+  it("leaves a simulated strategy alone", async () => {
+    const { plan, id, spendable, chain, tokens } = await setUp();
+    await service.goLive("u1", id, spendable, { mode: "testnet" });
+    await expect(
+      planRebalanceTrade(
+        service,
+        chain,
+        async () =>
+          Object.fromEntries([...tokens.keys()].map(symbol => [symbol, 100])),
+        "u1",
+        id,
+        { action: "rebalance", wallet: ME },
+        NOW,
+        marketStocks
+      )
+    ).rejects.toThrow(/trades from your wallet/);
+    expect(plan).toBeDefined();
   });
 });

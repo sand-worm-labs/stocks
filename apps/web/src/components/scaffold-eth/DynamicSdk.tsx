@@ -23,6 +23,7 @@ import { TRADE_CHAIN } from "@/constants/trade";
 import { DEFAULT_AFTER_SIGN_IN, SIGN_IN_PATH } from "@/lib/auth/config";
 import { topUpGas } from "@/lib/wallet/gas";
 import { APP_CHAINS } from "@/scaffold.config";
+import { testnetClient } from "@/services/web3/testnet-client";
 import { env } from "env.mjs";
 
 import type { ApproveWith, Published, SendTransaction } from "./WalletContext";
@@ -143,8 +144,14 @@ function Bridge({
       await current.switchNetwork(chainId);
     const account = current.address as `0x${string}`;
     // A test wallet starts with no ETH, which every transaction is paid in, so it is given a little first, unseen
-    if (chainId === TRADE_CHAIN.id)
-      await topUpGas(account, getMinAuthToken() ?? undefined);
+    // and the send stops here if none arrived, instead of reverting with "gas required exceeds allowance (0)"
+    if (chainId === TRADE_CHAIN.id) {
+      const gas = await topUpGas(account, getMinAuthToken() ?? undefined);
+      if ((await testnetClient.getBalance({ address: account })) === 0n)
+        throw new Error(
+          `This wallet has no Base Sepolia ETH for gas yet (gas service: ${gas}). Try again in a minute.`
+        );
+    }
     const client = await current.getWalletClient();
     // The wallet is on the chain asked for by now, so viem has nothing to check the chain against
     return client.sendTransaction({ account, to, data, chain: null });

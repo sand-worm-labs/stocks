@@ -33,7 +33,7 @@ export function useWalletTrade(strategyId: string) {
   const trade = async (
     request: WalletTradeRequest
   ): Promise<WalletTradePlan> => {
-    if (!address) throw new Error("Connect your wallet first");
+    if (!address) throw new Error("Sign in first");
     try {
       const earlier = readPending(strategyId);
       if (earlier) {

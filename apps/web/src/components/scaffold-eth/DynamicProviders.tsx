@@ -31,7 +31,7 @@ const notReadyYet = () =>
   Promise.reject(new Error("Sign-in is still loading. Try again in a moment"));
 
 const rejectWithoutWallet = async () =>
-  Promise.reject(new Error("Connect your wallet first"));
+  Promise.reject(new Error("Sign in first"));
 
 const perform = (wallet: Published, intent: Intent) =>
   ({

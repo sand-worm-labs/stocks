@@ -95,7 +95,7 @@ export function CashFaucetPanel({
               FULL_WIDTH
             )}
           >
-            Connect a wallet to claim
+            Sign in to claim
           </ConnectWalletButton>
         )}
         <p className="text-ink-400 text-center text-xs">

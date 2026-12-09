@@ -36,7 +36,7 @@ export function WalletTradeButton({
   if (!address)
     return (
       <ConnectWalletButton className={className} onClick={onConnect}>
-        Connect your wallet
+        Sign in
       </ConnectWalletButton>
     );
 

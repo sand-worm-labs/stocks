@@ -67,7 +67,7 @@ export type Wallet = Pick<
 
 const NOTHING = () => undefined;
 const NO_WALLET = async () =>
-  Promise.reject(new Error("Connect your wallet first"));
+  Promise.reject(new Error("Sign in first"));
 
 const WalletContext = createContext<Wallet>({
   status: "off",

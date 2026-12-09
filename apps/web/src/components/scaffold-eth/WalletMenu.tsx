@@ -30,7 +30,7 @@ export function WalletMenu({ preload }: { preload?: PreloadWhen }) {
   if (status === "off") {
     return (
       <a href={SIGN_IN_PATH} className={CONNECT}>
-        Connect wallet
+        Sign in
       </a>
     );
   }
@@ -44,7 +44,7 @@ export function WalletMenu({ preload }: { preload?: PreloadWhen }) {
         onFocus={() => fetchSdk("now")}
         className={CONNECT}
       >
-        Connect wallet
+        Sign in
       </button>
     );
   }

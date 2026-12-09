@@ -14,19 +14,17 @@ function Fold({
   title,
   count,
   open: startOpen = true,
-  tour,
   children,
 }: {
   title: string;
   count?: number;
   open?: boolean;
-  tour?: string;
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(startOpen);
 
   return (
-    <section data-tour={tour} className="flex flex-col">
+    <section className="flex flex-col">
       <button
         type="button"
         aria-expanded={open}
@@ -102,7 +100,7 @@ export function ModelRules({
         )}
 
         {others.length > 0 && (
-          <Fold title="Limits" count={others.length} tour="rules-limits">
+          <Fold title="Limits" count={others.length}>
             <ul className="flex flex-col">
               {others.map(({ rule }) => (
                 <RuleLine key={rule.id} rule={rule} onRule={onRule} />

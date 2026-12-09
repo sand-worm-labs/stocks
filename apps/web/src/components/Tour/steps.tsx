@@ -1,7 +1,17 @@
 import type { ReactNode } from "react";
+import {
+  PiChartLineUp,
+  PiChatCircle,
+  PiFileText,
+  PiGlobe,
+  PiListChecks,
+  PiNotebook,
+  PiSquaresFour,
+} from "react-icons/pi";
+
 import { env } from "env.mjs";
 
-const EXAMPLE = "/strategies/steady-leaders";
+import { TourMap, type TourPart } from "./TourMap";
 
 export type TourStep = {
   id: string;
@@ -16,12 +26,61 @@ export type TourStep = {
   action?: { label: string; href: string };
 };
 
+const WORKSPACE: TourPart[] = [
+  {
+    icon: PiGlobe,
+    tint: "text-sky-500",
+    label: "Sources",
+    note: "What it rests on, and web search",
+  },
+  {
+    icon: PiChatCircle,
+    tint: "text-violet-500",
+    label: "Chat",
+    note: "Ask the agent, answer its questions",
+  },
+  {
+    icon: PiSquaresFour,
+    tint: "text-amber-500",
+    label: "Studio",
+    note: "Rules, research and results",
+  },
+];
+
+// The same names, icons and colours as the studio's own tiles
+const STUDIO: TourPart[] = [
+  {
+    icon: PiListChecks,
+    tint: "text-violet-500",
+    label: "Rules",
+    note: "What it buys, sells and never does",
+  },
+  {
+    icon: PiNotebook,
+    tint: "text-sky-500",
+    label: "Research",
+    note: "The agent's working notebook",
+  },
+  {
+    icon: PiChartLineUp,
+    tint: "text-emerald-500",
+    label: "Backtest",
+    note: "How it did on past prices",
+  },
+  {
+    icon: PiFileText,
+    tint: "text-amber-500",
+    label: "Report",
+    note: "The verdict, before you trade",
+  },
+];
+
 export const CHAPTERS = [
   "Get started",
-  "Write the idea",
+  "Start a strategy",
   "Design and test",
-  "Decide and trade",
-  "After you trade",
+  "Around the app",
+  "Before you trade",
 ];
 
 export const TOUR_STEPS: TourStep[] = [
@@ -39,60 +98,74 @@ export const TOUR_STEPS: TourStep[] = [
     },
   },
   {
-    id: "start",
-    chapter: 0,
-    route: "/strategies",
-    target: "new-strategy",
-    title: "Every strategy starts here",
-    text: "This is My strategies. Press New strategy to begin. When you press Next, we'll open it for you.",
-  },
-  {
     id: "idea",
     chapter: 1,
     route: "/strategies/new/brief",
     target: "idea-box",
     title: "Write the idea in plain words",
-    text: "Say what to invest in, how much, for how long and any limits, like “Grow 500 USDC with robotics, max 20% in one stock”. As you type, your goal, horizon and budget fill in below for you to check.",
+    text: "Like “Grow 500 USDC with robotics, max 20% in one stock”. Send it, and the chat asks about anything you left out. You can pick the AI model here too. The Sandworm logo brings you back to this page.",
   },
   {
-    id: "rules",
+    id: "picker",
+    chapter: 1,
+    route: "/strategies/new/stocks",
+    target: "start-tabs",
+    title: "Or pick what to build around",
+    text: "Take whole categories or single stocks, then press Continue. The search looks through both.",
+  },
+  {
+    id: "workspace",
     chapter: 2,
-    route: `${EXAMPLE}/rules`,
-    target: "rules-limits",
-    title: "Rules it can't break",
-    text: "This is Steady leaders, a strategy we made earlier. Limits are lines it can never cross, like the budget and the most in one stock. Above them, Rebalance keeps it on target and Exits say when it sells.",
+    title: "Each strategy gets a workspace",
+    text: "It opens as soon as you start one. The three parts sit side by side, or behind tabs on a phone.",
+    visual: <TourMap parts={WORKSPACE} />,
   },
   {
-    id: "results",
+    id: "studio",
+    chapter: 2,
+    title: "Check, test, then trade",
+    text: "Check the rules, then press Run backtest. When the report is ready, Review and trade appears at the top.",
+    visual: <TourMap parts={STUDIO} />,
+  },
+  {
+    id: "strategies",
     chapter: 3,
-    route: `${EXAMPLE}/report`,
-    target: "results-metrics",
-    title: "See how it would have done",
-    text: "Growth, the worst drop and the reward for the risk, set against the S&P 500. History is not a promise, so look at the worst drop first.",
+    route: "/strategies",
+    target: "nav-portfolios",
+    title: "Your strategies and your money",
+    text: "Every strategy is kept under Strategies. Once one is trading it has Overview, Rules, Activity and Results tabs. Portfolio adds up your money and every stock you hold.",
   },
   {
-    id: "trade",
+    id: "invest",
     chapter: 3,
-    route: `${EXAMPLE}/report`,
-    target: "results-actions",
-    title: "Then trade it",
-    text: "Review and trade lists the exact orders. You sign once, and then it runs by itself inside its rules.",
+    route: "/invest",
+    target: "nav-invest",
+    title: "Baskets, ETFs and strategies",
+    text: "Put money into what is already made, or press Design basket to build your own. A strategy of yours can become a private vault or a published fund.",
   },
   {
-    id: "holdings",
+    id: "markets",
+    chapter: 3,
+    route: "/markets",
+    target: "nav-markets",
+    title: "Watch the market",
+    text: "Live prices and trades, filtered by category or issuer. Summary shows the bigger picture, and each stock has a page of its own.",
+  },
+  {
+    id: "funds",
     chapter: 4,
-    route: "/portfolio",
-    target: "nav-myPortfolio",
-    title: "Everything you own, in one place",
-    text: "After you trade, each strategy keeps its own page with its value, what it holds and every check it makes. Portfolio adds up every stock across all of them.",
+    route: "/markets",
+    target: "faucet",
+    title: "Get test USDC",
+    text: "You trade with test money on Base Sepolia, free from this button. Next to it are your notifications, settings and wallet.",
   },
   {
     id: "go",
     chapter: 4,
-    route: "/strategies",
+    route: "/",
     mark: true,
     title: "You're ready",
-    text: "Nothing is bought or sold until you've reviewed and signed it. Start with an idea, or look around first.",
+    text: "Nothing is bought or sold until you've reviewed and signed it. You can replay this tour from Settings.",
     action: { label: "Start a strategy", href: "/strategies/new/brief" },
   },
 ];

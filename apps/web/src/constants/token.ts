@@ -16,4 +16,5 @@ export const DEFAULT_TOKEN_TAB: TokenTabId = "overview";
 
 export const TOKEN_TABLE_PAGE_SIZE = 10;
 
-export const EXPOSURES_PER_PAGE = 5;
+// Two columns of three, so a page is never taller than the screen
+export const EXPOSURES_PER_PAGE = 6;

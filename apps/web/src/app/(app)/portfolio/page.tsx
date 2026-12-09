@@ -4,7 +4,6 @@ import { HoldingsEmpty } from "@/components/Holdings/HoldingsEmpty";
 import { HoldingsSection } from "@/components/Holdings/HoldingsSection";
 import { ActivityFeed } from "@/components/Home/ActivityFeed";
 import { AttentionList } from "@/components/Home/AttentionList";
-import { GettingStarted } from "@/components/Home/GettingStarted";
 import { HomeLayout } from "@/components/Home/HomeLayout";
 import { HomeSummaryLive } from "@/components/Home/HomeSummaryLive";
 import { PortfolioPreviewsLive } from "@/components/Home/PortfolioPreviewsLive";
@@ -47,19 +46,13 @@ export default async function PortfolioPage({
       <HomeLayout
         rail={
           isNew ? (
-            <>
-              <GettingStarted hasPortfolio={false} hasBought={false} />
-              <StockList
-                title="Popular stocks"
-                stocks={home.popularStocks}
-                link={{ route: "markets", label: "Markets →" }}
-              />
-            </>
+            <StockList
+              title="Popular stocks"
+              stocks={home.popularStocks}
+              link={{ route: "markets", label: "Markets →" }}
+            />
           ) : (
-            <>
-              <GettingStarted hasPortfolio hasBought={home.hasBought} />
-              <ActivityFeed activity={home.activity} now={now} />
-            </>
+            <ActivityFeed activity={home.activity} now={now} />
           )
         }
       >

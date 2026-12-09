@@ -78,7 +78,8 @@ export function BriefTabs({ orb, panels }: BriefTabsProps) {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col items-center gap-6 pt-4">
-        {orb}
+        {/* The list on the other tab needs the height, so that its way on is on screen without scrolling */}
+        <div className={cn(current !== "brief" && "hidden")}>{orb}</div>
         <h1
           key={current}
           className={cn(
@@ -91,6 +92,7 @@ export function BriefTabs({ orb, panels }: BriefTabsProps) {
       </div>
 
       <nav
+        data-tour="start-tabs"
         aria-label="How to start"
         className="border-border-secondary dark:border-border-tertiary flex gap-1 self-center rounded-full border p-1"
       >

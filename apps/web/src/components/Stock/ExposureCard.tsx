@@ -1,17 +1,14 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 
-import { AppLink } from "@/components/AppLink/AppLink";
-import { SectionHeader } from "@/components/SectionHeader/SectionHeader";
-import { Card, CardRow } from "@/components/ui/card";
+import { Money } from "@/components/Money/Money";
 import { Pagination } from "@/components/ui/pagination";
 import { EXPOSURES_PER_PAGE } from "@/constants/token";
-import { TONE_TEXT_CLASSNAME } from "@/constants/tone";
-import { formatDay } from "@/lib/dates";
-import { formatAmount, formatPercent, formatSignedAmount } from "@/lib/format";
+import { formatCount } from "@/lib/format";
 import type { listExposure } from "@/lib/portfolios/portfolio";
-import { changeTone } from "@/lib/tone";
+
+import { ExposureItem } from "./ExposureItem";
 
 export function ExposureCard({
   exposures,
@@ -20,10 +17,16 @@ export function ExposureCard({
 }) {
   const [requested, setPage] = useState(0);
   const top = useRef<HTMLElement>(null);
+  // Where the most is held comes first, so the ones that matter are on the first page however many there are
+  const ranked = useMemo(
+    () => [...exposures].sort((first, second) => second.value - first.value),
+    [exposures]
+  );
+  const total = ranked.reduce((sum, { value }) => sum + value, 0);
   // The list can shorten under the page, as live values change what is held
   const page = Math.min(
     requested,
-    Math.max(Math.ceil(exposures.length / EXPOSURES_PER_PAGE) - 1, 0)
+    Math.max(Math.ceil(ranked.length / EXPOSURES_PER_PAGE) - 1, 0)
   );
   const go = (next: number) => {
     setPage(next);
@@ -35,44 +38,34 @@ export function ExposureCard({
       ref={top}
       className="flex scroll-mt-[calc(var(--shell-top)+1rem)] flex-col gap-3"
     >
-      <SectionHeader title="In your strategies" />
-      <Card>
-        {exposures
-          .slice(page * EXPOSURES_PER_PAGE, (page + 1) * EXPOSURES_PER_PAGE)
-          .map(({ portfolio, value, weight, gain, gainRate }) => (
-            <CardRow key={portfolio.id}>
-              <AppLink
-                route="portfolio"
-                slug={portfolio.id}
-                className="hover:bg-inputBg flex flex-col gap-1 p-4 transition-colors dark:hover:bg-white/5"
-              >
-                <span className="flex items-center justify-between gap-3">
-                  <span className="font-medium">{portfolio.name}</span>
-                  <span className="text-ink-400 text-sm tabular-nums">
-                    {formatPercent(weight)} · {formatAmount(value)} USDC
-                  </span>
-                </span>
-                <span
-                  className={`${TONE_TEXT_CLASSNAME[changeTone(gain)]} text-sm`}
-                >
-                  {formatSignedAmount(gain)} USDC (
-                  {formatPercent(gainRate, { signed: true })})
-                  {portfolio.startedAt &&
-                    ` since ${formatDay(portfolio.startedAt)}`}
-                </span>
-              </AppLink>
-            </CardRow>
-          ))}
-        {!exposures.length && (
-          <p className="text-ink-400 p-4 text-sm">
-            You don&apos;t hold this stock yet.
-          </p>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <h2 className="text-lg font-medium">In your strategies</h2>
+        {!!ranked.length && (
+          <span className="text-ink-400 flex items-center gap-1.5 text-sm">
+            {formatCount(ranked.length, "strategy")} ·{" "}
+            <Money value={total} unit /> held
+          </span>
         )}
-      </Card>
+      </div>
+      {ranked.length ? (
+        <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
+          {ranked
+            .slice(page * EXPOSURES_PER_PAGE, (page + 1) * EXPOSURES_PER_PAGE)
+            .map(exposure => (
+              <li key={exposure.portfolio.id}>
+                <ExposureItem {...exposure} />
+              </li>
+            ))}
+        </ul>
+      ) : (
+        <p className="text-ink-400 text-sm">
+          You don&apos;t hold this stock yet.
+        </p>
+      )}
       <Pagination
         page={page}
         pageSize={EXPOSURES_PER_PAGE}
-        total={exposures.length}
+        total={ranked.length}
         onPage={go}
       />
     </section>

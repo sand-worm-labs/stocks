@@ -6,10 +6,6 @@ import { join } from "node:path";
 import { CHAPTERS, TOUR_STEPS } from "@/components/Tour/steps";
 import { ROUTES } from "@/config/routes";
 import { HEADER_TABS } from "@/constants/navigation";
-import { getPortfolio } from "@/lib/portfolios/source";
-
-// These tests are about the made-up strategies, which a person only gets when they ask for them in Settings
-vi.mock("@/lib/demo/source", () => ({ getModelCount: async () => 40 }));
 
 const SRC = join(process.cwd(), "src");
 const walk = (dir: string): string[] =>
@@ -58,24 +54,22 @@ describe("the tour", () => {
     }
   });
 
-  it("opens only pages that exist", () => {
-    const known = [
-      ROUTES.portfolios.path,
-      ROUTES.myPortfolio.path,
-      ROUTES.brief.path,
-      "/strategies/steady-leaders",
-    ];
-    for (const { id, route } of TOUR_STEPS) {
-      if (!route) continue;
-      expect(
-        known.some(path => route === path || route.startsWith(`${path}/`)),
-        id
-      ).toBe(true);
-    }
+  it("has ten steps", () => {
+    expect(TOUR_STEPS).toHaveLength(10);
   });
 
-  it("shows the pages a new strategy only has later on one that is live and already made", async () => {
-    const example = await getPortfolio("steady-leaders");
-    expect(example?.status).toBe("live");
+  // A new account has no strategy, so a step that opened one would land on a page that isn't there
+  it("opens only pages every account has", () => {
+    const known: string[] = [
+      ROUTES.home.path,
+      ROUTES.portfolios.path,
+      ROUTES.brief.path,
+      ROUTES.stockPicker.path,
+      ROUTES.invest.path,
+      ROUTES.markets.path,
+    ];
+    for (const { id, route } of TOUR_STEPS) {
+      if (route) expect(known, id).toContain(route);
+    }
   });
 });

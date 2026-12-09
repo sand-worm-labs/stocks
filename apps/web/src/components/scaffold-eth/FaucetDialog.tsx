@@ -31,6 +31,7 @@ export function FaucetDialog() {
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger
         title="Get test USDC"
+        data-tour="faucet"
         className={cn(
           headerIconButtonClassName,
           "gap-1.5 text-sm font-medium lg:w-auto lg:px-3.5"

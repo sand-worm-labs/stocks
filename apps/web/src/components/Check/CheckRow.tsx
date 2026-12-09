@@ -10,7 +10,7 @@ type CheckRowProps = {
   action?: ReactNode;
 };
 
-export function StatusMark({
+function StatusMark({
   status,
   className,
 }: Pick<CheckRowProps, "status"> & { className?: string }) {

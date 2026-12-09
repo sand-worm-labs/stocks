@@ -9,10 +9,7 @@ export function ResultMetrics({
   metrics: ResearchResult["metrics"];
 }) {
   return (
-    <div
-      data-tour="results-metrics"
-      className="grid grid-cols-2 gap-3 lg:grid-cols-4"
-    >
+    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
       {metrics.map(({ label, value, note, help }) => (
         <Card
           raised

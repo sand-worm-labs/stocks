@@ -62,6 +62,15 @@ const schema = z.object({
   // agent app runs the model on what it has of its own.
   OPENROUTER_MANAGEMENT_KEY: z.string().optional(),
 
+  // A wallet of ours that holds Base Sepolia ETH, and gives each test wallet a little of it so it can pay for its transactions (fill it from a
+  // faucet). Without the key nothing is given. A wallet is topped up by `GAS_DRIP_ETH` when it holds less than `GAS_MIN_ETH`.
+  GAS_TANK_PRIVATE_KEY: z
+    .string()
+    .regex(/^0x[0-9a-fA-F]{64}$/)
+    .optional(),
+  GAS_DRIP_ETH: z.string().default("0.0002"),
+  GAS_MIN_ETH: z.string().default("0.00005"),
+
   COINGECKO_API_KEY: z.string().optional(),
   // The subgraph that lists what is deployed (apps/contracts/subgraph). Without it nothing deployed is listed.
   SUBGRAPH_URL: z.string().url().optional(),
@@ -127,6 +136,11 @@ export function settings() {
     // Locally the realtime server runs on its own port; anywhere else it has to be said
     realtimeUrl:
       env.REALTIME_WS_URL ?? (isProduction ? undefined : "ws://localhost:3002"),
+    gas: {
+      tankKey: env.GAS_TANK_PRIVATE_KEY as `0x${string}` | undefined,
+      dripEth: env.GAS_DRIP_ETH,
+      minEth: env.GAS_MIN_ETH,
+    },
     coingeckoKey: env.COINGECKO_API_KEY,
     marketCacheDir: env.MARKET_CACHE_DIR,
   };

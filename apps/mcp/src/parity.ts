@@ -115,6 +115,8 @@ export const NOT_FOR_AGENTS = {
     "The MCP server's own mirror of what an agent did, told to the chat after each tool call; an agent doesn't call it, it just uses the tools",
   "POST /strategies/:id/wallet-trade/plan":
     "Buying, selling and closing with real test USDC is signed by the person's own wallet in the app, which an agent can't do for them. It sets the trade up with propose_trade, and the person confirms it",
+  "POST /wallet/gas":
+    "Tops up a person's own wallet with the test ETH it needs to send a transaction, just before their wallet signs one in the app",
   "POST /strategies/:id/wallet-trade/confirm":
     "Records a transaction the person's wallet has just sent from the app",
   "POST /sandworm/notebooks/:workspaceId/:documentId/public":

@@ -38,7 +38,8 @@ const HEADER_BUTTON =
 const SIDE_MIN = 224;
 // In shares, so the conversation stays the widest at every width
 const SIDE = "minmax(14rem,1fr)";
-const SHUT = "3.5rem";
+// Written as a track like the open ones (a length and a share), so the browser can ease a column between open and shut
+const SHUT = "minmax(3.5rem,0fr)";
 const MIDDLE = "minmax(22rem,1.85fr)";
 // The studio when something is open in it and needs the width to be read
 const ROOMY = "minmax(0,1.6fr)";
@@ -73,6 +74,8 @@ type NotebookLayoutProps = {
   // Brings its own header and scrolls itself
   chat: ReactNode;
   studio: ReactNode;
+  // True while there is nothing in the studio worth showing yet. It stays a strip until this turns false, and then slides open.
+  isStudioWaiting?: boolean;
 };
 
 // A panel's name and the button that shuts it to a strip, or opens it again
@@ -130,10 +133,18 @@ export function NotebookLayout({
   sources,
   chat,
   studio,
+  isStudioWaiting = false,
 }: NotebookLayoutProps) {
   const [tab, setTab] = useState<PanelId>("studio");
-  const [isSourcesShut, setSourcesShut] = useState(false);
-  const [isStudioShut, setStudioShut] = useState(false);
+  // Three panels at once is a lot to take in, so the sources start as a strip and the person opens them when they want them
+  const [isSourcesShut, setSourcesShut] = useState(true);
+  const [isStudioShut, setStudioShut] = useState(isStudioWaiting);
+  // What was waited for has been made: the studio slides open
+  const [wasWaiting, setWasWaiting] = useState(isStudioWaiting);
+  if (isStudioWaiting !== wasWaiting) {
+    setWasWaiting(isStudioWaiting);
+    if (!isStudioWaiting) setStudioShut(false);
+  }
   const [needsRoom, setNeedsRoom] = useState(true);
   const [headerSlot, setHeaderSlot] = useState<HTMLElement | null>(null);
   const [sourcesRail, setSourcesRail] = useState<HTMLElement | null>(null);
@@ -223,7 +234,11 @@ export function NotebookLayout({
 
       <div
         style={{ "--columns": columns } as CSSProperties}
-        className="grid min-h-0 flex-1 grid-cols-1 grid-rows-1 gap-4 lg:grid-cols-[var(--columns)] lg:gap-0 print:block"
+        className={cn(
+          "grid min-h-0 flex-1 grid-cols-1 grid-rows-1 gap-4 lg:grid-cols-[var(--columns)] lg:gap-0 print:block",
+          // A panel eases open or shut, but follows the pointer exactly while it is being dragged
+          "in-data-dragging:transition-none motion-reduce:transition-none lg:transition-[grid-template-columns] lg:duration-300 lg:ease-in-out"
+        )}
       >
         {hasSources && (
           <section

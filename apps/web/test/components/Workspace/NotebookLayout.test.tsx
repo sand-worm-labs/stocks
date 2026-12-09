@@ -99,8 +99,18 @@ describe("the studio's tiles", () => {
 });
 
 describe("shutting a side of the workspace", () => {
+  it("starts with the sources shut, so the conversation and the studio aren't crowded by a third panel", () => {
+    render(<NotebookLayout sources={<p>S</p>} chat={null} studio={null} />);
+
+    screen.getByRole("button", { name: "Show sources" });
+    screen.getByRole("button", { name: "Hide studio" });
+  });
+
   it.each(["sources", "studio"])("hides the %s and brings it back", name => {
     render(<NotebookLayout sources={<p>S</p>} chat={null} studio={null} />);
+    // The sources start shut, so they are opened first
+    if (name === "sources")
+      fireEvent.click(screen.getByRole("button", { name: "Show sources" }));
 
     fireEvent.click(screen.getByRole("button", { name: `Hide ${name}` }));
     fireEvent.click(screen.getByRole("button", { name: `Show ${name}` }));
@@ -108,6 +118,46 @@ describe("shutting a side of the workspace", () => {
     expect(
       screen.getByRole("button", { name: `Hide ${name}` })
     ).toBeInTheDocument();
+  });
+
+  it("keeps the studio shut while it waits for the report, and opens it once the report is made", () => {
+    const layout = (isStudioWaiting: boolean) => (
+      <NotebookLayout
+        chat={null}
+        studio={null}
+        isStudioWaiting={isStudioWaiting}
+      />
+    );
+    const { rerender } = render(layout(true));
+    screen.getByRole("button", { name: "Show studio" });
+
+    rerender(layout(false));
+
+    screen.getByRole("button", { name: "Hide studio" });
+  });
+
+  it("lets the person open a waiting studio themselves, and doesn't shut it again when the report comes", () => {
+    const layout = (isStudioWaiting: boolean) => (
+      <NotebookLayout
+        chat={null}
+        studio={null}
+        isStudioWaiting={isStudioWaiting}
+      />
+    );
+    const { rerender } = render(layout(true));
+    fireEvent.click(screen.getByRole("button", { name: "Show studio" }));
+
+    rerender(layout(false));
+
+    screen.getByRole("button", { name: "Hide studio" });
+  });
+
+  it("starts with the studio open when it has nothing to wait for", () => {
+    render(
+      <NotebookLayout chat={null} studio={null} isStudioWaiting={false} />
+    );
+
+    screen.getByRole("button", { name: "Hide studio" });
   });
 });
 
@@ -145,7 +195,7 @@ describe("a shut side's icons", () => {
         studio={null}
       />
     );
-    fireEvent.click(screen.getByRole("button", { name: "Hide sources" }));
+    // They start shut: their icons are already in the strip
 
     fireEvent.click(screen.getByRole("button", { name: "Open SNDKc" }));
 

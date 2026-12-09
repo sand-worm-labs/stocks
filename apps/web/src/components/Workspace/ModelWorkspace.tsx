@@ -343,6 +343,8 @@ export function ModelWorkspace({
   return (
     <DraftFlowProvider value={{ skip, busy: skipping }}>
       <NotebookLayout
+        // The studio waits for the report: until the research is done the conversation has the room
+        isStudioWaiting={phase !== "ready"}
         title={
           <DraftHeader
             id={id}

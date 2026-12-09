@@ -26,8 +26,13 @@ async function start(api: typeof fetch) {
 const reply = (status: number, body: unknown) =>
   vi.fn().mockResolvedValue(new Response(JSON.stringify(body), { status }));
 const call = { jsonrpc: "2.0", id: 1, method: "tools/list", params: {} };
-const post = (url: string, token?: string, body: unknown = call) =>
-  fetch(`${url}/mcp`, {
+const post = (
+  url: string,
+  token?: string,
+  body: unknown = call,
+  path = "/mcp"
+) =>
+  fetch(`${url}${path}`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -38,10 +43,10 @@ const post = (url: string, token?: string, body: unknown = call) =>
   });
 
 describe("how a client finds out where to sign in", () => {
-  it("says the app is the place, and which address this server is", async () => {
+  it("says the app is the place, and that the address with /mcp on it is this server", async () => {
     const url = await start(reply(200, {}));
     const body = await (
-      await fetch(`${url}/.well-known/oauth-protected-resource`)
+      await fetch(`${url}/.well-known/oauth-protected-resource/mcp`)
     ).json();
     expect(body).toMatchObject({
       resource: "https://mcp.example/mcp",
@@ -50,11 +55,19 @@ describe("how a client finds out where to sign in", () => {
     });
   });
 
-  it("answers the same for the address with the path on it", async () => {
+  it("names the bare address for a client that was given the bare address", async () => {
+    const url = await start(reply(200, {}));
+    const body = await (
+      await fetch(`${url}/.well-known/oauth-protected-resource`)
+    ).json();
+    expect(body).toMatchObject({ resource: "https://mcp.example" });
+  });
+
+  it("has no metadata for an address that isn't this server", async () => {
     const url = await start(reply(200, {}));
     expect(
-      (await fetch(`${url}/.well-known/oauth-protected-resource/mcp`)).status
-    ).toBe(200);
+      (await fetch(`${url}/.well-known/oauth-protected-resource/nope`)).status
+    ).toBe(404);
   });
 
   it("answers a request with no token with the standard 401 that points there", async () => {
@@ -63,9 +76,18 @@ describe("how a client finds out where to sign in", () => {
     const response = await post(url);
     expect(response.status).toBe(401);
     expect(response.headers.get("www-authenticate")).toBe(
-      'Bearer resource_metadata="https://mcp.example/.well-known/oauth-protected-resource"'
+      'Bearer resource_metadata="https://mcp.example/.well-known/oauth-protected-resource/mcp"'
     );
     expect(api).not.toHaveBeenCalled();
+  });
+
+  it("points a request to the bare address at the bare address's metadata", async () => {
+    const url = await start(reply(200, {}));
+    const response = await post(url, undefined, call, "/");
+    expect(response.status).toBe(401);
+    expect(response.headers.get("www-authenticate")).toBe(
+      'Bearer resource_metadata="https://mcp.example/.well-known/oauth-protected-resource"'
+    );
   });
 });
 
@@ -99,6 +121,12 @@ describe("a request with a token", () => {
     expect(names).toContain("edit_rules");
   });
 
+  it("lists the tools at the bare address too", async () => {
+    const url = await start(reply(200, { ok: true }));
+    const response = await post(url, "good", call, "/");
+    expect(response.status).toBe(200);
+  });
+
   it("says so when the app can't be reached", async () => {
     const url = await start(vi.fn().mockRejectedValue(new Error("down")));
     expect((await post(url, "good")).status).toBe(502);
@@ -111,5 +139,6 @@ describe("everything else", () => {
     expect((await fetch(`${url}/health`)).status).toBe(200);
     expect((await fetch(`${url}/nope`)).status).toBe(404);
     expect((await fetch(`${url}/mcp`)).status).toBe(405);
+    expect((await fetch(url)).status).toBe(405);
   });
 });

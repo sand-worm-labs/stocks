@@ -1,4 +1,6 @@
 import type { NotebookCell } from "@/infrastructure/sandworm/sandworm.client";
+import type { RuleSpec } from "@/features/strategies/rules/spec";
+import { FOLLOW_EVERY_RULE } from "@/features/research/sandworm/follow-every-rule";
 import {
   REPORT_SECTIONS,
   type SectionId,
@@ -41,6 +43,9 @@ export type ResearchInputs = {
   // The fraction of the portfolio's high it may fall to before everything is sold, and the trading days it then waits
   stop: number | null;
   pause: number;
+  // Every rule of the strategy, which the test follows day by day where NautilusTrader is installed, and the money the rules' amounts are of
+  rules?: RuleSpec[];
+  budget?: number;
   // Paid on everything bought or sold: the swap fee and an allowance for slippage
   cost: number;
   dates: string[];
@@ -114,7 +119,7 @@ def simulate():
         out.append(value)
     return out, stops
 
-values, stops = simulate()
+${FOLLOW_EVERY_RULE}
 bench = [x / closes[D["benchmark"]][0] for x in closes[D["benchmark"]]]
 years = (n - 1) / 252
 
@@ -297,6 +302,8 @@ export function buildPricesCell(inputs: ResearchInputs): NotebookCell {
     weights: inputs.weights,
     stop: inputs.stop,
     pause: inputs.pause,
+    rules: inputs.rules ?? [],
+    budget: inputs.budget,
     cost: inputs.cost,
     benchmark: inputs.benchmark,
   });

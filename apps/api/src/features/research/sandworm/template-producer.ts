@@ -86,9 +86,14 @@ export async function buildInputs(
       "None of this strategy's stocks are listed yet, so there are no prices to test it on"
     );
 
-  const { dates, closes } = await getPrices(
-    tested.map(({ symbol }) => shareOf(symbol))
+  // The rules as the notebook follows them, each ticker in them as the share it follows, and those shares priced too
+  const named: string[] = [];
+  const rules = JSON.parse(JSON.stringify(record.rules), (key, value) =>
+    key === "symbol" ? (named.push(shareOf(value)), shareOf(value)) : value
   );
+  const { dates, closes } = await getPrices([
+    ...new Set([...tested.map(({ symbol }) => shareOf(symbol)), ...named]),
+  ]);
   const weights = Object.fromEntries(
     tested.map(({ symbol, spend }) => [
       shareOf(symbol),
@@ -102,6 +107,8 @@ export async function buildInputs(
       weights,
       stop,
       pause,
+      rules,
+      budget: record.budget || budget,
       cost: SWAP_FEE_RATE + SLIPPAGE,
       dates,
       closes,

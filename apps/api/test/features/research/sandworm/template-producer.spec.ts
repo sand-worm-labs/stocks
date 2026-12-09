@@ -118,6 +118,27 @@ describe("what the strategy asks for", () => {
     expect(panic).toBe(0.2);
   });
 
+  it("gives the notebooks every rule, its tickers as the shares they follow, and prices for a stock only a rule reads", async () => {
+    const asked: string[][] = [];
+    const sellWhen = {
+      type: "sell-when",
+      condition: {
+        left: { symbol: "AAPLc", indicator: { kind: "price" } },
+        op: ">",
+        right: { value: 1 },
+      },
+    };
+    const { inputs } = await buildInputs(
+      { ...record, rules: [...record.rules, sellWhen] } as StrategyRecord,
+      async tickers => (asked.push(tickers), getPrices(tickers))
+    );
+    expect(asked).toEqual([["NVDA", "TSLA", "AAPL"]]);
+    expect(inputs.rules?.[2]).toMatchObject({
+      condition: { left: { symbol: "AAPL" } },
+    });
+    expect(inputs.budget).toBe(500);
+  });
+
   it("leaves out a stock that isn't listed yet, counting its share as cash, instead of testing it on another company's prices", async () => {
     const withToken = {
       ...record,

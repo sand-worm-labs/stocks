@@ -70,6 +70,10 @@ const schema = z.object({
     .transform(key => key as `0x${string}`)
     .optional(),
   GAS_MIN_ETH: z.string().default("0.00005"),
+  // A Coinbase Developer Platform key, the same as apps/gas-keeper's. With it a wallet the app wallet can't give to is given ETH from
+  // Coinbase's faucet instead, so a test still works when the app wallet is dry or isn't set.
+  CDP_API_KEY_ID: z.string().min(1).optional(),
+  CDP_API_KEY_SECRET: z.string().min(1).optional(),
 
   COINGECKO_API_KEY: z.string().optional(),
   // The subgraph that lists what is deployed (apps/contracts/subgraph). Without it nothing deployed is listed.
@@ -92,6 +96,10 @@ function read(environment: NodeJS.ProcessEnv) {
   );
   throw new Error(`The API is set up wrong. ${wrong.join("; ")}`);
 }
+
+// A Coinbase key is both halves or none
+const readCoinbaseKeys = (keyId?: string, keySecret?: string) =>
+  keyId && keySecret ? { keyId, keySecret } : undefined;
 
 // Read each time it is asked for, so a test can change a setting
 export function settings() {
@@ -139,6 +147,7 @@ export function settings() {
     gas: {
       walletKey: env.GAS_WALLET_PRIVATE_KEY,
       minEth: env.GAS_MIN_ETH,
+      coinbase: readCoinbaseKeys(env.CDP_API_KEY_ID, env.CDP_API_KEY_SECRET),
     },
     coingeckoKey: env.COINGECKO_API_KEY,
     marketCacheDir: env.MARKET_CACHE_DIR,

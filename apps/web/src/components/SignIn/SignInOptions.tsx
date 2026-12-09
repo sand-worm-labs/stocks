@@ -1,7 +1,6 @@
 "use client";
 
 import { type FormEvent, useState } from "react";
-import { FcGoogle } from "react-icons/fc";
 import { PiCircleNotch, PiEnvelopeSimple } from "react-icons/pi";
 
 import { buttonVariants } from "@/components/Button/Button";
@@ -20,7 +19,7 @@ const FIELD =
 
 type Step = "options" | "email" | "code";
 
-// How to sign in, in the words of someone who has no wallet: Google, or an email and the code sent to it. Dynamic makes a wallet for them behind
+// How to sign in, in the words of someone who has no wallet: an email and the code sent to it. Dynamic makes a wallet for them behind
 // it, and a wallet of their own is the small link under, for those who have one.
 export function SignInOptions() {
   const wallet = useWallet("now");
@@ -120,15 +119,6 @@ export function SignInOptions() {
 
   return (
     <div className="flex w-full flex-col gap-3">
-      <button
-        type="button"
-        disabled={isBusy}
-        onClick={() => wallet.signInWithGoogle()}
-        className={BUTTON}
-      >
-        <FcGoogle size={20} aria-hidden="true" />
-        Continue with Google
-      </button>
       <button
         type="button"
         disabled={isBusy}

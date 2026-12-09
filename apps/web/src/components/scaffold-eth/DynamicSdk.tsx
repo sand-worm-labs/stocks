@@ -11,7 +11,6 @@ import {
   useConnectWithOtp,
   useDynamicContext,
   useDynamicModals,
-  useSocialAccounts,
 } from "@dynamic-labs/sdk-react-core";
 import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
@@ -58,11 +57,6 @@ type Publish = (value: Published | undefined) => void;
 // Dynamic's sign-in token as it is now, which names the wallet even when it was made after the person signed in
 const readAuthToken = () => getMinAuthToken() ?? undefined;
 
-// Dynamic's name for Google, from its ProviderEnum, which its React SDK doesn't pass on
-const GOOGLE = "google" as Parameters<
-  ReturnType<typeof useSocialAccounts>["signInWithSocialAccount"]
->[0];
-
 // The connected wallet, if it is one that can pay on Base. Anything else is told so in words, not with an error from the SDK.
 function findEthereumWallet(
   wallet: ReturnType<typeof useDynamicContext>["primaryWallet"]
@@ -91,12 +85,6 @@ function Bridge({
     handleLogOut,
   } = useDynamicContext();
   const { setShowLinkNewWalletModal } = useDynamicModals();
-  const { signInWithSocialAccount } = useSocialAccounts({
-    onError: () =>
-      toast.error("We couldn't sign you in with Google", {
-        description: "Try again, or use your email.",
-      }),
-  });
   const { connectWithEmail, verifyOneTimePassword } = useConnectWithOtp();
 
   // The actions are reached through a ref, so that they are always the latest and a change to one isn't a reason to
@@ -106,7 +94,6 @@ function Bridge({
     setShowDynamicUserProfile,
     setShowLinkNewWalletModal,
     handleLogOut,
-    signInWithSocialAccount,
     connectWithEmail,
     verifyOneTimePassword,
   });
@@ -119,7 +106,6 @@ function Bridge({
       setShowDynamicUserProfile,
       setShowLinkNewWalletModal,
       handleLogOut,
-      signInWithSocialAccount,
       connectWithEmail,
       verifyOneTimePassword,
     };
@@ -175,8 +161,6 @@ function Bridge({
       address,
       network,
       openSignIn: () => actions.current.setShowAuthFlow(true),
-      signInWithGoogle: () =>
-        void actions.current.signInWithSocialAccount(GOOGLE),
       sendEmailCode: email => actions.current.connectWithEmail(email),
       verifyEmailCode: async code => {
         await actions.current.verifyOneTimePassword(code);

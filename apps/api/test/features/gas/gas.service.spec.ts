@@ -3,11 +3,16 @@ import { GasService } from "@/features/gas/gas.service";
 
 const gas = {
   walletKey: undefined as string | undefined,
+  coinbase: undefined as { keyId: string; keySecret: string } | undefined,
   minEth: "0.00005",
 };
 const verify = jest.fn();
 jest.mock("@/config/settings", () => ({
   settings: () => ({ gas, auth: { dynamicEnvironmentId: "env" } }),
+}));
+// Coinbase's SDK is ESM that Jest can't load, and nothing here reaches it: whose wallet it is is decided first
+jest.mock("@/infrastructure/coinbase-faucet/coinbase-faucet", () => ({
+  createCoinbaseFaucet: jest.fn(),
 }));
 jest.mock("@/features/auth/dynamic/dynamic-token", () => ({
   verifyDynamicToken: (...args: unknown[]) => verify(...args),
@@ -20,8 +25,9 @@ const service = new GasService({
 } as unknown as AccountsService);
 
 describe("GasService", () => {
-  it("gives nothing when no app wallet is set up", async () => {
+  it("gives nothing when neither an app wallet nor a Coinbase key is set up", async () => {
     gas.walletKey = undefined;
+    gas.coinbase = undefined;
     await expect(service.ensure("u1", MINE)).resolves.toEqual({
       status: "off",
     });
@@ -32,6 +38,15 @@ describe("GasService", () => {
     await expect(service.ensure("u1", THEIRS)).rejects.toThrow(
       /one of your wallets/
     );
+  });
+
+  it("still guards whose wallet it is when only Coinbase's faucet is set up", async () => {
+    gas.walletKey = undefined;
+    gas.coinbase = { keyId: "id", keySecret: "secret" };
+    await expect(service.ensure("u1", THEIRS)).rejects.toThrow(
+      /one of your wallets/
+    );
+    gas.coinbase = undefined;
   });
 
   describe("a wallet made after the person signed in", () => {

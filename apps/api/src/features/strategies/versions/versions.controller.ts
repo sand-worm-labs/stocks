@@ -7,6 +7,7 @@ import { ForPeople } from "@/core/decorators/for-people.decorator";
 import { ZodPipe } from "@/core/pipes/zod.pipe";
 
 import { StrategyVersions } from "./strategy-versions.service";
+import { Queued } from "@/features/strategies/queue/queued.interceptor";
 
 const useSchema = z.object({ version: z.number().int().min(1) });
 
@@ -26,6 +27,7 @@ export class VersionsController {
   // Goes back (or forward) to a version that is kept, with its rules, stocks and results. Nothing is deleted.
   @Post(":id/versions/use")
   @HttpCode(200)
+  @Queued()
   use(
     @Asking() { ownerId }: Caller,
     @Param("id") id: string,

@@ -2,7 +2,7 @@
 export class StrategyError extends Error {
   constructor(
     message: string,
-    readonly status: 400 | 401 | 404 | 409 | 422 | 503
+    readonly status: 400 | 401 | 404 | 409 | 422 | 503 | 504
   ) {
     super(message);
   }

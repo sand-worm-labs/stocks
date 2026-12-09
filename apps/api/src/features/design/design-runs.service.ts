@@ -10,6 +10,7 @@ import { ModelKeys } from "@/features/credits/model-keys.service";
 import { StocksService } from "@/features/market/stocks.service";
 import { StrategyError } from "@/features/strategies/lifecycle/strategy-error";
 import { StrategyEngine } from "@/features/strategies/strategy-engine.service";
+import { StrategyQueue } from "@/features/strategies/queue/strategy-queue.service";
 import type { StrategyRecord } from "@/features/strategies/types/strategy-record";
 import { streamAgentDesign } from "@/infrastructure/agent-app/agent-design";
 
@@ -35,7 +36,8 @@ export class DesignRuns {
     private readonly stocks: StocksService,
     private readonly sandworm: SandwormSession,
     private readonly thread: AgentThread,
-    private readonly modelKeys: ModelKeys
+    private readonly modelKeys: ModelKeys,
+    private readonly queue: StrategyQueue
   ) {}
 
   /// The design of one of the person's strategies, from its first step. A strategy already designed has nothing to watch, so it is `done`.
@@ -73,8 +75,15 @@ export class DesignRuns {
     const run = this.stoppable.begin(record.id);
     this.log.log(`Designing ${record.id} on ${model}`);
 
-    this.buildDeps(record, model, run.signal)
-      .then(deps => produceDesign(deps, step => feed.push(step)))
+    // In the strategy's queue, like everything else done to it. Its own stop button and the queue's both end it.
+    const design = (queueStop: AbortSignal) => {
+      const stop = AbortSignal.any([run.signal, queueStop]);
+      return this.buildDeps(record, model, stop).then(deps =>
+        produceDesign(deps, step => feed.push(step))
+      );
+    };
+    this.queue
+      .add(record.id, "design", design)
       .catch((error: unknown) => {
         this.log.error(
           `The design of ${record.id} failed`,

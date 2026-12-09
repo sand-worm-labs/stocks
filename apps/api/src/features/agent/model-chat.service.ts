@@ -1,7 +1,6 @@
 import { Injectable, Logger } from "@nestjs/common";
-import { DataSource } from "typeorm";
+import { DataSource, LessThanOrEqual, Not } from "typeorm";
 
-import { StoppableRuns } from "@/common/stoppable-runs";
 import { settings } from "@/config/settings";
 import { issueAppAgentToken } from "@/features/auth/mcp-oauth/oauth";
 import { ModelKeys } from "@/features/credits/model-keys.service";
@@ -42,6 +41,8 @@ export type ModelChatRequest = {
   standing?: string;
   // The words are in the chat already (the idea a strategy was made from), so they are answered but not kept again
   isAlreadyKept?: boolean;
+  // The person's message, kept when it was sent because it had to wait its turn. What came after it is not its history.
+  asked?: AgentMessageRow;
 };
 
 // What is said of a run that was ended, by the person or for taking too long. Nothing else may answer it: the rules could
@@ -58,7 +59,6 @@ function buildEndedReply(error: AgentAppError, stop: AbortSignal) {
 @Injectable()
 export class ModelChat {
   private readonly log = new Logger(ModelChat.name);
-  private readonly runs = new StoppableRuns();
 
   constructor(
     private readonly dataSource: DataSource,
@@ -72,32 +72,8 @@ export class ModelChat {
 
   /// The person's message and the model's answer to it, both kept. If the model can't be asked, `fallback` answers in its
   /// place, so the person is never left with a message nobody replied to. `stageNow` is asked once the model is done, as
-  /// what it did may have moved the strategy on.
+  /// what it did may have moved the strategy on. The caller runs it in the strategy's queue, whose signal is `stop`.
   async say(
-    request: ModelChatRequest,
-    fallback: (isOutOfCredit: boolean) => Promise<Reply>,
-    stageNow: () => Promise<string>
-  ) {
-    // Two answers at once work on one strategy and one notebook, each unaware of what the other changed
-    if (this.runs.isRunning(request.strategyId))
-      throw new StrategyError(
-        "I'm still answering your last message. Wait for it, or press stop",
-        409
-      );
-    const run = this.runs.begin(request.strategyId);
-    try {
-      return await this.turn(request, fallback, stageNow, run.signal);
-    } finally {
-      run.end();
-    }
-  }
-
-  /// Stops what is being answered in one strategy's chat. The caller has checked the strategy is the person's.
-  stop(strategyId: string) {
-    return this.runs.stop(strategyId);
-  }
-
-  private async turn(
     request: ModelChatRequest,
     fallback: (isOutOfCredit: boolean) => Promise<Reply>,
     stageNow: () => Promise<string>,
@@ -106,9 +82,9 @@ export class ModelChat {
     const { ownerId, strategyId, text } = request;
 
     // Read before the person's own message is kept, so the model is not told the same words twice
-    const listEarlier = await this.listEarlier(strategyId);
+    const listEarlier = await this.listEarlier(strategyId, request.asked);
     const asked = request.isAlreadyKept
-      ? undefined
+      ? request.asked
       : await this.keepPersonsWords(ownerId, strategyId, text);
     const { replies, offered, isOutOfCredit } = await this.answer(
       request,
@@ -152,9 +128,14 @@ export class ModelChat {
     }
   }
 
-  private async listEarlier(strategyId: string) {
+  // A message that waited its turn is told what was said before it, and not itself or what was sent while it waited
+  private async listEarlier(strategyId: string, asked?: AgentMessageRow) {
+    const beforeAsked = asked && {
+      id: Not(asked.id),
+      createdAt: LessThanOrEqual(asked.createdAt),
+    };
     const newestFirst = await this.messages.find({
-      where: { strategyId },
+      where: { strategyId, ...beforeAsked },
       order: { createdAt: "DESC", id: "DESC" },
       take: HISTORY_ROWS_READ,
     });

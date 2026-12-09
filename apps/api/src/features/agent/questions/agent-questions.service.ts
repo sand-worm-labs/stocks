@@ -1,9 +1,10 @@
-import { Injectable } from "@nestjs/common";
+import { Injectable, Logger } from "@nestjs/common";
 import { DataSource } from "typeorm";
 
 import type { Answers } from "@/features/strategies/brief/follow-up";
 import { StrategyError } from "@/features/strategies/lifecycle/strategy-lifecycle";
 import { StrategyEngine } from "@/features/strategies/strategy-engine.service";
+import { StrategyQueue } from "@/features/strategies/queue/strategy-queue.service";
 import type { StrategyRecord } from "@/features/strategies/types/strategy-record";
 
 import {
@@ -30,9 +31,12 @@ import { asNow } from "./questions-now";
 // The cards of questions in a strategy's chat: the one still open, and what the person picked on it
 @Injectable()
 export class AgentQuestions {
+  private readonly log = new Logger(AgentQuestions.name);
+
   constructor(
     private readonly dataSource: DataSource,
-    private readonly engine: StrategyEngine
+    private readonly engine: StrategyEngine,
+    private readonly queue: StrategyQueue
   ) {}
 
   private get messages() {
@@ -89,7 +93,20 @@ export class AgentQuestions {
     const isFirst = await this.claim(messageId, "open", status);
     if (!isFirst) return this.showMessage(messageId, record);
     if (!given.length) return this.showMessage(messageId, record);
-    return this.apply(ownerId, strategyId, messageId, checked.answers);
+
+    // Saved in the strategy's queue. Picks that have to wait show the card as answered, and are set when their turn comes.
+    const isWaiting = this.queue.isBusy(strategyId);
+    const applied = this.queue.add(strategyId, "answered questions", () =>
+      this.apply(ownerId, strategyId, messageId, checked.answers)
+    );
+    if (!isWaiting) return applied;
+    // `apply` opens the card again when nothing was saved, so the person can send the picks again
+    applied.catch((error: unknown) =>
+      this.log.warn(
+        `Answers for strategy ${strategyId} were not saved: ${error instanceof Error ? error.message : String(error)}`
+      )
+    );
+    return this.showMessage(messageId, record);
   }
 
   // Saved, then said in the chat: the person's picks as their message, and what was set as the answer

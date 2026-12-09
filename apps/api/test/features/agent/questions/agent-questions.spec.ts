@@ -17,6 +17,7 @@ import { dataSourceOptions } from "@/infrastructure/database/data-source";
 
 import { ownDatabase } from "../../../support/own-database";
 import { emptyTables } from "../../../support/empty-tables";
+import { StrategyQueue } from "@/features/strategies/queue/strategy-queue.service";
 
 const ME = "11111111-1111-4111-8111-111111111111";
 
@@ -81,7 +82,7 @@ const url = process.env.TEST_DATABASE_URL;
       },
     };
     const engine = { steps } as unknown as StrategyEngine;
-    questions = new AgentQuestions(dataSource, engine);
+    questions = new AgentQuestions(dataSource, engine, new StrategyQueue());
     const notebooks = new AgentNotebooks(
       dataSource,
       engine,
@@ -93,7 +94,8 @@ const url = process.env.TEST_DATABASE_URL;
       dataSource,
       engine,
       {} as StocksService,
-      new ModelChat(dataSource, notebooks, new ModelKeys(dataSource))
+      new ModelChat(dataSource, notebooks, new ModelKeys(dataSource)),
+        new StrategyQueue()
     );
     await thread.keepDesign(ME, "q", {
       said: "Done.",

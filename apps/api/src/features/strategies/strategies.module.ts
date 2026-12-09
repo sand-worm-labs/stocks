@@ -7,6 +7,7 @@ import { ActivityController } from "@/features/activity/activity.controller";
 import { StrategiesController } from "./strategies.controller";
 import { StrategiesService } from "./strategies.service";
 import { StrategyNotebooks } from "./notebooks/strategy-notebooks.service";
+import { StrategyQueue } from "./queue/strategy-queue.service";
 import { ResearchChatLogService } from "./research-chat-log.service";
 import { StrategyEngine } from "./strategy-engine.service";
 import { StrategyStoreController } from "./strategy-store.controller";
@@ -27,7 +28,8 @@ import { VersionsController } from "./versions/versions.controller";
     ResearchChatLogService,
     StrategyNotebooks,
     StrategyVersions,
+    StrategyQueue,
   ],
-  exports: [StrategyEngine, StrategyNotebooks],
+  exports: [StrategyEngine, StrategyNotebooks, StrategyQueue],
 })
 export class StrategiesModule {}

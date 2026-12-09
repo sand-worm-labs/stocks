@@ -1,5 +1,5 @@
 import { isSandwormLink } from "@/features/research/sandworm-link";
-import { Injectable } from "@nestjs/common";
+import { Injectable, Logger } from "@nestjs/common";
 import { isDeepStrictEqual } from "node:util";
 import { DataSource } from "typeorm";
 
@@ -15,6 +15,7 @@ import { listSymbols } from "@/features/strategies/language/evaluate";
 import { StrategyNotebook } from "@/features/strategies/entities/strategy-notebook.entity";
 import { findNotebookAt } from "@/features/strategies/notebooks/notebook-at";
 import { StrategyEngine } from "@/features/strategies/strategy-engine.service";
+import { StrategyQueue } from "@/features/strategies/queue/strategy-queue.service";
 import { StrategyError } from "@/features/strategies/lifecycle/strategy-lifecycle";
 import { buildRulesView } from "@/features/strategies/rules/rules-view";
 import type { StrategyRecord } from "@/features/strategies/types/strategy-record";
@@ -60,6 +61,7 @@ import type {
   AgentBlock,
   AgentMessage,
   ProposalStatus,
+  ProposedStep,
   Reply,
   ToolStep,
 } from "./types/agent-message.types";
@@ -83,13 +85,25 @@ export type ToolTold = ToolStep & {
 
 // The conversation a person has with the agent about one of their strategies. It is kept, so it is the same whenever and wherever they open
 // the strategy, and everything the agent says comes from that strategy as it stands: its rules, what it holds, what it has done.
+// What a message is answered with: the model chosen, the person's Sandworm login, whether it is the idea, and the message itself when it
+// was kept to wait its turn
+type AnswerAsk = {
+  model?: string;
+  sandwormToken?: string;
+  isIdea?: boolean;
+  asked?: AgentMessageRow;
+};
+
 @Injectable()
 export class AgentThread {
+  private readonly log = new Logger(AgentThread.name);
+
   constructor(
     private readonly dataSource: DataSource,
     private readonly engine: StrategyEngine,
     private readonly stocks: StocksService,
-    private readonly modelChat: ModelChat
+    private readonly modelChat: ModelChat,
+    private readonly queue: StrategyQueue
   ) {}
 
   private get messages() {
@@ -155,18 +169,75 @@ export class AgentThread {
   /// The idea a strategy was made from is answered once, in its own words as the strategy holds them, and is not kept again: the chat
   /// already has it as the person's first message.
   /// When the answer filled in the last thing that was missing, the strategy's summary and the way to start the research follow it.
+  /// A message is answered in the strategy's queue, after whatever was asked for before it. One that has to wait is kept at once and
+  /// answered later, so the person sees it in the chat and the answer comes when its turn does.
   async say(
     ownerId: string,
     strategyId: string,
     said: string,
     ask: { model?: string; sandwormToken?: string; isIdea?: boolean } = {}
   ) {
+    await this.getStrategy(ownerId, strategyId);
+    const isWaiting = this.queue.isBusy(strategyId);
+    const asked =
+      isWaiting && !ask.isIdea
+        ? await this.keepWaitingWords(ownerId, strategyId, said)
+        : undefined;
+    const answered = this.queue.add(strategyId, "chat", stop =>
+      this.answerInTurn(ownerId, strategyId, said, { ...ask, asked }, stop)
+    );
+    if (!isWaiting) return answered;
+
+    answered.catch(error =>
+      this.sayCouldNotAnswer(ownerId, strategyId, error)
+    );
+    const messages = asked ? [toMessage(asked)] : [];
+    return { messages, superseded: [], isQueued: true };
+  }
+
+  private keepWaitingWords(ownerId: string, strategyId: string, text: string) {
+    const row = this.messages.create({
+      strategyId,
+      ownerId,
+      author: "user",
+      blocks: [say(text)],
+      createdAt: new Date(),
+    });
+    return this.messages.save(row);
+  }
+
+  // A message that waited is no longer anyone's request to answer, so what went wrong with it is said in the chat
+  private async sayCouldNotAnswer(
+    ownerId: string,
+    strategyId: string,
+    error: unknown
+  ) {
+    this.log.warn(
+      `A queued message for strategy ${strategyId} was not answered: ${error instanceof Error ? error.message : String(error)}`
+    );
+    const why =
+      error instanceof StrategyError
+        ? error.message
+        : TEXT.modelFailed.unanswered;
+    const said = reply(note("I couldn't answer that", why, "negative"));
+    const row = this.messages.create(toRow(ownerId, strategyId, said, new Date()));
+    await this.messages.save(row).catch(() => undefined);
+  }
+
+  private async answerInTurn(
+    ownerId: string,
+    strategyId: string,
+    said: string,
+    ask: AnswerAsk,
+    stop: AbortSignal
+  ) {
     const before = await this.getStrategy(ownerId, strategyId);
     const buildDecisionReply = await this.answerTo(
       ownerId,
       strategyId,
       said,
-      ask
+      ask,
+      stop
     );
     if (isReadyForResearch(before)) return buildDecisionReply;
 
@@ -187,20 +258,23 @@ export class AgentThread {
     };
   }
 
-  /// Stops what the agent is working on in this chat, if it is working on anything
+  /// Stops what is running for this strategy and everything waiting behind it, if there is anything
   async stop(ownerId: string, strategyId: string) {
     await this.getStrategy(ownerId, strategyId);
-    return { stopped: this.modelChat.stop(strategyId) };
+    return { stopped: this.queue.stop(strategyId) };
   }
 
   private async answerTo(
     ownerId: string,
     strategyId: string,
     said: string,
-    ask: { model?: string; sandwormToken?: string; isIdea?: boolean }
+    ask: AnswerAsk,
+    stop: AbortSignal
   ) {
     const agentUrl = settings().agentApp.url;
-    const { model, sandwormToken, isIdea = false } = ask;
+    const { model, sandwormToken, isIdea = false, asked } = ask;
+    // The idea, or a message kept when it was sent to wait its turn
+    const isAlreadyKept = isIdea || Boolean(asked);
     const text = isIdea
       ? await this.findIdeaToAnswer(ownerId, strategyId)
       : said;
@@ -209,16 +283,17 @@ export class AgentThread {
     const filled = isIdea
       ? undefined
       : await this.fillFrom(ownerId, strategyId, text);
-    if (filled) return this.sayFromRules(ownerId, strategyId, text, filled);
+    if (filled)
+      return this.sayFromRules(ownerId, strategyId, text, filled, isAlreadyKept);
 
     if (!agentUrl || !model) {
       const said = await this.answerByRules(ownerId, strategyId, text);
-      return this.sayFromRules(ownerId, strategyId, text, said, isIdea);
+      return this.sayFromRules(ownerId, strategyId, text, said, isAlreadyKept);
     }
     if (!sandwormToken) {
       const why = TEXT.signedOut;
       const said = await this.sayNoModel(ownerId, strategyId, text, why);
-      return this.sayFromRules(ownerId, strategyId, text, said, isIdea);
+      return this.sayFromRules(ownerId, strategyId, text, said, isAlreadyKept);
     }
 
     const readStage = async () => {
@@ -232,7 +307,7 @@ export class AgentThread {
     const record = await this.getStrategy(ownerId, strategyId);
     const countMessageNumber = await this.countMessageNumber(
       strategyId,
-      isIdea
+      isAlreadyKept
     );
     const pace = deployPaceWords(record, countMessageNumber);
     const standing = [describeStanding(record), pace].filter(Boolean).join(" ");
@@ -247,10 +322,12 @@ export class AgentThread {
         strategyId,
         text,
         model,
-        isAlreadyKept: isIdea,
+        isAlreadyKept,
+        asked,
       },
       answerWithoutModel,
-      readStage
+      readStage,
+      stop
     );
   }
 
@@ -563,6 +640,23 @@ export class AgentThread {
     if (!isFirst)
       return this.buildDecisionReply(ownerId, strategyId, messageId, undefined);
 
+    // Carried out in the strategy's queue. One that has to wait shows as being worked on, and its answer comes when its turn does.
+    const { step } = proposed.proposal;
+    const isWaiting = this.queue.isBusy(strategyId);
+    const done = this.queue.add(strategyId, "confirmed step", () =>
+      this.carryOut(ownerId, strategyId, messageId, step)
+    );
+    if (!isWaiting) return done;
+    done.catch(error => this.sayCouldNotAnswer(ownerId, strategyId, error));
+    return this.buildDecisionReply(ownerId, strategyId, messageId, undefined);
+  }
+
+  private async carryOut(
+    ownerId: string,
+    strategyId: string,
+    messageId: string,
+    step: ProposedStep
+  ) {
     try {
       const runTool = (tool: string, args: Record<string, unknown>) =>
         this.modelChat.runTool(ownerId, tool, args);
@@ -570,7 +664,7 @@ export class AgentThread {
         this.engine.steps,
         ownerId,
         strategyId,
-        proposed.proposal.step,
+        step,
         runTool
       );
       await this.claim(messageId, "working", "done");

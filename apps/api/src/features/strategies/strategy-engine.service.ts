@@ -9,6 +9,7 @@ import {
 
 import { reportMockData } from "@/_mockdata/reports";
 import { StocksService } from "@/features/market/stocks.service";
+import { StrategyQueue } from "@/features/strategies/queue/strategy-queue.service";
 import { YahooService } from "@/infrastructure/datasource/yahoo/yahoo.service";
 import { createStockChain } from "@/infrastructure/chain/stock-market";
 import {
@@ -106,6 +107,7 @@ export class StrategyEngine
     private readonly strategies: StrategiesService,
     private readonly chatLog: ResearchChatLogService,
     private readonly notebooks: StrategyNotebooks,
+    private readonly queue: StrategyQueue,
     stocks: StocksService,
     yahoo: YahooService
   ) {
@@ -182,15 +184,16 @@ export class StrategyEngine
     }
   }
 
-  /// Starts a waiting run's work and returns at once: it takes minutes, and what goes wrong is kept on the run for the person to see
+  /// Puts a waiting run's work in the strategy's queue and returns at once: it takes minutes, and what goes wrong is kept on the run for the
+  /// person to see. It starts once what was asked for before it is done, such as the chat answer that started it.
   startResearch(ownerId: string, id: string, context: ProduceContext) {
     const inFolder: ProduceContext = {
       ...context,
       newNotebook: (sandworm, strategy) =>
         this.notebooks.renew(sandworm, strategy, "backtest"),
     };
-    this.steps
-      .produce(ownerId, id, inFolder)
+    this.queue
+      .add(id, "research", () => this.steps.produce(ownerId, id, inFolder))
       .catch((error: unknown) => this.logger.error(error));
   }
 }

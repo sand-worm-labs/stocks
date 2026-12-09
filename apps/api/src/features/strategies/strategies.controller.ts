@@ -80,6 +80,7 @@ import {
 
 import { ResearchChatLogService } from "./research-chat-log.service";
 import { StrategyEngine } from "./strategy-engine.service";
+import { Queued } from "@/features/strategies/queue/queued.interceptor";
 
 const SWITCH_UNAVAILABLE =
   "Switching isn't available now that buys use real test USDC: close the old strategy, then buy the revision";
@@ -271,6 +272,7 @@ export class StrategiesController {
   }
 
   @Patch(":id")
+  @Queued()
   async rename(
     @Asking() { ownerId }: Caller,
     @Param("id") id: string,
@@ -284,6 +286,7 @@ export class StrategiesController {
   // A new strategy from one that has results, with some of its stocks taken out or put in, or its rules changed. The one it was made from is
   // not touched; the new one is read and confirmed like any other.
   @Post(":id/revise")
+  @Queued()
   async revise(
     @Asking() { ownerId }: Caller,
     @Param("id") id: string,
@@ -316,6 +319,7 @@ export class StrategiesController {
 
   @Post(":id/rebalance")
   @HttpCode(200)
+  @Queued()
   async rebalance(
     @Asking() { ownerId }: Caller,
     @Param("id") id: string,
@@ -350,6 +354,7 @@ export class StrategiesController {
 
   @Post(":id/close")
   @HttpCode(200)
+  @Queued()
   async close(@Asking() { ownerId }: Caller, @Param("id") id: string) {
     const { record, takenOut } = await this.engine.steps.close(ownerId, id);
     return { status: record.status, closedAt: record.closedAt, takenOut };
@@ -357,6 +362,7 @@ export class StrategiesController {
 
   // Puts a strategy in the trash. One that is still trading is refused: it holds money, so it is closed first.
   @Delete(":id")
+  @Queued()
   async remove(@Asking() { ownerId }: Caller, @Param("id") id: string) {
     const { deletedAt } = await this.engine.steps.remove(ownerId, id);
     return { deletedAt };
@@ -364,6 +370,7 @@ export class StrategiesController {
 
   @Post(":id/restore")
   @HttpCode(200)
+  @Queued()
   async restore(@Asking() { ownerId }: Caller, @Param("id") id: string) {
     await this.engine.steps.restore(ownerId, id);
     return { ok: true };
@@ -372,6 +379,7 @@ export class StrategiesController {
   // Deletes what is in the trash for good, with its chat, activity and ledger. It needs the strategy's name, so it can't be done by a slip.
   @Post(":id/purge")
   @HttpCode(200)
+  @Queued()
   async purge(
     @Asking() { ownerId }: Caller,
     @Param("id") id: string,
@@ -415,6 +423,7 @@ export class StrategiesController {
 
   // Replaces the rules of a strategy that hasn't traded. Changing confirmed rules drops the research done on them.
   @Put(":id/rules")
+  @Queued()
   async editRules(
     @Asking() { ownerId, isAgent }: Caller,
     @Param("id") id: string,
@@ -432,6 +441,7 @@ export class StrategiesController {
 
   // What a draft is for and what it invests in, said after the idea
   @Put(":id/focus")
+  @Queued()
   async setFocus(
     @Asking() { ownerId }: Caller,
     @Param("id") id: string,
@@ -447,6 +457,7 @@ export class StrategiesController {
   // Sets one rule of a strategy that hasn't traded, the others left as they are
   @Post(":id/rules")
   @HttpCode(200)
+  @Queued()
   async addRule(
     @Asking() { ownerId, isAgent }: Caller,
     @Param("id") id: string,
@@ -465,6 +476,7 @@ export class StrategiesController {
   // Takes out the rules named, and no others
   @Post(":id/rules/remove")
   @HttpCode(200)
+  @Queued()
   async removeRule(
     @Asking() { ownerId, isAgent }: Caller,
     @Param("id") id: string,
@@ -482,6 +494,7 @@ export class StrategiesController {
 
   @Post(":id/confirm")
   @HttpCode(200)
+  @Queued()
   async confirm(@Asking() caller: Caller, @Param("id") id: string) {
     return this.beginResearch("confirmRules", caller, id);
   }
@@ -489,6 +502,7 @@ export class StrategiesController {
   // Ready to buy with no research and no backtest. Nothing is bought: the person's wallet signs that.
   @Post(":id/skip-research")
   @HttpCode(200)
+  @Queued()
   async skipResearch(
     @Asking() { ownerId }: Caller,
     @Param("id") id: string,
@@ -505,12 +519,14 @@ export class StrategiesController {
   // Starts research that has stopped over again
   @Post(":id/retry")
   @HttpCode(200)
+  @Queued()
   async retry(@Asking() caller: Caller, @Param("id") id: string) {
     return this.beginResearch("retryResearch", caller, id);
   }
 
   @Post(":id/ready")
   @HttpCode(200)
+  @Queued()
   async markReady(@Asking() { ownerId }: Caller, @Param("id") id: string) {
     const { stage, research } = await this.engine.steps.finishResearch(
       ownerId,
@@ -527,6 +543,7 @@ export class StrategiesController {
   // The research for a strategy that is waiting for it, handed back by whoever did it. Once per strategy, and only while it is waiting.
   @Post(":id/research")
   @HttpCode(200)
+  @Queued()
   async handBackResearch(
     @Asking() { ownerId }: Caller,
     @Param("id") id: string,

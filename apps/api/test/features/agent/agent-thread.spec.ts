@@ -23,6 +23,7 @@ import { dataSourceOptions } from "@/infrastructure/database/data-source";
 import { ownDatabase } from "../../support/own-database";
 import { emptyTables } from "../../support/empty-tables";
 import { stubEnv, unstubAllEnvs } from "../../support/env";
+import { StrategyQueue } from "@/features/strategies/queue/strategy-queue.service";
 
 const ME = "11111111-1111-4111-8111-111111111111";
 const SOMEONE_ELSE = "22222222-2222-4222-8222-222222222222";
@@ -119,7 +120,8 @@ const url = process.env.TEST_DATABASE_URL;
         dataSource,
         engine,
         stocks,
-        new ModelChat(dataSource, notebooks, new ModelKeys(dataSource))
+        new ModelChat(dataSource, notebooks, new ModelKeys(dataSource)),
+        new StrategyQueue()
       );
     });
 

@@ -20,6 +20,7 @@ import { toast } from "sonner";
 
 import { ONBOARDING_PATH } from "@/constants/onboarding";
 import { TRADE_CHAIN } from "@/constants/trade";
+import { useGasOnSignIn } from "@/hooks/scaffold-eth/use-gas-on-sign-in";
 import { DEFAULT_AFTER_SIGN_IN, SIGN_IN_PATH } from "@/lib/auth/config";
 import { topUpGas } from "@/lib/wallet/gas";
 import { APP_CHAINS } from "@/scaffold.config";
@@ -53,6 +54,9 @@ const toSafeNextPath = (next: string | null) =>
   next?.startsWith("/") && !next.startsWith("//") ? next : undefined;
 
 type Publish = (value: Published | undefined) => void;
+
+// Dynamic's sign-in token as it is now, which names the wallet even when it was made after the person signed in
+const readAuthToken = () => getMinAuthToken() ?? undefined;
 
 // Dynamic's name for Google, from its ProviderEnum, which its React SDK doesn't pass on
 const GOOGLE = "google" as Parameters<
@@ -146,7 +150,7 @@ function Bridge({
     // A test wallet starts with no ETH, which every transaction is paid in, so it is given a little first, unseen
     // and the send stops here if none arrived, instead of reverting with "gas required exceeds allowance (0)"
     if (chainId === TRADE_CHAIN.id) {
-      const gas = await topUpGas(account, getMinAuthToken() ?? undefined);
+      const gas = await topUpGas(account, readAuthToken());
       if ((await testnetClient.getBalance({ address: account })) === 0n)
         throw new Error(
           `This wallet has no Base Sepolia ETH for gas yet (gas service: ${gas}). Try again in a minute.`
@@ -160,6 +164,7 @@ function Bridge({
   const isSignedIn = Boolean(user);
   const address = primaryWallet?.address;
   const connecting = signingIn || showAuthFlow;
+  useGasOnSignIn(isSignedIn, address, readAuthToken);
 
   useEffect(() => {
     publish({

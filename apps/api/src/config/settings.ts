@@ -62,11 +62,13 @@ const schema = z.object({
   // agent app runs the model on what it has of its own.
   OPENROUTER_MANAGEMENT_KEY: z.string().optional(),
 
-  // Coinbase Developer Platform's API key (portal.cdp.coinbase.com), which its faucet gives each test wallet a little Base Sepolia ETH with, so
-  // people need none of their own to claim the test USDC or trade. Without it nothing is given. A wallet is topped up when it holds less than
-  // GAS_MIN_ETH.
-  CDP_API_KEY_ID: z.string().optional(),
-  CDP_API_KEY_SECRET: z.string().optional(),
+  // The private key of the app's own Base Sepolia wallet, which sends each test wallet a little ETH so people need none of their own to claim
+  // the test USDC or trade. Without it nothing is given. A wallet is sent twice GAS_MIN_ETH when it holds less than GAS_MIN_ETH.
+  GAS_WALLET_PRIVATE_KEY: z
+    .string()
+    .regex(/^0x[a-fA-F0-9]{64}$/)
+    .transform(key => key as `0x${string}`)
+    .optional(),
   GAS_MIN_ETH: z.string().default("0.00005"),
 
   COINGECKO_API_KEY: z.string().optional(),
@@ -135,8 +137,7 @@ export function settings() {
     realtimeUrl:
       env.REALTIME_WS_URL ?? (isProduction ? undefined : "ws://localhost:3002"),
     gas: {
-      cdpKeyId: env.CDP_API_KEY_ID,
-      cdpKeySecret: env.CDP_API_KEY_SECRET,
+      walletKey: env.GAS_WALLET_PRIVATE_KEY,
       minEth: env.GAS_MIN_ETH,
     },
     coingeckoKey: env.COINGECKO_API_KEY,

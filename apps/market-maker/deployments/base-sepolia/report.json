@@ -1,12 +1,12 @@
 {
-  "at": "2026-12-09T16:22:50.020Z",
-  "uptimeSeconds": 2437,
+  "at": "2026-12-09T16:58:37.019Z",
+  "uptimeSeconds": 4584,
   "pools": 488,
-  "apart": 238,
-  "rounds": 1,
-  "drifted": 465,
-  "trades": 1610,
-  "balanceEth": "0.007047",
-  "spentEth": "0.001831",
-  "tradesLeft": 6194
+  "apart": 229,
+  "rounds": 2,
+  "drifted": 878,
+  "trades": 3102,
+  "balanceEth": "0.005450",
+  "spentEth": "0.003428",
+  "tradesLeft": 4932
 }

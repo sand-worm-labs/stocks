@@ -28,6 +28,8 @@ services:
     env_file:
       - path: ./apps/web/.env.local
         required: false
+      - path: ./apps/api/.env
+        required: false
     environment:
       DATABASE_URL: postgresql://stocks:stocks@db:5432/stocks
       # The key the web app's server sends. For working locally only: set a long random one anywhere else.

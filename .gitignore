@@ -32,6 +32,7 @@ test-results
 docs/reference/dashboard/private/
 .vercel
 .env*
+!.env.example
 
 # generated
 graph.svg

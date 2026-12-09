@@ -116,6 +116,9 @@ services:
       PORT: "4100"
       API_URL: http://api:4000
       STOCKS_API_URL: http://api:4000
+      # What a client is told when it signs in: this server's own address, and the web app that signs people in
+      MCP_PUBLIC_URL: https://mcp.${DOMAIN:?}
+      STOCKS_WEB_PUBLIC_URL: https://${DOMAIN:?}
     depends_on:
       api:
         condition: service_healthy

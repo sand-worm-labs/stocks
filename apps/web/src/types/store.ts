@@ -27,7 +27,7 @@ type Approval = {
 };
 
 export type StrategyEvent = {
-  kind: "created" | "researching" | "ready" | "live";
+  kind: "created" | "researching" | "ready" | "live" | "closed";
   at: string;
 };
 

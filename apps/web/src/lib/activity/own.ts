@@ -130,6 +130,15 @@ function listEventActivity({
           title: "Strategy started",
           detail: `${name} is trading.`,
         };
+      case "closed":
+        return {
+          ...base,
+          id: key,
+          kind: "closed",
+          at,
+          title: "Strategy closed",
+          detail: `Everything ${name} held was sold and the cash taken out.`,
+        };
     }
   });
 }

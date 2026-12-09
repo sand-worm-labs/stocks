@@ -50,6 +50,19 @@ describe("a strategy's own activity", () => {
     });
   });
 
+  // The API adds a "closed" event when a strategy is closed; leaving it out once crashed every page that lists activity
+  it("tells when a strategy was closed", () => {
+    const closed = listRecordActivity({
+      ...record,
+      events: [
+        ...record.events,
+        { kind: "closed", at: "2026-11-26T10:00:00.000Z" },
+      ],
+    });
+    expect(closed.map(({ kind }) => kind)).toContain("closed");
+    expect(closed.every(Boolean)).toBe(true);
+  });
+
   it("copes with a strategy saved before events were kept", () => {
     expect(
       listRecordActivity({

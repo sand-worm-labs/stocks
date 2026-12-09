@@ -17,7 +17,9 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { ONBOARDING_PATH } from "@/constants/onboarding";
+import { TRADE_CHAIN } from "@/constants/trade";
 import { DEFAULT_AFTER_SIGN_IN, SIGN_IN_PATH } from "@/lib/auth/config";
+import { topUpGas } from "@/lib/wallet/gas";
 import { APP_CHAINS } from "@/scaffold.config";
 import { env } from "env.mjs";
 
@@ -119,8 +121,10 @@ function Bridge({
     const current = findEthereumWallet(wallet.current);
     if (Number(await current.getNetwork()) !== chainId)
       await current.switchNetwork(chainId);
-    const client = await current.getWalletClient();
     const account = current.address as `0x${string}`;
+    // A test wallet starts with no ETH, which every transaction is paid in, so it is given a little first, unseen
+    if (chainId === TRADE_CHAIN.id) await topUpGas(account);
+    const client = await current.getWalletClient();
     // The wallet is on the chain asked for by now, so viem has nothing to check the chain against
     return client.sendTransaction({ account, to, data, chain: null });
   });

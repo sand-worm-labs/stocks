@@ -45,7 +45,7 @@ export function Money({
       <span>
         {sign}
         {whole}
-        <span className="text-[0.78em] opacity-60">{cents}</span>
+        <span className="text-[0.78em]">{cents}</span>
       </span>
       {unit && (
         <span className="text-[0.68em] font-medium tracking-wide opacity-60">

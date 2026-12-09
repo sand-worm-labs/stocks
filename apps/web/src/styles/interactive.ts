@@ -1,6 +1,9 @@
 export const headerIconButtonClassName =
   "text-ink-navy relative flex size-10 items-center justify-center rounded-full border border-border-secondary bg-transparent p-2 transition-colors outline-none hover:border-hover-border hover:bg-hover-bg focus-visible:ring-primary/50 focus-visible:ring-[3px] dark:border-border-tertiary dark:hover:border-border-tertiary dark:hover:bg-sidebar-hover";
 
+// A small text link, given a 24px-tall place to touch without moving anything around it
+export const textLinkHitClassName = "-my-2 py-2";
+
 export const listItemHoverClassName =
   "rounded-[10px] border border-transparent transition-[background-color,border-color] duration-200 ease-out hover:bg-hover-bg hover:border-hover-border dark:hover:bg-sidebar-hover";
 

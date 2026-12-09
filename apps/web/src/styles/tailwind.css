@@ -57,6 +57,11 @@
   --primary-foreground: 0 0% 98%;
   --accent: 258 98% 66%; /* #8053FE */
   --accent-foreground: 0 0% 100%;
+  /* The accent as text: the same violet, darkened until it reads on white, grey and the tinted cards (4.5:1 at least) */
+  --accent-ink: #7a43f0;
+  /* How light the loss limit's green-to-red is: as a fill or big number, and as small text */
+  --loss-lightness: 42%;
+  --loss-ink-lightness: 25%;
   --error: 0 100% 50%;
   --page-surface: 0 0% 100%;
   --workspace: #f6f7f9;
@@ -87,8 +92,8 @@
   --ink-100: #1a1a1a;
   --ink-200: #455768;
   --ink-300: #868e96;
-  --ink-400: #6c757d;
-  --ink-450: #6d6c7d;
+  --ink-400: #646d74;
+  --ink-450: #656477;
   --ink-500: #343a40;
   --ink-navy: #1c3b5a;
   --primary-tint-50: #f9f5ff;
@@ -127,6 +132,8 @@
   --primary: 0 0% 100%;
   --primary-foreground: 0 0% 7%;
   --mark: #ffffff;
+  --loss-lightness: 62%;
+  --loss-ink-lightness: 68%;
   --mark-soft: rgba(255, 255, 255, 0.07);
   --page-surface: 0 0% 8.6%; /* #161616 */
   --workspace: #101010;
@@ -155,7 +162,7 @@
   --ink-200: #b3b3b3;
   --ink-300: #8f8f8f;
   --ink-400: #a0a0a0;
-  --ink-450: #6d6d6d;
+  --ink-450: #8f8f8f;
   /* The main app has no darker ink in dark mode and each component sets its own; here it is the body ink of the mode */
   --ink-500: #a0a0a0;
   --skeleton: #2a2a2a;
@@ -211,6 +218,7 @@
   --color-primary-700: var(--primary-700);
   --color-primary-710: var(--primary-710);
   --color-accent: hsl(var(--accent));
+  --color-accent-ink: var(--accent-ink);
   --color-accent-foreground: hsl(var(--accent-foreground));
   --color-error: hsl(var(--error));
   --color-page-surface: hsl(var(--page-surface));
@@ -1069,4 +1077,23 @@ nav {
   textarea {
     font-size: max(16px, 1em);
   }
+}
+
+/* Where a control has hidden the browser's outline and gives no ring of its own, the keyboard still sees where it is: the brand violet in light, white in dark. A control that sets its own focus ring or outline is left to it. */
+:where(
+    a[href],
+    button,
+    summary,
+    [role="button"],
+    [role="tab"],
+    [role="switch"],
+    [role="link"],
+    [tabindex]:not([tabindex="-1"])
+  ):focus-visible:not(
+    [class*="focus-visible:ring"],
+    [class*="focus-visible:outline"],
+    [class*="peer-focus-visible"]
+  ) {
+  outline: 2px solid var(--mark);
+  outline-offset: 2px;
 }

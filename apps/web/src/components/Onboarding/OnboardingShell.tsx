@@ -48,12 +48,11 @@ export function OnboardingShell({
           type="button"
           onClick={() => router.push("/")}
           className="flex items-center gap-2"
-          aria-label="Sandworm Stocks"
         >
           <SandwormLogo size={26} />
           <span className="font-tertiary text-base font-medium uppercase">
             Sandworm
-          </span>
+          </span>{" "}
           <span className="border-beta-badge-border bg-beta-badge-bg text-beta-badge-text font-tertiary rounded-lg border px-2 py-0.5 text-[0.6rem] lg:text-xs">
             stocks
           </span>
@@ -89,7 +88,7 @@ export function OnboardingShell({
           type="button"
           onClick={onSkip}
           disabled={skipping}
-          className="text-ink-400 hover:text-ink-100 text-[15px] transition-colors disabled:opacity-60"
+          className="text-ink-400 hover:text-ink-100 -m-3 p-3 text-[15px] transition-colors disabled:opacity-60"
         >
           Skip
         </button>

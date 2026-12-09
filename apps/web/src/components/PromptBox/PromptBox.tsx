@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { type ReactNode, useLayoutEffect, useRef } from "react";
 import { PiPlus } from "react-icons/pi";
 
 import { useTypewriterPlaceholder } from "@/hooks/use-typewriter-placeholder";
@@ -40,6 +40,15 @@ export function PromptBox({
   className,
   isChat = false,
 }: PromptBoxProps) {
+  const field = useRef<HTMLTextAreaElement>(null);
+  // Safari has no `field-sizing`, so a box that was only as tall as its first lines hid the rest of what was typed behind
+  // its buttons. The box is sized to its words here, and the CSS max-height stops it at a part of the screen.
+  useLayoutEffect(() => {
+    const element = field.current;
+    if (!element) return;
+    element.style.height = "auto";
+    element.style.height = `${element.scrollHeight}px`;
+  }, [value]);
   const placeholder = useTypewriterPlaceholder(
     prompts,
     !isChat && value.length === 0
@@ -79,6 +88,7 @@ export function PromptBox({
         {label}
       </label>
       <textarea
+        ref={field}
         id={id}
         rows={isChat ? 1 : 2}
         value={value}
@@ -91,8 +101,9 @@ export function PromptBox({
           onSubmit?.();
         }}
         className={cn(
-          "field-sizing-content max-h-64 min-h-[4.5rem] w-full resize-none bg-transparent px-5 pt-4 pb-2 text-base outline-none md:text-sm",
-          isChat && "max-h-32 min-h-14 min-w-0 flex-1 py-4 pr-1 pl-5",
+          "max-h-[40dvh] min-h-[4.5rem] w-full resize-none bg-transparent px-5 pt-4 pb-2 text-base outline-none md:max-h-64 md:text-sm",
+          isChat &&
+            "max-h-32 min-h-14 min-w-0 flex-1 py-4 pr-1 pl-5 md:max-h-32",
           isChat && lead && "pl-1.5"
         )}
       />

@@ -42,9 +42,9 @@ export function DrawdownSection({
         rows={buildDrawdownRows(performance)}
         panic={tolerance.panic}
       />
-      <h4 className="mt-1.5 text-sm font-medium">
+      <h3 className="mt-1.5 text-sm font-medium">
         Range of outcomes over the next year
-      </h4>
+      </h3>
       <ChartLegend
         items={[
           { label: "Middle outcome", color: CHART_COLORS.primary },

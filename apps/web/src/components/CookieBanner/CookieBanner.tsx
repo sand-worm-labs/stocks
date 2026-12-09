@@ -89,7 +89,7 @@ export function CookieBanner() {
           href={`${env.NEXT_PUBLIC_LANDING_URL}/privacy`}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-accent dark:text-primary ml-1 font-medium whitespace-nowrap hover:underline"
+          className="text-accent-ink dark:text-primary ml-1 font-medium whitespace-nowrap hover:underline"
         >
           Learn more
         </a>

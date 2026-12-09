@@ -43,7 +43,7 @@ export function Pill({
           type="button"
           aria-label={`Remove ${children}`}
           onClick={onRemove}
-          className="text-ink-300 hover:text-ink-500 hover:bg-input flex size-4 items-center justify-center rounded transition-colors dark:hover:bg-white/10"
+          className="text-ink-300 hover:text-ink-500 hover:bg-input -my-1 flex size-6 items-center justify-center rounded transition-colors dark:hover:bg-white/10"
         >
           <PiX size={10} aria-hidden="true" />
         </button>

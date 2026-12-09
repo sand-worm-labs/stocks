@@ -8,7 +8,10 @@ import { IconTile } from "@/components/ui/icon-tile";
 import { ACTIVITY_KIND } from "@/constants/activity";
 import { formatActivityTime } from "@/lib/dates";
 import { cn } from "@/lib/utils";
-import { listItemHoverClassName } from "@/styles/interactive";
+import {
+  listItemHoverClassName,
+  textLinkHitClassName,
+} from "@/styles/interactive";
 import type { Activity } from "@/types/activity";
 
 const SHOWN = 4;
@@ -27,11 +30,14 @@ export function RecentActivity({
   return (
     <Card className="flex flex-col gap-3 rounded-[14px] p-4 md:px-6 md:py-[22px]">
       <div className="flex items-baseline justify-between gap-3">
-        <h3 className="text-[17px] font-medium">What the agent did.</h3>
+        <h2 className="text-[17px] font-medium">What the agent did.</h2>
         <AppLink
           route="portfolioActivity"
           slug={portfolioId}
-          className="text-accent dark:text-primary inline-flex items-center gap-1 text-xs hover:underline"
+          className={cn(
+            "text-accent-ink dark:text-primary inline-flex items-center gap-1 text-xs hover:underline",
+            textLinkHitClassName
+          )}
         >
           All activity <PiArrowRight aria-hidden="true" size={12} />
         </AppLink>

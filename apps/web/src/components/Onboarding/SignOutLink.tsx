@@ -15,13 +15,13 @@ export function SignOutLink() {
   return (
     <button
       type="button"
-      className="text-ink-300 hover:text-ink-100 text-sm transition-colors"
+      className="text-ink-300 hover:text-ink-100 -m-3 p-3 text-sm whitespace-nowrap transition-colors"
       onClick={async () => {
         await signOut();
         router.replace(SIGN_IN_PATH);
       }}
     >
-      Not you? Sign out
+      <span className="max-sm:hidden">Not you? </span>Sign out
     </button>
   );
 }

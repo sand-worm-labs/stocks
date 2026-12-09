@@ -20,7 +20,12 @@ export function LiquiditySection({ liquidity, venue }: LiquiditySectionProps) {
         Yes. All four have more than $100K of liquidity on Base, and tokens
         track their shares within 0.3%.
       </SectionIntro>
-      <div className="overflow-x-auto">
+      <div
+        className="overflow-x-auto"
+        role="region"
+        aria-label="Tradability by stock"
+        tabIndex={0}
+      >
         <table className="w-full border-collapse text-[13px]">
           <thead>
             <tr className="text-ink-400 text-xs font-medium">

@@ -33,7 +33,7 @@ export function ExitsCard({
 
   return (
     <Card className="flex flex-col gap-3 rounded-[14px] p-4 md:px-6 md:py-[22px]">
-      <h3 className="text-[17px] font-medium">How and when you get out.</h3>
+      <h2 className="text-[17px] font-medium">How and when you get out.</h2>
       {exits.length || rebalance ? (
         <ul>
           {exits.map(rule => (

@@ -1,4 +1,5 @@
 import { StarterCard } from "@/components/Onboarding/StarterCard";
+import { StarterCarousel } from "@/components/Onboarding/StarterCarousel";
 import { SectionHeader } from "@/components/SectionHeader/SectionHeader";
 import { routeHref } from "@/config/routes";
 import type { Starter } from "@/types/onboarding";
@@ -10,7 +11,7 @@ export function StarterPortfolios({ starters }: { starters: Starter[] }) {
         title="Or start from a ready-made strategy"
         meta="Backtested over the last year"
       />
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+      <StarterCarousel>
         {starters.map((starter, index) => (
           <StarterCard
             key={starter.id}
@@ -21,7 +22,7 @@ export function StarterPortfolios({ starters }: { starters: Starter[] }) {
             }
           />
         ))}
-      </div>
+      </StarterCarousel>
     </section>
   );
 }

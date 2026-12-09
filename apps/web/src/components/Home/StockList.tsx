@@ -11,7 +11,10 @@ import { TONE_TEXT_CLASSNAME } from "@/constants/tone";
 import { formatCount, formatPercent } from "@/lib/format";
 import { changeTone } from "@/lib/tone";
 import { cn } from "@/lib/utils";
-import { listItemHoverClassName } from "@/styles/interactive";
+import {
+  listItemHoverClassName,
+  textLinkHitClassName,
+} from "@/styles/interactive";
 import type { LiveStock } from "@/types/home";
 
 type StockListProps = {
@@ -38,7 +41,10 @@ export function StockList({ title, stocks, link }: StockListProps) {
         </h2>
         <AppLink
           route={link.route}
-          className="text-ink-400 hover:text-ink-100 text-sm font-medium transition-colors"
+          className={cn(
+            "text-ink-400 hover:text-ink-100 text-sm font-medium transition-colors",
+            textLinkHitClassName
+          )}
         >
           {link.label}
         </AppLink>

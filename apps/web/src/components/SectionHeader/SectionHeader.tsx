@@ -1,5 +1,7 @@
 import { AppLink } from "@/components/AppLink/AppLink";
 import type { RouteId } from "@/config/routes";
+import { cn } from "@/lib/utils";
+import { textLinkHitClassName } from "@/styles/interactive";
 
 type SectionHeaderProps = {
   title: string;
@@ -15,7 +17,10 @@ export function SectionHeader({ title, meta, link }: SectionHeaderProps) {
       {link && (
         <AppLink
           route={link.route}
-          className="text-ink-400 hover:text-ink-100 text-sm font-medium transition-colors"
+          className={cn(
+            "text-ink-400 hover:text-ink-100 text-sm font-medium transition-colors",
+            textLinkHitClassName
+          )}
         >
           {link.label}
         </AppLink>

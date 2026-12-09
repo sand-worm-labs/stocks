@@ -61,6 +61,7 @@ export function NotificationsMenu() {
 
       <PopoverContent
         align="end"
+        collisionPadding={16}
         className="w-[min(24rem,calc(100vw-2rem))] overflow-hidden p-0"
       >
         <div className="border-border-secondary dark:border-border-tertiary border-b px-5 py-3.5">

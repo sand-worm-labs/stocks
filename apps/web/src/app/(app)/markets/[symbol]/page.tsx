@@ -56,7 +56,7 @@ type TokenPageProps = {
   searchParams: Promise<{ tab?: string }>;
 };
 
-const link = "text-accent dark:text-primary hover:underline";
+const link = "text-accent-ink dark:text-primary hover:underline";
 const external = { target: "_blank", rel: "noopener noreferrer" } as const;
 
 // A stock we list that the price list doesn't have still gets a page. Only a symbol we don't list at all is not found.

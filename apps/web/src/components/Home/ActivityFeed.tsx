@@ -3,6 +3,8 @@ import { Card } from "@/components/ui/card";
 import { IconTile } from "@/components/ui/icon-tile";
 import { ACTIVITY_KIND } from "@/constants/activity";
 import { formatActivityTime } from "@/lib/dates";
+import { cn } from "@/lib/utils";
+import { textLinkHitClassName } from "@/styles/interactive";
 import type { Activity } from "@/types/activity";
 
 export function ActivityFeed({
@@ -20,7 +22,10 @@ export function ActivityFeed({
         <h2 className="text-lg font-medium">What the agent did</h2>
         <AppLink
           route="activity"
-          className="text-ink-400 hover:text-ink-100 text-sm font-medium transition-colors"
+          className={cn(
+            "text-ink-400 hover:text-ink-100 text-sm font-medium transition-colors",
+            textLinkHitClassName
+          )}
         >
           All activity →
         </AppLink>

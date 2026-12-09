@@ -6,7 +6,6 @@ import { type PointerEvent, useEffect, useRef } from "react";
 import { StockAvatar } from "@/components/StockAvatar/StockAvatar";
 import { Card } from "@/components/ui/card";
 import { routeHref } from "@/config/routes";
-import { TONE_TEXT_CLASSNAME } from "@/constants/tone";
 import { formatAmount, formatPercent } from "@/lib/format";
 import type { StockRow } from "@/lib/holdings/groups";
 import {
@@ -17,8 +16,6 @@ import {
   startAt,
   step,
 } from "@/lib/holdings/swarm";
-import { changeTone } from "@/lib/tone";
-import { cn } from "@/lib/utils";
 
 const HEIGHT = 480;
 
@@ -171,7 +168,7 @@ export function HoldingsSwarm({ stocks }: { stocks: StockRow[] }) {
             }}
             role="link"
             tabIndex={0}
-            aria-label={`${symbol}, ${name}: ${formatAmount(value)} USDC, ${formatPercent(gainRate, { signed: true })}`}
+            aria-label={`${symbol} ${formatPercent(gainRate, { signed: true })}, ${name}, ${formatAmount(value)} USDC`}
             title={`${name} · ${formatAmount(value)} USDC`}
             onPointerDown={handleGrab(symbol)}
             onPointerMove={drag(symbol)}
@@ -191,12 +188,8 @@ export function HoldingsSwarm({ stocks }: { stocks: StockRow[] }) {
             />
             <span className="pointer-events-none flex flex-col items-center leading-tight">
               <span className="text-sm font-medium">{symbol}</span>
-              <span
-                className={cn(
-                  "text-xs tabular-nums",
-                  TONE_TEXT_CLASSNAME[changeTone(gainRate)]
-                )}
-              >
+              {/* The bubble's tint already says gain or loss, and ink reads on every tint where a coloured text does not */}
+              <span className="text-xs tabular-nums">
                 {formatPercent(gainRate, { signed: true })}
               </span>
             </span>

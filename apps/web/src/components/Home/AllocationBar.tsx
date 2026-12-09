@@ -71,18 +71,21 @@ export function AllocationBar({ slices }: { slices: AllocationSlice[] }) {
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex h-3 w-full gap-1">
+      {/* The list under the bar links to the same places with room to touch, so the bar is a picture of it */}
+      <div aria-hidden="true" className="flex h-3 w-full gap-1">
         {slices.map((slice, i) => (
           <div
             key={slice.id}
             style={{ width: `${(slice.value / total) * 100}%` }}
             className="h-full min-w-1.5"
           >
-            <AppLink {...linkOf(slice)} className="block h-full outline-none">
+            <AppLink
+              {...linkOf(slice)}
+              tabIndex={-1}
+              className="block h-full outline-none"
+            >
               <span
                 {...getHoverProps(slice.id)}
-                role="img"
-                aria-label={`${slice.label} ${formatPercent(slice.value / total)}`}
                 style={{ "--index": i } as React.CSSProperties}
                 className={cn(
                   "animate-grow-x block h-full rounded-full transition-[opacity,transform] duration-200",

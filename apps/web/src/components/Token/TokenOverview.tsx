@@ -38,7 +38,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-const link = "text-accent dark:text-primary hover:underline";
+const link = "text-accent-ink dark:text-primary hover:underline";
 
 export function TokenOverview({ token, supply, ethUsd }: TokenOverviewProps) {
   const { address, symbol, issuer, company, id, marketCap, change24h } = token;

@@ -129,7 +129,7 @@ export function DataTable<TData>({
                       <button
                         type="button"
                         onClick={column.getToggleSortingHandler()}
-                        className="hover:text-ink-100 flex items-center gap-2 uppercase transition-colors outline-none"
+                        className="hover:text-ink-100 focus-visible:outline-primary -my-3 flex items-center gap-2 rounded py-3 uppercase outline-offset-2 transition-colors"
                       >
                         {flexRender(column.columnDef.header, getContext())}
                         <SortIcon

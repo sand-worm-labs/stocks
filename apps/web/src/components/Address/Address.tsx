@@ -79,7 +79,7 @@ export function Address({
           target="_blank"
           rel="noopener noreferrer"
           title={value}
-          className="text-accent dark:text-primary inline-flex min-w-0 items-center gap-1.5 hover:underline"
+          className="text-accent-ink dark:text-primary -my-1 inline-flex min-w-0 items-center gap-1.5 py-1 hover:underline"
         >
           {icon}
           {text}
@@ -98,7 +98,7 @@ export function Address({
         onClick={copy}
         aria-label={`Copy ${NOUN[kind]}`}
         title={copied ? "Copied" : `Copy ${NOUN[kind]}`}
-        className="text-ink-400 hover:text-ink-100 hover:bg-hover-bg focus-visible:ring-mark/50 flex size-5 flex-none items-center justify-center rounded-md transition-colors outline-none focus-visible:ring-2 dark:hover:bg-white/10"
+        className="text-ink-400 hover:text-ink-100 hover:bg-hover-bg focus-visible:ring-mark/50 flex size-6 flex-none items-center justify-center rounded-md transition-colors outline-none focus-visible:ring-2 dark:hover:bg-white/10"
       >
         {copied ? (
           <PiCheck

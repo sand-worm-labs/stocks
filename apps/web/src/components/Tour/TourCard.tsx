@@ -81,7 +81,7 @@ function Buttons({
 > & { isLast: boolean }) {
   const label = isLast ? (step.action?.label ?? "Done") : "Next";
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex w-full items-center justify-end gap-2 sm:w-auto">
       {!isLast && (
         <button
           type="button"
@@ -184,7 +184,7 @@ export function TourCard(props: TourCardProps) {
                   href={step.more.href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-accent dark:text-primary w-fit font-medium hover:underline"
+                  className="text-accent-ink dark:text-primary w-fit font-medium hover:underline"
                 >
                   {step.more.label} ↗
                 </a>
@@ -193,8 +193,11 @@ export function TourCard(props: TourCardProps) {
             {step.visual}
           </div>
 
-          <div className="flex items-center justify-between gap-3 px-7 pt-6 pb-6">
-            <TourDots chapter={step.chapter} />
+          {/* On a phone the dots have a line of their own, so a long button never has to wrap its words */}
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-4 px-7 pt-6 pb-6">
+            <div className="flex w-full justify-center sm:w-auto">
+              <TourDots chapter={step.chapter} />
+            </div>
             <Buttons {...props} isLast={isLast} />
           </div>
         </div>

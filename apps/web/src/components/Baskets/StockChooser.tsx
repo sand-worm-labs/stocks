@@ -10,6 +10,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { SearchField } from "@/components/ui/search-field";
 import { MAX_BASKET_STOCKS, STOCKS_SHOWN_AT_ONCE } from "@/constants/baskets";
 import { withAdded } from "@/lib/baskets/form";
+import { cn } from "@/lib/utils";
+import { textLinkHitClassName } from "@/styles/interactive";
 import type { PickableStock } from "@/types/baskets";
 import type { StockCategory } from "@/types/markets";
 
@@ -128,7 +130,10 @@ export function StockChooser({
         <button
           type="button"
           onClick={() => setShownCount(count => count + STOCKS_SHOWN_AT_ONCE)}
-          className="text-link self-center text-sm font-medium"
+          className={cn(
+            "text-link self-center text-sm font-medium",
+            textLinkHitClassName
+          )}
         >
           Show more ({matches.length - shownCount} left)
         </button>

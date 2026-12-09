@@ -75,21 +75,19 @@ export function HomeSummary({
                   <div
                     key={id}
                     style={{ "--index": i + 1 } as React.CSSProperties}
-                    className="animate-fade-up border-border-secondary bg-block-surface/70 dark:border-border-tertiary flex items-center gap-3 rounded-2xl border py-2.5 pr-4 pl-2.5 backdrop-blur-sm"
+                    className="animate-fade-up border-border-secondary bg-block-surface/70 dark:border-border-tertiary grid grid-cols-[auto_1fr] items-center gap-x-3 rounded-2xl border py-2.5 pr-4 pl-2.5 backdrop-blur-sm"
                   >
                     <span
                       aria-hidden="true"
-                      className="bg-primary-tint-75 text-primary dark:bg-primary/15 flex size-9 flex-none items-center justify-center rounded-xl"
+                      className="bg-primary-tint-75 text-primary dark:bg-primary/15 row-span-2 flex size-9 flex-none items-center justify-center rounded-xl"
                     >
                       <Icon size={18} />
                     </span>
-                    <div className="flex flex-col">
-                      <dt className="text-ink-400 text-xs">{stat.label}</dt>
-                      <dd className="flex items-center gap-1.5 text-lg leading-6">
-                        <UsdcMark className="size-4" />
-                        <CountUp value={stat.amount ?? 0} />
-                      </dd>
-                    </div>
+                    <dt className="text-ink-400 text-xs">{stat.label}</dt>
+                    <dd className="flex items-center gap-1.5 text-lg leading-6">
+                      <UsdcMark className="size-4" />
+                      <CountUp value={stat.amount ?? 0} />
+                    </dd>
                   </div>
                 );
               })}

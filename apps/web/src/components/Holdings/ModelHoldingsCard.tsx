@@ -1,3 +1,6 @@
+"use client";
+
+import { useState } from "react";
 import { PiCaretDown, PiTrendDown, PiTrendUp } from "react-icons/pi";
 
 import { AppLink } from "@/components/AppLink/AppLink";
@@ -28,6 +31,7 @@ export function ModelHoldingsCard({
   const rate = paid ? gained / paid : 0;
   const tone = changeTone(rate);
   const Trend = rate >= 0 ? PiTrendUp : PiTrendDown;
+  const [isOpen, setIsOpen] = useState(open);
 
   return (
     <Card className="group/card relative overflow-hidden transition-shadow duration-200 hover:shadow-md">
@@ -35,26 +39,33 @@ export function ModelHoldingsCard({
         aria-hidden="true"
         className={cn("absolute inset-y-0 left-0 w-1", fill)}
       />
-      <details open={open} className="group">
-        <summary className="hover:bg-hover-bg/40 flex cursor-pointer list-none items-center gap-3.5 py-4 pr-5 pl-6 transition-colors [&::-webkit-details-marker]:hidden">
-          <PortfolioIcon
-            name={portfolio.name}
-            brief={portfolio.brief}
-            className="size-11"
-          />
-          <div className="flex min-w-0 flex-1 flex-col">
-            <AppLink
-              route="portfolio"
-              slug={portfolio.id}
-              className="text-lg leading-6 font-medium hover:underline"
-            >
-              {portfolio.name}
-            </AppLink>
-            <span className="text-ink-400 text-sm">
-              {formatCount(rows.length, "stock")} · created{" "}
-              {formatDay(portfolio.createdAt)}
-            </span>
-          </div>
+      {/* The name is a link and the rest of the row opens the list: two controls side by side, as a link inside a summary is not allowed */}
+      <div className="flex items-center gap-3.5 pl-6">
+        <PortfolioIcon
+          name={portfolio.name}
+          brief={portfolio.brief}
+          className="size-11"
+        />
+        <div className="flex min-w-0 flex-col py-4">
+          <AppLink
+            route="portfolio"
+            slug={portfolio.id}
+            className="text-lg leading-6 font-medium hover:underline"
+          >
+            {portfolio.name}
+          </AppLink>
+          <span className="text-ink-400 text-sm">
+            {formatCount(rows.length, "stock")} · created{" "}
+            {formatDay(portfolio.createdAt)}
+          </span>
+        </div>
+        <button
+          type="button"
+          aria-expanded={isOpen}
+          onClick={() => setIsOpen(wasOpen => !wasOpen)}
+          className="hover:bg-hover-bg/40 focus-visible:outline-mark flex flex-1 items-center justify-end gap-3.5 self-stretch py-4 pr-5 text-left transition-colors focus-visible:outline-2 focus-visible:-outline-offset-4"
+        >
+          <span className="sr-only">Show the stocks in {portfolio.name}</span>
           <span className="hidden -space-x-2 sm:flex">
             {rows.slice(0, 4).map(({ symbol }) => (
               <StockAvatar
@@ -82,9 +93,14 @@ export function ModelHoldingsCard({
           </span>
           <PiCaretDown
             aria-hidden="true"
-            className="text-ink-400 transition-transform group-open:rotate-180"
+            className={cn(
+              "text-ink-400 transition-transform",
+              isOpen && "rotate-180"
+            )}
           />
-        </summary>
+        </button>
+      </div>
+      {isOpen && (
         <ul className="px-2 pb-2">
           {rows.map(
             ({
@@ -143,7 +159,7 @@ export function ModelHoldingsCard({
             )
           )}
         </ul>
-      </details>
+      )}
     </Card>
   );
 }

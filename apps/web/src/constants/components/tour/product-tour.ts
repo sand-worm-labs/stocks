@@ -21,7 +21,7 @@ export const HEADER = 120;
 export const ROOM = 320;
 
 export const BUTTON =
-  "inline-flex h-9 items-center justify-center gap-2 rounded-full px-4 text-sm font-medium transition-[opacity,transform,background-color,color] duration-150 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
+  "inline-flex h-9 items-center justify-center gap-2 rounded-full px-4 text-sm whitespace-nowrap font-medium transition-[opacity,transform,background-color,color] duration-150 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
 
 // Where the tour is up to, kept for the tab, so a reload in the middle of it carries on rather than starting again
 export const PROGRESS_KEY = "sw_tour_step";

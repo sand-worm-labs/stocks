@@ -1,6 +1,7 @@
 "use client";
 
-import { memo } from "react";
+import { memo, useState } from "react";
+import { PiPause, PiPlay } from "react-icons/pi";
 
 import { AppLink } from "@/components/AppLink/AppLink";
 import { Money } from "@/components/Money/Money";
@@ -25,6 +26,8 @@ type TickerItemProps = {
   image?: string;
   price: number;
   change?: number;
+  // The second run of items that makes the loop seamless: hidden from the page, not a second list of the same prices
+  isCopy?: boolean;
 };
 
 // Only its own numbers can make it draw again, so a price moving somewhere else leaves it alone
@@ -34,9 +37,10 @@ const TickerItem = memo(function TickerItem({
   image,
   price,
   change,
+  isCopy,
 }: TickerItemProps) {
   return (
-    <li className="flex-none">
+    <li className="flex-none" aria-hidden={isCopy} inert={isCopy}>
       <AppLink
         route="stock"
         slug={id}
@@ -59,6 +63,7 @@ const TickerItem = memo(function TickerItem({
 
 export function PriceTicker({ tokens }: { tokens: TickerToken[] }) {
   const { quotes } = useLiveMarketContext();
+  const [isPaused, setIsPaused] = useState(false);
 
   const items = tokens.map(
     ({ id, address, symbol, image, price, change24h }) => {
@@ -75,7 +80,7 @@ export function PriceTicker({ tokens }: { tokens: TickerToken[] }) {
   );
 
   return (
-    <div
+    <section
       aria-label="Prices"
       data-price-ticker
       className="border-border-secondary bg-block-surface dark:border-border-tertiary flex h-9 items-center border-b"
@@ -90,18 +95,16 @@ export function PriceTicker({ tokens }: { tokens: TickerToken[] }) {
               "--marquee-duration": `${tokens.length * SECONDS_PER_ITEM}s`,
             } as React.CSSProperties
           }
-          className="animate-marquee flex w-max group-hover:[animation-play-state:paused]"
+          data-paused={isPaused}
+          className="animate-marquee flex w-max group-focus-within:[animation-play-state:paused] group-hover:[animation-play-state:paused] data-[paused=true]:[animation-play-state:paused]"
         >
           {[0, 1].map(copy =>
             items.map(item => (
-              <div
+              <TickerItem
                 key={`${copy}-${item.id}`}
-                aria-hidden={copy === 1}
-                inert={copy === 1}
-                className="contents"
-              >
-                <TickerItem {...item} />
-              </div>
+                isCopy={copy === 1}
+                {...item}
+              />
             ))
           )}
         </ul>
@@ -114,6 +117,19 @@ export function PriceTicker({ tokens }: { tokens: TickerToken[] }) {
           className="from-block-surface pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l to-transparent"
         />
       </div>
-    </div>
+      <button
+        type="button"
+        aria-pressed={isPaused}
+        onClick={() => setIsPaused(paused => !paused)}
+        className="text-ink-400 hover:text-ink-100 border-border-secondary dark:border-border-tertiary flex h-full w-11 flex-none items-center justify-center border-l transition-colors"
+      >
+        {isPaused ? (
+          <PiPlay aria-hidden="true" size={14} />
+        ) : (
+          <PiPause aria-hidden="true" size={14} />
+        )}
+        <span className="sr-only">Pause moving prices</span>
+      </button>
+    </section>
   );
 }

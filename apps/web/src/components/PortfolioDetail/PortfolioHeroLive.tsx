@@ -63,43 +63,39 @@ export function PortfolioHeroLive({
             <div
               key={label}
               style={{ "--index": i } as React.CSSProperties}
-              className="animate-fade-up border-border-secondary bg-block-surface/70 dark:border-border-tertiary flex items-center gap-3 rounded-2xl border py-2.5 pr-4 pl-2.5 backdrop-blur-sm"
+              className="animate-fade-up border-border-secondary bg-block-surface/70 dark:border-border-tertiary grid grid-cols-[auto_1fr] items-center gap-x-3 rounded-2xl border py-2.5 pr-4 pl-2.5 backdrop-blur-sm"
             >
               <span
                 aria-hidden="true"
-                className="bg-primary-tint-75 text-primary dark:bg-primary/15 flex size-9 flex-none items-center justify-center rounded-xl"
+                className="bg-primary-tint-75 text-primary dark:bg-primary/15 row-span-2 flex size-9 flex-none items-center justify-center rounded-xl"
               >
                 <Icon size={18} />
               </span>
-              <div className="flex flex-col">
-                <dt className="text-ink-400 text-xs">{label}</dt>
-                <dd className="flex items-center gap-1.5 text-lg leading-6">
-                  <UsdcMark className="size-4" />
-                  <CountUp value={amount} />
-                </dd>
-              </div>
+              <dt className="text-ink-400 text-xs">{label}</dt>
+              <dd className="flex items-center gap-1.5 text-lg leading-6">
+                <UsdcMark className="size-4" />
+                <CountUp value={amount} />
+              </dd>
             </div>
           ))}
           {best && (
             <div
               style={{ "--index": tiles.length } as React.CSSProperties}
-              className="animate-fade-up border-border-secondary bg-block-surface/70 dark:border-border-tertiary flex items-center gap-3 rounded-2xl border py-2.5 pr-4 pl-2.5 backdrop-blur-sm"
+              className="animate-fade-up border-border-secondary bg-block-surface/70 dark:border-border-tertiary grid grid-cols-[auto_1fr] items-center gap-x-3 rounded-2xl border py-2.5 pr-4 pl-2.5 backdrop-blur-sm"
             >
-              <StockAvatar symbol={best.symbol} className="size-9" />
-              <div className="flex flex-col">
-                <dt className="text-ink-400 text-xs">Best stock</dt>
-                <dd className="flex items-center gap-2 text-lg leading-6">
-                  {best.symbol}
-                  <span
-                    className={cn(
-                      "text-sm tabular-nums",
-                      TONE_TEXT_CLASSNAME[changeTone(best.rate)]
-                    )}
-                  >
-                    {formatPercent(best.rate, { signed: true })}
-                  </span>
-                </dd>
-              </div>
+              <StockAvatar symbol={best.symbol} className="row-span-2 size-9" />
+              <dt className="text-ink-400 text-xs">Best stock</dt>
+              <dd className="flex items-center gap-2 text-lg leading-6">
+                {best.symbol}
+                <span
+                  className={cn(
+                    "text-sm tabular-nums",
+                    TONE_TEXT_CLASSNAME[changeTone(best.rate)]
+                  )}
+                >
+                  {formatPercent(best.rate, { signed: true })}
+                </span>
+              </dd>
             </div>
           )}
         </dl>

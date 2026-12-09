@@ -33,8 +33,8 @@ export function StarterCard({
 
   const face = (
     <>
-      <div className="flex items-baseline justify-between px-6 pt-6">
-        <span className="text-4xl leading-none font-normal text-emerald-700 tabular-nums dark:text-emerald-400">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 px-5 pt-5 md:px-6 md:pt-6">
+        <span className="text-3xl leading-none font-normal text-emerald-700 tabular-nums md:text-4xl dark:text-emerald-400">
           {formatPercent(oneYearReturn, { signed: true })}
         </span>
         <span className="text-ink-400 text-sm">1 year return</span>
@@ -42,7 +42,7 @@ export function StarterCard({
       <div className="text-ink-300 mt-3 h-[120px] w-full">
         <StarterChart series={series} />
       </div>
-      <div className="flex flex-1 items-center justify-center gap-3 px-4">
+      <div className="flex flex-1 items-center justify-center gap-2 px-4 md:gap-3">
         {logos.map((symbol, i) => {
           const edge = logos.length > 2 && (i === 0 || i === last);
           return (
@@ -55,20 +55,22 @@ export function StarterCard({
             >
               <StockAvatar
                 symbol={symbol}
-                className={edge ? "size-12" : "size-16"}
+                className={edge ? "size-9 md:size-12" : "size-12 md:size-16"}
               />
             </span>
           );
         })}
       </div>
-      <h3 className="px-6 pb-6 text-2xl leading-7 font-normal">{title}</h3>
+      <h3 className="px-5 pb-5 text-2xl leading-7 font-normal md:px-6 md:pb-6">
+        {title}
+      </h3>
     </>
   );
   const style = { "--index": index } as React.CSSProperties;
   const classes = cn(
     CARD_SURFACE,
     CARD_TINTS[index % CARD_TINTS.length],
-    "h-[26rem]",
+    "h-[24rem] md:h-[26rem]",
     selected &&
       "ring-ink-100 ring-2 ring-offset-2 ring-offset-transparent dark:ring-white",
     className

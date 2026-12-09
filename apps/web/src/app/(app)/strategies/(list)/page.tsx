@@ -9,6 +9,8 @@ import { getHeldAddresses } from "@/lib/portfolios/addresses";
 import { searchPortfolios } from "@/lib/portfolios/portfolio";
 import { getPortfolios } from "@/lib/portfolios/source";
 import { getSession } from "@/lib/session/source";
+import { cn } from "@/lib/utils";
+import { textLinkHitClassName } from "@/styles/interactive";
 
 export const metadata: Metadata = { title: "Strategies" };
 
@@ -33,7 +35,10 @@ export default async function PortfoliosPage({
           <div className="flex items-center gap-4">
             <Link
               href="/strategies/trash"
-              className="text-ink-400 hover:text-ink-100 text-sm"
+              className={cn(
+                "text-ink-400 hover:text-ink-100 text-sm",
+                textLinkHitClassName
+              )}
             >
               Trash
             </Link>

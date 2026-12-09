@@ -43,10 +43,10 @@ export function ValueCard({
 
   return (
     <Card className="flex flex-col gap-3.5 rounded-[14px] p-4 md:px-6 md:py-[22px]">
-      <h3 className="text-[17px] font-medium">
+      <h2 className="text-[17px] font-medium">
         {change >= 0 ? "Up" : "Down"} {formatPercent(Math.abs(change))} {period}
         , worst dip {formatPercent(dip, { signed: true })}.
-      </h3>
+      </h2>
       <TradingChart
         points={points}
         lines={buildBenchmarkLines(

@@ -11,7 +11,7 @@ export function SourcePill({ name, url, title }: Source) {
       title={title}
       target="_blank"
       rel="noopener noreferrer"
-      className="bg-hover-bg border-hover-border text-ink-200 hover:text-ink-100 inline-flex items-center gap-1.5 rounded-full border py-px pr-2 pl-[3px] align-middle text-xs font-medium whitespace-nowrap transition-colors dark:bg-white/5"
+      className="bg-hover-bg border-hover-border text-ink-200 hover:text-ink-100 inline-flex items-center gap-1.5 rounded-full border py-[3px] pr-2 pl-[3px] align-middle text-xs font-medium whitespace-nowrap transition-colors dark:bg-white/5"
     >
       <SourceMark name={name} className="size-3.5 text-[7px]" />
       {getHostname(url)}

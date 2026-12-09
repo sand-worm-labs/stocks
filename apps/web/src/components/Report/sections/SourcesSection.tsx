@@ -4,7 +4,10 @@ import { SourceMark } from "@/components/SourceLink/SourceMark";
 import { Card } from "@/components/ui/card";
 import { SANDWORM_APP_URL } from "@/constants/flow";
 import { cn } from "@/lib/utils";
-import { listItemHoverClassName } from "@/styles/interactive";
+import {
+  listItemHoverClassName,
+  textLinkHitClassName,
+} from "@/styles/interactive";
 import type { Report } from "@/types/report";
 
 const STACK = 5;
@@ -13,7 +16,7 @@ export function SourcesSection({ sources }: { sources: Report["sources"] }) {
   return (
     <Card raised className="rounded-[14px] px-4 py-[18px] md:px-6">
       <div className="mb-1.5 flex items-center justify-between gap-3">
-        <h3 className="flex items-center gap-2 text-sm font-medium">
+        <h2 className="flex items-center gap-2 text-sm font-medium">
           <span aria-hidden="true" className="flex">
             {sources.slice(0, STACK).map(({ name }, i) => (
               <SourceMark
@@ -27,12 +30,15 @@ export function SourcesSection({ sources }: { sources: Report["sources"] }) {
             ))}
           </span>
           Sources
-        </h3>
+        </h2>
         <a
           href={SANDWORM_APP_URL}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-accent dark:text-primary text-[13px] font-normal hover:underline"
+          className={cn(
+            "text-accent-ink dark:text-primary text-[13px] font-normal hover:underline",
+            textLinkHitClassName
+          )}
         >
           Open the full research ↗
         </a>

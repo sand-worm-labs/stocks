@@ -10,6 +10,8 @@ type AppLinkProps = {
   isCurrent?: boolean;
   className?: string;
   tour?: string;
+  // -1 for a second link to a place the page already links to in its list, so the keyboard stops there once
+  tabIndex?: number;
   children: ReactNode;
 };
 
@@ -21,6 +23,7 @@ export function AppLink({
   isCurrent,
   className,
   tour,
+  tabIndex,
   children,
 }: AppLinkProps) {
   const href = routeHref(route, query, slug);
@@ -38,6 +41,7 @@ export function AppLink({
       href={href}
       aria-current={isCurrent ? "page" : undefined}
       data-tour={tour}
+      tabIndex={tabIndex}
       className={className}
     >
       {children}

@@ -38,7 +38,12 @@ export function VsBenchmarkSection({
       </SectionIntro>
       <ChartLegend items={LEGEND} />
       <GrowthChart rows={buildGrowthRows(performance)} />
-      <div className="overflow-x-auto">
+      <div
+        className="overflow-x-auto"
+        role="region"
+        aria-label="Returns against the S&P 500"
+        tabIndex={0}
+      >
         <table className="w-full min-w-[420px] border-collapse text-[13px]">
           <thead>
             <tr className="text-ink-400 text-xs font-medium">

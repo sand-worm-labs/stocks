@@ -6,6 +6,8 @@ import { Card } from "@/components/ui/card";
 import { EmptyResults } from "@/components/ui/empty-results";
 import { formatActivityTime } from "@/lib/dates";
 import type { ModelDoc } from "@/lib/strategy/document";
+import { cn } from "@/lib/utils";
+import { textLinkHitClassName } from "@/styles/interactive";
 import type { Activity } from "@/types/activity";
 import type { Stock } from "@/types/markets";
 import type { Portfolio } from "@/types/portfolios";
@@ -36,7 +38,7 @@ export function LiveRules({
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <Card className="flex flex-col gap-2 rounded-[14px] p-4 md:px-6 md:py-5">
-          <h3 className="text-[17px] font-medium">Your idea</h3>
+          <h2 className="text-[17px] font-medium">Your idea</h2>
           <dl>
             {strategy.map(({ label, value }) => (
               <div
@@ -51,12 +53,15 @@ export function LiveRules({
         </Card>
         <Card className="flex flex-col gap-2 rounded-[14px] p-4 md:px-6 md:py-5">
           <div className="flex items-baseline justify-between gap-3">
-            <h3 className="text-[17px] font-medium">Recent checks</h3>
+            <h2 className="text-[17px] font-medium">Recent checks</h2>
             <AppLink
               route="portfolioActivity"
               slug={id}
               query={{ filter: "agent" }}
-              className="text-accent dark:text-primary text-xs hover:underline"
+              className={cn(
+                "text-accent-ink dark:text-primary text-xs hover:underline",
+                textLinkHitClassName
+              )}
             >
               All checks
             </AppLink>

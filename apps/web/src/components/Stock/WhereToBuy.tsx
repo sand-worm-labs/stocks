@@ -13,7 +13,7 @@ export function WhereToBuy({ stock }: { stock: Stock }) {
         href={pool}
         target="_blank"
         rel="noopener noreferrer"
-        className="text-accent dark:text-primary hover:underline"
+        className="text-accent-ink dark:text-primary hover:underline"
       >
         See its pool
       </a>

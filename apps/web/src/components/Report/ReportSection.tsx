@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Card } from "@/components/ui/card";
 import { SANDWORM_APP_URL } from "@/constants/flow";
 import { cn } from "@/lib/utils";
+import { textLinkHitClassName } from "@/styles/interactive";
 
 type ReportSectionProps = {
   title: string;
@@ -26,15 +27,18 @@ export function ReportSection({
       )}
     >
       <div className="flex items-baseline justify-between gap-3">
-        <h3 className="text-xl leading-7 font-medium tracking-tight">
+        <h2 className="text-xl leading-7 font-medium tracking-tight">
           {title}
-        </h3>
+        </h2>
         {notebook && (
           <a
             href={SANDWORM_APP_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-accent dark:text-primary text-xs font-normal whitespace-nowrap hover:underline"
+            className={cn(
+              "text-accent-ink dark:text-primary text-xs font-normal whitespace-nowrap hover:underline",
+              textLinkHitClassName
+            )}
           >
             View source ↗
           </a>

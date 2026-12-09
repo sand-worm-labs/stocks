@@ -42,7 +42,7 @@ export function BenchmarkPicker({
 
   return (
     <Popover onOpenChange={open => open || setQuery("")}>
-      <PopoverTrigger className="border-border-secondary text-ink-200 hover:text-ink-100 hover:bg-hover-bg dark:border-border-tertiary focus-visible:ring-mark/50 inline-flex items-center gap-1 rounded-[5px] border border-dashed px-2 py-1 text-xs leading-none font-medium transition-colors outline-none focus-visible:ring-2">
+      <PopoverTrigger className="border-border-secondary text-ink-200 hover:text-ink-100 hover:bg-hover-bg dark:border-border-tertiary focus-visible:ring-mark/50 inline-flex min-h-6 items-center gap-1 rounded-[5px] border border-dashed px-2 py-1 text-xs leading-none font-medium transition-colors outline-none focus-visible:ring-2">
         <PiPlus aria-hidden="true" size={12} />
         Compare
       </PopoverTrigger>

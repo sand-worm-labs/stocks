@@ -1,7 +1,7 @@
 export function SummarySection({ summary }: { summary: string[] }) {
   return (
     <section className="bg-hover-bg flex flex-col gap-2 rounded-[14px] px-4 py-[18px] md:px-[22px] dark:bg-white/5">
-      <h3 className="text-[13px] font-medium">The 30-second version</h3>
+      <h2 className="text-[13px] font-medium">The 30-second version</h2>
       <ol className="flex flex-col gap-2">
         {summary.map((line, i) => (
           <li

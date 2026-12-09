@@ -32,7 +32,7 @@ import {
   HORIZON_OPTIONS,
 } from "@/constants/components/brief/brief-controls";
 import { readCustomHorizon } from "@/lib/brief/customHorizon";
-import { getLossColor } from "@/lib/brief/loss-tone";
+import { getLossColor, getLossInk } from "@/lib/brief/loss-tone";
 import { cn } from "@/lib/utils";
 import type { BriefChange, BriefFields } from "@/types/brief";
 
@@ -120,7 +120,7 @@ export function BriefControls({
     goals.join(", ") && <span key="goals">{goals.join(", ")}</span>,
     horizon?.value && <span key="horizon">{horizon.value}</span>,
     loss && (
-      <span key="loss" style={{ color: getLossColor(loss.value) }}>
+      <span key="loss" style={{ color: getLossInk(loss.value) }}>
         −{loss.value}%
       </span>
     ),
@@ -139,10 +139,7 @@ export function BriefControls({
 
   return (
     <Dialog>
-      <DialogTrigger
-        aria-label="Adjust what I read"
-        className="border-border bg-block-surface hover:border-ink-300 dark:border-border-tertiary inline-flex max-w-full items-center gap-2 self-start rounded-full border py-1 pr-3 pl-3 text-xs transition-colors"
-      >
+      <DialogTrigger className="border-border bg-block-surface hover:border-ink-300 dark:border-border-tertiary inline-flex max-w-full items-center gap-2 self-start rounded-full border py-1 pr-3 pl-3 text-xs transition-colors">
         <span className="text-ink-400 flex-none">Read</span>
         <span className="truncate font-medium">
           {readParts.length
@@ -159,7 +156,13 @@ export function BriefControls({
             {budget.value.toLocaleString("en-US")}
           </span>
         )}
-        <PiSlidersHorizontal size={14} className="text-ink-400 flex-none" />
+        <PiSlidersHorizontal
+          size={14}
+          aria-hidden="true"
+          className="text-ink-400 flex-none"
+        />
+        {/* The name is what is shown, which voice control says, with what the button does added to it */}
+        <span className="sr-only">Adjust what I read</span>
       </DialogTrigger>
       <DialogContent
         aria-label="Adjust your strategy"
@@ -219,7 +222,7 @@ export function BriefControls({
           label="Loss you can live with"
           summary={
             loss ? (
-              <span style={{ color: getLossColor(loss.value) }}>
+              <span style={{ color: getLossInk(loss.value) }}>
                 −{loss.value}%
               </span>
             ) : (
@@ -262,7 +265,10 @@ export function BriefControls({
           <p className="text-ink-400 text-xs">
             The backtest has to stay above{" "}
             {shownLoss ? (
-              <span className="font-medium" style={{ color }}>
+              <span
+                className="font-medium"
+                style={{ color: getLossInk(shownLoss) }}
+              >
                 −{shownLoss}%
               </span>
             ) : (

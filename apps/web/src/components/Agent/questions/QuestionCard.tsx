@@ -117,8 +117,6 @@ export function QuestionCard({
     return answers.length ? "Apply" : "Skip all";
   };
 
-  const choices =
-    question?.input.kind === "choice" ? question.input.options.length : 0;
   const reason = question?.recommendation?.reason;
   const SubmitIcon = question ? PiArrowRight : PiCheckBold;
 
@@ -132,7 +130,7 @@ export function QuestionCard({
       <form
         ref={form}
         tabIndex={-1}
-        aria-label="Questions from the agent"
+        aria-label="Set up your strategy"
         noValidate
         onSubmit={submit}
         onKeyDown={onKeyDown}
@@ -188,20 +186,13 @@ export function QuestionCard({
         </div>
 
         <footer className="flex items-center gap-2 px-5 pb-4">
-          <div className="text-ink-400 mr-auto flex items-center gap-3 text-xs">
-            <button
-              type="button"
-              onClick={onClose}
-              className="hover:text-ink-100 transition-colors"
-            >
-              Type instead
-            </button>
-            {choices > 0 && (
-              <span className="hidden sm:inline">
-                or press 1–{choices} to pick
-              </span>
-            )}
-          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="text-ink-400 hover:text-ink-100 mr-auto text-xs transition-colors"
+          >
+            Answer in the chat instead
+          </button>
           {question && (
             <button
               type="button"

@@ -121,7 +121,7 @@ describe("the agent's questions", () => {
   it("picks by number and closes with Esc", () => {
     const { onClose } = show();
     click("Skip");
-    const form = screen.getByRole("form", { name: "Questions from the agent" });
+    const form = screen.getByRole("form", { name: "Set up your strategy" });
     fireEvent.keyDown(form, { key: "2" });
     expect(screen.getByRole("radio", { name: /Income/ })).toHaveProperty(
       "checked",

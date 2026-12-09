@@ -30,9 +30,11 @@ export function QuestionHeader({
       <div className="flex items-center gap-3">
         <BriefOrb className="block size-9 flex-none" />
         <div className="min-w-0 flex-1">
-          <p className="text-[13px] font-medium">Sandworm</p>
+          <p className="text-[13px] font-medium">Set up your strategy</p>
           <p className="text-ink-400 text-xs tabular-nums">
-            {isReview ? "Review" : `${index + 1} of ${total}`}
+            {isReview
+              ? "Review your answers"
+              : `Question ${index + 1} of ${total}`}
           </p>
         </div>
         <div className="text-ink-400 flex flex-none items-center">
@@ -56,7 +58,7 @@ export function QuestionHeader({
           </button>
           <button
             type="button"
-            aria-label="Close and type instead"
+            aria-label="Close and answer in the chat"
             onClick={onClose}
             className={cn(ICON_BUTTON, "ml-1")}
           >

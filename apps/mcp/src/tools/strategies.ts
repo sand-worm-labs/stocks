@@ -133,6 +133,43 @@ export function addStrategyTools(server: McpServer, api: Api) {
 
   addTool(
     server,
+    "list_backtests",
+    [
+      "Every backtest a strategy has run, newest first, numbered in the order they ran. Each is its own version: running the backtest again adds one and never writes over the one before, and each has its own notebook, report and findings.",
+      "`version` is the version of the rules it tested; `isShown` marks the one the app shows by default. Research is not listed here: a strategy has one research notebook, shared by every backtest.",
+    ].join(" "),
+    { strategyId },
+    input => api.get(`/strategies/${path(input.strategyId)}/backtests`)
+  );
+
+  addTool(
+    server,
+    "read_backtest",
+    "One backtest whole, by the `id` list_backtests gave: its result, its report and the orders it planned, as they were when it ran. Use it to read or compare an earlier backtest.",
+    { strategyId, backtestId: z.string().uuid() },
+    ({ strategyId: id, backtestId }) =>
+      api.get(`/strategies/${path(id)}/backtests/${path(backtestId)}`)
+  );
+
+  addTool(
+    server,
+    "list_reports",
+    "Every report a strategy has, newest first: one for each backtest that finished, numbered as its backtest is, with the rules and stocks it was run on and the version of the rules. None is written over when the backtest is run again.",
+    { strategyId },
+    input => api.get(`/strategies/${path(input.strategyId)}/reports`)
+  );
+
+  addTool(
+    server,
+    "read_report",
+    "One report whole, by the `id` list_reports gave: what its backtest found, the rules and stocks it was run on, and the orders it planned. Use it to read or compare an earlier report.",
+    { strategyId, reportId: z.string().uuid() },
+    ({ strategyId: id, reportId }) =>
+      api.get(`/strategies/${path(id)}/reports/${path(reportId)}`)
+  );
+
+  addTool(
+    server,
     "use_version",
     "Go back (or forward) to a kept version of a strategy that isn't trading: its rules, stocks and results become the current ones again. Nothing of any version is deleted. Refused for a strategy that trades, while work on it is running, and for a version whose backtest never finished. Only when the person asks for that version.",
     { strategyId, version: z.number().int().min(1) },

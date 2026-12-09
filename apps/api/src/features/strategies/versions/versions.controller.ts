@@ -1,4 +1,12 @@
-import { Body, Controller, Get, HttpCode, Param, Post } from "@nestjs/common";
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Post,
+} from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
 import { z } from "zod";
 
@@ -22,6 +30,38 @@ export class VersionsController {
   @Get(":id/versions")
   list(@Asking() { ownerId }: Caller, @Param("id") id: string) {
     return this.versions.list(ownerId, id);
+  }
+
+  // Every backtest it has run, newest first, each kept with its report and its own notebook
+  @Get(":id/backtests")
+  listBacktests(@Asking() { ownerId }: Caller, @Param("id") id: string) {
+    return this.versions.listBacktests(ownerId, id);
+  }
+
+  // One backtest whole, to read an earlier one as it was
+  @Get(":id/backtests/:runId")
+  readBacktest(
+    @Asking() { ownerId }: Caller,
+    @Param("id") id: string,
+    @Param("runId", new ParseUUIDPipe()) runId: string
+  ) {
+    return this.versions.readBacktest(ownerId, id, runId);
+  }
+
+  // Every report, newest first: one for each backtest that finished, numbered as its backtest is
+  @Get(":id/reports")
+  listReports(@Asking() { ownerId }: Caller, @Param("id") id: string) {
+    return this.versions.listReports(ownerId, id);
+  }
+
+  // One report whole, to read an earlier one as it was
+  @Get(":id/reports/:runId")
+  readReport(
+    @Asking() { ownerId }: Caller,
+    @Param("id") id: string,
+    @Param("runId", new ParseUUIDPipe()) runId: string
+  ) {
+    return this.versions.readReport(ownerId, id, runId);
   }
 
   // Goes back (or forward) to a version that is kept, with its rules, stocks and results. Nothing is deleted.

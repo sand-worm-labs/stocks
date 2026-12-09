@@ -13,6 +13,7 @@ import { RulesList } from "@/components/Rules/RulesList";
 import { RulesWatcher } from "@/components/Rules/RulesWatcher";
 import { RevisionNotice } from "@/components/Strategy/RevisionNotice";
 import { Card } from "@/components/ui/card";
+import { BacktestVersions } from "@/components/Versions/BacktestVersions";
 import { VersionsPanel } from "@/components/Versions/VersionsPanel";
 import {
   REPORT_ACTIONS,
@@ -168,16 +169,28 @@ export async function DraftWorkspace({ portfolio }: { portfolio: Portfolio }) {
         backtest={
           result &&
           own && (
-            <ResearchResultView
-              result={result}
+            <BacktestVersions
+              strategyId={own.id}
               amount={own.budget}
               show="backtest"
-            />
+            >
+              <ResearchResultView
+                result={result}
+                amount={own.budget}
+                show="backtest"
+              />
+            </BacktestVersions>
           )
         }
         report={
           result && own ? (
-            <ReportSummary id={own.id} result={result} amount={own.budget} />
+            <BacktestVersions
+              strategyId={own.id}
+              amount={own.budget}
+              show="report"
+            >
+              <ReportSummary id={own.id} result={result} amount={own.budget} />
+            </BacktestVersions>
           ) : (
             // One element, not a fragment: a fragment of several children comes across to the client as a list with no keys
             <div className="flex flex-col gap-4">

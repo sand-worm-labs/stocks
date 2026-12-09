@@ -18,12 +18,12 @@ export type Kept = { version: StrategyVersion; run?: ResearchRun };
 export type BacktestState = "none" | "running" | "ready" | "failed";
 
 // Kept as JSON, so these are read as they were written
-const rulesOf = (version: StrategyVersion) =>
+export const rulesOf = (version: StrategyVersion) =>
   version.rules as unknown as RuleSpec[];
-const stocksOf = (version: StrategyVersion) =>
+export const stocksOf = (version: StrategyVersion) =>
   getUniverse(version.spec as unknown as Spec);
 
-function backtestStateOf(run?: ResearchRun): BacktestState {
+export function backtestStateOf(run?: ResearchRun): BacktestState {
   if (!run) return "none";
   if (run.error || run.status === "failed") return "failed";
   if (run.status === "ready" && run.result) return "ready";
@@ -31,7 +31,7 @@ function backtestStateOf(run?: ResearchRun): BacktestState {
 }
 
 // What its backtest found, when it has finished
-function findingsOf(run?: ResearchRun) {
+export function findingsOf(run?: ResearchRun) {
   if (backtestStateOf(run) !== "ready" || !run?.result) return undefined;
   const result = completeResult(
     run.result as unknown as Parameters<typeof completeResult>[0]

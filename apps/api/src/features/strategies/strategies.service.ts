@@ -359,10 +359,13 @@ async function saveResearch(
   record: StrategyRecord,
   version: number
 ) {
-  // Only this version's run is let go: one that never finished. A version with findings is moved on from, not emptied, so the
-  // runs of earlier versions are never touched here.
+  // Only a run that never finished is let go. Every finished backtest is kept, of this version and of every other.
   if (!record.research && !record.report) {
-    await tx.delete(ResearchRun, { strategyId: record.id, version });
+    await tx.delete(ResearchRun, {
+      strategyId: record.id,
+      version,
+      status: "running",
+    });
     return;
   }
   const isReady = !(
@@ -389,9 +392,9 @@ async function saveResearch(
     orders: record.orders ?? null,
   };
 
+  // A run is known by when it started, so running the backtest again keeps the one before as it was, with its own notebook
   const existing = await tx.findOne(ResearchRun, {
-    where: { strategyId: record.id, version },
-    order: { startedAt: "DESC" },
+    where: { strategyId: record.id, version, startedAt: run.startedAt },
   });
   if (existing) await tx.update(ResearchRun, existing.id, run);
   else

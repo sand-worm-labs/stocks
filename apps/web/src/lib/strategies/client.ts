@@ -4,7 +4,7 @@ import type { RuleSpec } from "@/lib/rules/spec";
 import { connectSandworm, needsConnect } from "@/lib/sandworm/connect";
 import type { AgentStep } from "@/types/agent";
 import type { IdeaCoverage } from "@/types/coverage";
-import type { Versions } from "@/types/versions";
+import type { Backtest, Backtests, Versions } from "@/types/versions";
 
 export class ApiError extends Error {
   constructor(
@@ -236,6 +236,15 @@ export const getErrorMessage = (error: unknown) =>
 // Every version of a strategy, each kept whole, and the Sources they share
 export const listVersions = (id: string) =>
   call<Versions>(`/api/strategies/${encodeURIComponent(id)}/versions`, "GET");
+// Every backtest it ran, newest first, each its own version
+export const listBacktests = (id: string) =>
+  call<Backtests>(`/api/strategies/${encodeURIComponent(id)}/backtests`, "GET");
+// One backtest whole, to show an earlier one in the Backtest and Report panels
+export const readBacktest = (id: string, runId: string) =>
+  call<Backtest>(
+    `/api/strategies/${encodeURIComponent(id)}/backtests/${encodeURIComponent(runId)}`,
+    "GET"
+  );
 // Goes back to a kept version: its rules, stocks and results become the current ones. Nothing is deleted.
 export const goToVersion = (id: string, version: number) =>
   call<Versions>(

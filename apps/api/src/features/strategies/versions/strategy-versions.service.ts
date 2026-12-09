@@ -9,6 +9,11 @@ import { StrategyError } from "@/features/strategies/lifecycle/strategy-error";
 import { StrategyEngine } from "@/features/strategies/strategy-engine.service";
 
 import {
+  buildBacktest,
+  buildBacktestList,
+  findShownRun,
+} from "./backtest-runs";
+import {
   buildVersions,
   explainCantUse,
   type Kept,
@@ -58,6 +63,48 @@ export class StrategyVersions {
       });
     });
     return this.list(ownerId, strategyId);
+  }
+
+  /// Every backtest of one of the person's strategies, newest first, each with its own notebook. None is ever written over.
+  async listBacktests(ownerId: string, strategyId: string) {
+    const record = await this.engine.steps.getOwned(ownerId, strategyId);
+    const { runs, versions } = await this.readRuns(strategyId);
+    const shown = findShownRun(runs, record.version ?? 1);
+    return { backtests: buildBacktestList(runs, versions, shown?.id) };
+  }
+
+  /// One backtest whole, so an earlier one can be read in the Backtest and Report panels as it was
+  async readBacktest(ownerId: string, strategyId: string, runId: string) {
+    await this.engine.steps.getOwned(ownerId, strategyId);
+    const { runs, versions } = await this.readRuns(strategyId);
+    const backtest = buildBacktest(runs, versions, runId);
+    if (!backtest) throw new StrategyError("There is no such backtest", 404);
+    return backtest;
+  }
+
+  /// Every report, newest first: one for each backtest that finished, with the number, rules and version of the backtest it came from
+  async listReports(ownerId: string, strategyId: string) {
+    const { backtests } = await this.listBacktests(ownerId, strategyId);
+    const reports = backtests.filter(each => each.state === "ready");
+    return { reports };
+  }
+
+  /// One report whole, as its backtest left it
+  async readReport(ownerId: string, strategyId: string, runId: string) {
+    const backtest = await this.readBacktest(ownerId, strategyId, runId);
+    if (backtest.state !== "ready")
+      throw new StrategyError("That backtest has no report yet", 404);
+    return backtest;
+  }
+
+  // Every run, with the versions of the rules they tested
+  private async readRuns(strategyId: string) {
+    const db = this.dataSource.manager;
+    const [runs, versions] = await Promise.all([
+      db.find(ResearchRun, { where: { strategyId } }),
+      db.find(StrategyVersion, { where: { strategyId } }),
+    ]);
+    return { runs, versions };
   }
 
   private async readKept(

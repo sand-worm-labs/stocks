@@ -19,8 +19,9 @@ const MAIN_BUTTON = buttonVariants({
 });
 // The same words as the window it opens
 const TRADE_LABEL = "Review and trade";
+// In the brand's colour, so it reads apart from the dark trade button beside it while trading stays the main one
 const SECOND_BUTTON = buttonVariants({
-  intent: "outline",
+  intent: "secondary",
   size: "compact",
   className: "h-9 gap-2 px-4 disabled:opacity-70",
 });

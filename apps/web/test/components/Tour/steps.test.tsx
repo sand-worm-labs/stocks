@@ -65,7 +65,7 @@ describe("the tour", () => {
       ROUTES.portfolios.path,
       ROUTES.brief.path,
       ROUTES.stockPicker.path,
-      ROUTES.invest.path,
+      ROUTES.activity.path,
       ROUTES.markets.path,
     ];
     for (const { id, route } of TOUR_STEPS) {

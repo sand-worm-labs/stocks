@@ -136,12 +136,12 @@ export const TOUR_STEPS: TourStep[] = [
     text: "Every strategy is kept under Strategies. Once one is trading it has Overview, Rules, Activity and Results tabs. Portfolio adds up your money and every stock you hold.",
   },
   {
-    id: "invest",
+    id: "activity",
     chapter: 3,
-    route: "/invest",
-    target: "nav-invest",
-    title: "Baskets, ETFs and strategies",
-    text: "Put money into what is already made, or press Design basket to build your own. A strategy of yours can become a private vault or a published fund.",
+    route: "/activity",
+    target: "nav-activity",
+    title: "What your agent did",
+    text: "Every check, trade and alert is kept here, newest first, with the receipt for each trade. Filter it to just alerts or just trades.",
   },
   {
     id: "markets",

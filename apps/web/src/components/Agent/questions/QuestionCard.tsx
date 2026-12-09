@@ -212,11 +212,7 @@ export function QuestionCard({
             className={buttonVariants({
               intent: "dark",
               size: "compact",
-              className: cn(
-                // The dark intent says black text on dark pages, which these colours need white on
-                "group font-medium text-white enabled:hover:opacity-90 disabled:opacity-40 dark:text-white",
-                BRAND_FILL
-              ),
+              className: "group font-medium disabled:opacity-40",
             })}
           >
             {submitLabel()}

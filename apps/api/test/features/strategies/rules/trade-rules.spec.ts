@@ -1,4 +1,7 @@
-import { findBuyRefusal } from "@/features/strategies/rules/buy-guards";
+import {
+  findBuyRefusal,
+  findWaitingRefusal,
+} from "@/features/strategies/rules/buy-guards";
 import { describeRuleChanges } from "@/features/strategies/rules/rule-changes";
 import {
   findRepeatedKinds,
@@ -108,6 +111,22 @@ describe("rules about buying and selling", () => {
 
     const when: RuleSpec = { type: "buy-when", condition: isAbove100 };
     expect(findBuyRefusal([when], purchase, [])).toContain("can't be checked");
+  });
+
+  it("says a buy can wait for a dip that hasn't come, but not for prices that aren't there", () => {
+    const dip: RuleSpec = { type: "buy-dip", fall: 0.3, days: 4 };
+
+    expect(findWaitingRefusal([dip], purchase, stocks)).toEqual({
+      reason: expect.stringContaining("doesn't allow this buy yet"),
+      canWait: true,
+    });
+    expect(findWaitingRefusal([dip], purchase, [])?.canWait).toBe(false);
+  });
+
+  it("has nothing to wait for in a rule that never comes true by waiting", () => {
+    const most: RuleSpec = { type: "max-per-buy", amount: 1 };
+
+    expect(findWaitingRefusal([most], purchase, stocks)).toBeUndefined();
   });
 
   it("flags a sale once a sell rule is reached, and never refuses a buy for one", () => {

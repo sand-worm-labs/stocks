@@ -305,6 +305,30 @@ describe("planning a purchase from a wallet", () => {
     ).resolves.toMatchObject({ legs: expect.any(Array) });
   });
 
+  it("offers to wait in the vault for a rule that may allow the buy later", async () => {
+    const { record } = await setUp();
+    record.rules = [{ type: "buy-dip", fall: 0.1, days: 5 }];
+
+    await expect(
+      planAs(record, { action: "buy", wallet: ME, amount: 100 })
+    ).rejects.toMatchObject({
+      code: "waits-for-rules",
+      message: expect.stringMatching(/doesn't allow this buy yet/),
+    });
+  });
+
+  it("still refuses outright a buy a rule never allows, even beside one it could wait for", async () => {
+    const { record } = await setUp();
+    record.rules = [
+      { type: "buy-dip", fall: 0.1, days: 5 },
+      { type: "max-per-buy", amount: 10 },
+    ];
+
+    await expect(
+      planAs(record, { action: "buy", wallet: ME, amount: 100 })
+    ).rejects.toThrow(/doesn't allow this buy: /);
+  });
+
   it("keeps every other rule when the person accepts a thin pool", async () => {
     const { record } = await setUp();
     record.rules = [

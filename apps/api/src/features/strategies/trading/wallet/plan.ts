@@ -21,10 +21,15 @@ import {
   StrategyError,
   type StrategyService,
 } from "@/features/strategies/lifecycle/strategy-lifecycle";
-import { ThinPoolError } from "@/features/strategies/lifecycle/strategy-error";
+import {
+  ThinPoolError,
+  WaitForRulesError,
+} from "@/features/strategies/lifecycle/strategy-error";
 import { findOffScheduleReason } from "@/features/strategies/rules/off-schedule";
 import {
   findBuyRefusal,
+  findWaitingRefusal,
+  isWaitingRule,
   limitPriceOf,
   testOnlyOf,
   type Listed,
@@ -304,19 +309,27 @@ export function computeLeastOut(
   return atLimit > minOut ? atLimit : minOut;
 }
 
-// Every rule about buying must allow it. The liquidity floor is checked last and alone, so the person is asked about a thin pool only when
-// nothing else stands in the way, and their yes lifts that rule for this buy only. A stock with no pool on Base is asked about too.
+// Every rule about buying must allow it. A rule that can't ever be met by waiting (a budget, the most per buy, a limit price) refuses
+// first. One that may allow it later (a dip, a price past a level) says the buy can wait for it, in the strategy's vault, when
+// `canWait`. The liquidity floor is checked last and alone, so the person is asked about a thin pool only when nothing else stands in the
+// way, and their yes lifts that rule for this buy only. A stock with no pool on Base is asked about too.
 export function checkBuyRules(
   rules: StrategyRecord["rules"],
   purchase: Parameters<typeof findBuyRefusal>[1],
   stocks: Listed[],
-  isThinPoolAccepted = false
+  isThinPoolAccepted = false,
+  canWait = false
 ) {
   const isFloor = ({ type }: (typeof rules)[number]) =>
     type === RULE_TYPE.minLiquidity;
-  const others = rules.filter(rule => !isFloor(rule));
+  const others = rules.filter(rule => !isFloor(rule) && !isWaitingRule(rule));
   const refusal = findBuyRefusal(others, purchase, stocks);
   if (refusal) refuse(refusal, 409);
+
+  const waiting = findWaitingRefusal(rules, purchase, stocks);
+  if (waiting && canWait && waiting.canWait)
+    throw new WaitForRulesError(waiting.reason);
+  if (waiting) refuse(waiting.reason, 409);
   if (isThinPoolAccepted) return;
 
   // A missing pool is said before the floor, which would only call it a thin one
@@ -427,7 +440,7 @@ export async function planTrade(
   if (request.action === TRADE_SIDE.buy) {
     const stocks = await listed();
     const purchase = toPurchase(record, request.amount, quoted);
-    checkBuyRules(record.rules, purchase, stocks, request.buyThinPool);
+    checkBuyRules(record.rules, purchase, stocks, request.buyThinPool, true);
   }
 
   if (side === TRADE_SIDE.buy) {

@@ -131,6 +131,45 @@ export function testOnlyOf({ legs }: Purchase, stocks: Listed[]) {
   return legs.map(({ symbol }) => symbol).filter(isTestOnly);
 }
 
+// Rules a buy can wait for: they read the market, and what they ask for may come true later
+const WAITS_FOR: RuleSpec["type"][] = [
+  RULE_TYPE.buyDip,
+  RULE_TYPE.buyWhen,
+  RULE_TYPE.condition,
+];
+
+export const isWaitingRule = ({ type }: RuleSpec) => WAITS_FOR.includes(type);
+
+// Whether every reading the rule needs could be taken. One that can't is a gap in the prices, not something to wait for: nothing would
+// ever say the rule allows the buy.
+function canRead(rule: RuleSpec, legs: Purchase["legs"], stocks: Listed[]) {
+  if (rule.type === RULE_TYPE.buyDip)
+    return legs.every(
+      ({ symbol }) =>
+        computeFallFromHigh(symbol, rule.days, stocks) !== undefined
+    );
+  if (rule.type === RULE_TYPE.buyWhen || rule.type === RULE_TYPE.condition)
+    return checkConditionNow(rule.condition, stocks) !== undefined;
+  return true;
+}
+
+// Why the rules a buy can wait for don't allow it now, and whether it can wait for them, or nothing when they allow it
+export function findWaitingRefusal(
+  rules: RuleSpec[],
+  purchase: Purchase,
+  stocks: Listed[]
+) {
+  for (const rule of rules.filter(isWaitingRule)) {
+    const reason = findRuleRefusal(rule, purchase, stocks);
+    if (!reason) continue;
+    return {
+      reason: `Your rule doesn't allow this buy yet: ${reason}`,
+      canWait: canRead(rule, purchase.legs, stocks),
+    };
+  }
+  return undefined;
+}
+
 // Why the strategy's rules don't let it make this buy, in words for the person, or nothing when they do
 export function findBuyRefusal(
   rules: RuleSpec[],

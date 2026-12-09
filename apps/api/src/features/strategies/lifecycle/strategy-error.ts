@@ -23,3 +23,13 @@ export class ThinPoolError extends StrategyError {
     super(message, 409);
   }
 }
+
+// A buy the strategy's rules allow only later, such as on a dip or once a price is past a level: the cash can wait in the strategy's
+// vault, which buys each stock as soon as its rule allows. The code is how the app knows to offer that.
+export class WaitForRulesError extends StrategyError {
+  readonly code = "waits-for-rules";
+
+  constructor(message: string) {
+    super(message, 409);
+  }
+}

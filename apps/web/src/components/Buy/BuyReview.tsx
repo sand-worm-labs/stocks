@@ -9,6 +9,7 @@ import { AmountField } from "@/components/Money/AmountField";
 import { GetTestUsdcButton } from "@/components/scaffold-eth/GetTestUsdcButton";
 import { UsdcBalance } from "@/components/scaffold-eth/UsdcBalance";
 import { ThinPoolAsk } from "@/components/Trading/ThinPoolAsk";
+import { WaitForRulesAsk } from "@/components/Trading/WaitForRulesAsk";
 import { WalletTradeButton } from "@/components/Trading/WalletTradeButton";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ChoiceChips } from "@/components/ui/choice-chips";
@@ -187,14 +188,25 @@ export function BuyReview({
 
       <OrdersTable orders={orders} />
 
+      {!demo && quote.error && quote.waitingAmount !== undefined && (
+        <WaitForRulesAsk
+          strategyId={portfolioId}
+          amount={quote.waitingAmount}
+          reason={quote.error}
+          onDone={onBought}
+        />
+      )}
       {!demo && quote.error && quote.acceptThinPool && (
         <ThinPoolAsk reason={quote.error} onAccept={quote.acceptThinPool} />
       )}
-      {!demo && quote.error && !quote.acceptThinPool && (
-        <p role="alert" className="text-error text-[13px] leading-5">
-          {quote.error}
-        </p>
-      )}
+      {!demo &&
+        quote.error &&
+        !quote.acceptThinPool &&
+        quote.waitingAmount === undefined && (
+          <p role="alert" className="text-error text-[13px] leading-5">
+            {quote.error}
+          </p>
+        )}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <span className="text-ink-200 text-[13px]">

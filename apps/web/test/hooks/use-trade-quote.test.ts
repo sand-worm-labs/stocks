@@ -34,3 +34,35 @@ describe("quoting a buy from a thin pool", () => {
     });
   });
 });
+
+describe("quoting a buy the rules allow only later", () => {
+  it("offers to wait for them in the vault, with the amount asked for", async () => {
+    vi.mocked(planWalletTrade).mockRejectedValue(
+      new ApiError(
+        "Your rule doesn't allow this buy yet",
+        409,
+        "waits-for-rules"
+      )
+    );
+
+    const { result } = renderHook(() =>
+      useTradeQuote("s1", { action: "buy", amount: 400 })
+    );
+
+    await waitFor(() => expect(result.current.waitingAmount).toBe(400));
+    expect(result.current.acceptThinPool).toBeUndefined();
+  });
+
+  it("offers no wait for a rule that never allows the buy", async () => {
+    vi.mocked(planWalletTrade).mockRejectedValue(
+      new ApiError("Your rule doesn't allow this buy", 409)
+    );
+
+    const { result } = renderHook(() =>
+      useTradeQuote("s1", { action: "buy", amount: 400 })
+    );
+
+    await waitFor(() => expect(result.current.error).toBeDefined());
+    expect(result.current.waitingAmount).toBeUndefined();
+  });
+});

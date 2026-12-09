@@ -29,17 +29,22 @@ export function PortfolioSkeleton() {
   return (
     <div className="flex flex-col gap-6">
       <BackLink route="portfolios" />
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex items-center gap-4">
-          <Skeleton className="size-14 flex-none rounded-2xl" />
-          <div className="flex flex-col gap-1.5">
-            <SkeletonText lineHeight={40} className="w-64 max-w-full" />
-            <SkeletonText lineHeight={20} className="w-80 max-w-full" />
-          </div>
+      {/* Laid out as PortfolioHeader is, on a phone and from a tablet up */}
+      <header className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+        <div className="grid min-w-0 grid-cols-[auto_1fr] items-center gap-x-3 gap-y-3 md:gap-x-4 md:gap-y-1.5">
+          <Skeleton className="size-12 flex-none rounded-2xl md:row-span-2 md:size-14" />
+          <SkeletonText
+            lineHeight={32}
+            className="w-64 max-w-full md:h-10"
+          />
+          <SkeletonText
+            lineHeight={20}
+            className="col-span-2 w-80 max-w-full md:col-span-1"
+          />
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Skeleton className="h-10 w-28 rounded-full" />
-          <Skeleton className="h-10 w-24 rounded-full" />
+        <div className="flex w-full flex-none gap-2 md:w-auto">
+          <Skeleton className="h-10 flex-1 rounded-full md:w-28 md:flex-none" />
+          <Skeleton className="h-10 flex-1 rounded-full md:w-24 md:flex-none" />
         </div>
       </header>
       {/* Every tab the page will have, so the row doesn't change when it arrives */}

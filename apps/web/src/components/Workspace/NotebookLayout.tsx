@@ -11,6 +11,7 @@ import {
 } from "react";
 import { PiSidebarSimple } from "react-icons/pi";
 
+import { useMediaQuery } from "@/hooks/use-media-query";
 import { useStoredNumber } from "@/hooks/use-stored-number";
 import { ASK_AGENT_EVENT } from "@/lib/agent/ask";
 import { cn } from "@/lib/utils";
@@ -47,6 +48,9 @@ const ROOMY = "minmax(0,1.6fr)";
 const GAP = "1rem";
 const RAIL =
   "flex min-h-0 flex-1 flex-col items-center gap-1 overflow-y-auto pb-3 max-lg:hidden print:hidden";
+
+// Narrower than this, the conversation and both sides don't fit, so only one side is open at a time
+const CRAMPED = "(max-width: 1279px)";
 
 // A width the person dragged to. It gives way, down to the minimum, when the window can't fit it.
 const toDraggedColumn = (width: number) => `minmax(14rem,${width}px)`;
@@ -139,12 +143,26 @@ export function NotebookLayout({
   // Three panels at once is a lot to take in, so the sources start as a strip and the person opens them when they want them
   const [isSourcesShut, setSourcesShut] = useState(true);
   const [isStudioShut, setStudioShut] = useState(isStudioWaiting);
+  const isCramped = useMediaQuery(CRAMPED);
+
+  // Opening one side where there is room for only one shuts the other
+  const openSources = () => {
+    setSourcesShut(false);
+    if (isCramped) setStudioShut(true);
+  };
+  const openStudio = () => {
+    setStudioShut(false);
+    if (isCramped) setSourcesShut(true);
+  };
+
   // What was waited for has been made: the studio slides open
   const [wasWaiting, setWasWaiting] = useState(isStudioWaiting);
   if (isStudioWaiting !== wasWaiting) {
     setWasWaiting(isStudioWaiting);
-    if (!isStudioWaiting) setStudioShut(false);
+    if (!isStudioWaiting) openStudio();
   }
+  // The window has narrowed with both sides open: the sources give way, as the studio holds what was made
+  if (isCramped && !isSourcesShut && !isStudioShut) setSourcesShut(true);
   const [needsRoom, setNeedsRoom] = useState(true);
   const [headerSlot, setHeaderSlot] = useState<HTMLElement | null>(null);
   const [sourcesRail, setSourcesRail] = useState<HTMLElement | null>(null);
@@ -154,12 +172,24 @@ export function NotebookLayout({
   );
   const [studioWidth, setStudioWidth] = useStoredNumber("stocks:studio-width");
   const sourcesRailContext = useMemo(
-    () => ({ slot: sourcesRail, show: () => setSourcesShut(false) }),
-    [sourcesRail]
+    () => ({
+      slot: sourcesRail,
+      show: () => {
+        setSourcesShut(false);
+        if (isCramped) setStudioShut(true);
+      },
+    }),
+    [sourcesRail, isCramped]
   );
   const studioRailContext = useMemo(
-    () => ({ slot: studioRail, show: () => setStudioShut(false) }),
-    [studioRail]
+    () => ({
+      slot: studioRail,
+      show: () => {
+        setStudioShut(false);
+        if (isCramped) setSourcesShut(true);
+      },
+    }),
+    [studioRail, isCramped]
   );
   const studioContext = useMemo(
     () => ({ setNeedsRoom, headerSlot }),
@@ -182,10 +212,11 @@ export function NotebookLayout({
     const showStudio = () => {
       setTab("studio");
       setStudioShut(false);
+      if (isCramped) setSourcesShut(true);
     };
     window.addEventListener(SHOW_STUDIO_EVENT, showStudio);
     return () => window.removeEventListener(SHOW_STUDIO_EVENT, showStudio);
-  }, []);
+  }, [isCramped]);
 
   const getStudioColumn = () => {
     if (isStudioShut) return SHUT;
@@ -248,7 +279,9 @@ export function NotebookLayout({
             <PanelHeader
               id="sources"
               isShut={isSourcesShut}
-              onToggle={() => setSourcesShut(shut => !shut)}
+              onToggle={() =>
+                isSourcesShut ? openSources() : setSourcesShut(true)
+              }
             />
             {isSourcesShut && <div ref={setSourcesRail} className={RAIL} />}
             <div
@@ -293,7 +326,7 @@ export function NotebookLayout({
           <PanelHeader
             id="studio"
             isShut={isStudioShut}
-            onToggle={() => setStudioShut(shut => !shut)}
+            onToggle={() => (isStudioShut ? openStudio() : setStudioShut(true))}
             onSlot={setHeaderSlot}
           />
           {isStudioShut && <div ref={setStudioRail} className={RAIL} />}

@@ -4,7 +4,10 @@ import { toast } from "sonner";
 
 import { buttonVariants } from "@/components/Button/Button";
 import { DialogClose } from "@/components/ui/dialog";
-import { tradeError, useWalletTrade } from "@/hooks/scaffold-eth/use-wallet-trade";
+import {
+  tradeError,
+  useWalletTrade,
+} from "@/hooks/scaffold-eth/use-wallet-trade";
 import { useTradeQuote } from "@/hooks/use-trade-quote";
 import type {
   WalletTradePlan,
@@ -57,7 +60,14 @@ export function WalletTradeFooter({
 
   return (
     <>
-      <QuoteLines {...quote} />
+      <QuoteLines
+        {...quote}
+        strategyId={strategyId}
+        onWaiting={() => {
+          onClose();
+          onDone?.();
+        }}
+      />
       <p className="text-ink-400 text-xs leading-5">
         Real test USDC on Base Sepolia, signed by your wallet. The network fee
         takes a little test ETH.

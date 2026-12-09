@@ -37,6 +37,36 @@ describe("the workspace", () => {
     screen.getByRole("button", { name: "Hide studio" });
   });
 
+  it("shuts one side when the other opens, in a window too narrow for both", () => {
+    vi.spyOn(window, "matchMedia").mockImplementation(
+      query =>
+        ({
+          matches: true,
+          media: query,
+          addEventListener: () => {},
+          removeEventListener: () => {},
+        }) as unknown as MediaQueryList // only what the hook reads
+    );
+    render(
+      <NotebookLayout
+        sources={<p>Sources</p>}
+        chat={<p>Chat</p>}
+        studio={<p>Studio</p>}
+      />
+    );
+    screen.getByRole("button", { name: "Hide studio" });
+
+    fireEvent.click(screen.getByRole("button", { name: "Show sources" }));
+
+    screen.getByRole("button", { name: "Hide sources" });
+    screen.getByRole("button", { name: "Show studio" });
+
+    fireEvent.click(screen.getByRole("button", { name: "Show studio" }));
+
+    screen.getByRole("button", { name: "Show sources" });
+    vi.restoreAllMocks();
+  });
+
   it("has no sources tab when there is nothing for it to hold", () => {
     render(<NotebookLayout chat={null} studio={null} />);
 

@@ -68,6 +68,8 @@ export function TradeFooter({
         error={quote.error}
         isLoading={quote.isLoading}
         acceptThinPool={quote.acceptThinPool}
+        strategyId={strategyId}
+        waitingAmount={quote.waitingAmount}
       />
       {isShort && (
         <p className="text-error flex flex-wrap items-center justify-between gap-2 text-[13px]">

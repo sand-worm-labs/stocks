@@ -16,12 +16,15 @@ import {
 const TYPING_PAUSE_MS = 400;
 
 const THIN_POOL = "thin-pool";
+// A buy the rules allow only later, which can wait for them in the strategy's vault
+const WAITS_FOR_RULES = "waits-for-rules";
 
 type Quote = {
   for: string;
   plan?: WalletTradePlan;
   error?: string;
   isThinPool?: boolean;
+  waitsForRules?: boolean;
 };
 
 // What a trade would do at the pools' prices now. Nothing is asked without a request or a wallet. The `request` it gives back is the one
@@ -55,9 +58,13 @@ export function useTradeQuote(
         .then(plan => isCurrent && setQuote({ for: key, plan }))
         .catch((error: unknown) => {
           if (!isCurrent) return;
-          const isThinPool =
-            error instanceof ApiError && error.code === THIN_POOL;
-          setQuote({ for: key, error: getErrorMessage(error), isThinPool });
+          const code = error instanceof ApiError ? error.code : undefined;
+          setQuote({
+            for: key,
+            error: getErrorMessage(error),
+            isThinPool: code === THIN_POOL,
+            waitsForRules: code === WAITS_FOR_RULES,
+          });
         });
     }, TYPING_PAUSE_MS);
     return () => {
@@ -72,6 +79,11 @@ export function useTradeQuote(
     error: current?.error,
     isLoading: Boolean(key) && !current,
     request,
+    // The amount that can wait in the vault, while only rules that may allow it later stand in the way
+    waitingAmount:
+      current?.waitsForRules && request?.action === TRADE_SIDE.buy
+        ? request.amount
+        : undefined,
     // Offered only while the thin pool is what stands in the way
     acceptThinPool: current?.isThinPool
       ? () => setThinPoolAccepted(true)

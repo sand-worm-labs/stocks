@@ -50,9 +50,17 @@ const DIRECTIONS: { value: FundsDirection; label: string }[] = [
   { value: "remove", label: "Remove" },
 ];
 
-type AddFundsDialogProps = { portfolios: Portfolio[]; cap: number };
+type AddFundsDialogProps = {
+  portfolios: Portfolio[];
+  cap: number;
+  className?: string;
+};
 
-export function AddFundsDialog({ portfolios, cap }: AddFundsDialogProps) {
+export function AddFundsDialog({
+  portfolios,
+  cap,
+  className,
+}: AddFundsDialogProps) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [direction, setDirection] = useState<FundsDirection>("add");
@@ -144,7 +152,7 @@ export function AddFundsDialog({ portfolios, cap }: AddFundsDialogProps) {
       }}
     >
       <DialogTrigger
-        className={buttonVariants({ intent: "dark", size: "compact" })}
+        className={buttonVariants({ intent: "dark", size: "compact", className })}
       >
         Add funds
       </DialogTrigger>

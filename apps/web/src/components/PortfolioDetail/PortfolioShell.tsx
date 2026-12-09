@@ -56,11 +56,18 @@ export async function PortfolioShell({
               <>
                 {portfolio.status === "live" && (
                   <>
+                    {/* On a phone the two share the row's width, beside Manage */}
                     <AddFundsDialog
                       portfolios={[portfolio]}
                       cap={findMaxWeight(rules) ?? 1}
+                      className="flex-1 md:flex-none"
                     />
-                    <SellDialog portfolio={portfolio} pickable mode={mode} />
+                    <SellDialog
+                      portfolio={portfolio}
+                      pickable
+                      mode={mode}
+                      className="flex-1 md:flex-none"
+                    />
                   </>
                 )}
                 {portfolio.own && (

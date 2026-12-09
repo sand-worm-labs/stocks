@@ -6,6 +6,7 @@ import { TRADE_SIDE } from "@/lib/money/trade.constants";
 import type { WalletTradePlan } from "@/lib/strategies/client";
 
 import { ThinPoolAsk } from "./ThinPoolAsk";
+import { WaitForRulesAsk } from "./WaitForRulesAsk";
 
 type QuoteLinesProps = {
   plan?: WalletTradePlan;
@@ -13,6 +14,10 @@ type QuoteLinesProps = {
   isLoading: boolean;
   // Given when the error is a thin pool the person may buy from all the same
   acceptThinPool?: () => void;
+  // Given when the buy can wait in the strategy's vault for rules that allow it only later
+  strategyId?: string;
+  waitingAmount?: number;
+  onWaiting?: () => void;
 };
 
 // What the pools quote for a trade, a line a stock, with what comes to the wallet or leaves it
@@ -21,7 +26,19 @@ export function QuoteLines({
   error,
   isLoading,
   acceptThinPool,
+  strategyId,
+  waitingAmount,
+  onWaiting,
 }: QuoteLinesProps) {
+  if (error && strategyId && waitingAmount !== undefined)
+    return (
+      <WaitForRulesAsk
+        strategyId={strategyId}
+        amount={waitingAmount}
+        reason={error}
+        onDone={onWaiting}
+      />
+    );
   if (error && acceptThinPool)
     return <ThinPoolAsk reason={error} onAccept={acceptThinPool} />;
   if (error)

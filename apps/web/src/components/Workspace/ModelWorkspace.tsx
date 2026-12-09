@@ -228,9 +228,10 @@ export function ModelWorkspace({
     isUsingRules.current = false;
     setSection(next);
   }, []);
+  // Nor away from the chat, where they are reading what it says
   const followAgent = useCallback((panel: "research" | "rules") => {
     if (panel !== "rules" && isUsingRules.current) return;
-    setSection(panel);
+    setSection(current => (current === "chat" ? current : panel));
   }, []);
   const holdRules = () => {
     isUsingRules.current = true;

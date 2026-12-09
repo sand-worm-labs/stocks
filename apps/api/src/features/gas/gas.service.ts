@@ -51,16 +51,34 @@ export class GasService {
     if (!(await this.isTheirs(userId, wallet, token)))
       throw new StrategyError("That isn't one of your wallets", 404);
 
-    // Asked twice at once (two tabs, a retry), it is one top-up
-    const running = this.inFlight.get(wallet);
-    const done = running ?? this.run(wallet as Address);
-    if (!running) {
-      this.inFlight.set(wallet, done);
-      void done
-        .finally(() => this.inFlight.delete(wallet))
-        .catch(() => undefined);
+    return { status: await this.topUp(wallet) };
+  }
+
+  // Starts a top-up for each wallet someone has just signed in with, so their first transaction finds gas already there. Dynamic has just
+  // vouched for these wallets, so there is nothing more to check. Sign-in doesn't wait: a top-up waits for its transaction to land.
+  afterSignIn(wallets: string[]) {
+    const { walletKey, coinbase } = settings().gas;
+    if (!walletKey && !coinbase) return;
+
+    for (const address of wallets) {
+      const wallet = address.toLowerCase();
+      this.topUp(wallet).catch((error: unknown) =>
+        logger.warn(`No gas for ${wallet} at sign-in: ${String(error)}`)
+      );
     }
-    return { status: await done };
+  }
+
+  // Asked twice at once (two tabs, a retry, sign-in and a first transaction), it is one top-up
+  private topUp(wallet: string) {
+    const running = this.inFlight.get(wallet);
+    if (running) return running;
+
+    const done = this.run(wallet as Address);
+    this.inFlight.set(wallet, done);
+    void done
+      .finally(() => this.inFlight.delete(wallet))
+      .catch(() => undefined);
+    return done;
   }
 
   // A wallet the person has signed in with, or one Dynamic vouches for in the token it has now. A new email or Google sign-in is made its wallet

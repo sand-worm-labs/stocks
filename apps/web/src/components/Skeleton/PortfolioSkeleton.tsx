@@ -35,7 +35,7 @@ export function PortfolioSkeleton() {
           <Skeleton className="size-12 flex-none rounded-2xl md:row-span-2 md:size-14" />
           <SkeletonText
             lineHeight={32}
-            className="w-64 max-w-full md:h-10"
+            className="w-64 max-w-full md:min-h-10"
           />
           <SkeletonText
             lineHeight={20}

@@ -16,6 +16,7 @@ import { TRADE_CHAIN } from "@/features/strategies/trading/trade.constants";
 import { ForTheApp } from "@/core/decorators/for-people.decorator";
 import { ZodPipe } from "@/core/pipes/zod.pipe";
 import { AccountsService } from "@/features/accounts/accounts.service";
+import { GasService } from "@/features/gas/gas.service";
 import {
   SANDWORM_COOKIE,
   SESSION_COOKIE,
@@ -47,7 +48,8 @@ const isExplained = (error: unknown) =>
 export class SessionController {
   constructor(
     private readonly accounts: AccountsService,
-    private readonly sandworm: SandwormSession
+    private readonly sandworm: SandwormSession,
+    private readonly gas: GasService
   ) {}
 
   // Turns a sign-in done in the browser into a session on our side. The browser hands over the token Dynamic gave it; it is checked here
@@ -64,6 +66,7 @@ export class SessionController {
       throw new UnauthorizedException("We couldn't sign you in");
     });
     await this.accounts.ensure(identity.id, identity.wallets, TRADE_CHAIN.id);
+    this.gas.afterSignIn(identity.wallets);
 
     const session = await signSession(identity.id);
     void reply.header("Cache-Control", "no-store");

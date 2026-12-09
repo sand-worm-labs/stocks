@@ -20,6 +20,8 @@ export type WorkspaceTab = {
   isLocked?: boolean;
   // The chat brings its own header and scrolls itself; everything else is scrolled by the tab
   isScrolledInside?: boolean;
+  // Drawn from the start though not shown, as the chat is: it runs the research while another tab is open
+  isAlwaysDrawn?: boolean;
   // Opened from `links` instead of a button of its own: a page's own content, whose tabs are links to its other pages
   isFromLinks?: boolean;
   content: ReactNode;
@@ -50,7 +52,10 @@ export function WorkspaceTabs({
   current,
   onChange,
 }: WorkspaceTabsProps) {
-  const [opened, setOpened] = useState([current]);
+  const [opened, setOpened] = useState(() => [
+    current,
+    ...tabs.filter(({ isAlwaysDrawn }) => isAlwaysDrawn).map(({ id }) => id),
+  ]);
   const linksTab = tabs.find(({ isFromLinks }) => isFromLinks);
   if (!opened.includes(current)) setOpened([...opened, current]);
 

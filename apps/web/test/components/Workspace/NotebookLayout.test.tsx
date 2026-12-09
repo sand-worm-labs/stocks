@@ -38,8 +38,9 @@ describe("the workspace", () => {
   });
 
   it("shuts one side when the other opens, in a window too narrow for both", () => {
-    vi.spyOn(window, "matchMedia").mockImplementation(
-      query =>
+    vi.stubGlobal(
+      "matchMedia",
+      (query: string) =>
         ({
           matches: true,
           media: query,
@@ -64,7 +65,7 @@ describe("the workspace", () => {
     fireEvent.click(screen.getByRole("button", { name: "Show studio" }));
 
     screen.getByRole("button", { name: "Show sources" });
-    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
   it("has no sources tab when there is nothing for it to hold", () => {

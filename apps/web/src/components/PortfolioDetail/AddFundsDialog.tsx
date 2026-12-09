@@ -152,7 +152,11 @@ export function AddFundsDialog({
       }}
     >
       <DialogTrigger
-        className={buttonVariants({ intent: "dark", size: "compact", className })}
+        className={buttonVariants({
+          intent: "dark",
+          size: "compact",
+          className,
+        })}
       >
         Add funds
       </DialogTrigger>

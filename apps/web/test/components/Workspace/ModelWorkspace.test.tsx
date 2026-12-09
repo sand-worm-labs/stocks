@@ -96,22 +96,22 @@ describe("the report taking its place when research is done", () => {
 describe("the rules after they are confirmed", () => {
   it("are the confirmed view, not the place they are set", () => {
     show({ stage: "researching", hasResult: false });
-    fireEvent.click(screen.getByRole("button", { name: "Rules" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Rules" }));
     expect(screen.getByText("The confirmed rules")).toBeInTheDocument();
     expect(screen.queryByText("The rules")).not.toBeInTheDocument();
   });
 });
 
-describe("the backtest tile with nothing in it yet", () => {
+describe("the backtest tab with nothing in it yet", () => {
   it("says it is being waited for while the run goes, not that there is none", () => {
     show({ stage: "researching", hasResult: false });
-    fireEvent.click(screen.getByRole("button", { name: "Backtest" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Backtest" }));
     expect(screen.getByText(/Waiting for the backtest/)).toBeInTheDocument();
     expect(screen.queryByText(/No backtest yet/)).not.toBeInTheDocument();
   });
 });
 
-// Stands in for the chat, which tells the studio what the agent has just worked on
+// Stands in for the chat, which tells the page what the agent has just worked on
 function AgentAddsResearch() {
   const research = useResearchInStudio();
   return (
@@ -121,7 +121,7 @@ function AgentAddsResearch() {
   );
 }
 
-describe("the studio while the person is in the rules", () => {
+describe("the tabs while the agent works", () => {
   const agent = <AgentAddsResearch />;
   const open = () =>
     render(
@@ -141,16 +141,17 @@ describe("the studio while the person is in the rules", () => {
         buy={null}
       />
     );
+  // The chat is drawn while another tab is shown, as it runs the research from there
   const addResearch = () =>
     fireEvent.click(
-      screen.getByRole("button", { name: "Agent adds research" })
+      screen.getByRole("button", { name: "Agent adds research", hidden: true })
     );
   it("turns to the research when they haven't touched them", () => {
     open();
 
     addResearch();
 
-    expect(screen.getByRole("region", { name: "Research" })).toBeVisible();
+    expect(screen.getByRole("tabpanel", { name: "Research" })).toBeVisible();
   });
 
   it("stays on the rules once they have", () => {
@@ -160,6 +161,18 @@ describe("the studio while the person is in the rules", () => {
     addResearch();
 
     expect(screen.getByRole("button", { name: "A rule" })).toBeVisible();
-    expect(screen.queryByRole("region", { name: "Research" })).toBeNull();
+    expect(screen.queryByRole("tabpanel", { name: "Research" })).toBeNull();
+  });
+
+  it("doesn't take the person away from the chat they are reading", () => {
+    open();
+    fireEvent.click(screen.getByRole("tab", { name: "Chat" }));
+
+    addResearch();
+
+    expect(screen.getByRole("tab", { name: "Chat" })).toHaveAttribute(
+      "aria-selected",
+      "true"
+    );
   });
 });

@@ -28,8 +28,6 @@ test-results
 .claude/scheduled_tasks.lock
 .claude/settings.local.json
 
-# reference screenshots that show personal details
-docs/reference/dashboard/private/
 .vercel
 .env*
 !.env.example

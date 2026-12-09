@@ -49,6 +49,43 @@ describe("GasService", () => {
     gas.coinbase = undefined;
   });
 
+  describe("at sign-in", () => {
+    let run: jest.SpyInstance;
+
+    beforeEach(() => {
+      run = jest
+        .spyOn(service as unknown as { run: () => Promise<string> }, "run")
+        .mockResolvedValue("sent");
+    });
+    afterEach(() => run.mockRestore());
+
+    it("starts a top-up for every wallet the person signed in with", () => {
+      gas.walletKey = "0xkey";
+      service.afterSignIn([MINE.toUpperCase().replace("0X", "0x"), THEIRS]);
+      expect(run.mock.calls).toEqual([[MINE], [THEIRS]]);
+    });
+
+    it("starts nothing when neither an app wallet nor a Coinbase key is set up", () => {
+      gas.walletKey = undefined;
+      gas.coinbase = undefined;
+      service.afterSignIn([MINE]);
+      expect(run).not.toHaveBeenCalled();
+    });
+
+    it("is one top-up when the first transaction asks while sign-in's is still going", async () => {
+      gas.walletKey = "0xkey";
+      // Sign-in's top-up is still waiting for its transaction to land when the first one asks
+      let land = (_status: string) => undefined as void;
+      run.mockReturnValue(new Promise<string>(resolve => (land = resolve)));
+      service.afterSignIn([MINE]);
+      const asked = service.ensure("u1", MINE);
+      await new Promise(resolve => setImmediate(resolve));
+      land("sent");
+      await expect(asked).resolves.toEqual({ status: "sent" });
+      expect(run).toHaveBeenCalledTimes(1);
+    });
+  });
+
   describe("a wallet made after the person signed in", () => {
     const NEW = "0x3333333333333333333333333333333333333333";
 

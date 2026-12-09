@@ -10,5 +10,6 @@ import { GasService } from "./gas.service";
   imports: [AccountsModule],
   controllers: [GasController],
   providers: [GasService],
+  exports: [GasService],
 })
 export class GasModule {}

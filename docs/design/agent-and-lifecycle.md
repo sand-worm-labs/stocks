@@ -43,7 +43,7 @@ How an investor uses Stocks after the first report, and what the app, the in-app
 - **Prompts.** MCP prompts for the common jobs ("review my strategy", "do the research for my waiting strategies") instead of 30 tools to choose between.
 - **Previews and proposals** as above.
 
-For the in-app agent (rule-based today): call the same API routes as tools; give the model a small facts pack, not raw records; and write test conversations before it ships.
+For the in-app agent: call the same API routes as tools; give the model a small facts pack, not raw records; and keep test conversations for it.
 
 ## Order, and where it stands (2026-11-29)
 
@@ -52,7 +52,7 @@ For the in-app agent (rule-based today): call the same API routes as tools; give
 3. Preview and approval for money actions: **built** for rebalance and switch.
 4. Testnet rebalance: **built**.
 5. Review that only proposes: **built as attention, on demand** (below). Not built: a timer that pushes it as a notification.
-6. The LLM in the app chat: **not built.** It needs a provider, a key and a model chosen, and it should sit on the routes above, which now exist.
+6. The LLM in the app chat: **built**, as our one agent (`apps/agent`, on Mastra), calling the routes above.
 
 Not built either: web screens to *make* a revision, compare, or switch (an agent can; the web shows the revision note and the rebalance card only), and rebalancing a strategy that trades from a wallet (those trades have to be signed).
 

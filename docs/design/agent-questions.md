@@ -1,8 +1,8 @@
 # The agent's questions
 
-How the agent asks for what an idea didn't say. It replaces the fixed list ("I haven't chosen these for you…") with a card, one question at a time, where the agent offers answers and recommends one, and the person mostly just picks. Written 2026-12-03. Steps 1 and 2 are built; 3 and 4 are not. "What is wrong today" below describes the app before this.
+How the agent asks for what an idea didn't say. It replaces the fixed list ("I haven't chosen these for you…") with a card, one question at a time, where the agent offers answers and recommends one, and the person mostly just picks. Written 2026-12-03. Steps 1 and 2 are built; 3 and 4 are not. "What it replaced" describes the app before it.
 
-## What is wrong today
+## What it replaced
 
 - The same six questions whatever the idea (`strategies/brief/follow-up.ts`).
 - The person has to write one long sentence in a set shape.

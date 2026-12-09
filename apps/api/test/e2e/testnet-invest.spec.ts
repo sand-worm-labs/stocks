@@ -632,20 +632,20 @@ const USDC = (amount: number) => BigInt(Math.round(amount * 1e6));
     expect(await shares(basket, person.address)).toBe(0n);
   });
 
-  let equalEtf: Address;
+  let equalBasket: Address;
 
-  it("ETFs weighted equally, by liquidity and by own numbers", async () => {
+  it("public baskets weighted equally, by liquidity and by own numbers", async () => {
     only();
-    equalEtf = await deployBasket("E2EEQUAL", "public", "equal");
+    equalBasket = await deployBasket("E2EEQUAL", "public", "equal");
     const liquid = await deployBasket("E2ELIQ", "public", "liquidity");
     const custom = await deployBasket("E2ECUST", "public", "custom", [70, 30]);
-    for (const basket of [equalEtf, liquid, custom])
+    for (const basket of [equalBasket, liquid, custom])
       await act(OFFER_KIND.basket, basket, other, {
         action: "invest",
         amount: 20,
       });
     await api.keep();
-    for (const basket of [equalEtf, liquid, custom]) {
+    for (const basket of [equalBasket, liquid, custom]) {
       await act(OFFER_KIND.basket, basket, other, { action: "claim" });
       expect(await shares(basket, other.address)).toBeGreaterThan(0n);
       const a = await valueIn(basket, A_STOCK);
@@ -666,18 +666,18 @@ const USDC = (amount: number) => BigInt(Math.round(amount * 1e6));
 
   it("a basket inside a private vault, through a pool for the basket's token", async () => {
     only();
-    await putIn(equalEtf, person, 600);
+    await putIn(equalBasket, person, 600);
     const price = 1;
     await call(
       keeper,
       TEST_MARKET.poolFactory,
       "createPool",
-      [equalEtf, TEST_MARKET.usdc, TEST_MARKET.tickSpacing, 5],
+      [equalBasket, TEST_MARKET.usdc, TEST_MARKET.tickSpacing, 5],
       "pool for the basket"
     );
-    const pool = await poolOf(equalEtf);
+    const pool = await poolOf(equalBasket);
     note(`basket pool: ${pool}`);
-    await call(person, equalEtf, "transfer", [pool, USDC(500)], "seed shares");
+    await call(person, equalBasket, "transfer", [pool, USDC(500)], "seed shares");
     await call(
       keeper,
       TEST_MARKET.usdc,
@@ -690,7 +690,7 @@ const USDC = (amount: number) => BigInt(Math.round(amount * 1e6));
     const rules = rulesFrom([{ type: "stop-loss", limit: 0.2 }]);
     const setups = [
       {
-        token: equalEtf,
+        token: equalBasket,
         pool,
         router: INVEST_MARKET.router,
         tickSpacing: TEST_MARKET.tickSpacing,
@@ -718,10 +718,10 @@ const USDC = (amount: number) => BigInt(Math.round(amount * 1e6));
     await invest(address, 8);
     await api.keep();
     await api.keep();
-    expect(await balanceOf(equalEtf, address)).toBeGreaterThan(0n);
+    expect(await balanceOf(equalBasket, address)).toBeGreaterThan(0n);
     expect((await held(address)).a).toBeGreaterThan(0n);
     await empty(address);
-    expect(await balanceOf(equalEtf, address)).toBe(0n);
+    expect(await balanceOf(equalBasket, address)).toBe(0n);
   });
 
   it("reactive alone: buys a deposit and stops a loss with no keeper", async () => {

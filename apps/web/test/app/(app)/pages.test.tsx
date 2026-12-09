@@ -3,7 +3,6 @@ import { describe, expect, it, vi } from "vitest";
 
 import HomePage from "@/app/(app)/(home)/page";
 import ActivityPage from "@/app/(app)/activity/page";
-import InvestPage from "@/app/(app)/invest/page";
 import MarketsPage from "@/app/(app)/markets/(list)/page";
 import StockPage from "@/app/(app)/markets/[symbol]/page";
 import MarketSummaryPage from "@/app/(app)/markets/summary/page";
@@ -290,15 +289,6 @@ describe("app screens", () => {
     expect(asked).toContain("Bought NVDAc");
   });
 
-  it("renders the invest page, with its filters and a way to design a basket", async () => {
-    const page = await render(
-      InvestPage({ searchParams: Promise.resolve({}) })
-    );
-
-    expect(page).toContain("Design basket");
-    expect(page).toContain("ETFs");
-    expect(page).toContain("not regulated funds");
-  });
 
   it("renders every settings section", async () => {
     const html = await render(SettingsPage());

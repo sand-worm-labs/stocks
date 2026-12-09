@@ -38,7 +38,6 @@ export const ROUTES = {
     label: "Activity",
     isBuilt: true,
   },
-  invest: { path: "/invest", label: "Invest", isBuilt: true },
   markets: { path: "/markets", label: "Markets", isBuilt: true },
   marketSummary: { path: "/markets/summary", label: "Summary", isBuilt: true },
   stock: { path: "/markets", label: "Stock", isBuilt: true },
@@ -54,8 +53,9 @@ const RETIRED: Partial<Record<string, RouteId>> = {
   research: "portfolio",
   buy: "portfolio",
   adapt: "rules",
-  baskets: "invest",
-  funds: "invest",
+  invest: "myPortfolio",
+  baskets: "myPortfolio",
+  funds: "myPortfolio",
 };
 
 // The address a link to `route` goes to, or null when there is nowhere to go. A page that isn't built yet sends

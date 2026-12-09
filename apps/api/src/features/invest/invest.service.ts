@@ -55,7 +55,7 @@ const basketOffer = (
   wallets: string[],
   symbols: Map<string, string>
 ): Offer => ({
-  kind: basket.isPrivate ? OFFER_KIND.basket : OFFER_KIND.etf,
+  kind: OFFER_KIND.basket,
   address: basket.address,
   name: basket.name,
   symbol: basket.symbol,

@@ -25,7 +25,6 @@ export const INVEST_ACTION = {
 
 export const OFFER_KIND = {
   basket: "basket",
-  etf: "etf",
   fund: "fund",
   vault: "vault",
 } as const;

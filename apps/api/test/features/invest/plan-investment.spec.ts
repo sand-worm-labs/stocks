@@ -12,7 +12,7 @@ import type { StockChain } from "@/infrastructure/chain/stock-market";
 const ME = "0x1111111111111111111111111111111111111111";
 const THEM = "0x2222222222222222222222222222222222222222";
 const basket: Target = {
-  kind: "etf",
+  kind: "basket",
   address: "0x3333333333333333333333333333333333333333",
   stockCount: 3,
 };

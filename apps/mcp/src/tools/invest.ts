@@ -9,7 +9,7 @@ export function addInvestTools(server: McpServer, api: Api) {
   addTool(
     server,
     "list_investments",
-    "What can be invested in: deployed public baskets (ETFs), the person's own private baskets, their private vaults (a strategy on chain for them alone), and strategies published as funds, each with its contract address and stocks. Investing, publishing, making a vault, deploying and allowing a vault that asks first to buy are done by the person on the app's Invest page, where their wallet signs: say so, and never say you did it. All test money.",
+    "What can be invested in: deployed baskets (public ones, and the person's own private ones), their private vaults (a strategy on chain for them alone), and strategies published as funds, each with its contract address and stocks. Putting money in, publishing, making a vault, deploying and allowing a vault to buy all need the person's own wallet to sign, and the app has no page for that now: say so, and never say you did it. All test money.",
     {},
     () => api.get("/invest")
   );

@@ -89,6 +89,8 @@ const url = process.env.TEST_DATABASE_URL;
     expect(await strategies.get("a")).toEqual({
       ...saved,
       revision: 1,
+      version: 1,
+      latestVersion: 1,
       ledger: [],
     });
     expect(await strategies.get("missing")).toBeUndefined();
@@ -468,24 +470,74 @@ const url = process.env.TEST_DATABASE_URL;
     });
   });
 
-  it("deletes the research of a strategy sent back to its rules", async () => {
-    const researched = record("s-reopened", ME, {
-      stage: "ready",
-      report: { verdict: "ok" } as StrategyRecord["report"],
+  it("drops an unfinished run of a strategy sent back to its rules on the same version", async () => {
+    const researching = record("s-reopened", ME, {
+      stage: "researching",
       research: { startedAt: "2026-11-24T10:01:00.000Z" },
     });
-    const revision = await strategies.save(researched);
+    const revision = await strategies.save(researching);
 
     await strategies.save({
-      ...researched,
+      ...researching,
       revision,
       stage: "rules",
-      report: undefined,
       research: undefined,
     });
 
     const kept = await strategies.get("s-reopened");
     expect(kept?.research).toBeUndefined();
-    expect(kept?.report).toBeUndefined();
+    expect(kept?.version).toBe(1);
+  });
+
+  describe("versions", () => {
+    const researched = record("s-v", ME, {
+      stage: "ready",
+      report: { verdict: "ok" } as StrategyRecord["report"],
+      research: { startedAt: "2026-11-24T10:01:00.000Z" },
+    });
+
+    it("keeps the rules, backtest and report of a version when the strategy moves on to the next", async () => {
+      const revision = await strategies.save(researched);
+
+      await strategies.save({
+        ...researched,
+        revision,
+        version: 2,
+        stage: "rules",
+        rules: [{ type: "budget", amount: 900 }],
+        report: undefined,
+        research: undefined,
+      });
+
+      const now = await strategies.get("s-v");
+      expect(now).toMatchObject({ version: 2, latestVersion: 2 });
+      expect(now?.research).toBeUndefined();
+      expect(now?.rules).toEqual([{ type: "budget", amount: 900 }]);
+      const first = await dataSource.manager.findOneByOrFail(StrategyVersion, {
+        strategyId: "s-v",
+        version: 1,
+      });
+      expect(first.rules).toEqual([{ type: "budget", amount: 500 }]);
+      const runs = await dataSource.manager.findBy(ResearchRun, {
+        strategyId: "s-v",
+      });
+      expect(runs.map(({ version, report }) => [version, report])).toEqual([
+        [1, { verdict: "ok" }],
+      ]);
+    });
+
+    it("saves a record that names no version as the version that is current", async () => {
+      const revision = await strategies.save({ ...researched, version: 3 });
+
+      await strategies.save({
+        ...researched,
+        version: undefined,
+        revision,
+        name: "Renamed",
+      });
+
+      const now = await strategies.get("s-v");
+      expect(now).toMatchObject({ version: 3, name: "Renamed" });
+    });
   });
 });

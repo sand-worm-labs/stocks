@@ -1,3 +1,4 @@
+import { findNewVersion } from "@/features/strategies/lifecycle/versions";
 import { formatCompactUsd } from "@/common/utils/format";
 import { findStocks } from "@/features/market/matching/find-stocks";
 import { isBuyable } from "@/features/market/stock";
@@ -83,5 +84,13 @@ export function focusReport(
   const removed = had.filter(symbol => !held.includes(symbol));
   const isResearchDiscarded =
     before.stage !== "rules" && after.stage === "rules";
-  return { stocks: held, added, removed, notAdded, isResearchDiscarded };
+  const newVersion = findNewVersion(before, after);
+  return {
+    stocks: held,
+    added,
+    removed,
+    notAdded,
+    isResearchDiscarded,
+    newVersion,
+  };
 }

@@ -37,6 +37,8 @@ export type ModelChatRequest = {
   model: string;
   // The strategy's backtest, whose notebook research is kept out of
   backtest?: ResearchRun;
+  // The version of the strategy the person is on, whose research notebook is the one to work in
+  version?: number;
   standing?: string;
   // The words are in the chat already (the idea a strategy was made from), so they are answered but not kept again
   isAlreadyKept?: boolean;
@@ -215,7 +217,7 @@ export class ModelChat {
   }> {
     const { agentUrl, ownerId, sandwormToken, strategyId, text, model } =
       request;
-    const { backtest, standing } = request;
+    const { backtest, version, standing } = request;
     const startedAt = Date.now();
     const where = `strategy ${strategyId}, model ${model}`;
     this.log.log(
@@ -223,10 +225,10 @@ export class ModelChat {
     );
 
     try {
-      const notebookUrl = await this.notebooks.findResearchUrl(
-        strategyId,
-        backtest
-      );
+      const notebookUrl = await this.notebooks.findResearchUrl(strategyId, {
+        research: backtest,
+        version,
+      });
       const modelKey = await this.modelKeys.keyFor(ownerId);
       const ask = {
         modelKey,

@@ -10,12 +10,15 @@ import { StrategyNotebooks } from "./notebooks/strategy-notebooks.service";
 import { ResearchChatLogService } from "./research-chat-log.service";
 import { StrategyEngine } from "./strategy-engine.service";
 import { StrategyStoreController } from "./strategy-store.controller";
+import { StrategyVersions } from "./versions/strategy-versions.service";
+import { VersionsController } from "./versions/versions.controller";
 
 @Module({
   imports: [AuthModule, MarketModule],
   controllers: [
     StrategiesController,
     StrategyStoreController,
+    VersionsController,
     ActivityController,
   ],
   providers: [
@@ -23,6 +26,7 @@ import { StrategyStoreController } from "./strategy-store.controller";
     StrategyEngine,
     ResearchChatLogService,
     StrategyNotebooks,
+    StrategyVersions,
   ],
   exports: [StrategyEngine, StrategyNotebooks],
 })

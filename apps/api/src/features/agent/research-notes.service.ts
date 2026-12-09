@@ -7,7 +7,11 @@ import { findNotebookAt } from "@/features/strategies/notebooks/notebook-at";
 import { StrategyNotebooks } from "@/features/strategies/notebooks/strategy-notebooks.service";
 import { StrategyEngine } from "@/features/strategies/strategy-engine.service";
 
+import { versionOf } from "@/features/strategies/lifecycle/versions";
+import type { StrategyRecord } from "@/features/strategies/types/strategy-record";
+
 import { AgentNotebooks } from "./agent-notebooks.service";
+import { listSources, writeSourcesCell } from "./conversation/sources-of";
 import { findResearchNotebook } from "./conversation/research-notebook";
 import { AgentMessageRow } from "./entities/agent-message.entity";
 import type { AgentBlock } from "./types/agent-message.types";
@@ -40,7 +44,7 @@ export class ResearchNotes {
     const record = await this.engine.steps.getOwned(ownerId, strategyId);
     const current = await this.agentNotebooks.findResearchUrl(
       strategyId,
-      record.research
+      record
     );
     const milestone = toMilestoneId(note);
     const saved = await this.messages.findOneBy({ strategyId, milestone });
@@ -58,6 +62,7 @@ export class ResearchNotes {
       content: note,
     };
     await sandworm.addCells(notebook.workspaceId, notebook.id, [cell]);
+    await this.keepSources(sandworm, record, note);
     const notebookUrl = notebook.url;
 
     const blocks: AgentBlock[] = [
@@ -86,5 +91,19 @@ export class ResearchNotes {
     row.blocks = blocks;
     await this.messages.save(row);
     return { notebookUrl, isAlreadyAdded: false };
+  }
+
+  // Every page the note cites also goes into the Sources notebook, which no version owns, so a change of rules never takes a source away
+  private async keepSources(
+    sandworm: Awaited<ReturnType<SandwormApi["as"]>>,
+    record: StrategyRecord,
+    note: string
+  ) {
+    const sources = listSources(note);
+    if (!sources.length) return;
+    const notebook = await this.notebooks.open(sandworm, record, "sources");
+    const today = new Date().toISOString().slice(0, 10);
+    const cell = writeSourcesCell(sources, versionOf(record), today);
+    await sandworm.addCells(notebook.workspaceId, notebook.id, [cell]);
   }
 }

@@ -83,6 +83,11 @@ export type StrategyRecord = {
   id: string;
   // How many times it has been saved, set by the store. A strategy that is changed is saved with the revision it was read at.
   revision?: number;
+  // Which version of its rules and stocks this is, 1 for the first. Changing a researched strategy starts the next one, and every
+  // earlier version keeps its rules, backtest, report and notebooks. Missing means the store's current one.
+  version?: number;
+  // The newest version it has. After going back to an earlier one, a change starts the version after this, so none is written over.
+  latestVersion?: number;
   // Who made it, by the id they signed in with. Everything that reads or changes a strategy checks this first.
   ownerId: string;
   name: string;

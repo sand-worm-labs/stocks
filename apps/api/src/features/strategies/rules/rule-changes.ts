@@ -1,3 +1,4 @@
+import { findNewVersion } from "@/features/strategies/lifecycle/versions";
 import { isDeepStrictEqual } from "node:util";
 
 import { buildRulesView } from "./rules-view";
@@ -39,11 +40,13 @@ export function describeRuleChanges(before: RuleSpec[], after: RuleSpec[]) {
   return [...set, ...removed];
 }
 
-/// What a change to the rules answers with: the rules as they are now, what changed, and whether the research no longer holds
+/// What a change to the rules answers with: the rules as they are now, what changed, whether the research no longer holds, and the
+/// new version the change started, the earlier one keeping its research
 export function buildRuleAnswer(before: StrategyRecord, after: StrategyRecord) {
   const view = buildRulesView(after, []);
   const changes = describeRuleChanges(before.rules, after.rules);
   const isResearchDiscarded =
     before.stage !== "rules" && after.stage === "rules";
-  return { ...view, changes, isResearchDiscarded };
+  const newVersion = findNewVersion(before, after);
+  return { ...view, changes, isResearchDiscarded, newVersion };
 }

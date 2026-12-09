@@ -4,6 +4,7 @@ import type { RuleSpec } from "@/lib/rules/spec";
 import { connectSandworm, needsConnect } from "@/lib/sandworm/connect";
 import type { AgentStep } from "@/types/agent";
 import type { IdeaCoverage } from "@/types/coverage";
+import type { Versions } from "@/types/versions";
 
 export class ApiError extends Error {
   constructor(
@@ -231,3 +232,14 @@ export const getErrorMessage = (error: unknown) =>
   error instanceof Error
     ? error.message
     : "Something went wrong. Try again in a moment";
+
+// Every version of a strategy, each kept whole, and the Sources they share
+export const listVersions = (id: string) =>
+  call<Versions>(`/api/strategies/${encodeURIComponent(id)}/versions`, "GET");
+// Goes back to a kept version: its rules, stocks and results become the current ones. Nothing is deleted.
+export const goToVersion = (id: string, version: number) =>
+  call<Versions>(
+    `/api/strategies/${encodeURIComponent(id)}/versions/use`,
+    "POST",
+    { version }
+  );

@@ -16,6 +16,10 @@ export type StrategyRecord = {
   id: string;
   // How many times it has been saved. A save of one that exists has to carry the revision it was read at, and is refused if it has moved on since.
   revision?: number;
+  // Which version of its rules and stocks this is. A record without one is saved as the version that is current.
+  version?: number;
+  // The newest version it has, set when it is read
+  latestVersion?: number;
   ownerId: string;
   name: string;
   brief: string;

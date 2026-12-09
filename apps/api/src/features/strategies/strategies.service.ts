@@ -22,8 +22,6 @@ import {
 } from "@/features/money/kept-ledger";
 import { StrategyRecord } from "@/features/strategies/types/kept-record";
 
-const VERSION = 1;
-
 const toIsoText = (date: Date) => date.toISOString();
 
 function group<T>(items: T[], key: (item: T) => string) {
@@ -136,9 +134,11 @@ export class StrategiesService {
         .values({ userId: record.ownerId })
         .orIgnore()
         .execute();
-      const revision = await nextRevision(tx, record);
-      await saveStrategy(tx, record, revision);
-      await saveResearch(tx, record);
+      const current = await lockCurrent(tx, record);
+      const revision = nextRevision(record, current);
+      const version = record.version ?? current?.currentVersion ?? 1;
+      await saveStrategy(tx, record, { revision, version });
+      await saveResearch(tx, record, version);
       await openLedger(tx, record);
       await saveApproval(tx, record);
       await saveEvents(tx, record);
@@ -221,6 +221,12 @@ export class StrategiesService {
       return {
         id: row.id,
         revision: row.revision,
+        version: row.currentVersion,
+        latestVersion: Math.max(
+          ...versions
+            .filter(({ strategyId }) => strategyId === row.id)
+            .map(({ version }) => version)
+        ),
         ownerId: row.ownerId,
         name: row.name,
         brief: row.brief,
@@ -284,16 +290,16 @@ export class StrategiesService {
   }
 }
 
-// The revision a record is saved as. The row is locked while it is read, so two saves of one strategy at once are taken one after the other, and
+// The strategy as it is kept. The row is locked while it is read, so two saves of one strategy at once are taken one after the other, and
 // the second sees what the first did.
-async function nextRevision(
-  tx: EntityManager,
-  record: StrategyRecord
-): Promise<number> {
-  const current = await tx.findOne(Strategy, {
+const lockCurrent = (tx: EntityManager, record: StrategyRecord) =>
+  tx.findOne(Strategy, {
     where: { id: record.id },
     lock: { mode: "pessimistic_write" },
   });
+
+// The revision a record is saved as
+function nextRevision(record: StrategyRecord, current: Strategy | null) {
   if (!current) return 1;
   if (record.revision !== current.revision)
     throw new ConflictException(
@@ -305,7 +311,7 @@ async function nextRevision(
 async function saveStrategy(
   tx: EntityManager,
   record: StrategyRecord,
-  revision: number
+  { revision, version }: { revision: number; version: number }
 ) {
   await tx.upsert(
     Strategy,
@@ -319,7 +325,7 @@ async function saveStrategy(
       mode:
         record.funding &&
         (record.funding.mode === "live" ? "wallet" : "testnet"),
-      currentVersion: VERSION,
+      currentVersion: version,
       revision,
       // Set once, with the strategy. A save from a copy of the record that has no such field leaves what is kept as it is.
       ...(record.basedOn && { basedOn: record.basedOn }),
@@ -335,7 +341,7 @@ async function saveStrategy(
     StrategyVersion,
     {
       strategyId: record.id,
-      version: VERSION,
+      version,
       rules: record.rules,
       spec: record.strategy,
       summary: record.summary,
@@ -348,10 +354,15 @@ async function saveStrategy(
   );
 }
 
-async function saveResearch(tx: EntityManager, record: StrategyRecord) {
-  // Rules changed after they were confirmed take the research with them, or it would be read back as being about the new ones
+async function saveResearch(
+  tx: EntityManager,
+  record: StrategyRecord,
+  version: number
+) {
+  // Only this version's run is let go: one that never finished. A version with findings is moved on from, not emptied, so the
+  // runs of earlier versions are never touched here.
   if (!record.research && !record.report) {
-    await tx.delete(ResearchRun, { strategyId: record.id, version: VERSION });
+    await tx.delete(ResearchRun, { strategyId: record.id, version });
     return;
   }
   const isReady = !(
@@ -379,14 +390,14 @@ async function saveResearch(tx: EntityManager, record: StrategyRecord) {
   };
 
   const existing = await tx.findOne(ResearchRun, {
-    where: { strategyId: record.id, version: VERSION },
+    where: { strategyId: record.id, version },
     order: { startedAt: "DESC" },
   });
   if (existing) await tx.update(ResearchRun, existing.id, run);
   else
     await tx.insert(ResearchRun, {
       strategyId: record.id,
-      version: VERSION,
+      version,
       ...run,
     });
 }

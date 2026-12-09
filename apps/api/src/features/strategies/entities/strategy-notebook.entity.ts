@@ -6,5 +6,7 @@ export class StrategyNotebook {
   @PrimaryColumn("text", { name: "strategy_id" }) strategyId: string;
   // "folder", or one of the notebook kinds
   @PrimaryColumn("text") kind: string;
+  // The version of the strategy its research, backtest or report is for. The folder and the Sources are shared by every version: 0.
+  @PrimaryColumn("integer", { default: 0 }) version: number;
   @Column("text") url: string;
 }

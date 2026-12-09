@@ -1188,3 +1188,22 @@ describe("a strategy that changes while a step is being made", () => {
     expect(new StoreConflict().message).toMatch(/changed/);
   });
 });
+
+describe("versions", () => {
+  it("edits rules of a strategy with nothing found yet in the same version", async () => {
+    const draft = await service.create("u1", BRIEF);
+    const edited = await service.editRules("u1", draft.id, [
+      { type: "budget", amount: 300 },
+    ]);
+    expect(edited.version ?? 1).toBe(1);
+  });
+
+  it("moves a researched strategy on to its next version when its rules change, instead of losing what was found", async () => {
+    const done = await ready();
+    const changed = await service.editRules("u1", done.id, [
+      { type: "budget", amount: 300 },
+    ]);
+    expect(changed).toMatchObject({ version: 2, stage: "rules" });
+    expect(changed.research).toBeUndefined();
+  });
+});

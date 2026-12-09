@@ -62,6 +62,7 @@ import type {
 import { toPortfolio } from "./to-portfolio";
 import { compareRevision } from "./compare-revision";
 import { type Change, ReviseError, reviseOf } from "./revise";
+import { nextVersionOf } from "./versions";
 import {
   signApproval,
   checkApproval,
@@ -284,9 +285,11 @@ export function createStrategyService({
   const canChangeRules = (record: StrategyRecord) =>
     record.status === "draft" && record.stage !== "designing";
 
-  // Research is about the rules it was run on, so changed rules go back to be confirmed and researched again
+  // Research is about the rules it was run on, so changed rules go back to be confirmed and researched again. What was found is
+  // never thrown away: a strategy with a backtest or a report moves on to its next version, and the one before keeps all of it.
   const withoutResearch = (record: StrategyRecord): StrategyRecord => ({
     ...record,
+    version: nextVersionOf(record),
     stage: "rules",
     research: undefined,
     report: undefined,

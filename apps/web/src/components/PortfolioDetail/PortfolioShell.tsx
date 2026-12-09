@@ -7,6 +7,7 @@ import { StrategyNotebook } from "@/components/Notebook/StrategyNotebook";
 import { StrategyManage } from "@/components/Strategy/StrategyManage";
 import { PriceWarnings } from "@/components/Trading/PriceWarnings";
 import { RecordPendingTrade } from "@/components/Trading/RecordPendingTrade";
+import { VersionsPanel } from "@/components/Versions/VersionsPanel";
 import { SourcesPanel } from "@/components/Workspace/SourcesPanel";
 import { getLiveScript } from "@/lib/agent/source";
 import { computePortfolioValue } from "@/lib/portfolios/portfolio";
@@ -91,6 +92,12 @@ export async function PortfolioShell({
         }
       />
       <PriceWarnings portfolios={[portfolio]} />
+      {portfolio.own && (
+        <VersionsPanel
+          strategyId={portfolio.id}
+          isTrading={portfolio.status !== "draft"}
+        />
+      )}
       {children}
       {/* Research asked for in the chat of a strategy that is already running */}
       {portfolio.own && <StrategyNotebook strategyId={portfolio.id} />}

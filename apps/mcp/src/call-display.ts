@@ -10,6 +10,12 @@ const MAX_ERROR = 300;
 const readString = (value: unknown) => (typeof value === "string" ? value : "");
 const readNumber = (value: unknown) =>
   typeof value === "number" ? value : undefined;
+// A change after research starts a new version; the one before keeps everything it found
+const describeNewVersion = (result: Args) => {
+  if (typeof result.newVersion === "number")
+    return `Started v${result.newVersion}: the earlier version keeps its research and results. Confirm the rules again`;
+  return result.isResearchDiscarded ? "Confirm the rules again" : "";
+};
 const readStrings = (value: unknown) =>
   Array.isArray(value)
     ? value.filter((item): item is string => typeof item === "string")
@@ -121,9 +127,7 @@ function describeFocus(args: Args, result: Result) {
     `Set ${set.join("; ") || "nothing new"}`,
     removed.length ? `Took out ${removed.join(", ")}` : "",
     notAdded.length ? `Not added. ${notAdded.join("; ")}` : "",
-    result.isResearchDiscarded
-      ? "The research was discarded: confirm the rules again"
-      : "",
+    describeNewVersion(result),
   ];
   return sentences.filter(Boolean).join(". ");
 }
@@ -188,6 +192,8 @@ const SENTENCES: Record<string, (args: Args, result: Result) => string> = {
   list_research_requests: () => "Looked for research that is waiting",
   check_research: () => "Checked how the research is going",
   compare_revision: () => "Compared the new version with the first",
+  list_versions: () => "Read every version of it",
+  use_version: args => `Went back to v${String(args.version ?? "")}`,
   preview_rebalance: () => "Previewed a rebalance",
   preview_switch: () => "Previewed switching to the new version",
   list_stocks: args => {

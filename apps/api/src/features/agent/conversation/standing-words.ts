@@ -1,6 +1,15 @@
 import { listSymbols } from "@/features/strategies/language/evaluate";
 import { describeRule } from "@/features/strategies/rules/spec";
+import { versionOf } from "@/features/strategies/lifecycle/versions";
 import type { StrategyRecord } from "@/features/strategies/types/strategy-record";
+
+// Which version it is on, and that the ones before are kept, so the agent builds on them instead of starting over
+function describeVersion(record: StrategyRecord) {
+  const version = versionOf(record);
+  const latest = Math.max(record.latestVersion ?? version, version);
+  if (latest === 1) return "It is on version 1.";
+  return `It is on version ${version} of ${latest}; every other version is kept whole (list_versions).`;
+}
 
 function describeStage({ status, stage }: StrategyRecord) {
   if (status !== "draft") return `it is ${status}.`;
@@ -15,5 +24,5 @@ function describeStage({ status, stage }: StrategyRecord) {
 export function describeStanding(record: StrategyRecord) {
   const stocks = listSymbols(record.strategy.root).join(", ") || "none";
   const rules = record.rules.map(describeRule).join("; ") || "none";
-  return `${describeStage(record)} Stocks: ${stocks}. Rules: ${rules}.`;
+  return `${describeStage(record)} ${describeVersion(record)} Stocks: ${stocks}. Rules: ${rules}.`;
 }

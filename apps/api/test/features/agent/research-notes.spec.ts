@@ -71,14 +71,28 @@ const url = process.env.TEST_DATABASE_URL;
 
     expect(first).toEqual({ notebookUrl: URL_OF_MADE, isAlreadyAdded: false });
     expect(again.isAlreadyAdded).toBe(true);
-    // The strategy's folder, and the research notebook in it
+    // The strategy's folder, the research notebook in it, and the Sources that the note's link went to
     expect(sandworm.createNotebook.mock.calls).toEqual([
       [ID, "Robotics"],
       [ID, "Research", ID],
+      [ID, "Sources", ID],
     ]);
-    expect(sandworm.addCells).toHaveBeenCalledTimes(2);
-    expect(sandworm.addCells.mock.calls[0]?.[2]).toEqual([
-      { type: "markdown", title: "Saved from the chat", content: NOTE },
+    expect(sandworm.addCells.mock.calls.map(call => call[2])).toEqual([
+      [{ type: "markdown", title: "Saved from the chat", content: NOTE }],
+      [
+        {
+          type: "markdown",
+          title: expect.stringMatching(/^Found for v1 · \d{4}-\d{2}-\d{2}$/),
+          content: "- [a.com](https://a.com/x)",
+        },
+      ],
+      [
+        {
+          type: "markdown",
+          title: "Saved from the chat",
+          content: "Margins fell.",
+        },
+      ],
     ]);
   });
 

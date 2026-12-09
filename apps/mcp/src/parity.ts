@@ -12,6 +12,8 @@ export const TOOL_FOR = {
   "DELETE /strategies/:id": "delete_strategy",
   "POST /strategies/:id/revise": "revise_strategy",
   "GET /strategies/:id/compare": "compare_revision",
+  "GET /strategies/:id/versions": "list_versions",
+  "POST /strategies/:id/versions/use": "use_version",
   "POST /strategies/:id/rebalance/preview": "preview_rebalance",
   "POST /strategies/:id/rebalance": "rebalance",
   "POST /strategies/:id/switch/preview": "preview_switch",

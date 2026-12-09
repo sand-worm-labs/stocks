@@ -53,6 +53,7 @@ import {
 import { INTENT_OF_TOOL } from "./conversation/tool-intents";
 import { readIntent } from "./conversation/understand";
 import { MOST_MESSAGES, PROPOSAL_LIFETIME_MS } from "./agent.constants";
+import { versionOf } from "@/features/strategies/lifecycle/versions";
 import { AgentMessageRow } from "./entities/agent-message.entity";
 import { ModelChat } from "./model-chat.service";
 import type {
@@ -120,8 +121,18 @@ export class AgentThread {
     const toldResearch = findResearchNotebook(said, record.research, otherUrls);
     const kinds = notebooks.map(({ kind }) => kind);
     const steps = nextStepsOf(record, {
-      hasResearch: kinds.includes("research") || Boolean(toldResearch),
-      hasReport: kinds.includes("report"),
+      hasResearch:
+        notebooks.some(
+          ({ kind, version }) =>
+            kind === "research" && version === versionOf(record)
+        ) ||
+        // Only the first version can have research told in the chat before there were folders
+        (versionOf(record) === 1 && Boolean(toldResearch)),
+      // A report of an earlier version is kept, but this version still needs its own
+      hasReport: notebooks.some(
+        ({ kind, version }) =>
+          kind === "report" && version === versionOf(record)
+      ),
     });
     const suggestions = withNextSteps(steps, offered);
 
@@ -228,6 +239,7 @@ export class AgentThread {
     return this.modelChat.say(
       {
         backtest: record.research,
+        version: record.version,
         standing,
         agentUrl,
         ownerId,

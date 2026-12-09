@@ -5,11 +5,20 @@ import { SandwormApi } from "@/features/auth/sandworm/sandworm-api.service";
 import { findNotebookAt } from "@/features/strategies/notebooks/notebook-at";
 import type { NotebookKind } from "@/features/strategies/notebooks/notebook.constants";
 import { StrategyNotebooks } from "@/features/strategies/notebooks/strategy-notebooks.service";
+import {
+  FIRST_VERSION,
+  versionOf,
+} from "@/features/strategies/lifecycle/versions";
 import { StrategyEngine } from "@/features/strategies/strategy-engine.service";
-import type { ResearchRun } from "@/features/strategies/types/strategy-record";
+import type {
+  ResearchRun,
+  StrategyRecord,
+} from "@/features/strategies/types/strategy-record";
 
 import { findResearchNotebook } from "./conversation/research-notebook";
 import { AgentMessageRow } from "./entities/agent-message.entity";
+
+type Versioned = Pick<StrategyRecord, "research" | "version">;
 
 // Which notebook an agent works in. A strategy from before it had a folder keeps the notebooks it already has.
 @Injectable()
@@ -21,11 +30,19 @@ export class AgentNotebooks {
     private readonly notebooks: StrategyNotebooks
   ) {}
 
-  /// The research notebook the strategy has, or nothing when it has none yet
-  async findResearchUrl(strategyId: string, backtest?: ResearchRun) {
+  /// The research notebook of the version the strategy is on, or nothing when that version has none yet
+  async findResearchUrl(
+    strategyId: string,
+    { research: backtest, version }: Versioned
+  ) {
     const kept = await this.notebooks.listRows(strategyId);
-    const research = kept.find(({ kind }) => kind === "research");
+    const current = versionOf({ version });
+    const research = kept.find(
+      row => row.kind === "research" && row.version === current
+    );
     if (research) return research.url;
+    // Each later version starts its own research: only the first can have one that was told in the chat before there were folders
+    if (current > FIRST_VERSION) return undefined;
 
     const rows = await this.dataSource.getRepository(AgentMessageRow).find({
       where: { strategyId, author: "agent" },
@@ -40,11 +57,7 @@ export class AgentNotebooks {
   /// The strategy's notebook of this kind, made in its folder if it has none
   async open(ownerId: string, strategyId: string, kind: NotebookKind) {
     const record = await this.engine.steps.getOwned(ownerId, strategyId);
-    const current = await this.findCurrentUrl(
-      strategyId,
-      kind,
-      record.research
-    );
+    const current = await this.findCurrentUrl(strategyId, kind, record);
     const found = current ? findNotebookAt(current) : undefined;
     if (found) return answerOf(found);
 
@@ -53,15 +66,17 @@ export class AgentNotebooks {
     return answerOf(made);
   }
 
+  // The research is shared by every version; a backtest or report is the current version's own
   private async findCurrentUrl(
     strategyId: string,
     kind: NotebookKind,
-    backtest?: ResearchRun
+    { research, version }: Pick<StrategyRecord, "research" | "version">
   ) {
-    if (kind === "research") return this.findResearchUrl(strategyId, backtest);
-    const kept = await this.notebooks.find(strategyId, kind);
+    if (kind === "research")
+      return this.findResearchUrl(strategyId, { research, version });
+    const kept = await this.notebooks.find(strategyId, kind, version);
     if (kept) return kept.url;
-    return kind === "backtest" ? backtest?.result?.notebook.url : undefined;
+    return kind === "backtest" ? research?.result?.notebook.url : undefined;
   }
 }
 

@@ -131,8 +131,11 @@ export function addResearchTools(server: McpServer, api: Api) {
   addTool(
     server,
     "open_strategy_notebook",
-    "The Sandworm notebook to work in for a strategy. Each strategy has a folder in Sandworm with three: research (technical analysis and company news, one for all its stocks), backtest and report. This gives the one you ask for, making it the first time. Call it instead of create_notebook, then pass its notebookId and workspaceId to the Sandworm tools.",
-    { strategyId, kind: z.enum(["research", "backtest", "report"]) },
+    "The Sandworm notebook to work in for a strategy. Each strategy has a folder in Sandworm. Each version of the strategy has its own research (technical analysis and company news, one for all its stocks), backtest and report notebooks; this gives the current version's. Sources is one notebook for every version, holding every page any version's research cited, and it only grows. This gives the one you ask for, making it the first time. Call it instead of create_notebook, then pass its notebookId and workspaceId to the Sandworm tools.",
+    {
+      strategyId,
+      kind: z.enum(["research", "backtest", "report", "sources"]),
+    },
     ({ strategyId: id, kind }) =>
       api.post(`/strategies/${path(id)}/agent/notebooks`, { kind })
   );

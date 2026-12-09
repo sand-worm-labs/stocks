@@ -122,6 +122,26 @@ export function addStrategyTools(server: McpServer, api: Api) {
 
   addTool(
     server,
+    "list_versions",
+    [
+      "Every version of a strategy, newest first. A strategy moves on to a new version when its rules or stocks change after it has research, a backtest or a report, and every earlier version is kept whole: its rules, stocks, backtest, report and research notebook.",
+      "Each card says what changed from the version before, what its backtest found and the links to its notebooks. `sources` is the one Sources notebook all versions share.",
+    ].join(" "),
+    { strategyId },
+    input => api.get(`/strategies/${path(input.strategyId)}/versions`)
+  );
+
+  addTool(
+    server,
+    "use_version",
+    "Go back (or forward) to a kept version of a strategy that isn't trading: its rules, stocks and results become the current ones again. Nothing of any version is deleted. Refused for a strategy that trades, while work on it is running, and for a version whose backtest never finished. Only when the person asks for that version.",
+    { strategyId, version: z.number().int().min(1) },
+    ({ strategyId: id, version }) =>
+      api.post(`/strategies/${path(id)}/versions/use`, { version })
+  );
+
+  addTool(
+    server,
     "share_report",
     "A link anyone can open to read a strategy's report, without signing in. Only for a strategy that has a report.",
     { strategyId },

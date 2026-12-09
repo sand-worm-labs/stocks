@@ -13,6 +13,7 @@ import { RulesList } from "@/components/Rules/RulesList";
 import { RulesWatcher } from "@/components/Rules/RulesWatcher";
 import { RevisionNotice } from "@/components/Strategy/RevisionNotice";
 import { Card } from "@/components/ui/card";
+import { VersionsPanel } from "@/components/Versions/VersionsPanel";
 import {
   REPORT_ACTIONS,
   RESEARCH_ACTIONS,
@@ -118,7 +119,15 @@ export async function DraftWorkspace({ portfolio }: { portfolio: Portfolio }) {
             />
           ),
         }}
-        notice={own?.basedOn && <RevisionNotice basedOn={own.basedOn} />}
+        notice={
+          own && (
+            // One element: the notice slot takes a single child
+            <div className="flex flex-col gap-3">
+              {own.basedOn && <RevisionNotice basedOn={own.basedOn} />}
+              <VersionsPanel strategyId={own.id} isTrading={false} />
+            </div>
+          )
+        }
         name={portfolio.name}
         brief={portfolio.brief}
         hasBudget={!own || portfolio.stage !== "rules" || hasBudget(own.rules)}
@@ -139,8 +148,8 @@ export async function DraftWorkspace({ portfolio }: { portfolio: Portfolio }) {
           editor ? (
             <div className="flex flex-col gap-3">
               <p className="text-ink-400 text-xs">
-                Changing a rule discards the backtest, so you&rsquo;ll need to
-                run it again.
+                Changing a rule starts a new version with its own backtest. This
+                one is kept, with its research and report, under Versions.
               </p>
               {editor}
             </div>

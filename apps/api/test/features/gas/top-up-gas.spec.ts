@@ -24,7 +24,7 @@ describe("topUpGas", () => {
     expect(give).not.toHaveBeenCalled();
   });
 
-  it("says so when the faucet turns it down for now", async () => {
+  it("says so when the app wallet could not send it", async () => {
     const { chain } = chainWith("0", false);
     await expect(topUpGas(chain, WALLET, MIN)).resolves.toBe("limited");
   });

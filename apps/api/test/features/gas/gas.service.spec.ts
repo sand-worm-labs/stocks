@@ -2,8 +2,7 @@ import type { AccountsService } from "@/features/accounts/accounts.service";
 import { GasService } from "@/features/gas/gas.service";
 
 const gas = {
-  cdpKeyId: undefined as string | undefined,
-  cdpKeySecret: undefined as string | undefined,
+  walletKey: undefined as string | undefined,
   minEth: "0.00005",
 };
 const verify = jest.fn();
@@ -21,16 +20,15 @@ const service = new GasService({
 } as unknown as AccountsService);
 
 describe("GasService", () => {
-  it("gives nothing when no faucet key is set up", async () => {
-    gas.cdpKeyId = undefined;
+  it("gives nothing when no app wallet is set up", async () => {
+    gas.walletKey = undefined;
     await expect(service.ensure("u1", MINE)).resolves.toEqual({
       status: "off",
     });
   });
 
-  it("refuses a wallet that isn't the person's own, so nobody can have the faucet give to addresses of their choosing", async () => {
-    gas.cdpKeyId = "id";
-    gas.cdpKeySecret = "secret";
+  it("refuses a wallet that isn't the person's own, so nobody can have the app wallet give to addresses of their choosing", async () => {
+    gas.walletKey = "0xkey";
     await expect(service.ensure("u1", THEIRS)).rejects.toThrow(
       /one of your wallets/
     );
@@ -40,10 +38,9 @@ describe("GasService", () => {
     const NEW = "0x3333333333333333333333333333333333333333";
 
     beforeEach(() => {
-      gas.cdpKeyId = "id";
-      gas.cdpKeySecret = "secret";
+      gas.walletKey = "0xkey";
       verify.mockReset();
-      // The faucet itself is not asked: what is under test is whose wallet it is
+      // The app wallet itself does not send: what is under test is whose wallet it is
       jest
         .spyOn(service as unknown as { run: () => Promise<string> }, "run")
         .mockResolvedValue("sent");

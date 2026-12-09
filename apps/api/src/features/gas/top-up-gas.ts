@@ -1,9 +1,9 @@
 import type { Address } from "viem";
 
-// What a top-up needs of the chain and the faucet, so the rule can be tested without either
+// What a top-up needs of the chain and the app wallet, so the rule can be tested without either
 export type GasChain = {
   balanceOf(address: Address): Promise<bigint>;
-  // Asks the faucet to send the wallet its ETH, and answers when it is there. False when the faucet turned it down for now.
+  // Sends the wallet its ETH from the app wallet, and answers when it is there. False when it couldn't, most often as the app wallet is dry.
   give(address: Address): Promise<boolean>;
 };
 

@@ -1,5 +1,13 @@
 import { Injectable, Logger } from "@nestjs/common";
-import { type Address, createPublicClient, http, parseEther } from "viem";
+import {
+  type Address,
+  createWalletClient,
+  type Hex,
+  http,
+  parseEther,
+  publicActions,
+} from "viem";
+import { privateKeyToAccount } from "viem/accounts";
 
 import { settings } from "@/config/settings";
 import { AccountsService } from "@/features/accounts/accounts.service";
@@ -11,10 +19,7 @@ import { type GasChain, type GasTopUp, topUpGas } from "./top-up-gas";
 
 const logger = new Logger("Gas");
 
-// Each claim is 0.0001 ETH, and a test transaction costs a few millionths of one, so two cover a person's first day
-const CLAIMS = 2;
-
-// Gives a person's wallet a little Base Sepolia ETH, from Coinbase's faucet, so a test needs no ETH from anywhere else: claiming the test USDC
+// Gives a person's wallet a little Base Sepolia ETH from the app's own wallet, so a test needs no ETH from anywhere else: claiming the test USDC
 // and every trade after it are paid for in it. Only for a wallet that is the person's own, and only while it holds too little.
 @Injectable()
 export class GasService {
@@ -27,8 +32,8 @@ export class GasService {
     address: string,
     token?: string
   ): Promise<{ status: GasTopUp | "off" }> {
-    const { cdpKeyId, cdpKeySecret } = settings().gas;
-    if (!cdpKeyId || !cdpKeySecret) return { status: "off" };
+    const { walletKey } = settings().gas;
+    if (!walletKey) return { status: "off" };
 
     const wallet = address.toLowerCase();
     if (!(await this.isTheirs(userId, wallet, token)))
@@ -36,8 +41,7 @@ export class GasService {
 
     // Asked twice at once (two tabs, a retry), it is one top-up
     const running = this.inFlight.get(wallet);
-    const done =
-      running ?? this.run(wallet as Address, { cdpKeyId, cdpKeySecret });
+    const done = running ?? this.run(wallet as Address, walletKey);
     if (!running) {
       this.inFlight.set(wallet, done);
       void done
@@ -61,50 +65,28 @@ export class GasService {
     return vouched?.wallets.includes(wallet) ?? false;
   }
 
-  private run(
-    address: Address,
-    keys: { cdpKeyId: string; cdpKeySecret: string }
-  ) {
-    return topUpGas(
-      this.connect(keys),
-      address,
-      parseEther(settings().gas.minEth)
-    );
+  private run(address: Address, walletKey: Hex) {
+    const min = parseEther(settings().gas.minEth);
+    return topUpGas(this.connect(walletKey, min), address, min);
   }
 
-  private connect({
-    cdpKeyId,
-    cdpKeySecret,
-  }: {
-    cdpKeyId: string;
-    cdpKeySecret: string;
-  }): GasChain {
-    const reader = createPublicClient({
+  private connect(walletKey: Hex, min: bigint): GasChain {
+    const client = createWalletClient({
+      account: privateKeyToAccount(walletKey),
       chain: TRADE_CHAIN,
       transport: http(undefined, { retryCount: 3 }),
-    });
+    }).extend(publicActions);
     return {
-      balanceOf: address => reader.getBalance({ address }),
+      balanceOf: address => client.getBalance({ address }),
       give: async address => {
         try {
-          // Loaded when it is first needed: the SDK is large, and most requests find the wallet has enough and never reach it
-          const { CdpClient } = await import("@coinbase/cdp-sdk");
-          const cdp = new CdpClient({
-            apiKeyId: cdpKeyId,
-            apiKeySecret: cdpKeySecret,
-          });
-          for (let claim = 0; claim < CLAIMS; claim++) {
-            const { transactionHash } = await cdp.evm.requestFaucet({
-              address,
-              network: "base-sepolia",
-              token: "eth",
-            });
-            await reader.waitForTransactionReceipt({ hash: transactionHash });
-          }
+          // Twice the least a wallet should hold: a test transaction costs a few millionths of an ETH, so it lasts many of them
+          const hash = await client.sendTransaction({ to: address, value: min * 2n });
+          await client.waitForTransactionReceipt({ hash });
           return true;
         } catch (error) {
-          // The faucet turns away bursts and a wallet that asks too often; what was given before that still counts, and the send is tried anyway
-          logger.warn(`The faucet gave no gas: ${String(error)}`);
+          // Most often the app's wallet has run dry, and needs Base Sepolia ETH sent to it
+          logger.warn(`The app wallet gave no gas: ${String(error)}`);
           return false;
         }
       },

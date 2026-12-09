@@ -6,7 +6,6 @@ import { CantMeetView } from "@/components/Flow/CantMeetView";
 import { ExitsCard } from "@/components/PortfolioDetail/ExitsCard";
 import { HoldingsTable } from "@/components/PortfolioDetail/HoldingsTable";
 import { PortfolioHeroLive } from "@/components/PortfolioDetail/PortfolioHeroLive";
-import { PortfolioShell } from "@/components/PortfolioDetail/PortfolioShell";
 import { RebalanceCard } from "@/components/PortfolioDetail/RebalanceCard";
 import { RecentActivity } from "@/components/PortfolioDetail/RecentActivity";
 import { ValueCard } from "@/components/PortfolioDetail/ValueCard";
@@ -73,14 +72,14 @@ export default async function PortfolioPage({
       getActivity(id),
     ]);
     return (
-      <PortfolioShell portfolio={portfolio} current="overview">
+      <>
         <ClosedNotice id={id} closedAt={portfolio.closedAt} />
         <RecentActivity
           portfolioId={id}
           activity={activity}
           now={session.now}
         />
-      </PortfolioShell>
+      </>
     );
   }
 
@@ -99,7 +98,7 @@ export default async function PortfolioPage({
   );
 
   return (
-    <PortfolioShell portfolio={portfolio} current="overview">
+    <>
       <PortfolioHeroLive portfolio={portfolio} addresses={addresses} />
       <ValueCard
         portfolio={portfolio}
@@ -122,6 +121,6 @@ export default async function PortfolioPage({
           now={session.now}
         />
       </div>
-    </PortfolioShell>
+    </>
   );
 }

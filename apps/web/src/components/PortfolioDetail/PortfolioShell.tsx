@@ -18,19 +18,17 @@ import { getSession } from "@/lib/session/source";
 import { getOwnStrategy } from "@/lib/strategies/source";
 import type { Portfolio } from "@/types/portfolios";
 
-import type { PortfolioTab } from "@/types/ui";
 import { AddFundsDialog } from "./AddFundsDialog";
 import { PortfolioHeader } from "./PortfolioHeader";
 import { PortfolioTabs } from "./PortfolioTabs";
 import { SellDialog } from "./SellDialog";
 
+// Drawn once by the strategy's layout, so its header, tabs and chat stay on screen while one of its pages loads under them
 export async function PortfolioShell({
   portfolio,
-  current,
   children,
 }: {
   portfolio: Portfolio;
-  current: PortfolioTab;
   children: ReactNode;
 }) {
   const [session, { rules }, script, own] = await Promise.all([
@@ -89,7 +87,7 @@ export async function PortfolioShell({
           strategyId={portfolio.own ? portfolio.id : undefined}
         />
       }
-      links={<PortfolioTabs portfolioId={portfolio.id} current={current} />}
+      links={<PortfolioTabs portfolioId={portfolio.id} />}
       research={
         portfolio.own && (
           <StrategyNotebook
@@ -129,14 +127,6 @@ export async function PortfolioShell({
       }
     >
       <PriceWarnings portfolios={[portfolio]} />
-      {/* The rules' versions are read with the rules */}
-      {portfolio.own && current === "rules" && (
-        <Versions
-          kind="rules"
-          strategyId={portfolio.id}
-          isTrading={portfolio.status !== "draft"}
-        />
-      )}
       {children}
     </PageTabs>
   );

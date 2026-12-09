@@ -1,7 +1,12 @@
+"use client";
+
+import { usePathname } from "next/navigation";
+
 import { AppLink } from "@/components/AppLink/AppLink";
 
 import type { RouteId } from "@/config/routes";
 import { TAB } from "@/constants/tabs";
+import { findPortfolioTab } from "@/lib/portfolios/tab";
 import { cn } from "@/lib/utils";
 import type { PortfolioTab } from "@/types/ui";
 
@@ -12,13 +17,9 @@ const TABS: { id: PortfolioTab | "report"; route: RouteId; label: string }[] = [
   { id: "report", route: "report", label: "Results" },
 ];
 
-export function PortfolioTabs({
-  portfolioId,
-  current,
-}: {
-  portfolioId: string;
-  current: PortfolioTab;
-}) {
+// The open page is read from the address, so the row can stay on screen while the next page loads
+export function PortfolioTabs({ portfolioId }: { portfolioId: string }) {
+  const current = findPortfolioTab(usePathname() ?? "");
   // In the row with Sources and Chat. The current page looks chosen only while the page, not one of those, is shown.
   return (
     <nav aria-label="Strategy pages" className="flex gap-1">

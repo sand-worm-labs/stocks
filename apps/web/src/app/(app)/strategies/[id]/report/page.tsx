@@ -6,7 +6,6 @@ import { ReviewAndBuy } from "@/components/Buy/ReviewAndBuy";
 import { FlowLayout } from "@/components/Flow/FlowLayout";
 import { PortfolioBreadcrumb } from "@/components/Flow/PortfolioBreadcrumb";
 import { ReportColumn } from "@/components/Flow/ReportColumn";
-import { PortfolioShell } from "@/components/PortfolioDetail/PortfolioShell";
 import { MetricTiles } from "@/components/Report/MetricTiles";
 import { ReportActionBar } from "@/components/Report/ReportActionBar";
 import { ReportActions } from "@/components/Report/ReportActions";
@@ -73,16 +72,27 @@ export default async function ReportPage({
     />
   );
 
-  // Once it is trading, the report is one of the strategy's own pages, in the same frame as the others
-  if (document && (own?.status === "live" || own?.status === "closed"))
+  const standIn = (
+    <>
+      <ReportHeader
+        report={report}
+        eyebrow={`Strategy results · ${portfolio.name}`}
+      />
+      <MetricTiles metrics={report.metrics} />
+      <ReportColumn report={report} />
+    </>
+  );
+
+  // Once it is trading, the report is one of the strategy's own pages, under the tabs the layout keeps on screen
+  if (portfolio.status === "live" || portfolio.status === "closed") {
+    if (!document || !own) return standIn;
     return (
-      <PortfolioShell portfolio={portfolio} current="report">
-        {/* Every report it has had, as the studio lists them while it is made */}
-        <Versions strategyId={own.id} kind="report" amount={own.budget}>
-          {document}
-        </Versions>
-      </PortfolioShell>
+      // Every report it has had, as the studio lists them while it is made
+      <Versions strategyId={own.id} kind="report" amount={own.budget}>
+        {document}
+      </Versions>
     );
+  }
 
   return (
     <FlowLayout
@@ -98,27 +108,16 @@ export default async function ReportPage({
         plan={report.plan}
         verdict={result?.verdict ? toVerdict(result.verdict) : report.verdict}
       >
-        {portfolio.status !== "live" && portfolio.status !== "closed" && (
-          <ReviewAndBuy
-            orders={orders}
-            report={report}
-            portfolioId={portfolio.id}
-            network={session.network}
-            demo={!own}
-            research={result}
-          />
-        )}
+        <ReviewAndBuy
+          orders={orders}
+          report={report}
+          portfolioId={portfolio.id}
+          network={session.network}
+          demo={!own}
+          research={result}
+        />
       </ReportActionBar>
-      {document ?? (
-        <>
-          <ReportHeader
-            report={report}
-            eyebrow={`Strategy results · ${portfolio.name}`}
-          />
-          <MetricTiles metrics={report.metrics} />
-          <ReportColumn report={report} />
-        </>
-      )}
+      {document ?? standIn}
     </FlowLayout>
   );
 }

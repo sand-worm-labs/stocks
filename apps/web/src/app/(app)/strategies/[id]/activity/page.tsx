@@ -3,7 +3,6 @@ import { notFound, redirect } from "next/navigation";
 
 import { ActivityList } from "@/components/Activity/ActivityList";
 import { FilterPills } from "@/components/FilterPills/FilterPills";
-import { PortfolioShell } from "@/components/PortfolioDetail/PortfolioShell";
 import { Card } from "@/components/ui/card";
 import { UsdcMark } from "@/components/UsdcMark/UsdcMark";
 import { routeHref } from "@/config/routes";
@@ -54,7 +53,7 @@ export default async function PortfolioActivityPage({
   ];
 
   return (
-    <PortfolioShell portfolio={portfolio} current="activity">
+    <>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
         {stats.map(({ label, value, usdc }, i) => (
           <Card
@@ -91,6 +90,6 @@ export default async function PortfolioActivityPage({
         now={session.now}
         filter={filter}
       />
-    </PortfolioShell>
+    </>
   );
 }

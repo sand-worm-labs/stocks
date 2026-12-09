@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 
 import { LiveRules } from "@/components/PortfolioDetail/LiveRules";
-import { PortfolioShell } from "@/components/PortfolioDetail/PortfolioShell";
+import { Versions } from "@/components/Versions/Versions";
 import { routeHref } from "@/config/routes";
 import { getActivity } from "@/lib/activity/source";
 import { getStocks } from "@/lib/markets/source";
@@ -39,7 +39,10 @@ export default async function RulesPage({
     };
 
     return (
-      <PortfolioShell portfolio={portfolio} current="rules">
+      <>
+        {portfolio.own && (
+          <Versions kind="rules" strategyId={portfolio.id} isTrading />
+        )}
         <LiveRules
           portfolio={portfolio}
           stocks={stocks.map(({ symbol, liquidity, series }) => ({
@@ -54,7 +57,7 @@ export default async function RulesPage({
             .slice(0, 4)}
           now={session.now}
         />
-      </PortfolioShell>
+      </>
     );
   }
 

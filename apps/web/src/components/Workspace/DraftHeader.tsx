@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { PiCircleNotch, PiPlus } from "react-icons/pi";
+import { PiCaretLeft, PiCircleNotch, PiPlus } from "react-icons/pi";
 
 import { AppLink } from "@/components/AppLink/AppLink";
 
@@ -46,6 +46,24 @@ type DraftHeaderProps = {
   actions?: ReactNode;
 };
 
+function StatusBadge({
+  status,
+  className,
+}: {
+  status: DraftHeaderProps["status"];
+  className: string;
+}) {
+  return (
+    <Badge className={cn("w-fit gap-2 px-3 py-1", className)}>
+      <span
+        aria-hidden="true"
+        className={cn("size-1.5 rounded-full", TONE_DOT_CLASSNAME[status.tone])}
+      />
+      {status.label}
+    </Badge>
+  );
+}
+
 // The head of a strategy that is being made: where it has got to, what it is, Manage, and what to do next. Review and trade is always the
 // main button, in the same place, as trading is what moves money; Run backtest sits beside it, outlined, while the rules are set.
 export function DraftHeader({
@@ -58,38 +76,43 @@ export function DraftHeader({
   trade,
   actions,
 }: DraftHeaderProps) {
+  // While the rules are set there are two buttons, which fill a phone's row alone, so the status (a short "Draft") stays by the name
+  const isStatusWithActions = phase !== "rules";
+
   return (
     <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 lg:flex-nowrap">
       {/* Where it is and what it is called on one line: the idea behind it is read under Sources */}
-      <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 lg:flex-nowrap [&_button]:min-w-0 [&_h1]:truncate [&_h1]:text-xl [&_h1]:leading-7 [&_input]:text-xl [&_input]:leading-7">
+      <div className="flex w-full min-w-0 items-center gap-x-3 sm:w-auto sm:flex-wrap sm:gap-y-1 lg:flex-nowrap [&_button]:min-w-0 [&_h1]:truncate [&_h1]:text-xl [&_h1]:leading-7 [&_input]:text-xl [&_input]:leading-7">
         <p className="text-ink-400 flex flex-none items-center gap-3 text-sm">
           <AppLink
             route="portfolios"
-            className="hover:text-ink-100 transition-colors"
+            className="hover:text-ink-100 transition-colors max-sm:-m-2 max-sm:p-2"
           >
-            Strategies
+            {/* On a phone an arrow back, so the name has the row */}
+            <PiCaretLeft aria-hidden="true" size={18} className="sm:hidden" />
+            <span className="max-sm:sr-only">Strategies</span>
           </AppLink>
-          <span aria-hidden="true">/</span>
+          <span aria-hidden="true" className="max-sm:hidden">
+            /
+          </span>
         </p>
         {isReal ? (
           <EditableName id={id} name={name} />
         ) : (
           <h1 className="font-medium">{name}</h1>
         )}
-        <Badge className="w-fit gap-2 px-3 py-1">
-          <span
-            aria-hidden="true"
-            className={cn(
-              "size-1.5 rounded-full",
-              TONE_DOT_CLASSNAME[status.tone]
-            )}
-          />
-          {status.label}
-        </Badge>
+        <StatusBadge
+          status={status}
+          className={isStatusWithActions ? "max-sm:hidden" : "flex-none"}
+        />
       </div>
 
       {/* The page's actions kept together, the main one last */}
-      <div className="flex flex-wrap items-center gap-2 sm:flex-none">
+      <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:flex-none">
+        {/* On a phone the status leads the row of actions rather than taking a row of its own, when there is room */}
+        {isStatusWithActions && (
+          <StatusBadge status={status} className="mr-auto sm:hidden" />
+        )}
         <AppLink
           route="newPortfolio"
           className="hover:bg-hover-bg flex h-9 items-center gap-2 rounded-full px-3 text-sm font-medium whitespace-nowrap max-xl:hidden"

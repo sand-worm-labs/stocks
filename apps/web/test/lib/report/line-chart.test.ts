@@ -1,16 +1,32 @@
 import { describe, expect, it } from "vitest";
 
-import { buildLineChart, tickLabels } from "@/lib/report/line-chart";
+import {
+  buildLineChart,
+  longDate,
+  shortDate,
+  tickLabels,
+} from "@/lib/report/line-chart";
 
 const labels = Array.from({ length: 101 }, (_, i) => `d${i}`);
 
 describe("tickLabels", () => {
-  it("keeps both ends and spaces the rest evenly", () => {
-    expect(tickLabels(labels, 5)).toEqual(["d0", "d25", "d50", "d75", "d100"]);
+  it("puts each in the middle of its own stretch, clear of the ends", () => {
+    expect(tickLabels(labels, 4)).toEqual(["d12", "d37", "d63", "d88"]);
   });
 
   it("keeps every label when there are few", () => {
     expect(tickLabels(["a", "b", "c"])).toEqual(["a", "b", "c"]);
+  });
+});
+
+describe("dates", () => {
+  it("reads an ISO date short on the axis and in full in the tooltip", () => {
+    expect(shortDate("2023-12-18")).toBe("Dec 2023");
+    expect(longDate("2023-12-18")).toBe("18 Dec 2023");
+  });
+
+  it("leaves a label that is not a date as it is", () => {
+    expect(shortDate("Week 3")).toBe("Week 3");
   });
 });
 

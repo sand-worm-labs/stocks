@@ -1,4 +1,5 @@
 import type { ComponentType, ReactNode } from "react";
+import { PiArrowUpRight } from "react-icons/pi";
 
 import { Card } from "@/components/ui/card";
 import { InfoTip } from "@/components/ui/info-tip";
@@ -24,7 +25,7 @@ export function SectionHeading({
 }: SectionHeadingProps) {
   return (
     <div className="flex items-center justify-between gap-3">
-      <h2 className="flex items-center gap-2.5 text-base font-medium tracking-tight">
+      <h2 className="flex min-w-0 items-center gap-2.5 text-base leading-snug font-medium tracking-tight">
         <span
           aria-hidden="true"
           className="bg-inputBg text-ink-200 flex size-8 flex-none items-center justify-center rounded-lg"
@@ -47,9 +48,12 @@ export function SectionHeading({
           href={link}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-ink-400 hover:text-ink-100 text-xs whitespace-nowrap transition-colors"
+          aria-label="Open in notebook"
+          className="text-ink-400 hover:text-ink-100 flex flex-none items-center gap-1 text-xs whitespace-nowrap transition-colors max-sm:-m-2 max-sm:p-2"
         >
-          Open in notebook ↗
+          {/* On a phone only the arrow shows, so the title keeps the row */}
+          <span className="max-sm:hidden">Open in notebook</span>
+          <PiArrowUpRight size={14} aria-hidden="true" />
         </a>
       )}
     </div>

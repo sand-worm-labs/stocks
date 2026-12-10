@@ -16,7 +16,7 @@ import { ChartTooltip } from "@/components/Charts/ChartTooltip";
 import { ResponsiveChart } from "@/components/Charts/ResponsiveChart";
 import { CHART_ANIMATION, CHART_COLORS } from "@/constants/chart";
 import { formatAmount, formatSignedAmount } from "@/lib/format";
-import type { GrowthRow } from "@/lib/report/performance";
+import { formatMonthTick, type GrowthRow } from "@/lib/report/performance";
 
 const GRADIENT_ID = "growth-fill";
 
@@ -74,7 +74,9 @@ export function GrowthChart({ rows }: { rows: GrowthRow[] }) {
               tickLine={false}
               axisLine={false}
               interval="preserveStartEnd"
-              minTickGap={56}
+              minTickGap={32}
+              fontSize={11}
+              tickFormatter={formatMonthTick}
               tick={{ fill: CHART_COLORS.text, fontSize: 11 }}
             />
             <YAxis

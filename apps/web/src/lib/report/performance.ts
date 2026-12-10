@@ -25,6 +25,10 @@ function formatMonth(start: string, offset: number) {
   return monthFormat.format(new Date(Date.UTC(year, month - 1 + offset, 1)));
 }
 
+// A month on a chart's axis is "Jan ’24", not "Jan 2024", so the dates under a chart don't run into each other on a phone
+export const formatMonthTick = (label: string) =>
+  label.replace(/ \d\d(\d\d)$/, " ’$1");
+
 export function buildGrowthRows({
   start,
   holdoutMonths,

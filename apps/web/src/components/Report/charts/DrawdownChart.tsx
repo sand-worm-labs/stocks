@@ -16,7 +16,7 @@ import { ChartTooltip } from "@/components/Charts/ChartTooltip";
 import { ResponsiveChart } from "@/components/Charts/ResponsiveChart";
 import { CHART_ANIMATION, CHART_COLORS } from "@/constants/chart";
 import { formatPercent } from "@/lib/format";
-import type { DrawdownRow } from "@/lib/report/performance";
+import { type DrawdownRow, formatMonthTick } from "@/lib/report/performance";
 
 const GRADIENT_ID = "drawdown-fill";
 
@@ -63,7 +63,9 @@ export function DrawdownChart({ rows, panic }: DrawdownChartProps) {
               tickLine={false}
               axisLine={false}
               interval="preserveStartEnd"
-              minTickGap={56}
+              minTickGap={32}
+              fontSize={11}
+              tickFormatter={formatMonthTick}
               tick={{ fill: CHART_COLORS.text, fontSize: 11 }}
             />
             <YAxis

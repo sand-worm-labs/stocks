@@ -3,6 +3,8 @@
 **/dist
 **/.env*
 !**/.env.example
+# The market maker's wallet key and pool list: the server keeps its own copy, mounted in
+apps/market-maker/deployments
 .git
 # Images run the apps, never their tests; a web test also reaches into apps/api, which the web image has no copy of
 **/test

@@ -389,9 +389,7 @@ export function ModelWorkspace({
               </div>
             )}
             <div className="min-h-0 flex-1">
-              <CoverContext
-                value={{ title: name, summary: brief, stocks: symbols }}
-              >
+              <CoverContext value={{ title: name, stocks: symbols }}>
                 <OpenResearchContext value={researchInStudio}>
                   <Fragment key={phase}>{agents[phase]}</Fragment>
                 </OpenResearchContext>

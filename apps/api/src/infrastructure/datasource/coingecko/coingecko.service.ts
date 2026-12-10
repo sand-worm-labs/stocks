@@ -25,6 +25,7 @@ const PAGE_SIZE = 250;
 const MAX_PAGES = 8;
 const IDS_PER_REQUEST = 150;
 const SERIES_STEP = 6;
+const TOKENS_FILE = "tokens";
 const RATE_LIMIT_WAIT_MS = 30_000;
 const RATE_LIMIT_RETRIES = 5;
 const MINUTES = 60_000;
@@ -63,7 +64,7 @@ export class CoinGeckoService implements OnModuleInit {
     this.loadTokens()
   );
   private readonly historyCache = new KeyedCache<PricePoint[]>(
-    5 * MINUTES,
+    PRICES_KEPT_MS,
     key => this.loadHistory(key)
   );
   private readonly ethCache = new TtlCache<number | undefined>(
@@ -74,7 +75,9 @@ export class CoinGeckoService implements OnModuleInit {
   constructor(@Inject(MARKET_FETCH) private readonly send: typeof fetch) {}
 
   /// The first list takes half a minute, so it is started when the API starts and not when the first page asks for it
-  onModuleInit() {
+  async onModuleInit() {
+    const saved = await readDisk<BaseToken[]>(TOKENS_FILE);
+    if (saved) this.tokenCache.keep(saved.value, saved.at);
     void this.fetchTokens();
   }
 
@@ -196,7 +199,7 @@ export class CoinGeckoService implements OnModuleInit {
     const addresses = await this.getBaseAddresses();
     const markets = await this.fetchMarkets(await this.getTokenIds(addresses));
 
-    return markets
+    const tokens = markets
       .filter(coin => addresses[coin.id] && coin.current_price)
       .sort(
         (first, second) => (second.market_cap ?? 0) - (first.market_cap ?? 0)
@@ -217,25 +220,28 @@ export class CoinGeckoService implements OnModuleInit {
           (_, index) => index % SERIES_STEP === SERIES_STEP - 1
         ),
       }));
+    // A list that can't be saved is still a good list
+    await writeDisk(TOKENS_FILE, tokens).catch((error: unknown) =>
+      console.error("The token list was not saved:", error)
+    );
+    return tokens;
   }
 
+  // A refusal is thrown, so the cache asks again soon and doesn't keep an empty history for half an hour
   private async loadHistory(key: string): Promise<PricePoint[]> {
     const [window, tokenId = ""] = key.split("|") as [HistoryWindow, string];
-    try {
-      const path = `/coins/${encodeURIComponent(tokenId)}/market_chart?vs_currency=usd&days=${DAYS[window]}`;
-      const response = await this.send(`${COINGECKO_URL}${path}`, {
-        headers: this.buildHeaders(),
-        signal: AbortSignal.timeout(15_000),
-      });
-      if (!response.ok) return [];
+    const path = `/coins/${encodeURIComponent(tokenId)}/market_chart?vs_currency=usd&days=${DAYS[window]}`;
+    const response = await this.send(`${COINGECKO_URL}${path}`, {
+      headers: this.buildHeaders(),
+      signal: AbortSignal.timeout(15_000),
+    });
+    if (!response.ok)
+      throw new Error(`Market data answered ${response.status}`);
 
-      return tokenHistorySchema
-        .parse(await response.json())
-        .prices.map(([ms, price]) => ({ time: Math.floor(ms / 1000), price }))
-        .sort((first, second) => first.time - second.time);
-    } catch {
-      return [];
-    }
+    return tokenHistorySchema
+      .parse(await response.json())
+      .prices.map(([ms, price]) => ({ time: Math.floor(ms / 1000), price }))
+      .sort((first, second) => first.time - second.time);
   }
 
   private async loadEthPrice(): Promise<number | undefined> {

@@ -40,6 +40,8 @@ services:
       DATABASE_URL: postgresql://stocks:${POSTGRES_PASSWORD:?}@db:5432/stocks
       AGENT_APP_URL: http://agent:4200
       REALTIME_WS_URL: wss://ws.${DOMAIN:?}
+    volumes:
+      - market-cache:/app/market-cache
     depends_on:
       db:
         condition: service_healthy
@@ -155,3 +157,4 @@ services:
 
 volumes:
   db-data:
+  market-cache:

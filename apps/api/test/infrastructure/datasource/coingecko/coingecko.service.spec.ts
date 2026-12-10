@@ -136,6 +136,17 @@ describe("CoinGecko tokens", () => {
     expect(await new CoinGeckoService(send).fetchTokens()).toHaveLength(2);
   });
 
+  it("gives the saved list after a restart, without asking for prices again", async () => {
+    await new CoinGeckoService(feed().send).fetchTokens();
+
+    const { send, calls } = feed();
+    const restarted = new CoinGeckoService(send);
+    await restarted.onModuleInit();
+
+    expect(await restarted.fetchTokens()).toHaveLength(2);
+    expect(calls).toEqual([]);
+  });
+
   it("sends the key CoinGecko is given, when there is one", async () => {
     process.env.COINGECKO_API_KEY = "secret";
     const seen: unknown[] = [];

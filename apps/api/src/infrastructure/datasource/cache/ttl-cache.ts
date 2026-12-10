@@ -14,6 +14,11 @@ export class TtlCache<T> {
     private readonly now: () => number = Date.now
   ) {}
 
+  /// A value saved earlier, with when it was worked out, so a restart has something to give while a new one is fetched
+  keep(data: T, at: number) {
+    this.value = { at, data };
+  }
+
   /// What there is now: fresh if it is, otherwise stale straight away while a new one is fetched, and only the first time ever is it waited for
   async get(): Promise<T | undefined> {
     const fresh = this.value && this.now() - this.value.at < this.keptMs;

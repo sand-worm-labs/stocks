@@ -19,6 +19,9 @@ ENV NODE_ENV=production
 COPY pnpm-workspace.yaml apps/api/package.json apps/api/pnpm-lock.yaml ./
 RUN pnpm install --frozen-lockfile --prod
 COPY --from=build /app/dist ./dist
+# Where market data is saved. A volume mounted here keeps it through a deploy, and is node's to write to because the folder already is.
+RUN mkdir market-cache && chown node:node market-cache
+ENV MARKET_CACHE_DIR=/app/market-cache
 USER node
 EXPOSE 4000
 CMD ["node", "dist/main.js"]

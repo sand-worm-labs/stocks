@@ -1,5 +1,3 @@
-import { PiPencilSimple } from "react-icons/pi";
-
 import { buttonVariants } from "@/components/Button/Button";
 import { CountryFlag } from "@/components/CountryFlag/CountryFlag";
 import { RegionPicker } from "@/components/Region/RegionPicker";
@@ -19,19 +17,7 @@ export function AccountSection({
 }) {
   return (
     <SettingsSection title="Account" description="Who you are.">
-      <SettingRow title="Name" description={name}>
-        <button
-          type="button"
-          className={buttonVariants({
-            intent: "outline",
-            size: "sm",
-            className: "min-h-9 min-w-0 gap-1.5 px-3",
-          })}
-        >
-          Edit
-          <PiPencilSimple aria-hidden="true" />
-        </button>
-      </SettingRow>
+      <SettingRow title="Name" description={name} />
       <SettingRow
         title="Where you live"
         description={

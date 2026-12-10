@@ -5,8 +5,8 @@ import {
   explainStrategy,
   listTerms,
 } from "@/lib/strategy/explain";
-import { getStrategy } from "@/lib/strategy/source";
 import type { Condition, Strategy } from "@/types/strategy";
+import { sampleStrategy } from "../../fixtures/strategies";
 
 const above = (symbol: string, value: number): Condition => ({
   left: { symbol, indicator: { kind: "rsi", days: 14 } },
@@ -16,13 +16,11 @@ const above = (symbol: string, value: number): Condition => ({
 
 describe("explainStrategy", () => {
   it("says how often it looks, in the first words", async () => {
-    expect(
-      (await getStrategy()) && explainStrategy(await getStrategy()).intro
-    ).toMatch(/^Every week,/);
+    expect(explainStrategy(sampleStrategy).intro).toMatch(/^Every week,/);
   });
 
   it("reads the sample as sentences, in order, nested under the if that leads to them", async () => {
-    const { steps } = explainStrategy(await getStrategy());
+    const { steps } = explainStrategy(sampleStrategy);
     expect(
       steps.map(
         ({ depth, kind, text }) => `${"  ".repeat(depth)}${kind}: ${text}`
@@ -46,7 +44,7 @@ describe("explainStrategy", () => {
   });
 
   it("gives each part of a weighted split its share", async () => {
-    const { steps } = explainStrategy(await getStrategy());
+    const { steps } = explainStrategy(sampleStrategy);
     expect(
       steps.filter(({ share }) => share).map(({ share }) => share)
     ).toEqual(["70%", "30%"]);
@@ -103,7 +101,7 @@ describe("explainStrategy", () => {
 
 describe("termsOf", () => {
   it("explains each term the strategy uses, once", async () => {
-    const terms = listTerms(await getStrategy());
+    const terms = listTerms(sampleStrategy);
     expect(terms.map(({ term }) => term)).toEqual([
       "50-day average price",
       "30-day return",

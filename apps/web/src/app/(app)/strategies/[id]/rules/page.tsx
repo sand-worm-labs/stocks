@@ -10,8 +10,8 @@ import { getPortfolio } from "@/lib/portfolios/source";
 import { getRules } from "@/lib/rules/source";
 import { toSpec } from "@/lib/rules/spec";
 import { getSession } from "@/lib/session/source";
+import { getOwnStrategy } from "@/lib/strategies/source";
 import type { ModelDoc } from "@/lib/strategy/document";
-import { getStrategy } from "@/lib/strategy/source";
 
 export const metadata: Metadata = { title: "Rules" };
 
@@ -22,19 +22,20 @@ export default async function RulesPage({
 }) {
   const portfolio = await getPortfolio((await params).id);
   if (!portfolio) notFound();
+  const own = await getOwnStrategy(portfolio.id);
+  if (!own) notFound();
 
   const rules = await getRules(portfolio);
 
   // The rules are there to read whatever the strategy has come to: being made, trading or closed
-  const [stocks, activity, session, strategy] = await Promise.all([
+  const [stocks, activity, session] = await Promise.all([
     getStocks(),
     getActivity(portfolio.id),
     getSession(),
-    getStrategy(portfolio),
   ]);
 
   const doc: ModelDoc = {
-    strategy,
+    strategy: own.strategy,
     rules: rules.rules.flatMap(rule => toSpec(rule) ?? []),
   };
 

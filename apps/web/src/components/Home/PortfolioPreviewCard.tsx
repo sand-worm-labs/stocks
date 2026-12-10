@@ -1,5 +1,5 @@
 import { AppLink } from "@/components/AppLink/AppLink";
-import { StarterChart } from "@/components/Onboarding/StarterChart";
+import { PreviewChart } from "@/components/Home/PreviewChart";
 import { PortfolioIcon } from "@/components/Portfolios/PortfolioIcon";
 import { PortfolioStatusBadge } from "@/components/Portfolios/PortfolioStatusBadge";
 import { StockAvatar } from "@/components/StockAvatar/StockAvatar";
@@ -63,7 +63,7 @@ export function PortfolioPreviewCard({
       {isBought ? (
         <>
           <div className="text-ink-300 mt-2 h-[64px] w-full">
-            <StarterChart series={series} />
+            <PreviewChart series={series} />
           </div>
           <div className="flex flex-1 items-center justify-center -space-x-2 px-4">
             {holdings.map(({ symbol }) => (

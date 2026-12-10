@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { findFoldablePaths, toGraph } from "@/lib/strategy/flow/graph";
 import { INDENT } from "@/lib/strategy/flow/layout";
-import { getStrategy } from "@/lib/strategy/source";
 import type { Strategy } from "@/types/strategy";
+import { sampleStrategy } from "../../../fixtures/strategies";
 
 const hold = (symbol: string): Strategy => ({
   name: "Hold",
@@ -64,7 +64,7 @@ describe("toGraph", () => {
   });
 
   it("gives every block its own place, and nests as deep as the strategy does", async () => {
-    const { nodes } = toGraph(await getStrategy());
+    const { nodes } = toGraph(sampleStrategy);
     const places = nodes.map(({ position }) => `${position.x},${position.y}`);
     expect(new Set(places).size).toBe(nodes.length);
     const depths = nodes.map(({ position }) => position.x / INDENT);
@@ -72,14 +72,14 @@ describe("toGraph", () => {
   });
 
   it("reads straight down: each block is below the one before it, never beside it", async () => {
-    const { nodes } = toGraph(await getStrategy());
+    const { nodes } = toGraph(sampleStrategy);
     const ys = nodes.map(({ position }) => position.y);
     expect(ys).toEqual([...ys].sort((a, b) => a - b));
     expect(new Set(ys).size).toBe(ys.length);
   });
 
   it("names each block by its path in the strategy", async () => {
-    const { nodes } = toGraph(await getStrategy());
+    const { nodes } = toGraph(sampleStrategy);
     expect(nodes.find(({ id }) => id === "root.then")?.data.path).toBe(
       "root.then"
     );
@@ -87,14 +87,14 @@ describe("toGraph", () => {
   });
 
   it("is the same every time", async () => {
-    const strategy = await getStrategy();
+    const strategy = sampleStrategy;
     expect(toGraph(strategy)).toEqual(toGraph(strategy));
   });
 });
 
 describe("toGraph, compressed", () => {
   it("makes a group of nothing but stocks one block, with the stocks as tags and their shares", async () => {
-    const strategy = await getStrategy();
+    const strategy = sampleStrategy;
     const full = toGraph(strategy);
     const tidy = toGraph(strategy, { tidy: true });
     expect(tidy.nodes.length).toBeLessThan(full.nodes.length);
@@ -133,7 +133,7 @@ describe("toGraph, compressed", () => {
   });
 
   it("leaves out what is inside a block that is folded, and says how much", async () => {
-    const strategy = await getStrategy();
+    const strategy = sampleStrategy;
     const { nodes, edges } = toGraph(strategy, {
       folded: new Set(["root.then"]),
     });
@@ -144,7 +144,7 @@ describe("toGraph, compressed", () => {
   });
 
   it("lists the blocks that can be folded", async () => {
-    const strategy = await getStrategy();
+    const strategy = sampleStrategy;
     expect(findFoldablePaths(strategy)).toEqual([
       "root",
       "root.then",

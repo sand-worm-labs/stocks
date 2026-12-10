@@ -1,6 +1,6 @@
+// eslint-disable-next-line no-restricted-imports -- a fixture draws with the same made-up line as the app's benchmarks
+import { makeSeries } from "@/_mockdata/series";
 import type { Holding, Portfolio } from "@/types/portfolios";
-
-import { makeSeries } from "./series";
 
 const round = (value: number, places = 2) =>
   Math.round(value * 10 ** places) / 10 ** places;
@@ -23,7 +23,6 @@ const REFERENCE_PRICES: Record<string, number> = {
   NFLXc: 57.14,
   BCOINc: 106.62,
 };
-export const STOCK_POOL = Object.keys(REFERENCE_PRICES);
 
 function createHolding(symbol: string, cost: number, rise: number): Holding {
   const price = REFERENCE_PRICES[symbol] ?? 100;
@@ -38,126 +37,8 @@ function createHolding(symbol: string, cost: number, rise: number): Holding {
   };
 }
 
-const THEMES = [
-  "Cloud leaders",
-  "Chip equipment",
-  "Cash machines",
-  "Streaming and games",
-  "Defense tech",
-  "Quiet compounders",
-  "AI infrastructure",
-  "Data centres",
-  "Consumer brands",
-  "Healthcare growth",
-  "Obesity and biotech",
-  "Payments",
-  "Space economy",
-  "Nuclear and power",
-  "Gold and miners",
-  "Electric vehicles",
-  "Cybersecurity",
-  "Robot makers",
-  "Dividend payers",
-  "Small caps",
-  "Software",
-  "Social media",
-  "Semis, low risk",
-  "Autonomy",
-  "Fintech",
-  "Pre-IPO watch",
-  "Memory cycle",
-  "E-commerce",
-  "Gaming",
-  "Banks",
-  "Energy transition",
-  "Travel",
-  "Retail",
-  "Cloud security",
-];
-const ADJECTIVES = [
-  "Steady",
-  "Bold",
-  "Quiet",
-  "Sharp",
-  "Patient",
-  "Fast",
-  "Balanced",
-  "Lean",
-  "Deep",
-  "Wide",
-  "Calm",
-  "Hot",
-];
-const NOUNS = [
-  "chips",
-  "cloud",
-  "growth",
-  "value",
-  "momentum",
-  "income",
-  "frontier",
-  "core",
-  "edge",
-  "flow",
-  "mix",
-  "bets",
-];
-const getModelName = (i: number) =>
-  THEMES[i] ??
-  `${ADJECTIVES[i % ADJECTIVES.length]} ${NOUNS[Math.floor(i / ADJECTIVES.length) % NOUNS.length]} ${i + 1}`;
-const SPLIT = [0.34, 0.26, 0.2];
-const DRAFT_STAGES = ["researching", "rules", "ready", "rules"] as const;
-
-const TRIPLES = STOCK_POOL.flatMap((first, i) =>
-  STOCK_POOL.slice(i + 1).flatMap((second, offset) =>
-    STOCK_POOL.slice(i + offset + 2).map(third => [first, second, third])
-  )
-);
-const pickStocks = (i: number) => TRIPLES[(i * 37) % TRIPLES.length] ?? [];
-
-function generateModel(name: string, i: number): Portfolio {
-  const day = String(1 + (i % 19)).padStart(2, "0");
-  const base = {
-    id: name
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-|-$/g, ""),
-    name,
-    brief: `Put USDC into ${name.toLowerCase()}. Ask before buying.`,
-    createdAt: `2026-11-${day}T09:${String(10 + (i % 40)).padStart(2, "0")}:00`,
-    series: [] as number[],
-  };
-  if (i % 9 === 8) {
-    return {
-      ...base,
-      status: "draft",
-      stage: DRAFT_STAGES[Math.floor(i / 9) % DRAFT_STAGES.length],
-      holdings: [],
-      cash: 0,
-    };
-  }
-
-  const size = 1200 + ((i * 517) % 2600);
-  const drift = (((i * 37) % 21) - 9) / 100;
-  return {
-    ...base,
-    status: "live",
-    holdings: pickStocks(i).map((symbol, position) =>
-      createHolding(
-        symbol,
-        round(size * (SPLIT[position] ?? 0.2)),
-        drift + position * 0.01
-      )
-    ),
-    cash: round(size * 0.2),
-    startedAt: `2026-11-${day}T10:00:00`,
-    weekChange: (((i * 29) % 90) - 35) / 1000,
-    worstDip: -(0.002 + ((i * 11) % 40) / 1000),
-    series: makeSeries(100 + i, 0.05 + (i % 7) * 0.03),
-  };
-}
-
-const BASE_MODELS: Portfolio[] = [
+// Strategies for the tests to draw: the app has none of its own
+export const portfolioFixtures: Portfolio[] = [
   {
     id: "robotics-20",
     name: "Robotics, capped at 20%",
@@ -277,11 +158,3 @@ const BASE_MODELS: Portfolio[] = [
     series: [],
   },
 ];
-
-export function buildPortfoliosMockData(total: number): Portfolio[] {
-  const made = Array.from(
-    { length: Math.max(total - BASE_MODELS.length, 0) },
-    (_, i) => generateModel(getModelName(i), i)
-  );
-  return [...BASE_MODELS.slice(0, total), ...made];
-}

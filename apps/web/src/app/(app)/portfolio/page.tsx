@@ -7,14 +7,13 @@ import { AttentionList } from "@/components/Home/AttentionList";
 import { HomeLayout } from "@/components/Home/HomeLayout";
 import { HomeSummaryLive } from "@/components/Home/HomeSummaryLive";
 import { PortfolioPreviewsLive } from "@/components/Home/PortfolioPreviewsLive";
-import { StarterPortfolios } from "@/components/Home/StarterPortfolios";
 import { StockList } from "@/components/Home/StockList";
 import { PageHeader } from "@/components/PageHeader/PageHeader";
 import { AddFundsDialog } from "@/components/PortfolioDetail/AddFundsDialog";
+import { PortfoliosEmpty } from "@/components/Portfolios/PortfoliosEmpty";
 import { PriceWarnings } from "@/components/Trading/PriceWarnings";
 import { getHome } from "@/lib/home/source";
 import { getStocks } from "@/lib/markets/source";
-import { pickStarters } from "@/lib/onboarding/starters";
 import { getSession } from "@/lib/session/source";
 
 export const metadata: Metadata = { title: "Portfolio" };
@@ -33,7 +32,7 @@ export default async function PortfolioPage({
     getHome(),
     getStocks(),
   ]);
-  const { now, interests, network } = session;
+  const { now, network } = session;
   const isNew = home.portfolios.length === 0;
 
   return (
@@ -57,9 +56,7 @@ export default async function PortfolioPage({
         }
       >
         {isNew ? (
-          <StarterPortfolios
-            starters={pickStarters(home.starters, interests)}
-          />
+          <PortfoliosEmpty />
         ) : (
           <>
             <PriceWarnings portfolios={home.portfolios} />

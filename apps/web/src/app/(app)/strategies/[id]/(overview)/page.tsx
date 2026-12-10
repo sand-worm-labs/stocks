@@ -27,7 +27,6 @@ import { findMaxWeight } from "@/lib/rules/readings";
 import { getRules } from "@/lib/rules/source";
 import { getSession } from "@/lib/session/source";
 import { getOwnStrategy } from "@/lib/strategies/source";
-import { getStrategy } from "@/lib/strategy/source";
 
 export const metadata: Metadata = { title: "Strategy" };
 
@@ -83,15 +82,15 @@ export default async function PortfolioPage({
     );
   }
 
-  const [session, activity, benchmarks, addresses, strategy, own] =
-    await Promise.all([
-      getSession(),
-      getActivity(id),
-      getBenchmarks(),
-      getHeldAddresses([portfolio]),
-      getStrategy(portfolio),
-      getOwnStrategy(id),
-    ]);
+  const [session, activity, benchmarks, addresses, own] = await Promise.all([
+    getSession(),
+    getActivity(id),
+    getBenchmarks(),
+    getHeldAddresses([portfolio]),
+    getOwnStrategy(id),
+  ]);
+
+  if (!own) notFound();
 
   const chart = await getChartData([portfolio], benchmarks).catch(
     () => undefined
@@ -112,9 +111,13 @@ export default async function PortfolioPage({
         addresses={addresses}
         mode={session.network.mode}
       />
-      {own?.funding?.mode === "testnet" && <RebalanceCard id={id} />}
+      {own.funding?.mode === "testnet" && <RebalanceCard id={id} />}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <ExitsCard portfolio={portfolio} rules={rules} strategy={strategy} />
+        <ExitsCard
+          portfolio={portfolio}
+          rules={rules}
+          strategy={own.strategy}
+        />
         <RecentActivity
           portfolioId={id}
           activity={activity}

@@ -10,7 +10,6 @@ import { getSignedInUserId } from "@/lib/auth/session";
 
 import { cleanInterests, cleanName } from "./profile";
 import { getOnboardedMarker } from "./profile-marker";
-import { getStarter } from "./source";
 
 const A_YEAR_IN_SECONDS = 60 * 60 * 24 * 365;
 const OPTIONS = {
@@ -36,10 +35,7 @@ export async function saveOnboarding(answers: {
   }
 }
 
-export async function finishOnboarding(to?: {
-  starter?: string;
-  stocks?: boolean;
-}) {
+export async function finishOnboarding() {
   const jar = await cookies();
   const marker = getOnboardedMarker(await getSignedInUserId());
   // The welcome window is for an account's first time through, not for going through it again by choice
@@ -49,12 +45,7 @@ export async function finishOnboarding(to?: {
     jar.set(ONBOARDING_COOKIES.welcome, "pending", OPTIONS);
   revalidatePath("/", "layout");
 
-  if (to?.stocks) redirect("/strategies/new/stocks");
-  const starter = await getStarter(to?.starter);
-  // A starter goes straight to being a strategy with its chat, so the page it lands on starts it rather than asking for the idea again
-  redirect(
-    starter ? `/strategies/new/brief?starter=${starter.id}&start=1` : "/"
-  );
+  redirect("/");
 }
 
 export async function dismissWelcome() {

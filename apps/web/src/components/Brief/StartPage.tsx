@@ -13,7 +13,7 @@ import {
 } from "@/lib/markets/source";
 import { isBuyable } from "@/lib/markets/stock";
 
-// What the idea box starts with: words carried in from a link or a starter, or else the saved draft. `key` starts it afresh when they change.
+// What the idea box starts with: words carried in from a link, or else the saved draft. `key` starts it afresh when they change.
 type StartPageProps = { briefText?: string; briefKey?: string };
 
 /// Both ways to start a strategy, on one page: the idea, and stocks or a category. Both routes draw this, so switching between them is

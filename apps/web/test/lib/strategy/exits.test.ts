@@ -1,15 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { getPortfolio } from "@/lib/portfolios/source";
-
 import { runBacktest } from "@/lib/strategy/backtest";
 import { evaluate, listSymbols } from "@/lib/strategy/evaluate";
 import { parseStrategy } from "@/lib/strategy/schema";
-import { getStrategy } from "@/lib/strategy/source";
 import type { History, Strategy } from "@/types/strategy";
 
-// These tests are about the made-up strategies, which a person only gets when they ask for them in Settings
-vi.mock("@/lib/demo/source", () => ({ getModelCount: async () => 40 }));
+import { steadyLeadersStrategy } from "../../fixtures/strategies";
 
 const hold: Strategy = {
   name: "Hold",
@@ -79,11 +75,8 @@ describe("a stop on the whole portfolio", () => {
   });
 });
 
-describe("Steady leaders", async () => {
-  const portfolio = await getPortfolio("steady-leaders");
-  if (!portfolio) throw new Error("Steady leaders is missing");
-  const steadyLeadersStrategyMockData = await getStrategy(portfolio);
-  const STEADY_UNIVERSE = listSymbols(steadyLeadersStrategyMockData.root);
+describe("Steady leaders", () => {
+  const STEADY_UNIVERSE = listSymbols(steadyLeadersStrategy.root);
 
   const rising = (by: number) =>
     Array.from({ length: 300 }, (_, i) => 100 * (1 + by) ** i);
@@ -92,14 +85,14 @@ describe("Steady leaders", async () => {
   );
 
   it("is a valid strategy over the nine stocks", () => {
-    expect(parseStrategy(steadyLeadersStrategyMockData).ok).toBe(true);
-    expect([...listSymbols(steadyLeadersStrategyMockData.root)].sort()).toEqual(
+    expect(parseStrategy(steadyLeadersStrategy).ok).toBe(true);
+    expect([...listSymbols(steadyLeadersStrategy.root)].sort()).toEqual(
       [...STEADY_UNIVERSE].sort()
     );
   });
 
   it("holds the 4 strongest of the nine, fully invested", () => {
-    const weights = evaluate(steadyLeadersStrategyMockData.root, history, 299);
+    const weights = evaluate(steadyLeadersStrategy.root, history, 299);
     expect(Object.keys(weights).sort()).toEqual(
       STEADY_UNIVERSE.slice(-4).sort()
     );
@@ -116,14 +109,14 @@ describe("Steady leaders", async () => {
       ])
     );
     const withoutBand: Strategy = {
-      ...steadyLeadersStrategyMockData,
+      ...steadyLeadersStrategy,
       root:
-        steadyLeadersStrategyMockData.root.type === "rebalance"
-          ? steadyLeadersStrategyMockData.root.child
+        steadyLeadersStrategy.root.type === "rebalance"
+          ? steadyLeadersStrategy.root.child
           : { type: "cash" },
     };
-    expect(
-      runBacktest(steadyLeadersStrategyMockData, wobbly).trades
-    ).toBeLessThan(runBacktest(withoutBand, wobbly).trades);
+    expect(runBacktest(steadyLeadersStrategy, wobbly).trades).toBeLessThan(
+      runBacktest(withoutBand, wobbly).trades
+    );
   });
 });

@@ -38,6 +38,6 @@ export const NOT_SURE_INTEREST = {
   icon: PiQuestion,
 };
 
-export const STEPS = ["interests", "name", "checks", "start"] as const;
+export const STEPS = ["interests", "name", "checks"] as const;
 
 export const NAME_MAX_LENGTH = 40;

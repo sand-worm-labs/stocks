@@ -28,11 +28,19 @@ const token = (symbol: string, company: string, rank: number) => ({
   series: [1, 2, 3],
 });
 
-// These screens are drawn from the made-up data, which is what a person gets when they ask for it in Settings
-vi.mock("@/lib/demo/source", async importOriginal => ({
-  ...(await importOriginal<typeof import("@/lib/demo/source")>()),
-  getModelCount: async () => 40,
-}));
+// These screens need something on them, so the person is given strategies and what was done with them
+vi.mock("@/lib/portfolios/source", async () => {
+  const { portfolioFixtures } = await import("../../fixtures/portfolios");
+  return {
+    getPortfolios: async () => portfolioFixtures,
+    getPortfolio: async (id: string) =>
+      portfolioFixtures.find(portfolio => portfolio.id === id),
+  };
+});
+vi.mock("@/lib/activity/source", async () => {
+  const { activityMockData } = await import("../../fixtures/activity");
+  return { getActivity: async () => activityMockData };
+});
 
 vi.mock("next/font/local", () => ({
   default: () => ({ className: "font-test" }),
@@ -289,15 +297,12 @@ describe("app screens", () => {
     expect(asked).toContain("Bought NVDAc");
   });
 
-
   it("renders every settings section", async () => {
     const html = await render(SettingsPage());
 
     for (const section of [
       "Account",
       "Wallet and trading",
-      "Your risk profile",
-      "Notifications",
       "Use it from your AI app",
     ]) {
       expect(html).toContain(section);

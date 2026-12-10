@@ -17,9 +17,6 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/lib/auth/session", () => ({
   getSignedInUserId: async () => undefined,
 }));
-vi.mock("@/lib/onboarding/source", () => ({
-  getStarter: async () => undefined,
-}));
 
 import { resetOnboarding } from "@/lib/onboarding/actions";
 

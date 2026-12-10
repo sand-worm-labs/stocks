@@ -7,13 +7,11 @@ import {
   valueOverWeek,
 } from "@/lib/money/performance";
 import { computePortfolioValue, isLive } from "@/lib/portfolios/portfolio";
-import { getPortfolios } from "@/lib/portfolios/source";
 
-// These tests are about the made-up strategies, which a person only gets when they ask for them in Settings
-vi.mock("@/lib/demo/source", () => ({ getModelCount: async () => 40 }));
+import { portfolioFixtures } from "../../fixtures/portfolios";
 
 const NOW = "2026-11-20T12:00:00.000Z";
-const live = (await getPortfolios()).find(isLive)!;
+const live = portfolioFixtures.find(isLive)!;
 
 describe("totalValueOverWeek", () => {
   it("is empty with nothing live", () => {

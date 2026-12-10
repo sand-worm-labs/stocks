@@ -1,15 +1,13 @@
 import { cache } from "react";
 
-import { buildPortfoliosMockData } from "@/_mockdata/portfolios";
-import { getModelCount } from "@/lib/demo/source";
 import { toPortfolio } from "@/lib/strategies/portfolio";
 import { getOwnStrategies } from "@/lib/strategies/source";
 
 import type { Portfolio } from "@/types/portfolios";
 
 export const getPortfolios = cache(async (): Promise<Portfolio[]> => {
-  const [own, demo] = await Promise.all([getOwnStrategies(), getModelCount()]);
-  return [...own.map(toPortfolio), ...buildPortfoliosMockData(demo)];
+  const own = await getOwnStrategies();
+  return own.map(toPortfolio);
 });
 
 export async function getPortfolio(id: string) {

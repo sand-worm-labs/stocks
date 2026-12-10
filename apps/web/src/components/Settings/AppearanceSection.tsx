@@ -16,7 +16,6 @@ const PREVIEW = {
 type ThemeOption = {
   id: ThemeId;
   label: string;
-  description: string;
   icon: ReactNode;
 };
 
@@ -24,13 +23,11 @@ const THEMES: ThemeOption[] = [
   {
     id: "light",
     label: "Light theme",
-    description: "Bright and clean interface for daytime use",
     icon: <PiSun className="size-5" aria-hidden="true" />,
   },
   {
     id: "dark",
     label: "Dark theme",
-    description: "Easy on the eyes for extended work sessions",
     icon: <PiMoon className="size-5" aria-hidden="true" />,
   },
 ];
@@ -51,16 +48,13 @@ function ThemeCard({ option, selected, onSelect }: ThemeCardProps) {
       onClick={onSelect}
       className="border-border-secondary bg-block-surface dark:border-border-tertiary w-full rounded-3xl border p-6 text-left transition-all"
     >
-      <div className="flex items-start gap-4">
+      <div className="flex items-center gap-4">
         <div className="border-border-secondary dark:border-border-tertiary text-ink-400 bg-toggle-track rounded-full border p-3">
           {option.icon}
         </div>
-        <div className="flex-1">
-          <div className="mb-1 flex items-center gap-2">
-            <h3 className="font-medium">{option.label}</h3>
-            {selected && <div className="bg-primary size-2 rounded-full" />}
-          </div>
-          <p className="text-ink-400 text-sm">{option.description}</p>
+        <div className="flex items-center gap-2">
+          <h3 className="font-medium">{option.label}</h3>
+          {selected && <div className="bg-primary size-2 rounded-full" />}
         </div>
       </div>
 
@@ -89,12 +83,7 @@ export function AppearanceSection() {
 
   return (
     <section className="flex flex-col gap-3">
-      <div>
-        <h2 className="text-lg font-medium">Appearance</h2>
-        <p className="text-ink-400 text-sm">
-          Choose how the app looks to you. Pick light or dark.
-        </p>
-      </div>
+      <h2 className="text-lg font-medium">Appearance</h2>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {THEMES.map(option => (
           <ThemeCard

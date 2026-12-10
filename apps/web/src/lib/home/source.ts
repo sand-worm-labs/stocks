@@ -4,7 +4,6 @@ import { getBenchmarks } from "@/lib/benchmarks/source";
 import { getStocks } from "@/lib/markets/source";
 import { isBuyable } from "@/lib/markets/stock";
 import { getBaseTokens } from "@/lib/markets/tokens";
-import { getStarters } from "@/lib/onboarding/source";
 import { getChartData } from "@/lib/portfolios/chart";
 import {
   isLive,
@@ -22,15 +21,13 @@ import type { Stock } from "@/types/markets";
 const POPULAR_COUNT = 5;
 
 export async function getHome() {
-  const [portfolios, stocks, activity, starters, benchmarks, tokens] =
-    await Promise.all([
-      getPortfolios(),
-      getStocks(),
-      getActivity(),
-      getStarters(),
-      getBenchmarks(),
-      getBaseTokens().catch(() => []),
-    ]);
+  const [portfolios, stocks, activity, benchmarks, tokens] = await Promise.all([
+    getPortfolios(),
+    getStocks(),
+    getActivity(),
+    getBenchmarks(),
+    getBaseTokens().catch(() => []),
+  ]);
   const addressOf = new Map(
     tokens.map(({ symbol, address }) => [symbol, address])
   );
@@ -85,7 +82,6 @@ export async function getHome() {
     addFunds: biggest
       ? { portfolios: rankByValue(portfolios), cap }
       : undefined,
-    starters,
     benchmarks,
     popularStocks: stocks
       .filter(isBuyable)

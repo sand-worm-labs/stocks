@@ -6,7 +6,7 @@ const HEIGHT = 90;
 
 const PAD = 6;
 
-export function StarterChart({ series }: { series: number[] }) {
+export function PreviewChart({ series }: { series: number[] }) {
   const id = useId();
   const min = Math.min(...series);
   const range = Math.max(...series) - min || 1;

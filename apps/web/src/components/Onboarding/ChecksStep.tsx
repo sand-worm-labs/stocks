@@ -14,10 +14,16 @@ import { StepHeading } from "./StepHeading";
 type ChecksStepProps = {
   region?: string;
   chain: string;
+  pending: boolean;
   onContinue: () => void;
 };
 
-export function ChecksStep({ region, chain, onContinue }: ChecksStepProps) {
+export function ChecksStep({
+  region,
+  chain,
+  pending,
+  onContinue,
+}: ChecksStepProps) {
   return (
     <div className="flex w-full max-w-4xl flex-col items-center gap-6">
       <StepHeading
@@ -46,7 +52,7 @@ export function ChecksStep({ region, chain, onContinue }: ChecksStepProps) {
         <UsdcCheckRow />
       </Card>
       <div className="flex flex-col items-center gap-3">
-        <ContinueButton onClick={onContinue} disabled={!region} />
+        <ContinueButton onClick={onContinue} disabled={!region || pending} />
         <p className="text-ink-400 text-center text-sm">
           Buying uses test USDC from your wallet on Base Sepolia, a test
           network, so no real money is at risk.

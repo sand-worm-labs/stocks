@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 import { fromGraph } from "@/lib/strategy/flow/from-graph";
 import { toGraph } from "@/lib/strategy/flow/graph";
 import { parseStrategy, serializeStrategy } from "@/lib/strategy/schema";
-import { getStrategy } from "@/lib/strategy/source";
 import type { Strategy } from "@/types/strategy";
+import { sampleStrategy } from "../../fixtures/strategies";
 
 const everything: Strategy = {
   name: "Every block",
@@ -77,7 +77,7 @@ describe("strategy to blocks and back", () => {
   });
 
   it("comes back exactly, for the sample", async () => {
-    const sample = await getStrategy();
+    const sample = sampleStrategy;
     const { nodes, edges } = toGraph(sample);
     expect(fromGraph(nodes, edges)).toEqual({ ok: true, strategy: sample });
   });

@@ -37,12 +37,14 @@ export const STUDIO_SECTION = {
   },
   stocks: {
     id: "stocks",
+    isTab: true,
     label: "Stocks",
     icon: PiCoins,
     tint: "text-rose-500",
   },
   sources: {
     id: "sources",
+    isTab: true,
     label: "Sources",
     icon: PiGlobe,
     tint: "text-teal-500",

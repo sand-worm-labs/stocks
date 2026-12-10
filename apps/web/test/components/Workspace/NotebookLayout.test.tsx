@@ -63,7 +63,7 @@ describe("the workspace", () => {
   });
 });
 
-describe("the studio's tiles", () => {
+describe("the studio's sections", () => {
   const section = (id: string) => ({
     id,
     label: id,
@@ -113,6 +113,43 @@ describe("the studio's tiles", () => {
     );
 
     expect(onChange).toHaveBeenCalledWith("research");
+  });
+});
+
+describe("the studio's three tabs", () => {
+  const section = (id: string, isTab = false) => ({
+    id,
+    label: id,
+    icon: PiListChecks,
+    tint: "",
+    isTab,
+    content: <p>content of {id}</p>,
+  });
+  const sections = [section("rules"), section("Stocks", true)];
+
+  it("keeps a tab beside the overview, and the rest as lines in it", () => {
+    const onChange = vi.fn();
+    render(
+      <StudioTabs sections={sections} current={null} onChange={onChange} />
+    );
+
+    expect(screen.getByRole("tab", { selected: true })).toHaveTextContent(
+      "Overview"
+    );
+    expect(screen.queryByRole("tab", { name: "rules" })).toBeNull();
+    screen.getByRole("button", { name: "rules" });
+
+    fireEvent.click(screen.getByRole("tab", { name: "Stocks" }));
+    expect(onChange).toHaveBeenCalledWith("Stocks");
+  });
+
+  it("shows a tab's own content, without the overview's lines", () => {
+    render(
+      <StudioTabs sections={sections} current="Stocks" onChange={vi.fn()} />
+    );
+
+    expect(screen.getByText("content of Stocks")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "rules" })).toBeNull();
   });
 });
 

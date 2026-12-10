@@ -45,7 +45,7 @@ const WORKSPACE: TourPart[] = [
     icon: PiSquaresFour,
     tint: "text-amber-500",
     label: "Studio",
-    note: "Rules, results, stocks and sources",
+    note: "Overview, stocks and sources",
   },
 ];
 

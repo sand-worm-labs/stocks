@@ -1,6 +1,7 @@
 import { AgentNotebooks } from "@/features/agent/agent-notebooks.service";
 import { StrategyNotebooks } from "@/features/strategies/notebooks/strategy-notebooks.service";
 import type { SandwormApi } from "@/features/auth/sandworm/sandworm-api.service";
+import type { NotebookPublisher } from "@/features/sandworm/notebook/notebook-publisher.service";
 import { DataSource } from "typeorm";
 
 import {
@@ -113,7 +114,9 @@ const url = process.env.TEST_DATABASE_URL;
         engine,
         // Nothing here makes a notebook
         {} as SandwormApi,
-        new StrategyNotebooks(dataSource)
+        new StrategyNotebooks(dataSource),
+        // Nothing here publishes one
+        {} as NotebookPublisher
       );
       // No management key is set, so no key is made: these specs are not about the model
       thread = new AgentThread(
@@ -246,7 +249,10 @@ const url = process.env.TEST_DATABASE_URL;
       stubEnv("AGENT_APP_URL", "http://agent.test");
       stubEnv("AUTH_SECRET", "a".repeat(32));
       const realFetch = globalThis.fetch;
-      const body = JSON.stringify({ error: "You're out of AI credit, so the AI couldn't answer that. Buy credits in Sandworm under Settings > Credits." });
+      const body = JSON.stringify({
+        error:
+          "You're out of AI credit, so the AI couldn't answer that. Buy credits in Sandworm under Settings > Credits.",
+      });
       globalThis.fetch = async () => new Response(body, { status: 402 });
       const ask = { model: "openai/gpt-5", sandwormToken: "s" };
 

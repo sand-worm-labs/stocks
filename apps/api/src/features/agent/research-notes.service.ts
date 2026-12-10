@@ -62,6 +62,7 @@ export class ResearchNotes {
       content: note,
     };
     await sandworm.addCells(notebook.workspaceId, notebook.id, [cell]);
+    this.agentNotebooks.publishWritten(ownerId, strategyId, notebook.url);
     await this.keepSources(sandworm, record, note);
     const notebookUrl = notebook.url;
 
@@ -105,5 +106,6 @@ export class ResearchNotes {
     const today = new Date().toISOString().slice(0, 10);
     const cell = writeSourcesCell(sources, versionOf(record), today);
     await sandworm.addCells(notebook.workspaceId, notebook.id, [cell]);
+    this.agentNotebooks.publishWritten(record.ownerId, record.id, notebook.url);
   }
 }

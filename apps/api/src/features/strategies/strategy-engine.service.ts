@@ -34,6 +34,7 @@ import type {
 } from "@/features/strategies/types/strategy-record";
 
 import { StrategyNotebooks } from "./notebooks/strategy-notebooks.service";
+import { NotebookPublisher } from "@/features/sandworm/notebook/notebook-publisher.service";
 import { ResearchChatLogService } from "./research-chat-log.service";
 import { StrategiesService } from "./strategies.service";
 import type { StrategyRecord as KeptRecord } from "@/features/strategies/types/kept-record";
@@ -108,6 +109,7 @@ export class StrategyEngine
     private readonly chatLog: ResearchChatLogService,
     private readonly notebooks: StrategyNotebooks,
     private readonly queue: StrategyQueue,
+    publisher: NotebookPublisher,
     stocks: StocksService,
     yahoo: YahooService
   ) {
@@ -122,6 +124,7 @@ export class StrategyEngine
       }),
       prices: () => stocks.readPrices(),
       market: () => stocks.readMarket(),
+      publish: (ownerId, url) => publisher.publishQuietly(ownerId, url),
     });
   }
 

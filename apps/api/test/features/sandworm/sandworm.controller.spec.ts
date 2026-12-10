@@ -1,3 +1,4 @@
+import type { NotebookPublisher } from "@/features/sandworm/notebook/notebook-publisher.service";
 import type { NotebookViewService } from "@/features/sandworm/notebook/notebook-view.service";
 import type { FastifyReply, FastifyRequest } from "fastify";
 
@@ -10,7 +11,8 @@ const as = jest.fn();
 // The notebook view is a service of its own, with its own tests
 const controller = new SandwormController(
   { as } as unknown as SandwormApi,
-  {} as NotebookViewService
+  {} as NotebookViewService,
+  {} as NotebookPublisher
 );
 
 const ME = { ownerId: "user-1", isAgent: false, isAppAgent: false };

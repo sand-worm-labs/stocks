@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { PiLinkSimple } from "react-icons/pi";
 
+import { PublicNotebookLink } from "@/components/Notebook/PublicNotebookLink";
 import { ReportSummary } from "@/components/Report/ReportSummary";
 import { ResearchResultView } from "@/components/Report/ResearchResultView";
 import { useRuleVersions, useRunVersions } from "@/hooks/use-versions";
@@ -120,14 +121,12 @@ function RunShown({
 
 function SourcesLink({ url }: { url: string }) {
   return (
-    <a
-      href={url}
-      target="_blank"
-      rel="noreferrer"
+    <PublicNotebookLink
+      url={url}
       className="text-ink-300 hover:text-ink-100 inline-flex items-center gap-1 text-xs underline underline-offset-4"
     >
       <PiLinkSimple aria-hidden="true" />
       All sources
-    </a>
+    </PublicNotebookLink>
   );
 }

@@ -4,6 +4,7 @@ import { ShareBars } from "@/components/Report/charts/ShareBars";
 import { type SectionId, toBlockLink } from "@/lib/research/outline";
 import type { ResearchResult } from "@/lib/research/result";
 
+import { FullResearchButton } from "./FullResearchButton";
 import { Lines } from "./Lines";
 import { ChecksCard } from "./result/ChecksCard";
 import { ResultHeader } from "./result/ResultHeader";
@@ -100,7 +101,8 @@ export function ResearchResultView({
     dataNote,
   } = result;
   // Where in the notebook each part of the report is worked out
-  const openPart = (id: SectionId) => toBlockLink(notebook.url, blocks?.[id]);
+  const readUrl = notebook.publicUrl ?? notebook.url;
+  const openPart = (id: SectionId) => toBlockLink(readUrl, blocks?.[id]);
   const growth = charts.find(({ kind }) => kind === "growth");
   const drop = charts.find(({ kind }) => kind === "drop");
   const [strategy, bench] = growth?.series ?? [];
@@ -121,6 +123,7 @@ export function ResearchResultView({
       {hasAnswer && (
         <ResultHeader {...result} answerLink={openPart("answer")} />
       )}
+      <FullResearchButton notebook={notebook} />
 
       {hasBacktest && metrics.length > 0 && <ResultMetrics metrics={metrics} />}
 

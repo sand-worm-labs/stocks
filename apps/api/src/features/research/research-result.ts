@@ -138,7 +138,15 @@ export const researchResultSchema = z.object({
   isExample: z.boolean().default(false),
 });
 
-export type ResearchResult = z.infer<typeof researchResultSchema>;
+// The address anyone can read the notebook at. It is set here once published, never taken from whoever hands the research in.
+export type NotebookLink = z.infer<typeof notebookLinkSchema> & {
+  publicUrl?: string;
+};
+
+export type ResearchResult = Omit<
+  z.infer<typeof researchResultSchema>,
+  "notebook"
+> & { notebook: NotebookLink };
 
 // The fields the schema fills in when it is missing. A result is checked once, as it arrives, and kept as JSON: one kept before a field
 // was added has no such field, and the schema is not run on it again. `completeResult` is what is read back through.
@@ -165,4 +173,3 @@ export function completeResult(stored: Stored): ResearchResult {
   const notebook = (stored.notebook ?? notebooks?.[0]) as NotebookLink;
   return { ...DEFAULTS, ...rest, notebook };
 }
-export type NotebookLink = z.infer<typeof notebookLinkSchema>;

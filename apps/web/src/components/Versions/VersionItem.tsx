@@ -1,6 +1,7 @@
 import { PiArrowCounterClockwise, PiNotebook } from "react-icons/pi";
 
 import { buttonVariants } from "@/components/Button/Button";
+import { PublicNotebookLink } from "@/components/Notebook/PublicNotebookLink";
 import { cn } from "@/lib/utils";
 import type { VersionItemProps } from "@/types/versions";
 
@@ -67,16 +68,14 @@ export function VersionItem({
 
       <div className="flex flex-wrap items-center gap-2">
         {links.map(link => (
-          <a
+          <PublicNotebookLink
             key={link.label}
-            href={link.url}
-            target="_blank"
-            rel="noreferrer"
+            url={link.url}
             className="text-ink-300 hover:text-ink-100 inline-flex items-center gap-1 text-xs underline underline-offset-4"
           >
             <PiNotebook aria-hidden="true" />
             {link.label}
-          </a>
+          </PublicNotebookLink>
         ))}
         {move && (
           <button

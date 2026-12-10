@@ -210,6 +210,13 @@ describe("the notebook an agent is working in", () => {
   it("is read from what Sandworm answers, so the chat can draw it", () => {
     expect(findNotebookUrl(JSON.stringify({ notebookId: "n", url }))).toBe(url);
     expect(findNotebookUrl("ran n")).toBeUndefined();
+
+    const other = url.replace(
+      /documents\/[0-9a-f-]{36}/,
+      `documents/${"9".repeat(8)}-9999-4999-8999-${"9".repeat(12)}`
+    );
+    const echoed = { cell: { source: `[earlier](${other})` }, url };
+    expect(findNotebookUrl(JSON.stringify(echoed))).toBe(url);
   });
 
   it("is told after a change to it, not after only reading it", () => {

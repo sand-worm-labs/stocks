@@ -158,6 +158,9 @@ export class AgentController {
   ) {
     const { session, ...told } = body;
     await this.thread.tell(ownerId, id, session, { ...told, isAppAgent });
+    const { notebookUrl, kind } = told;
+    if (notebookUrl && kind !== "read")
+      this.notebooks.publishWritten(ownerId, id, notebookUrl);
     return { ok: true };
   }
 

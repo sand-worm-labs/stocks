@@ -5,6 +5,7 @@ import { AgentMessageRow } from "@/features/agent/entities/agent-message.entity"
 import { AgentNotebooks } from "@/features/agent/agent-notebooks.service";
 import { ResearchNotes } from "@/features/agent/research-notes.service";
 import type { SandwormApi } from "@/features/auth/sandworm/sandworm-api.service";
+import type { NotebookPublisher } from "@/features/sandworm/notebook/notebook-publisher.service";
 import { StrategyNotebook } from "@/features/strategies/entities/strategy-notebook.entity";
 import { Strategy } from "@/features/strategies/entities/strategy.entity";
 import { StrategyNotebooks } from "@/features/strategies/notebooks/strategy-notebooks.service";
@@ -31,12 +32,20 @@ const url = process.env.TEST_DATABASE_URL;
       getOwned: jest.fn().mockResolvedValue({ id: "a", name: "Robotics" }),
     },
   };
+  const publishQuietly = jest.fn();
   const notes = () => {
     // Only what they ask of these is stood in for
     const steps = engine as unknown as StrategyEngine;
     const signedIn = { as: async () => sandworm } as unknown as SandwormApi;
     const folders = new StrategyNotebooks(dataSource);
-    const found = new AgentNotebooks(dataSource, steps, signedIn, folders);
+    const publisher = { publishQuietly } as unknown as NotebookPublisher;
+    const found = new AgentNotebooks(
+      dataSource,
+      steps,
+      signedIn,
+      folders,
+      publisher
+    );
     return new ResearchNotes(dataSource, steps, signedIn, folders, found);
   };
 

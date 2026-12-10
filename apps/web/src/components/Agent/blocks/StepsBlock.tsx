@@ -1,5 +1,6 @@
 import { PiCheckBold } from "react-icons/pi";
 
+import { PublicNotebookLink } from "@/components/Notebook/PublicNotebookLink";
 import { cn } from "@/lib/utils";
 import type { AgentBlock } from "@/types/agent";
 
@@ -57,14 +58,12 @@ export function StepsBlock({ block: { steps } }: StepsBlockProps) {
           <span className="flex-1">{label}</span>
           {note && <span className="text-ink-400 text-xs">{note}</span>}
           {state === "done" && url && (
-            <a
-              href={url}
-              target="_blank"
-              rel="noopener noreferrer"
+            <PublicNotebookLink
+              url={url}
               className="text-ink-400 hover:text-ink-100 text-xs transition-colors"
             >
               notebook ↗
-            </a>
+            </PublicNotebookLink>
           )}
         </li>
       ))}

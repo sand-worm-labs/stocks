@@ -5,7 +5,7 @@ import { PiRobot, PiWarningCircle } from "react-icons/pi";
 
 import { BriefOrb } from "@/components/Brief/BriefOrb";
 import { buttonVariants } from "@/components/Button/Button";
-import { PublicNotebookLink } from "@/components/Notebook/PublicNotebookLink";
+import { FullResearchButton } from "@/components/Report/FullResearchButton";
 import { useNow } from "@/hooks/use-now";
 import {
   finishResearch,
@@ -173,12 +173,9 @@ export function ResearchWaiting({
         )}
       </div>
       {notebookUrl && (
-        <PublicNotebookLink
-          url={notebookUrl}
-          className="text-ink-400 hover:text-ink-100 relative flex-none text-xs"
-        >
-          Open the notebook ↗
-        </PublicNotebookLink>
+        <div className="relative w-full">
+          <FullResearchButton notebook={{ url: notebookUrl }} />
+        </div>
       )}
       {canRetry && (
         <button

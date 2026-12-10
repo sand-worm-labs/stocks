@@ -1,6 +1,7 @@
 import type { ComponentType, ReactNode } from "react";
 import { PiArrowUpRight } from "react-icons/pi";
 
+import { PublicNotebookLink } from "@/components/Notebook/PublicNotebookLink";
 import { Card } from "@/components/ui/card";
 import { InfoTip } from "@/components/ui/info-tip";
 import { getSectionNumber, type SectionId } from "@/lib/research/outline";
@@ -44,17 +45,15 @@ export function SectionHeading({
         {tip && <InfoTip label={title}>{tip}</InfoTip>}
       </h2>
       {link && (
-        <a
-          href={link}
-          target="_blank"
-          rel="noopener noreferrer"
+        <PublicNotebookLink
+          url={link}
           aria-label="Open in notebook"
           className="text-ink-400 hover:text-ink-100 flex flex-none items-center gap-1 text-xs whitespace-nowrap transition-colors max-sm:-m-2 max-sm:p-2"
         >
           {/* On a phone only the arrow shows, so the title keeps the row */}
           <span className="max-sm:hidden">Open in notebook</span>
           <PiArrowUpRight size={14} aria-hidden="true" />
-        </a>
+        </PublicNotebookLink>
       )}
     </div>
   );

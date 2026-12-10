@@ -194,6 +194,11 @@ type Dependencies = {
   prices?: () => Promise<Record<string, number>>;
   // Read when the agent needs to see the market, so the service doesn't fetch it for steps that don't
   market: () => Promise<Market>;
+  // Makes a notebook readable by anyone with its link, and gives that link. It never throws: research doesn't fail for want of one.
+  publish?: (
+    ownerId: string,
+    notebookUrl: string
+  ) => Promise<string | undefined>;
   now?: () => Date;
   random?: () => string;
 };
@@ -207,6 +212,7 @@ export function createStrategyService({
   producer,
   prices = async () => ({}),
   market,
+  publish = async () => undefined,
   now = () => new Date(),
   random = () => Math.random().toString(36).slice(2, 6),
 }: Dependencies) {
@@ -318,6 +324,31 @@ export function createStrategyService({
     return save(withoutResearch(changed));
   }
 
+  // A strategy waiting for the research that is being handed back, or a refusal
+  async function getWaiting(
+    ownerId: string,
+    id: string,
+    runStartedAt?: string
+  ) {
+    const record = await getOwned(ownerId, id);
+    const isOtherRun =
+      runStartedAt !== undefined && record.research?.startedAt !== runStartedAt;
+    if (
+      !isResearching(record) ||
+      record.research?.mode !== "waiting" ||
+      isOtherRun
+    )
+      throw new StrategyError("It isn't waiting for research", 409);
+    return { ...record, research: record.research };
+  }
+
+  // What a run that stopped had already written can be read too
+  async function publishWritten(ownerId: string, id: string) {
+    const { research } = await getOwned(ownerId, id);
+    const urls = research?.progress?.flatMap(({ url }) => (url ? [url] : []));
+    for (const url of new Set(urls)) await publish(ownerId, url);
+  }
+
   // The one place a real run ends well. A result is checked in full here, whoever it comes from, and only taken while the strategy is
   // being researched, so it can't replace the findings of one that is ready or trading.
   async function completeResearch(
@@ -343,18 +374,13 @@ export function createStrategyService({
         422
       );
 
+    // Refused before anything is published: a result nobody is waiting for makes no notebook readable
+    await getWaiting(ownerId, id, runStartedAt);
+    const publicUrl = await publish(ownerId, notebook.url);
+
     // Progress is being written as the run goes, so a read can be out of date by the time this saves; it is read again and saved again
     return retryFromFreshRead(async () => {
-      const record = await getOwned(ownerId, id);
-      const isOtherRun =
-        runStartedAt !== undefined &&
-        record.research?.startedAt !== runStartedAt;
-      if (
-        !isResearching(record) ||
-        record.research?.mode !== "waiting" ||
-        isOtherRun
-      )
-        throw new StrategyError("It isn't waiting for research", 409);
+      const record = await getWaiting(ownerId, id, runStartedAt);
       // Whoever did the research may have found a better name for it than the one made from the idea alone. A name the person chose stays.
       const suggested = parsed.data.name ? cleanName(parsed.data.name) : "";
       const isStillMade = record.name === generateName(record.brief);
@@ -364,7 +390,11 @@ export function createStrategyService({
         ...record,
         name,
         strategy: { ...record.strategy, name },
-        research: { ...record.research, result, error: undefined },
+        research: {
+          ...record.research,
+          result: { ...result, notebook: { ...result.notebook, publicUrl } },
+          error: undefined,
+        },
       });
     });
   }
@@ -1219,6 +1249,7 @@ export function createStrategyService({
             },
           });
         });
+        await publishWritten(ownerId, id);
       }
     },
 

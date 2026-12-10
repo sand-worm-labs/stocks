@@ -19,6 +19,7 @@ import { ZodPipe } from "@/core/pipes/zod.pipe";
 import { SandwormApi } from "@/features/auth/sandworm/sandworm-api.service";
 import { SandwormError } from "@/infrastructure/sandworm/sandworm.client";
 
+import { NotebookPublisher } from "./notebook/notebook-publisher.service";
 import { NotebookViewService } from "./notebook/notebook-view.service";
 import { toSandwormPath } from "./sandworm-path";
 
@@ -38,7 +39,8 @@ const graphqlSchema = z.object({
 export class SandwormController {
   constructor(
     private readonly sandworm: SandwormApi,
-    private readonly notebooks: NotebookViewService
+    private readonly notebooks: NotebookViewService,
+    private readonly publisher: NotebookPublisher
   ) {}
 
   // A research notebook's cells and what they put out, for the app to draw while the research goes on
@@ -54,12 +56,14 @@ export class SandwormController {
   // The notebook's link for anyone to open without a Sandworm login: it is published unlisted, from here, as the person who owns it
   @Post("notebooks/:workspaceId/:documentId/public")
   @HttpCode(200)
-  publish(
+  async publish(
     @Asking() { ownerId }: Caller,
     @Param("workspaceId", new ZodPipe(idSchema)) workspaceId: string,
     @Param("documentId", new ZodPipe(idSchema)) documentId: string
   ) {
-    return this.notebooks.publishUnlisted(ownerId, { workspaceId, documentId });
+    const notebook = { workspaceId, documentId };
+    const url = await this.publisher.publish(ownerId, notebook);
+    return { url };
   }
 
   // For the Stocks MCP server: how to open Sandworm's own MCP server as this person, so an agent has every Sandworm tool beside the Stocks ones

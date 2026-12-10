@@ -1,3 +1,4 @@
+import { PublicNotebookLink } from "@/components/Notebook/PublicNotebookLink";
 import type { ResearchResult } from "@/lib/research/result";
 import { cn } from "@/lib/utils";
 
@@ -41,14 +42,14 @@ export function ResultHeader({
         </p>
       )}
       <p className="text-ink-200 max-w-2xl text-base leading-7">{summary}</p>
-      <a
-        href={answerLink}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="text-ink-400 hover:text-ink-100 w-fit text-xs transition-colors print:hidden"
-      >
-        See how it was worked out ↗
-      </a>
+      {answerLink && (
+        <PublicNotebookLink
+          url={answerLink}
+          className="text-ink-400 hover:text-ink-100 w-fit text-xs transition-colors print:hidden"
+        >
+          See how it was worked out ↗
+        </PublicNotebookLink>
+      )}
       {isExample && (
         <p
           role="note"

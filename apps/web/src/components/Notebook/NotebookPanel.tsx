@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { PiArrowUpRight } from "react-icons/pi";
 
+import { FullResearchButton } from "@/components/Report/FullResearchButton";
 import { reportFont } from "@/config/fonts";
 import { useNotebookView } from "@/hooks/use-notebook-view";
 import type { NotebookLink } from "@/lib/notebook/links";
@@ -55,33 +55,23 @@ export function NotebookPanel({
   return (
     <div data-block className="flex w-full flex-col gap-4">
       {/* The page already says the strategy's name, so the notebook's own title is left to the notebook */}
-      <header className="flex items-center justify-between gap-2 text-xs">
-        <div className="flex gap-1">
-          {hasHighlights &&
-            TABS.map(({ id, label }) => (
-              <button
-                key={id}
-                type="button"
-                aria-pressed={tab === id}
-                onClick={() => setPicked(id)}
-                className={cn(
-                  "rounded-full px-2.5 py-1 font-medium",
-                  tab === id ? "bg-hover-bg" : "text-ink-400"
-                )}
-              >
-                {label}
-              </button>
-            ))}
-        </div>
-        <a
-          href={link.url}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-ink-400 hover:text-ink-100 flex items-center gap-1 whitespace-nowrap"
-        >
-          Open notebook
-          <PiArrowUpRight aria-hidden="true" />
-        </a>
+      <FullResearchButton notebook={link} />
+      <header className="flex gap-1 text-xs">
+        {hasHighlights &&
+          TABS.map(({ id, label }) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={tab === id}
+              onClick={() => setPicked(id)}
+              className={cn(
+                "rounded-full px-2.5 py-1 font-medium",
+                tab === id ? "bg-hover-bg" : "text-ink-400"
+              )}
+            >
+              {label}
+            </button>
+          ))}
       </header>
       {hasFailed && !view && (
         <p className="text-ink-400 text-xs">

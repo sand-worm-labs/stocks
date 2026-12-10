@@ -1,47 +1,60 @@
 "use client";
 
 import type { MouseEvent, ReactNode } from "react";
+import { toast } from "sonner";
 
 import { findPublicNotebookUrl } from "@/lib/notebook/public";
+import { getErrorMessage } from "@/lib/strategies/client";
 
 type PublicNotebookLinkProps = {
-  // The notebook's own address in Sandworm, which asks for a Sandworm login. It stays the link's address, so it can be copied or opened another way.
+  // The notebook's own address in Sandworm, which is the editor and asks for a login: a click never goes there
   url: string;
+  // The address anyone reads it at, when it is already published
+  publicUrl?: string;
   className?: string;
+  "aria-label"?: string;
   children: ReactNode;
 };
 
-// A link to a notebook that opens it unlisted, so nobody needs a Sandworm login (and the wrong one never gets in the way). The tab is opened
-// at once, which is what a browser lets through, and sent to the shared page when Sandworm has made it; if it can't, it goes to the notebook.
+// A link to a notebook that always opens its public view, so nobody needs a Sandworm login. One already published is a plain link, which a
+// reader with no account can follow. Otherwise it is published on the click: the tab is opened at once, which is what a browser lets
+// through, and sent to the page when Sandworm has made it.
 export function PublicNotebookLink({
   url,
-  className,
+  publicUrl,
   children,
+  ...anchor
 }: PublicNotebookLinkProps) {
-  const handleClick = async (event: MouseEvent<HTMLAnchorElement>) => {
-    const isPlainClick =
-      event.button === 0 &&
-      !event.metaKey &&
-      !event.ctrlKey &&
-      !event.shiftKey &&
-      !event.altKey;
-    if (!isPlainClick) return;
-
+  const openPublished = async (event: MouseEvent<HTMLAnchorElement>) => {
+    if (publicUrl) return;
     event.preventDefault();
     const tab = window.open("", "_blank");
-    if (!tab) return void window.open(url, "_blank", "noopener,noreferrer");
-    tab.opener = null;
-    const shared = await findPublicNotebookUrl(url).catch(() => url);
-    tab.location.href = shared;
+    if (tab) tab.opener = null;
+    try {
+      const shared = await findPublicNotebookUrl(url);
+      if (tab) tab.location.href = shared;
+      else window.location.assign(shared);
+    } catch (error) {
+      tab?.close();
+      toast.error("Couldn't open the notebook", {
+        description: getErrorMessage(error),
+      });
+    }
+  };
+
+  // The middle button opens a tab too, and says so with an event of its own
+  const openOnMiddleClick = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (event.button === 1) void openPublished(event);
   };
 
   return (
     <a
-      href={url}
+      {...anchor}
+      href={publicUrl ?? url}
       target="_blank"
       rel="noopener noreferrer"
-      onClick={handleClick}
-      className={className}
+      onClick={openPublished}
+      onAuxClick={openOnMiddleClick}
     >
       {children}
     </a>

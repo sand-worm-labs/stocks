@@ -12,7 +12,11 @@ const NOTEBOOK =
   "https://app.sandworm.test/workspace/11111111-1111-4111-8111-111111111111/documents/22222222-2222-4222-8222-222222222222/notebook/edit";
 
 describe("PublicNotebookLink", () => {
-  const tab = { location: { href: "" }, opener: {} as unknown };
+  const tab = {
+    location: { href: "" },
+    opener: {} as unknown,
+    close: vi.fn(),
+  };
 
   beforeEach(() => {
     tab.location.href = "";
@@ -41,23 +45,39 @@ describe("PublicNotebookLink", () => {
     expect(tab.opener).toBeNull();
   });
 
-  it("goes to the notebook itself when it can't be shared", async () => {
+  it("never goes to the editor: when it can't be shared, the tab is closed", async () => {
     findPublicNotebookUrl.mockRejectedValue(new Error("no"));
     renderLink();
 
     fireEvent.click(screen.getByRole("link", { name: "Open notebook" }));
 
-    await waitFor(() => expect(tab.location.href).toBe(NOTEBOOK));
+    await waitFor(() => expect(tab.close).toHaveBeenCalled());
+    expect(tab.location.href).toBe("");
   });
 
-  it("leaves a click with a modifier key to the browser", () => {
+  it("opens the public view with a modifier key held too", () => {
+    findPublicNotebookUrl.mockResolvedValue(NOTEBOOK);
     renderLink();
 
     fireEvent.click(screen.getByRole("link", { name: "Open notebook" }), {
       metaKey: true,
     });
 
-    expect(window.open).not.toHaveBeenCalled();
+    expect(findPublicNotebookUrl).toHaveBeenCalledWith(NOTEBOOK);
+  });
+
+  it("is a plain link to a notebook that is already published, which needs no login", () => {
+    const shared = "https://app.sandworm.test/notebooks/abc";
+    render(
+      <PublicNotebookLink url={NOTEBOOK} publicUrl={shared}>
+        Open notebook
+      </PublicNotebookLink>
+    );
+
+    const link = screen.getByRole("link", { name: "Open notebook" });
+    fireEvent.click(link);
+
+    expect(link.getAttribute("href")).toBe(shared);
     expect(findPublicNotebookUrl).not.toHaveBeenCalled();
   });
 

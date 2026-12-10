@@ -2,6 +2,7 @@ import { Module } from "@nestjs/common";
 
 import { AuthModule } from "@/features/auth/auth.module";
 import { MarketModule } from "@/features/market/market.module";
+import { SandwormModule } from "@/features/sandworm/sandworm.module";
 
 import { ActivityController } from "@/features/activity/activity.controller";
 import { StrategiesController } from "./strategies.controller";
@@ -15,7 +16,7 @@ import { StrategyVersions } from "./versions/strategy-versions.service";
 import { VersionsController } from "./versions/versions.controller";
 
 @Module({
-  imports: [AuthModule, MarketModule],
+  imports: [AuthModule, MarketModule, SandwormModule],
   controllers: [
     StrategiesController,
     StrategyStoreController,

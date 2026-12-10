@@ -366,15 +366,36 @@ describe("research that is waited on", () => {
     isExample: true,
   };
 
+  const publish = jest.fn(async () => "https://app.sandworm.test/notebooks/x");
   const waiting = (run?: () => Promise<ResearchResult>) =>
     createStrategyService({
       store,
       pipeline: createLocalPipeline(reportMockData[1]),
       producer: { run },
+      publish,
       market: async () => market,
       now: () => clock,
       random: () => `w${++counter}`,
     });
+
+  it("publishes the notebook as the research comes in, and keeps the address anyone can read it at", async () => {
+    const agent = waiting();
+    const draft = await agent.create("u1", BRIEF);
+    await agent.confirmRules("u1", draft.id, { submittedByAgent: true });
+
+    const done = await agent.completeResearch("u1", draft.id, result);
+
+    expect(publish).toHaveBeenLastCalledWith("u1", result.notebook.url);
+    expect(done.research?.result?.notebook.publicUrl).toBe(
+      "https://app.sandworm.test/notebooks/x"
+    );
+
+    publish.mockClear();
+    await expect(
+      agent.completeResearch("u1", draft.id, result)
+    ).rejects.toMatchObject({ status: 409 });
+    expect(publish).not.toHaveBeenCalled();
+  });
 
   it("keeps a research in one notebook: a step that links to another notebook is refused, and the blocks of the parts are kept", async () => {
     const agent = waiting();
@@ -1205,5 +1226,35 @@ describe("versions", () => {
     ]);
     expect(changed).toMatchObject({ version: 2, stage: "rules" });
     expect(changed.research).toBeUndefined();
+  });
+});
+
+describe("the notebook of a run", () => {
+  const NOTEBOOK = "https://app.sandworm.test/workspace/w/documents/d";
+  const publish = jest.fn(async () => "https://app.sandworm.test/notebooks/x");
+  const stopping = () =>
+    createStrategyService({
+      store,
+      pipeline: createLocalPipeline(reportMockData[1]),
+      producer: {
+        run: async (_record, { progress }) => {
+          await progress?.([
+            { label: "Backtest", state: "done", url: NOTEBOOK },
+          ]);
+          throw new Error("boom");
+        },
+      },
+      publish,
+      market: async () => market,
+      now: () => clock,
+      random: () => `p${++counter}`,
+    });
+
+  it("is published even when the run stops, so what was written can be read", async () => {
+    const stops = stopping();
+    const { id } = await stops.create("u1", BRIEF);
+    await stops.confirmRules("u1", id);
+    await stops.produce("u1", id, {});
+    expect(publish).toHaveBeenCalledWith("u1", NOTEBOOK);
   });
 });

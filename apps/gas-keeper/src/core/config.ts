@@ -1,33 +1,41 @@
 import { type Address, parseEther } from "viem";
 import { z } from "zod";
 
-const addressSchema = z
+import { CLAIM_WEI, type Share } from "../features/gas/daily-claims.js";
+
+// The market maker's wallet and the API's gas wallet, which split the faucet's 0.1 ETH a day
+const DEFAULT_SHARES =
+  "0xA26976aC01cE61041c784a61d20423eF01f0d9B2:0.07,0x12B26F9dbfB7D7Ce393FF89b933B158345183b21:0.03";
+
+const SHARE = /^(0x[0-9a-fA-F]{40}):(\d+(?:\.\d+)?)$/;
+
+const shareSchema = z
   .string()
-  .regex(/^0x[0-9a-fA-F]{40}$/, "must be a 0x address")
-  .transform(value => value as Address);
+  .regex(SHARE, "each share is <0x address>:<ETH a day>")
+  .transform((item): Share => {
+    const [wallet = "", eth = ""] = item.split(":");
+    // The pattern above has checked that it is an address
+    return { wallet: wallet as Address, perDay: parseEther(eth) };
+  })
+  .refine(
+    ({ perDay }) => perDay >= CLAIM_WEI,
+    "a share is at least one claim, 0.0001 ETH"
+  );
 
 const configSchema = z.object({
   CDP_API_KEY_ID: z.string().min(1),
   CDP_API_KEY_SECRET: z.string().min(1),
-  WATCHED_ADDRESSES: z
+  DAILY_SHARES: z
     .string()
+    .default(DEFAULT_SHARES)
     .transform(list => list.split(",").map(item => item.trim()))
-    .pipe(z.array(addressSchema).min(1, "name at least one wallet")),
-  MIN_ETH: z
-    .string()
-    .regex(/^\d+(\.\d+)?$/)
-    .default("0.01"),
-  CHECK_SECONDS: z.coerce.number().int().positive().default(60),
-  TESTNET_RPC_URL: z.string().url().default("https://sepolia.base.org"),
+    .pipe(z.array(shareSchema)),
 });
 
 export type GasKeeperConfig = {
   cdpKeyId: string;
   cdpKeySecret: string;
-  wallets: Address[];
-  minBalance: bigint;
-  checkSeconds: number;
-  rpcUrl: string;
+  shares: Share[];
 };
 
 export function readConfig(
@@ -44,9 +52,6 @@ export function readConfig(
   return {
     cdpKeyId: values.CDP_API_KEY_ID,
     cdpKeySecret: values.CDP_API_KEY_SECRET,
-    wallets: values.WATCHED_ADDRESSES,
-    minBalance: parseEther(values.MIN_ETH),
-    checkSeconds: values.CHECK_SECONDS,
-    rpcUrl: values.TESTNET_RPC_URL,
+    shares: values.DAILY_SHARES,
   };
 }

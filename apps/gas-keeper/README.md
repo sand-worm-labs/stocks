@@ -1,15 +1,15 @@
 # Gas keeper
 
-Keeps our testnet wallets holding at least 0.01 Base Sepolia ETH (`MIN_ETH`), so the market maker and the others never stop for want of gas. It looks at each wallet in
-`WATCHED_ADDRESSES` every minute and, when one has less, asks Coinbase's faucet (CDP) for more until it has that much again.
+Claims Base Sepolia ETH from Coinbase's faucet (CDP) all day for our testnet wallets, so the market maker and the API's gas wallet don't stop for want of gas. By default
+the market maker is claimed 0.07 ETH a day and the gas wallet 0.03, spread evenly over the day. `DAILY_SHARES` says otherwise.
 
 ```
-cp .env.example .env     # the CDP key, and the wallets to keep
+cp .env.example .env     # the CDP key
 pnpm install
 pnpm start               # pnpm dev from the repo root runs it with the other apps
 ```
 
-- The faucet pays 0.0001 ETH a claim and allows about 1000 claims a day, so a wallet can be raised by 0.1 ETH a day at most. A refusal is logged and tried again on
-  the next look.
-- A wallet that has enough is never asked for, so running it all day costs nothing.
+- The faucet pays 0.0001 ETH a claim and allows 1000 claims in 24 hours, so 0.1 ETH a day is the most the shares can add up to and still be met.
+- A refused claim is logged, tried again a minute later and made up once the faucet gives again.
+- The API's Coinbase fallback and any other keeper running with the same key draw on the same limit.
 - The market maker's wallet is the `deployer` in `../market-maker/deployments/base-sepolia/addresses.json`.

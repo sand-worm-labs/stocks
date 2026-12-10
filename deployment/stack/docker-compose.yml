@@ -146,7 +146,7 @@ services:
         condition: service_healthy
     mem_limit: 512m
 
-  # Internal: keeps the testnet wallets in WATCHED_ADDRESSES funded from Coinbase's faucet
+  # Internal: claims ETH from Coinbase's faucet all day for the testnet wallets
   gas-keeper:
     <<: *pull
     image: ghcr.io/sand-worm-labs/stocks-gas-keeper:${IMAGE_TAG:?}

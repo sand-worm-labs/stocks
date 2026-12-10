@@ -7,7 +7,7 @@
   "engines": {
     "node": ">=22.13.0"
   },
-  "description": "Keeps our testnet wallets (the market maker's above all) holding at least 0.01 Base Sepolia ETH, by asking Coinbase's faucet for more whenever one falls below it.",
+  "description": "Claims Base Sepolia ETH from Coinbase's faucet all day for our testnet wallets: the market maker's and the API's gas wallet.",
   "scripts": {
     "start": "tsx --env-file-if-exists=.env src/index.ts",
     "serve": "while true; do tsx --env-file-if-exists=.env src/index.ts; echo 'The gas keeper stopped; starting it again'; sleep 5; done",

@@ -1,6 +1,6 @@
 import { CdpClient } from "@coinbase/cdp-sdk";
 
-import type { Faucet } from "../features/gas/top-up.js";
+import type { Faucet } from "../features/gas/daily-claims.js";
 
 const NETWORK = "base-sepolia";
 

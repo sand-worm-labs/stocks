@@ -1,14 +1,9 @@
 // Every rule of a strategy, followed day by day in NautilusTrader (installed in Sandworm's notebooks): orders, fills and each trade's cost as a
-// real account sees them, with the whole portfolio in view before each order. It replaces the plain test's result where NautilusTrader is there.
-// It reads the plain test's variables, and its condition readings work as features/strategies/language/indicators.ts does.
+// real account sees them, with the whole portfolio in view before each order. It is the test: there is no other. It reads the variables the test
+// cell sets before it, and its condition readings work as features/strategies/language/indicators.ts does.
 export const FOLLOW_EVERY_RULE = `
 # Every rule of the strategy, followed day by day in NautilusTrader: orders, fills and fees as a real account sees them, with the
-# whole portfolio in view before each order. Where NautilusTrader isn't installed, the plain test above is the result.
-try:
-    import nautilus_trader  # noqa: F401
-    HAS_NAUTILUS = True
-except ImportError:
-    HAS_NAUTILUS = False
+# whole portfolio in view before each order.
 
 RULES = D.get("rules") or []
 def rules_of(kind):
@@ -131,7 +126,8 @@ def simulate_rules():
     fired = {}
     def fire(kind):
         fired[kind] = fired.get(kind, 0) + 1
-    out, state = [], {"high": CAPITAL, "paused": 0, "stops": 0, "peak": {}, "since": {}, "done": False, "topup": False}
+    # Each fill as NautilusTrader reports it: the day, the stock, whether it bought, and its value
+    out, fills, state = [], [], {"high": CAPITAL, "paused": 0, "stops": 0, "peak": {}, "since": {}, "done": False, "topup": False}
     target = {s: min(w[s], cap["limit"]) if cap else w[s] for s in syms}
 
     class Rules(Strategy):
@@ -165,6 +161,10 @@ def simulate_rules():
                 at = next(i for i in range(len(dates)) if ns(i) == bar.ts_event)
                 self.day(at)
                 out.append(self.value(at) / CAPITAL)
+
+        def on_order_filled(self, event):
+            at = next((i for i in range(len(dates)) if ns(i) >= event.ts_event), len(dates) - 1)
+            fills.append((at, event.instrument_id.symbol.value, event.order_side == OrderSide.BUY, float(event.last_qty) * float(event.last_px)))
 
         def day(self, at):
             price = {s: closes[s][at] for s in syms}
@@ -265,21 +265,14 @@ def simulate_rules():
     engine.dispose()
     if len(out) < n:
         raise RuntimeError(f"the test stopped on {dates[len(out)]}")
-    return out, state["stops"], fired
+    return out, state["stops"], fired, fills
 
-try:
-    values, stops, fired = simulate_rules() if HAS_NAUTILUS else (None, None, None)
-except Exception as error:
-    print(f"Following every rule didn't work ({error}), so this is the plain test: the plan's weights and the portfolio stop.")
-    HAS_NAUTILUS = False
-if HAS_NAUTILUS:
-    print("Every rule was followed day by day in NautilusTrader, with each trade paying its cost.")
-    for kind, count in sorted(fired.items()):
-        print(f"  {kind}: acted {count} time(s)")
-    if rule("approval"):
-        print("  approval: every buy is taken as approved")
-    if rule("min-liquidity"):
-        print("  min-liquidity: not tested, as there is no history of pool sizes")
-else:
-    values, stops = simulate()
+values, stops, fired, fills = simulate_rules()
+print(f"Every rule was followed day by day in NautilusTrader: {len(fills)} fills, each paying its cost.")
+for kind, count in sorted(fired.items()):
+    print(f"  {kind}: acted {count} time(s)")
+if rule("approval"):
+    print("  approval: every buy is taken as approved")
+if rule("min-liquidity"):
+    print("  min-liquidity: not tested, as there is no history of pool sizes")
 `;

@@ -43,7 +43,7 @@ export type ResearchInputs = {
   // The fraction of the portfolio's high it may fall to before everything is sold, and the trading days it then waits
   stop: number | null;
   pause: number;
-  // Every rule of the strategy, which the test follows day by day where NautilusTrader is installed, and the money the rules' amounts are of
+  // Every rule of the strategy, which the test follows day by day in NautilusTrader, and the money the rules' amounts are of
   rules?: RuleSpec[];
   budget?: number;
   // Paid on everything bought or sold: the swap fee and an allowance for slippage
@@ -53,10 +53,10 @@ export type ResearchInputs = {
   benchmark: string;
 };
 
-const about = `Made by Sandworm Stocks for this strategy, on real daily prices of the shares each token follows. The test holds the plan's weights, looks at them again every 21 trading days, pays the cost on each trade, and sells everything if the portfolio falls to its stop. It does not model a token drifting from its share, or a pool's depth. Past results don't predict future ones.`;
+const about = `Made by Sandworm Stocks for this strategy, on real daily prices of the shares each token follows. The test runs in NautilusTrader, a backtesting engine that follows every rule of the plan day by day as a real account would: each order fills on the next day's price and pays the cost of the trade. It does not model a token drifting from its share, or a pool's depth. Past results don't predict future ones.`;
 
-// The test itself, in plain python so anyone can read it and nothing has to be installed. It reads `DATA` from the cell before it and leaves its
-// working in variables that every cell after it uses, so the working is written once and the parts that follow only read from it.
+// The test itself, run in NautilusTrader. It reads `DATA` from the cell before it and leaves its working in variables that every cell after it
+// uses, so the working is written once and the parts that follow only read from it.
 const THE_TEST = `
 import json, math
 
@@ -78,46 +78,6 @@ def mean(xs):
 def cov(a, b):
     ma, mb = mean(a), mean(b)
     return sum((x - ma) * (y - mb) for x, y in zip(a, b)) / (len(a) - 1)
-
-def simulate():
-    held = {s: 0.0 for s in syms}
-    cash, high, paused, stops = 1.0, 1.0, 0, 0
-    out = [1.0]
-    def trade(value):
-        nonlocal cash
-        moved = 0.0
-        for s in syms:
-            target = value * w[s]
-            moved += abs(target - held[s])
-            held[s] = target
-        value -= moved * D["cost"]
-        for s in syms:
-            held[s] = value * w[s]
-        cash = value - sum(held.values())
-        return value
-    value = trade(1.0)
-    high = value
-    for t in range(1, n):
-        for s in syms:
-            held[s] *= closes[s][t] / closes[s][t - 1]
-        value = cash + sum(held.values())
-        if paused:
-            paused -= 1
-            if paused == 0:
-                value = trade(value)
-                high = value
-        else:
-            high = max(high, value)
-            if D["stop"] and value < high * (1 - D["stop"]):
-                sold = sum(held.values())
-                value -= sold * D["cost"]
-                held = {s: 0.0 for s in syms}
-                cash = value
-                paused, stops = D["pause"], stops + 1
-            elif t % EVERY == 0:
-                value = trade(value)
-        out.append(value)
-    return out, stops
 
 ${FOLLOW_EVERY_RULE}
 bench = [x / closes[D["benchmark"]][0] for x in closes[D["benchmark"]]]
@@ -245,6 +205,65 @@ fig.add_trace(go.Scatter(x=[dates[i] for i in idx], y=[${strategy}[i] for i in i
 fig.add_trace(go.Scatter(x=[dates[i] for i in idx], y=[${benchmark}[i] for i in idx], name="S&P 500"))
 chart(fig, title="${title}", source="Source: Yahoo Finance daily closes, the test above")
 print("${RESULT_MARKER}" + json.dumps({"kind": "${kind}", "idx": idx, "strategy": [round(${strategy}[i], ${digits}) for i in idx], "bench": [round(${benchmark}[i], ${digits}) for i in idx]}, separators=(",", ":")))
+`;
+
+// The charts of NautilusTrader's tearsheet, drawn the Sandworm way from the test's own numbers and fills
+const TRADES = `
+import plotly.graph_objects as go
+from sandworm_theme import chart
+
+days = lambda buying: sorted({at for at, s, is_buy, usd in fills if is_buy == buying})
+fig = go.Figure()
+fig.add_trace(go.Scatter(x=[dates[i] for i in idx], y=[values[i] for i in idx], name="This strategy", mode="lines"))
+for name, buying in (("Buys", True), ("Sells", False)):
+    fig.add_trace(go.Scatter(x=[dates[i] for i in days(buying)], y=[values[i] for i in days(buying)], name=name, mode="markers"))
+chart(fig, title=f"When it bought and sold: {len(fills)} fills", source="Source: NautilusTrader fills, Yahoo Finance daily closes")
+`;
+
+const MONTHS_AND_YEARS = `
+import calendar
+import plotly.graph_objects as go
+from sandworm_theme import chart
+
+by_month = dict(monthly)
+years_seen = sorted({m[:4] for m in by_month})
+fig = go.Figure(go.Heatmap(x=list(calendar.month_abbr)[1:], y=years_seen, name="Return, %",
+                           z=[[round(by_month[f"{y}-{k:02d}"] * 100, 1) if f"{y}-{k:02d}" in by_month else None for k in range(1, 13)] for y in years_seen]))
+chart(fig, title=f"Each month, %: {pct(positive, False)} of them were up", source="Source: the test above")
+
+year_end = {d[:4]: i for i, d in enumerate(dates)}
+yrs = sorted(year_end)
+def each_year(series):
+    return [round((series[year_end[y]] / series[year_end[yrs[k - 1]] if k else 0] - 1) * 100, 1) for k, y in enumerate(yrs)]
+fig = go.Figure()
+fig.add_trace(go.Bar(x=yrs, y=each_year(values), name="This strategy"))
+fig.add_trace(go.Bar(x=yrs, y=each_year(bench), name="S&P 500"))
+chart(fig, title="Each year, %: this strategy vs the S&P 500", source="Source: the test above; the first and last years are part years")
+`;
+
+const DAILY_RETURNS = `
+import plotly.graph_objects as go
+from sandworm_theme import chart
+
+fig = go.Figure()
+fig.add_trace(go.Histogram(x=[x * 100 for x in r_p], name="This strategy", opacity=0.75))
+fig.add_trace(go.Histogram(x=[x * 100 for x in r_b], name="S&P 500", opacity=0.75))
+fig.update_layout(barmode="overlay")
+up = sum(1 for x in r_p if x > 0) / len(r_p)
+chart(fig, title=f"Daily moves, %: {pct(up, False)} of days were up", source="Source: the test above")
+
+WINDOW = 126
+def sharpe_of(rs):
+    v = math.sqrt(cov(rs, rs) * 252)
+    return mean(rs) * 252 / v if v else 0.0
+ends = list(range(WINDOW, len(r_p) + 1, 5))
+if ends:
+    fig = go.Figure()
+    fig.add_trace(go.Scatter(x=[dates[t] for t in ends], y=[round(sharpe_of(r_p[t - WINDOW:t]), 2) for t in ends], name="This strategy"))
+    fig.add_trace(go.Scatter(x=[dates[t] for t in ends], y=[round(sharpe_of(r_b[t - WINDOW:t]), 2) for t in ends], name="S&P 500"))
+    chart(fig, title=f"Sharpe ratio over each 6 months, now {sharpe_of(r_p[-WINDOW:]):.2f}", source="Source: the test above")
+else:
+    print(f"Fewer than {WINDOW} trading days were tested, so there is no rolling Sharpe ratio.")
 `;
 
 const createPythonCell = (title: string, content: string): NotebookCell => ({
@@ -382,7 +401,8 @@ export function buildResearchNotebook(
         "bench",
         3
       )
-    )
+    ),
+    createPythonCell("Buys and sells", TRADES)
   );
   addPart("checks", buildLimitsCell(inputs, context.maxShare));
   addPart(
@@ -398,7 +418,12 @@ export function buildResearchNotebook(
       )
     )
   );
-  addPart("risk", createPythonCell("Worst month and risk", MONTHS_AND_RISK));
+  addPart(
+    "risk",
+    createPythonCell("Worst month and risk", MONTHS_AND_RISK),
+    createPythonCell("Each month and year", MONTHS_AND_YEARS),
+    createPythonCell("Daily moves and rolling Sharpe", DAILY_RETURNS)
+  );
   addPart(
     "buyable",
     ...(context.stocks?.length

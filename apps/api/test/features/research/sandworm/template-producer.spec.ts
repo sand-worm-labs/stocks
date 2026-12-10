@@ -63,8 +63,9 @@ import sys, types
 class _Any:
     def __init__(self, *a, **k): pass
     def add_trace(self, *a, **k): pass
+    def update_layout(self, *a, **k): pass
 plotly = types.ModuleType("plotly"); go = types.ModuleType("plotly.graph_objects")
-go.Figure, go.Scatter = _Any, _Any
+go.Figure = go.Scatter = go.Bar = go.Heatmap = go.Histogram = _Any
 theme = types.ModuleType("sandworm_theme"); theme.chart = lambda *a, **k: None
 sys.modules.update({"plotly": plotly, "plotly.graph_objects": go, "sandworm_theme": theme})
 `;
@@ -92,9 +93,10 @@ function runPython(plan: ReturnType<typeof buildResearchNotebook>) {
     );
 }
 
-const hasPython = (() => {
+const hasNautilus = (() => {
   try {
-    execFileSync("python3", ["-V"]);
+    // The test is run in NautilusTrader, as Sandworm's notebooks have it installed
+    execFileSync("python3", ["-c", "import nautilus_trader"]);
     return true;
   } catch {
     return false;
@@ -196,9 +198,9 @@ describe("what the strategy asks for", () => {
   });
 });
 
-const describeWithPython = hasPython ? describe : describe.skip;
+const describeWithNautilus = hasNautilus ? describe : describe.skip;
 
-describeWithPython("the notebooks' own test, run in python", () => {
+describeWithNautilus("the notebooks' own test, run in python", () => {
   it("prints a backtest and a risk result that add up", async () => {
     const { inputs } = await buildInputs(record, getPrices);
     // One notebook, run from top to bottom in one go as Sandworm runs it: the backtest and its chart, then the risk and its chart

@@ -104,6 +104,38 @@ describe("CoinGecko tokens", () => {
     expect(calls.filter(url => url.includes("/coins/list"))).toHaveLength(1);
   });
 
+  it("asks for prices again only after half an hour", async () => {
+    const clock = jest.spyOn(Date, "now").mockReturnValue(0);
+    const { send, calls } = feed();
+    const service = new CoinGeckoService(send);
+    const askedForPrices = () =>
+      calls.filter(url => url.includes("sparkline=true")).length;
+    await service.fetchTokens();
+
+    clock.mockReturnValue(29 * 60_000);
+    await service.fetchTokens();
+    expect(askedForPrices()).toBe(1);
+
+    clock.mockReturnValue(31 * 60_000);
+    await service.fetchTokens();
+    await new Promise(resolve => setTimeout(resolve, 100));
+    expect(askedForPrices()).toBe(2);
+  });
+
+  it("keeps asking when CoinGecko says it was asked too often", async () => {
+    jest.spyOn(global, "setTimeout").mockImplementation(run => {
+      run();
+      return 0 as unknown as NodeJS.Timeout;
+    });
+    let refusals = 3;
+    const { send } = feed({
+      markets: () =>
+        refusals-- > 0 ? new Response("", { status: 429 }) : undefined,
+    });
+
+    expect(await new CoinGeckoService(send).fetchTokens()).toHaveLength(2);
+  });
+
   it("sends the key CoinGecko is given, when there is one", async () => {
     process.env.COINGECKO_API_KEY = "secret";
     const seen: unknown[] = [];

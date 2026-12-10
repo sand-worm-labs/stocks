@@ -25,8 +25,11 @@ const PAGE_SIZE = 250;
 const MAX_PAGES = 8;
 const IDS_PER_REQUEST = 150;
 const SERIES_STEP = 6;
-const RATE_LIMIT_WAIT_MS = 20_000;
+const RATE_LIMIT_WAIT_MS = 30_000;
+const RATE_LIMIT_RETRIES = 5;
 const MINUTES = 60_000;
+// A free CoinGecko key allows 10,000 calls a month, which asking every minute uses up in days
+const PRICES_KEPT_MS = 30 * MINUTES;
 const DAY_MS = 24 * 60 * MINUTES;
 const DAYS = { day: 1, week: 7, month: 30 } as const;
 const MARKETS = "/coins/markets?vs_currency=usd&per_page=250";
@@ -56,15 +59,16 @@ const toFraction = (percent?: number | null) =>
 
 @Injectable()
 export class CoinGeckoService implements OnModuleInit {
-  private readonly tokenCache = new TtlCache<BaseToken[]>(MINUTES, () =>
+  private readonly tokenCache = new TtlCache<BaseToken[]>(PRICES_KEPT_MS, () =>
     this.loadTokens()
   );
   private readonly historyCache = new KeyedCache<PricePoint[]>(
     5 * MINUTES,
     key => this.loadHistory(key)
   );
-  private readonly ethCache = new TtlCache<number | undefined>(MINUTES, () =>
-    this.loadEthPrice()
+  private readonly ethCache = new TtlCache<number | undefined>(
+    PRICES_KEPT_MS,
+    () => this.loadEthPrice()
   );
 
   constructor(@Inject(MARKET_FETCH) private readonly send: typeof fetch) {}
@@ -101,17 +105,17 @@ export class CoinGeckoService implements OnModuleInit {
   private async get<T>(
     path: string,
     schema: z.ZodType<T>,
-    retry = true
+    retries = RATE_LIMIT_RETRIES
   ): Promise<T> {
     const response = await this.send(`${COINGECKO_URL}${path}`, {
       headers: this.buildHeaders(),
       signal: AbortSignal.timeout(30_000),
     });
 
-    // CoinGecko answers 429 when asked too often; waiting a little and asking once more usually works
-    if (response.status === 429 && retry) {
+    // CoinGecko answers 429 when asked too often; waiting a little and asking again usually works, with no key too
+    if (response.status === 429 && retries > 0) {
       await new Promise(resolve => setTimeout(resolve, RATE_LIMIT_WAIT_MS));
-      return this.get(path, schema, false);
+      return this.get(path, schema, retries - 1);
     }
     if (!response.ok)
       throw new Error(`Market data answered ${response.status}`);
@@ -176,15 +180,16 @@ export class CoinGeckoService implements OnModuleInit {
       { length: Math.ceil(ids.length / IDS_PER_REQUEST) },
       (_, i) => ids.slice(i * IDS_PER_REQUEST, (i + 1) * IDS_PER_REQUEST)
     );
-    const batches = await Promise.all(
-      chunks.map(chunk =>
-        this.get(
-          `${MARKETS}&ids=${chunk.join(",")}&sparkline=true&price_change_percentage=1h,24h,7d`,
-          marketsSchema
-        )
-      )
-    );
-    return batches.flat();
+    // One at a time: CoinGecko refuses a burst, and one refusal loses the whole list
+    const coins: z.infer<typeof marketsSchema> = [];
+    for (const chunk of chunks) {
+      const batch = await this.get(
+        `${MARKETS}&ids=${chunk.join(",")}&sparkline=true&price_change_percentage=1h,24h,7d`,
+        marketsSchema
+      );
+      coins.push(...batch);
+    }
+    return coins;
   }
 
   private async loadTokens(): Promise<BaseToken[]> {

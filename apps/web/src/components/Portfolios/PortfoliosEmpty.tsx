@@ -1,13 +1,6 @@
-import { EmptyState } from "@/components/ui/empty-state";
-import { CREATE_STRATEGY } from "@/constants/empty-state";
-
+// No button here: "New strategy" in the page header is the one way to add a strategy
 export function PortfoliosEmpty() {
   return (
-    <EmptyState
-      icon="portfolio"
-      title="No strategies yet"
-      description="Describe what you want to invest in and we'll turn it into a strategy."
-      primary={CREATE_STRATEGY}
-    />
+    <p className="text-ink-400 py-20 text-center text-sm">No strategies yet.</p>
   );
 }

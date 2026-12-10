@@ -334,7 +334,7 @@ export class InvestService {
   private get market() {
     return {
       chain: this.engine.chain,
-      stocks: () => this.stocks.source.getStocks(),
+      stocks: (symbols: string[]) => this.stocks.readStocksWithHistory(symbols),
     };
   }
 

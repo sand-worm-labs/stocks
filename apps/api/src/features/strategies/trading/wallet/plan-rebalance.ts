@@ -8,7 +8,7 @@ import {
   StrategyError,
   type StrategyService,
 } from "@/features/strategies/lifecycle/strategy-lifecycle";
-import { type Listed } from "@/features/strategies/rules/buy-guards";
+import { listPricedSymbols } from "@/features/strategies/rules/buy-guards";
 import { findOffScheduleReason } from "@/features/strategies/rules/off-schedule";
 import {
   DEFAULT_SLIPPAGE_BPS,
@@ -29,6 +29,7 @@ import {
   computeLeastOut,
   findApprovals,
   findStockMarkets,
+  type ListStocks,
   type PlanRequest,
   refuse,
   ROUNDING_UNITS,
@@ -64,7 +65,7 @@ export async function planRebalanceTrade(
   id: string,
   request: RebalanceRequest,
   now = new Date(),
-  listed: () => Promise<Listed[]> = async () => []
+  listed: ListStocks = async () => []
 ) {
   const record = await service.getOwned(ownerId, id);
   if (record.status === "closed") refuse("This strategy is closed", 409);
@@ -157,11 +158,10 @@ export async function planRebalanceTrade(
     if (!skipped) {
       try {
         // No new money goes in, so what the rules say about how much may be put in isn't asked: only the ones about what is bought and when
-        checkBuyRules(
-          record.rules,
-          { ...toPurchase(record, 0, buys), invested: 0 },
-          await listed()
-        );
+        const purchase = { ...toPurchase(record, 0, buys), invested: 0 };
+        const traded = buys.map(({ symbol }) => symbol);
+        const stocks = await listed(listPricedSymbols(record.rules, traded));
+        checkBuyRules(record.rules, purchase, stocks);
       } catch (error) {
         if (!(error instanceof StrategyError)) throw error;
         skipped = error.message;

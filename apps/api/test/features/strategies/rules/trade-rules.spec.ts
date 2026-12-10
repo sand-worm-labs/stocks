@@ -1,7 +1,9 @@
 import {
   findBuyRefusal,
   findWaitingRefusal,
+  listPricedSymbols,
 } from "@/features/strategies/rules/buy-guards";
+import { listConditionSymbols } from "@/features/strategies/rules/price-series";
 import { describeRuleChanges } from "@/features/strategies/rules/rule-changes";
 import {
   findRepeatedKinds,
@@ -107,20 +109,37 @@ describe("rules about buying and selling", () => {
 
   it("refuses when a rule can't be checked", () => {
     const dip: RuleSpec = { type: "buy-dip", fall: 0.1, days: 4 };
-    expect(findBuyRefusal([dip], purchase, [])).toContain("no price history");
+    expect(findBuyRefusal([dip], purchase, [])).toContain(
+      "recent prices couldn't be read"
+    );
 
     const when: RuleSpec = { type: "buy-when", condition: isAbove100 };
     expect(findBuyRefusal([when], purchase, [])).toContain("can't be checked");
   });
 
-  it("says a buy can wait for a dip that hasn't come, but not for prices that aren't there", () => {
+  it("says a buy can wait for a dip that hasn't come, and for prices that couldn't be read", () => {
     const dip: RuleSpec = { type: "buy-dip", fall: 0.3, days: 4 };
 
     expect(findWaitingRefusal([dip], purchase, stocks)).toEqual({
       reason: expect.stringContaining("doesn't allow this buy yet"),
       canWait: true,
     });
-    expect(findWaitingRefusal([dip], purchase, [])?.canWait).toBe(false);
+    expect(findWaitingRefusal([dip], purchase, [])).toEqual({
+      reason: expect.stringMatching(/couldn't check your rule just now/),
+      canWait: true,
+    });
+  });
+
+  it("asks for the prices of what is traded and of every stock a condition reads", () => {
+    const rules: RuleSpec[] = [
+      { type: "buy-dip", fall: 0.1, days: 21 },
+      { type: "buy-when", condition: isAbove100 },
+      { type: "max-per-buy", amount: 50 },
+    ];
+
+    expect(listPricedSymbols(rules, ["NVDAc"]).sort()).toEqual(
+      [...new Set(["NVDAc", ...listConditionSymbols(isAbove100)])].sort()
+    );
   });
 
   it("has nothing to wait for in a rule that never comes true by waiting", () => {

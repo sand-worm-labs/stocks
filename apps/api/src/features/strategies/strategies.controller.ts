@@ -614,10 +614,7 @@ export class StrategiesController {
       id,
       body,
       new Date(),
-      async () => {
-        const { stocks } = await this.stocks.readMarket();
-        return stocks;
-      }
+      symbols => this.stocks.readStocksWithHistory(symbols)
     );
   }
 

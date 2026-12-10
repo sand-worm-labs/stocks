@@ -196,6 +196,18 @@ export class YahooService {
     return { dates, closes };
   }
 
+  /// A share's daily closes over the last `years`, oldest first, or none when Yahoo has too few of them or can't be reached. What a rule reads
+  /// the market by, so it sees the same prices its backtest did.
+  async getRecentCloses(ticker: string, years: number): Promise<number[]> {
+    try {
+      const byDate = await this.getDailyCloses(ticker, years);
+      const dates = [...byDate.keys()].sort();
+      return dates.map(date => byDate.get(date) ?? 0);
+    } catch {
+      return [];
+    }
+  }
+
   private getDailyCloses(ticker: string, years: number) {
     return this.closesCache.get(`${years}|${ticker}`);
   }

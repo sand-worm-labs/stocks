@@ -21,6 +21,11 @@ const listReadings = (condition: Condition): Reading[] => {
   return "symbol" in right ? [left, right] : [left];
 };
 
+// The stocks a condition reads the prices of
+export const listConditionSymbols = (condition: Condition) => [
+  ...new Set(listReadings(condition).map(({ symbol }) => symbol)),
+];
+
 // Whether a condition is true on the latest prices, or nothing when a stock it reads has none, or too few days of them. An unread
 // condition must not pass for a false one: a "never trade while" rule would then let every buy through.
 export function checkConditionNow(

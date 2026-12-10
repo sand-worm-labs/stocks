@@ -3,6 +3,7 @@ import type { Stock } from "@/features/market/types/market.types";
 import {
   checkConditionNow,
   computeFallFromHigh,
+  listConditionSymbols,
   type Series,
 } from "@/features/strategies/rules/price-series";
 import {
@@ -33,6 +34,15 @@ const READS_THE_MARKET: RuleSpec["type"][] = [
 // Rules that can't be checked without the market's prices and pools
 export const needsMarket = (rules: RuleSpec[]) =>
   rules.some(({ type }) => READS_THE_MARKET.includes(type));
+
+// The stocks whose prices over time the rules need, beside those being traded: a condition may read another stock's, as a "buy while the
+// S&P is above its average" rule does
+export function listPricedSymbols(rules: RuleSpec[], traded: string[]) {
+  const read = rules.flatMap(rule =>
+    "condition" in rule ? listConditionSymbols(rule.condition) : []
+  );
+  return [...new Set([...traded, ...read])];
+}
 
 // The same stock, however a rule spells it
 const isStock = (symbol: string, named: string) =>
@@ -107,11 +117,9 @@ function findRuleRefusal(rule: RuleSpec, purchase: Purchase, stocks: Listed[]) {
       });
       if (!early) return undefined;
       const fall = computeFallFromHigh(early.symbol, rule.days, stocks);
-      const now =
-        fall === undefined
-          ? "has no price history to check"
-          : `is ${formatPercent(fall)} below it`;
-      return `${describeRule(rule)}, and ${early.symbol} ${now}`;
+      if (fall === undefined)
+        return `${describeRule(rule)}, and ${early.symbol}'s recent prices couldn't be read to check it`;
+      return `${describeRule(rule)}, and ${early.symbol} is ${formatPercent(fall)} below it`;
     }
     case RULE_TYPE.buyWhen: {
       const isMet = checkConditionNow(rule.condition, stocks);
@@ -140,8 +148,7 @@ const WAITS_FOR: RuleSpec["type"][] = [
 
 export const isWaitingRule = ({ type }: RuleSpec) => WAITS_FOR.includes(type);
 
-// Whether every reading the rule needs could be taken. One that can't is a gap in the prices, not something to wait for: nothing would
-// ever say the rule allows the buy.
+// Whether every reading the rule needs could be taken. One that can't is a gap in the prices, not the rule saying no.
 function canRead(rule: RuleSpec, legs: Purchase["legs"], stocks: Listed[]) {
   if (rule.type === RULE_TYPE.buyDip)
     return legs.every(
@@ -153,7 +160,8 @@ function canRead(rule: RuleSpec, legs: Purchase["legs"], stocks: Listed[]) {
   return true;
 }
 
-// Why the rules a buy can wait for don't allow it now, and whether it can wait for them, or nothing when they allow it
+// Why the rules a buy can wait for don't allow it now, or nothing when they allow it. Each is one the vault holds to, so the buy can always
+// wait for it there.
 export function findWaitingRefusal(
   rules: RuleSpec[],
   purchase: Purchase,
@@ -162,10 +170,12 @@ export function findWaitingRefusal(
   for (const rule of rules.filter(isWaitingRule)) {
     const reason = findRuleRefusal(rule, purchase, stocks);
     if (!reason) continue;
-    return {
-      reason: `Your rule doesn't allow this buy yet: ${reason}`,
-      canWait: canRead(rule, purchase.legs, stocks),
-    };
+    // Prices that couldn't be read aren't a "no" from the rule, so it isn't called one. The vault can wait all the same: it reads the
+    // prices again on every look, and buys once they are there and the rule allows it.
+    const prefix = canRead(rule, purchase.legs, stocks)
+      ? "Your rule doesn't allow this buy yet"
+      : "We couldn't check your rule just now";
+    return { reason: `${prefix}: ${reason}`, canWait: true };
   }
   return undefined;
 }

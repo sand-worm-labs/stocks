@@ -29,6 +29,7 @@ import { findOffScheduleReason } from "@/features/strategies/rules/off-schedule"
 import {
   findBuyRefusal,
   findWaitingRefusal,
+  listPricedSymbols,
   isWaitingRule,
   limitPriceOf,
   testOnlyOf,
@@ -278,6 +279,9 @@ async function sellLegs(
   return legs.filter(leg => leg.amountIn > 0n);
 }
 
+// The stocks as the market lists them, with the prices over time of those named, which the rules about the market read
+export type ListStocks = (symbols: string[]) => Promise<Listed[]>;
+
 // What the rules about buying are checked against: this buy, and what is already in
 export function toPurchase(
   record: StrategyRecord,
@@ -385,7 +389,7 @@ export async function planTrade(
   request: PlanRequest,
   now = new Date(),
   // Each stock's daily prices and pool on the real market, asked for only when a rule reads them
-  listed: () => Promise<Listed[]> = async () => []
+  listed: ListStocks = async () => []
 ) {
   // A rebalance is two trades in one plan, which planRebalanceTrade works out
   if (request.action === TRADE_ACTION.rebalance)
@@ -400,11 +404,11 @@ export async function planTrade(
 
   const from = request.wallet as Address;
   checkWallet(record, from);
-  const waiting =
+  // Not a buying day: once everything else is checked, the buy is offered the vault, which buys on the next day it can
+  const offSchedule =
     request.action === TRADE_SIDE.buy
       ? findOffScheduleReason(record.rules, now)
       : undefined;
-  if (waiting) refuse(waiting, 409);
 
   const side: TradeSide =
     request.action === TRADE_SIDE.buy ? TRADE_SIDE.buy : TRADE_SIDE.sell;
@@ -438,9 +442,11 @@ export async function planTrade(
 
   // Checked on the quote, so a price rule is about what would really be paid
   if (request.action === TRADE_SIDE.buy) {
-    const stocks = await listed();
     const purchase = toPurchase(record, request.amount, quoted);
+    const traded = purchase.legs.map(({ symbol }) => symbol);
+    const stocks = await listed(listPricedSymbols(record.rules, traded));
     checkBuyRules(record.rules, purchase, stocks, request.buyThinPool, true);
+    if (offSchedule) throw new WaitForRulesError(offSchedule);
   }
 
   if (side === TRADE_SIDE.buy) {

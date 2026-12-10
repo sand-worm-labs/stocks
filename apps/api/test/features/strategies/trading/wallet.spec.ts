@@ -21,6 +21,7 @@ import { TEST_MARKET } from "@/features/strategies/trading/trade.constants";
 import { confirmTrade } from "@/features/strategies/trading/wallet/confirm";
 import { planRebalanceTrade } from "@/features/strategies/trading/wallet/plan-rebalance";
 import {
+  type ListStocks,
   type PlanRequest,
   planTrade,
   toTradeRef,
@@ -90,7 +91,8 @@ async function setUp() {
 // A plan for a strategy as given, with the rules a test put on it
 const planAs = (
   record: Awaited<ReturnType<typeof setUp>>["record"],
-  request: PlanRequest
+  request: PlanRequest,
+  listed: ListStocks = marketStocks
 ) => {
   const fake = fakeChain(record.orders!.map(({ symbol }) => symbol));
   return planTrade(
@@ -101,7 +103,7 @@ const planAs = (
     record.id,
     request,
     NOW,
-    marketStocks
+    listed
   );
 };
 
@@ -265,7 +267,7 @@ describe("planning a purchase from a wallet", () => {
     ).resolves.toMatchObject({ legs: expect.any(Array) });
   });
 
-  it("is refused on a day the strategy's trading days don't allow, while a sale never is", async () => {
+  it("offers the vault on a day the strategy's trading days don't allow, while a sale is never held back", async () => {
     const { chain, id, tokens } = await bought();
     const record = await service.getOwned("u1", id);
     record.rules.push({ type: "schedule", every: "week", weekdays: [1] });
@@ -285,7 +287,10 @@ describe("planning a purchase from a wallet", () => {
 
     await expect(
       asked({ action: "buy", wallet: ME, amount: 10 })
-    ).rejects.toThrow(/only buys every Monday.*Mon 7 Dec/);
+    ).rejects.toMatchObject({
+      code: "waits-for-rules",
+      message: expect.stringMatching(/only buys every Monday.*Mon 7 Dec/),
+    });
     await expect(asked({ action: "sell", wallet: ME })).resolves.toMatchObject({
       legs: expect.any(Array),
     });
@@ -315,6 +320,27 @@ describe("planning a purchase from a wallet", () => {
       code: "waits-for-rules",
       message: expect.stringMatching(/doesn't allow this buy yet/),
     });
+  });
+
+  it("asks for the prices of the stocks it buys, and offers the vault when they can't be read", async () => {
+    const { record } = await setUp();
+    record.rules = [{ type: "buy-dip", fall: 0.1, days: 21 }];
+    const asked: string[][] = [];
+    const unpriced: ListStocks = async symbols => {
+      asked.push(symbols);
+      return market.stocks;
+    };
+
+    await expect(
+      planAs(record, { action: "buy", wallet: ME, amount: 100 }, unpriced)
+    ).rejects.toMatchObject({
+      code: "waits-for-rules",
+      message: expect.stringMatching(
+        /couldn't check your rule just now.*recent prices couldn't be read/
+      ),
+    });
+    const bought = record.orders!.map(({ symbol }) => symbol);
+    expect(asked[0]?.sort()).toEqual([...bought].sort());
   });
 
   it("still refuses outright a buy a rule never allows, even beside one it could wait for", async () => {

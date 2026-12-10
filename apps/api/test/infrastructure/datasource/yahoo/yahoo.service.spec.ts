@@ -160,3 +160,26 @@ describe("daily prices for a test", () => {
     ).rejects.toThrow(/too few days of prices in common/);
   });
 });
+
+describe("the recent closes a rule reads", () => {
+  it("gives a share's daily closes, oldest first", async () => {
+    const { send } = fakeFetch(() => chart(days(260)));
+    const closes = await new YahooService(send).getRecentCloses("NVDA", 5);
+
+    expect(closes).toHaveLength(260);
+    expect(closes[0]).toBe(100);
+    expect(closes.at(-1)).toBe(100 + 259 * 0.5);
+  });
+
+  it("gives none when Yahoo can't be reached or knows too little", async () => {
+    const gone = fakeFetch(() => new Response("", { status: 503 }));
+    const short = fakeFetch(() => chart(days(20)));
+
+    expect(
+      await new YahooService(gone.send).getRecentCloses("NVDA", 5)
+    ).toEqual([]);
+    expect(
+      await new YahooService(short.send).getRecentCloses("NVDA", 5)
+    ).toEqual([]);
+  });
+});

@@ -3,9 +3,10 @@
 import { useState } from "react";
 
 import { StockList } from "@/components/Research/StockList";
+import { DraftHeading } from "@/components/Workspace/DraftHeading";
 import { NotebookLayout } from "@/components/Workspace/NotebookLayout";
 import { StudioTabs } from "@/components/Workspace/StudioTabs";
-import { UnwrittenHeader } from "@/components/Workspace/UnwrittenHeader";
+import { UnwrittenActions } from "@/components/Workspace/UnwrittenActions";
 import {
   DRAFT_STATUS,
   STUDIO_SECTION,
@@ -42,13 +43,15 @@ export function DesignStudio({ id, name, brief }: DesignStudioProps) {
 
   return (
     <NotebookLayout
-      title={
-        <UnwrittenHeader
+      heading={
+        <DraftHeading
           id={id}
           name={design.name ?? name}
+          isReal
           status={design.phase === "done" ? DRAFT_STATUS : DESIGNING}
         />
       }
+      actions={<UnwrittenActions />}
       chat={
         <DesignAgentPanel
           brief={brief}

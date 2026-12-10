@@ -8,6 +8,7 @@ import {
   PiX,
 } from "react-icons/pi";
 
+import { useHasHeading } from "@/components/Workspace/HeadingContext";
 import { cn } from "@/lib/utils";
 import type { AgentScript } from "@/types/agent";
 
@@ -22,10 +23,14 @@ export function AgentHeader({
 }: Pick<AgentScript, "activityHref">) {
   const { close } = useAgentPanel();
   const frame = useAgentWindow();
+  const hasHeading = useHasHeading();
   const FrameIcon = frame?.isFloating ? PiSidebarSimple : PiArrowSquareOut;
   const frameAction = frame?.isFloating
     ? "Dock the agent to the side"
     : "Pop the agent out";
+
+  // Kept where it can be moved or closed, as its buttons are the way to
+  if (hasHeading && !frame && !close) return null;
 
   return (
     <header

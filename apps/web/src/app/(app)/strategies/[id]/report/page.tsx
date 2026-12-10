@@ -4,7 +4,6 @@ import { notFound, redirect } from "next/navigation";
 import { AgentWorkspace } from "@/components/Agent/AgentWorkspace";
 import { ReviewAndBuy } from "@/components/Buy/ReviewAndBuy";
 import { FlowLayout } from "@/components/Flow/FlowLayout";
-import { PortfolioBreadcrumb } from "@/components/Flow/PortfolioBreadcrumb";
 import { ReportColumn } from "@/components/Flow/ReportColumn";
 import { MetricTiles } from "@/components/Report/MetricTiles";
 import { ReportActionBar } from "@/components/Report/ReportActionBar";
@@ -96,7 +95,7 @@ export default async function ReportPage({
 
   return (
     <FlowLayout
-      steps={<PortfolioBreadcrumb name={portfolio.name} />}
+      steps={<h1 className="font-medium">{portfolio.name}</h1>}
       aside={
         <AgentWorkspace
           script={script}

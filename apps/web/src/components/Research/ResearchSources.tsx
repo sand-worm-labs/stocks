@@ -1,9 +1,9 @@
 import { PiArrowUpRight, PiLightbulb } from "react-icons/pi";
 
 import { SourceLogo } from "@/components/SourceLink/SourceLogo";
+import { WORKSPACE_ROW } from "@/constants/workspace";
 import type { Finding } from "@/types/design";
 
-import { SOURCE_ROW } from "./source-row";
 import { StockList } from "./StockList";
 
 type ResearchSourcesProps = {
@@ -54,7 +54,7 @@ export function ResearchSources({
             href={url}
             target="_blank"
             rel="noopener noreferrer"
-            className={SOURCE_ROW}
+            className={WORKSPACE_ROW}
           >
             <SourceLogo name={getSite(url)} url={url} />
             <span className="min-w-0 flex-1 truncate">{getSite(url)}</span>

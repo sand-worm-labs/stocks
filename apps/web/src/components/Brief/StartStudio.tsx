@@ -3,9 +3,10 @@
 import type { ReactNode } from "react";
 
 import { AgentHeader } from "@/components/Agent/AgentHeader";
+import { DraftHeading } from "@/components/Workspace/DraftHeading";
 import { NotebookLayout } from "@/components/Workspace/NotebookLayout";
 import { StudioTabs } from "@/components/Workspace/StudioTabs";
-import { UnwrittenHeader } from "@/components/Workspace/UnwrittenHeader";
+import { UnwrittenActions } from "@/components/Workspace/UnwrittenActions";
 import {
   DRAFT_STATUS,
   STUDIO_SECTION,
@@ -20,7 +21,14 @@ export function StartStudio({ children }: { children: ReactNode }) {
   return (
     <NotebookLayout
       initialTab="chat"
-      title={<UnwrittenHeader name="New strategy" status={DRAFT_STATUS} />}
+      heading={
+        <DraftHeading
+          name="New strategy"
+          isReal={false}
+          status={DRAFT_STATUS}
+        />
+      }
+      actions={<UnwrittenActions />}
       chat={
         <div className="flex h-full min-h-0 flex-col">
           <AgentHeader />

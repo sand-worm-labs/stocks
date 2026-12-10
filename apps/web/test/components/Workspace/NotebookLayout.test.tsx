@@ -6,7 +6,6 @@ import {
   NotebookLayout,
   SHOW_STUDIO_EVENT,
 } from "@/components/Workspace/NotebookLayout";
-import { SourcesPanel } from "@/components/Workspace/SourcesPanel";
 import { StrategyListProvider } from "@/components/Workspace/StrategyListContext";
 import { StudioTabs } from "@/components/Workspace/StudioTabs";
 import { askAgent } from "@/lib/agent/ask";
@@ -102,17 +101,16 @@ describe("the studio's tiles", () => {
     expect(screen.getByText("content of rules")).not.toBeVisible();
   });
 
-  it("lists what has been made, and opens it", () => {
+  it("says what is in a section on its tile, and opens it", () => {
     const onChange = vi.fn();
-    const research = {
-      ...section("research"),
-      made: { title: "Research notebook", detail: "2 sources" },
-    };
+    const research = { ...section("research"), detail: "2 sources" };
     render(
       <StudioTabs sections={[research]} current={null} onChange={onChange} />
     );
 
-    fireEvent.click(screen.getByRole("button", { name: /Research notebook/ }));
+    fireEvent.click(
+      screen.getByRole("button", { name: /research.*2 sources/ })
+    );
 
     expect(onChange).toHaveBeenCalledWith("research");
   });
@@ -204,25 +202,5 @@ describe("resizing the workspace", () => {
 
     expect(columns()).not.toContain("224px");
     expect(localStorage.getItem("stocks:studio-width")).toBeNull();
-  });
-});
-
-describe("searching from the sources", () => {
-  it("asks the agent for it, to be cited and kept", () => {
-    const heard = vi.fn();
-    window.addEventListener("stocks:ask-agent", event =>
-      heard((event as CustomEvent<string>).detail)
-    );
-    render(<SourcesPanel strategyId="s1" />);
-
-    fireEvent.change(
-      screen.getByRole("textbox", { name: "Search the web for new sources" }),
-      { target: { value: "robot order books" } }
-    );
-    fireEvent.click(screen.getByRole("button", { name: "Search" }));
-
-    expect(heard).toHaveBeenCalledWith(
-      expect.stringContaining("robot order books")
-    );
   });
 });

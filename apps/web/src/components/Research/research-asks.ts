@@ -5,5 +5,3 @@ const KEEP =
 
 export const buildStockAsk = (symbol: string) =>
   `Research ${symbol}: what the company does, why it fits this strategy, its latest news and what could go wrong. ${KEEP}`;
-
-export const buildSearchAsk = (search: string) => `${search}\n\n${KEEP}`;

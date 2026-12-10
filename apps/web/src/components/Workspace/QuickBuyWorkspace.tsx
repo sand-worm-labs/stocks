@@ -1,7 +1,6 @@
 import { AgentWorkspace } from "@/components/Agent/AgentWorkspace";
 import { QuickBuy } from "@/components/Buy/QuickBuy";
 import { FlowLayout } from "@/components/Flow/FlowLayout";
-import { PortfolioBreadcrumb } from "@/components/Flow/PortfolioBreadcrumb";
 import { RuleEditor } from "@/components/Rules/RuleEditor";
 import { getRulesScript } from "@/lib/agent/source";
 import { getRules } from "@/lib/rules/source";
@@ -28,11 +27,10 @@ export async function QuickBuyWorkspace({
 
   return (
     <FlowLayout
+      steps={<EditableName id={portfolio.id} name={portfolio.name} />}
       aside={<AgentWorkspace script={script} strategyId={portfolio.id} />}
     >
       <div className="flex flex-col gap-6">
-        <PortfolioBreadcrumb name={portfolio.name} />
-        <EditableName id={portfolio.id} name={portfolio.name} />
         <QuickBuy
           id={portfolio.id}
           symbols={listStrategySymbols(own.strategy)}

@@ -44,11 +44,7 @@ export default async function RulesPage({
   return (
     <div className="flex flex-col gap-6">
       {portfolio.own && (
-        <Versions
-          kind="rules"
-          strategyId={portfolio.id}
-          isTrading
-        />
+        <Versions kind="rules" strategyId={portfolio.id} isTrading />
       )}
       <LiveRules
         portfolio={portfolio}

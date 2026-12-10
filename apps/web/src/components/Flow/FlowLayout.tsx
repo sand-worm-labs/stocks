@@ -21,7 +21,7 @@ export function FlowLayout({ steps, aside, children }: FlowLayoutProps) {
 
   return (
     <NotebookLayout
-      title={steps}
+      heading={steps}
       chat={aside}
       studio={<div className="flex flex-col gap-4">{children}</div>}
     />

@@ -17,6 +17,7 @@ import { useStoredNumber } from "@/hooks/use-stored-number";
 import { ASK_AGENT_EVENT } from "@/lib/agent/ask";
 import { cn } from "@/lib/utils";
 
+import { HeadingContext } from "./HeadingContext";
 import { RailContext } from "./RailContext";
 import { ResizeHandle } from "./ResizeHandle";
 import { NewStrategyIcon, StrategyList } from "./StrategyList";
@@ -31,9 +32,10 @@ const LABEL: Record<PanelId, string> = {
 
 const PANEL = "flex min-h-0 min-w-0 flex-col print:overflow-visible";
 // All three panels are cards, so the conversation has edges of its own
-const CARD = "bg-block-surface overflow-hidden rounded-3xl";
+const CARD =
+  "bg-block-surface overflow-hidden rounded-3xl shadow-sm ring-1 ring-black/[0.04] dark:ring-white/[0.06]";
 const HEADER =
-  "flex h-14 flex-none items-center justify-between gap-2 px-5 text-base print:hidden";
+  "flex h-14 flex-none items-center justify-between gap-2 px-5 text-base font-medium print:hidden";
 const HEADER_BUTTON =
   "text-ink-200 hover:text-ink-100 hover:bg-hover-bg -mr-2 flex size-9 flex-none items-center justify-center rounded-full transition-colors max-lg:hidden";
 
@@ -52,6 +54,12 @@ const ROOMY = "minmax(0,1.6fr)";
 const GAP = "1rem";
 const RAIL =
   "flex min-h-0 flex-1 flex-col items-center gap-1 overflow-y-auto pb-3 max-lg:hidden print:hidden";
+
+// The strategy's name, its status and its menu, on one line
+const HEADING =
+  "flex h-14 flex-none items-center gap-3 print:hidden [&_h1]:truncate [&_h1]:text-base [&_h1]:leading-6 [&_input]:text-base [&_button]:min-w-0";
+// Narrower than this, the panels are behind tabs
+const PHONE = "(max-width: 1023px)";
 
 const LIST_CHOICES = ["open", "shut"] as const;
 
@@ -78,8 +86,10 @@ const StudioContext = createContext<Studio>({
 export const useStudio = () => useContext(StudioContext);
 
 type NotebookLayoutProps = {
-  // The row under the app's header: what is open, and the one thing to do next
-  title?: ReactNode;
+  // What is open, at the head of the conversation
+  heading?: ReactNode;
+  // What can be done with it, at the head of the studio
+  actions?: ReactNode;
   // Brings its own header and scrolls itself
   chat: ReactNode;
   studio: ReactNode;
@@ -138,13 +148,15 @@ function PanelHeader({
 // The workspace everything about a strategy is done in: the list of strategies, the conversation, and what has been made, side by side. Below
 // the width where the three fit, one at a time behind tabs. Each scrolls on its own, and the page itself doesn't.
 export function NotebookLayout({
-  title,
+  heading,
+  actions,
   chat,
   studio,
   initialTab = "studio",
 }: NotebookLayoutProps) {
   const [tab, setTab] = useState<PanelId>(initialTab);
   const isCramped = useMediaQuery(CRAMPED);
+  const isPhone = useMediaQuery(PHONE);
   const [isStudioShut, setStudioShut] = useState(false);
   // Where there is room, the list stays as the person left it from one strategy to the next
   const [listChoice, setListChoice] = useStoredChoice(
@@ -232,9 +244,12 @@ export function NotebookLayout({
     <div
       data-workspace
       data-phone-tabs
-      className="flex h-[calc(100dvh-4.75rem)] min-h-[28rem] flex-col gap-2 print:h-auto"
+      className="flex h-[calc(100dvh-4.75rem)] min-h-[28rem] flex-col gap-2 pt-3 print:h-auto print:pt-0"
     >
-      {title && <div className="flex-none px-3 py-2 print:hidden">{title}</div>}
+      {/* On a phone the studio is a tab of its own, so the name stays above the tabs for all of them */}
+      {heading && isPhone && (
+        <div className={cn(HEADING, "px-3")}>{heading}</div>
+      )}
 
       <div
         role="tablist"
@@ -301,7 +316,12 @@ export function NotebookLayout({
           aria-label="Chat"
           className={cn(getPanelClass("chat"), CARD, "print:hidden")}
         >
-          {chat}
+          {heading && !isPhone && (
+            <div className={cn(HEADING, "px-5")}>{heading}</div>
+          )}
+          <div className="min-h-0 flex-1">
+            <HeadingContext value={Boolean(heading)}>{chat}</HeadingContext>
+          </div>
         </section>
 
         <ResizeHandle
@@ -322,11 +342,21 @@ export function NotebookLayout({
             onToggle={() => (isStudioShut ? openStudio() : setStudioShut(true))}
             onSlot={setHeaderSlot}
           />
+          {actions && (
+            <div
+              className={cn(
+                "flex flex-none flex-wrap items-center gap-2 px-3 pb-3 empty:hidden print:hidden [&>button]:h-10 [&>button]:flex-1 [&>button]:rounded-full",
+                isStudioShut && "lg:hidden"
+              )}
+            >
+              {actions}
+            </div>
+          )}
           {isStudioShut && <div ref={setStudioRail} className={RAIL} />}
           {/* Nothing in here sits under the app's header, so what sticks, sticks to the top of the panel */}
           <div
             className={cn(
-              "min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4 [--shell-top:0px] print:overflow-visible",
+              "min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-3 [--shell-top:0px] print:overflow-visible",
               isStudioShut && "lg:hidden"
             )}
           >

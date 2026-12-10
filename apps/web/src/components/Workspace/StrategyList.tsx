@@ -7,6 +7,7 @@ import { PiPlus } from "react-icons/pi";
 import { routeHref } from "@/config/routes";
 import { PORTFOLIO_STATUS } from "@/constants/portfolio";
 import { TONE_DOT_CLASSNAME } from "@/constants/tone";
+import { WORKSPACE_ROW } from "@/constants/workspace";
 import { cn } from "@/lib/utils";
 
 import { RAIL_BUTTON } from "./RailContext";
@@ -14,8 +15,6 @@ import { useStrategyList } from "./StrategyListContext";
 
 const NEW_LABEL = "New strategy";
 const NEW_HREF = routeHref("newPortfolio")!;
-const ROW =
-  "hover:bg-hover-bg flex min-h-9 items-center gap-2.5 rounded-xl px-3 text-sm transition-colors dark:hover:bg-white/5";
 
 // The way to a new one when the list is shut to a strip
 export function NewStrategyIcon() {
@@ -38,7 +37,7 @@ export function StrategyList() {
 
   return (
     <nav aria-label="Your strategies" className="flex flex-col gap-0.5">
-      <Link href={NEW_HREF} className={cn(ROW, "mb-2 font-medium")}>
+      <Link href={NEW_HREF} className={cn(WORKSPACE_ROW, "mb-2 font-medium")}>
         <PiPlus aria-hidden="true" size={16} />
         {NEW_LABEL}
       </Link>
@@ -51,7 +50,11 @@ export function StrategyList() {
             key={id}
             href={href}
             aria-current={isOpen ? "page" : undefined}
-            className={cn(ROW, isOpen && "bg-hover-bg dark:bg-white/10")}
+            className={cn(
+              WORKSPACE_ROW,
+              isOpen &&
+                "bg-primary-tint-75 hover:bg-primary-tint-75 dark:bg-primary/15 dark:hover:bg-primary/15 font-medium"
+            )}
           >
             <span className="min-w-0 flex-1 truncate">{name}</span>
             <span

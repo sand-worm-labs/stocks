@@ -85,7 +85,7 @@ const STUDIO: TourPart[] = [
     icon: PiGlobe,
     tint: "text-teal-500",
     label: "Sources",
-    note: "Pages read, and web search",
+    note: "The web pages read for it",
   },
 ];
 
@@ -138,7 +138,7 @@ export const TOUR_STEPS: TourStep[] = [
     id: "studio",
     chapter: 2,
     title: "Check, test, then trade",
-    text: "Check the rules, then press Run backtest. When the report is ready, Review and trade appears at the top.",
+    text: "Check the rules, then press Run backtest in the Studio. When the report is ready, Review and trade appears above the Studio.",
     visual: <TourMap parts={STUDIO} />,
   },
   {

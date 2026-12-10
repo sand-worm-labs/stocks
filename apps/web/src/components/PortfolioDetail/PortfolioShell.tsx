@@ -18,7 +18,7 @@ import { getOwnStrategy } from "@/lib/strategies/source";
 import type { Portfolio } from "@/types/portfolios";
 
 import { AddFundsDialog } from "./AddFundsDialog";
-import { PortfolioHeader } from "./PortfolioHeader";
+import { PortfolioHeading } from "./PortfolioHeading";
 import { SellDialog } from "./SellDialog";
 import { TradingStudio } from "./TradingStudio";
 
@@ -37,38 +37,39 @@ export async function PortfolioShell({
     getOwnStrategy(portfolio.id),
   ]);
   const result = own?.research?.result;
-  const { mode, chain } = session.network;
+  const { mode } = session.network;
   const strategyId = portfolio.own ? portfolio.id : undefined;
+
+  const menu = portfolio.own && (
+    <StrategyManage
+      id={portfolio.id}
+      name={portfolio.name}
+      status={portfolio.status}
+      stocks={portfolio.holdings.length}
+      value={(computePortfolioValue(portfolio) ?? 0) - portfolio.cash}
+      cash={portfolio.cash}
+      isWallet={portfolio.trading === "wallet"}
+      isIconOnly
+    />
+  );
 
   const actions = (
     <>
+      {strategyId && <RecordPendingTrade strategyId={strategyId} />}
       {portfolio.status === "live" && (
         <>
-          {/* On a phone the two share the row's width, beside Manage */}
           <AddFundsDialog
             portfolios={[portfolio]}
             cap={findMaxWeight(rules) ?? 1}
-            className="flex-1 sm:flex-none"
+            className="flex-1"
           />
           <SellDialog
             portfolio={portfolio}
             pickable
             mode={mode}
-            className="flex-1 sm:flex-none"
+            className="flex-1"
           />
         </>
-      )}
-      {portfolio.own && (
-        <StrategyManage
-          id={portfolio.id}
-          name={portfolio.name}
-          status={portfolio.status}
-          stocks={portfolio.holdings.length}
-          value={(computePortfolioValue(portfolio) ?? 0) - portfolio.cash}
-          cash={portfolio.cash}
-          isWallet={portfolio.trading === "wallet"}
-          isIconOnly
-        />
       )}
     </>
   );
@@ -92,17 +93,10 @@ export async function PortfolioShell({
   // The same workspace a strategy is made in, so every one is switched between the same way
   return (
     <NotebookLayout
-      title={
-        <>
-          {strategyId && <RecordPendingTrade strategyId={strategyId} />}
-          <PortfolioHeader
-            portfolio={portfolio}
-            mode={mode}
-            chain={chain}
-            actions={actions}
-          />
-        </>
+      heading={
+        <PortfolioHeading portfolio={portfolio} mode={mode} menu={menu} />
       }
+      actions={actions}
       chat={<AgentWorkspace script={script} strategyId={strategyId} />}
       studio={
         <TradingStudio

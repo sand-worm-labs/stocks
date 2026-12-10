@@ -1,6 +1,5 @@
 import { AgentWorkspace } from "@/components/Agent/AgentWorkspace";
 import { FlowLayout } from "@/components/Flow/FlowLayout";
-import { PortfolioBreadcrumb } from "@/components/Flow/PortfolioBreadcrumb";
 import { ReportSection } from "@/components/Report/ReportSection";
 import { RulesList } from "@/components/Rules/RulesList";
 import { SourceLink } from "@/components/SourceLink/SourceLink";
@@ -39,7 +38,7 @@ export function CantMeetView({
 
   return (
     <FlowLayout
-      steps={<PortfolioBreadcrumb name={portfolio.name} />}
+      steps={<h1 className="font-medium">{portfolio.name}</h1>}
       aside={
         <AgentWorkspace
           script={script}

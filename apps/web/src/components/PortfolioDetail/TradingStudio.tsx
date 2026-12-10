@@ -82,10 +82,7 @@ export function TradingStudio({
   if (symbols.length)
     sections.push({
       ...STUDIO_SECTION.stocks,
-      made: {
-        title: STUDIO_SECTION.stocks.label,
-        detail: formatCount(symbols.length, "stock"),
-      },
+      detail: formatCount(symbols.length, "stock"),
       content: <StockList symbols={symbols} />,
     });
   if (sources) sections.push({ ...STUDIO_SECTION.sources, content: sources });

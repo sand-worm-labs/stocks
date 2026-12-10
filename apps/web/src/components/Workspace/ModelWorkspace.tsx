@@ -36,8 +36,9 @@ import {
 import type { AgentStep } from "@/types/agent";
 import type { WorkspacePhase } from "@/types/ui";
 import { CoverageNotice, CoverageStrip } from "./CoverageNotice";
+import { DraftActions } from "./DraftActions";
 import { DraftFlowProvider } from "./DraftFlow";
-import { DraftHeader } from "./DraftHeader";
+import { DraftHeading } from "./DraftHeading";
 import { NoBacktest } from "./NoBacktest";
 import { NotebookLayout, SHOW_STUDIO_EVENT } from "./NotebookLayout";
 import { OpenResearchContext } from "./OpenResearchContext";
@@ -208,8 +209,7 @@ export function ModelWorkspace({
   // A real report is shown once the page has what the research found, never the stand-in's before that
   const isReportShown = phase === "ready" && (!real || hasResult);
 
-  // The studio opens on what this step is about, and follows the strategy as it moves on. While research runs it is the tiles and
-  // what has been made, as the conversation is where to look
+  // The studio opens on what this step is about, and follows the strategy as it moves on. While research runs it is the tiles, as the conversation is where to look
   const getStepSection = () => {
     if (phase === "rules") return "rules";
     return isReportShown ? "report" : null;
@@ -242,7 +242,7 @@ export function ModelWorkspace({
     window.dispatchEvent(new Event(SHOW_STUDIO_EVENT));
   }, [openSection]);
 
-  // What the research has left behind, for the studio's list
+  // What the research has left behind, for the studio's tiles
   const { sources, link } = useResearchThread(
     real ? id : undefined,
     phase === "researching"
@@ -346,15 +346,21 @@ export function ModelWorkspace({
   return (
     <DraftFlowProvider value={{ skip, busy: skipping }}>
       <NotebookLayout
-        title={
-          <DraftHeader
+        heading={
+          <DraftHeading
             id={id}
             name={name}
             isReal={real}
-            phase={phase}
             status={
               phase === "researching" && isStopped ? STOPPED : STATUS[phase]
             }
+            isBusy={phase === "researching"}
+          />
+        }
+        actions={
+          <DraftActions
+            isReal={real}
+            phase={phase}
             confirm={{
               label: BACKTEST_LABEL,
               onConfirm: confirm,
@@ -404,20 +410,15 @@ export function ModelWorkspace({
               },
               {
                 ...STUDIO_SECTION.research,
-                made: hasResearch
-                  ? {
-                      title: "Research notebook",
-                      detail: formatCount(pageCount, "source"),
-                    }
+                detail: hasResearch
+                  ? formatCount(pageCount, "source")
                   : undefined,
                 content: researchSection,
               },
               {
                 ...STUDIO_SECTION.backtest,
-                made:
-                  isReportShown && backtest
-                    ? { title: "Backtest", detail: "On past prices" }
-                    : undefined,
+                detail:
+                  isReportShown && backtest ? "On past prices" : undefined,
                 content:
                   isReportShown && backtest ? (
                     backtest
@@ -428,18 +429,13 @@ export function ModelWorkspace({
               {
                 ...STUDIO_SECTION.report,
                 isLocked: !isReportShown,
-                made: isReportShown
-                  ? { title: "Report", detail: "Results ready" }
-                  : undefined,
+                detail: isReportShown ? "Results ready" : undefined,
                 content: isReportShown ? reportSection : null,
               },
               {
                 ...STUDIO_SECTION.stocks,
-                made: symbols.length
-                  ? {
-                      title: STUDIO_SECTION.stocks.label,
-                      detail: formatCount(symbols.length, "stock"),
-                    }
+                detail: symbols.length
+                  ? formatCount(symbols.length, "stock")
                   : undefined,
                 content: symbols.length ? (
                   <StockList symbols={symbols} />
@@ -451,11 +447,8 @@ export function ModelWorkspace({
               },
               {
                 ...STUDIO_SECTION.sources,
-                made: pageCount
-                  ? {
-                      title: STUDIO_SECTION.sources.label,
-                      detail: formatCount(pageCount, "web page"),
-                    }
+                detail: pageCount
+                  ? formatCount(pageCount, "web page")
                   : undefined,
                 content: (
                   <SourcesPanel

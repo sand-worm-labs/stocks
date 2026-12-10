@@ -22,6 +22,8 @@ export function useStartStrategy() {
       try {
         const { id } = await createStrategy(brief);
         router.push(routeHref("portfolio", undefined, id) ?? "/strategies");
+        // The layout lists the strategies, and a push alone wouldn't read it again
+        router.refresh();
       } catch (error) {
         toast.error("Couldn't start your strategy", {
           description: getErrorMessage(error),

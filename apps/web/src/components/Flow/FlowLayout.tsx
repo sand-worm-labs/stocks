@@ -6,16 +6,10 @@ type FlowLayoutProps = {
   steps?: ReactNode;
   // The agent. With one, the page is the workspace: what is beside it goes in the studio.
   aside?: ReactNode;
-  sources?: ReactNode;
   children: ReactNode;
 };
 
-export function FlowLayout({
-  steps,
-  aside,
-  sources,
-  children,
-}: FlowLayoutProps) {
+export function FlowLayout({ steps, aside, children }: FlowLayoutProps) {
   if (!aside) {
     return (
       <div className="flex flex-col gap-6">
@@ -28,7 +22,6 @@ export function FlowLayout({
   return (
     <NotebookLayout
       title={steps}
-      sources={sources}
       chat={aside}
       studio={<div className="flex flex-col gap-4">{children}</div>}
     />

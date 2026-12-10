@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 
-import { BackLink } from "@/components/BackLink/BackLink";
 import { LiveRules } from "@/components/PortfolioDetail/LiveRules";
 import { Versions } from "@/components/Versions/Versions";
+import { routeHref } from "@/config/routes";
 import { getActivity } from "@/lib/activity/source";
 import { getStocks } from "@/lib/markets/source";
 import { getPortfolio } from "@/lib/portfolios/source";
@@ -22,12 +22,14 @@ export default async function RulesPage({
 }) {
   const portfolio = await getPortfolio((await params).id);
   if (!portfolio) notFound();
+  // One being made has its rules in the workspace, so an old link to them goes there
+  if (portfolio.status !== "live" && portfolio.status !== "closed")
+    redirect(routeHref("portfolio", undefined, portfolio.id) ?? "/strategies");
   const own = await getOwnStrategy(portfolio.id);
   if (!own) notFound();
 
   const rules = await getRules(portfolio);
 
-  // The rules are there to read whatever the strategy has come to: being made, trading or closed
   const [stocks, activity, session] = await Promise.all([
     getStocks(),
     getActivity(portfolio.id),
@@ -39,24 +41,13 @@ export default async function RulesPage({
     rules: rules.rules.flatMap(rule => toSpec(rule) ?? []),
   };
 
-  const isTrading =
-    portfolio.status === "live" || portfolio.status === "closed";
-
   return (
-    // One that trades has its header and tabs from the layout; one being made has the studio for those, so this page gives the way back
     <div className="flex flex-col gap-6">
-      {!isTrading && (
-        <BackLink
-          route="portfolio"
-          slug={portfolio.id}
-          label={portfolio.name}
-        />
-      )}
       {portfolio.own && (
         <Versions
           kind="rules"
           strategyId={portfolio.id}
-          isTrading={portfolio.status !== "draft"}
+          isTrading
         />
       )}
       <LiveRules

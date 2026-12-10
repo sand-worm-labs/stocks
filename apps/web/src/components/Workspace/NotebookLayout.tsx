@@ -12,17 +12,19 @@ import {
 import { PiSidebarSimple } from "react-icons/pi";
 
 import { useMediaQuery } from "@/hooks/use-media-query";
+import { useStoredChoice } from "@/hooks/use-stored-choice";
 import { useStoredNumber } from "@/hooks/use-stored-number";
 import { ASK_AGENT_EVENT } from "@/lib/agent/ask";
 import { cn } from "@/lib/utils";
 
 import { RailContext } from "./RailContext";
 import { ResizeHandle } from "./ResizeHandle";
+import { NewStrategyIcon, StrategyList } from "./StrategyList";
 
-type PanelId = "sources" | "chat" | "studio";
+type PanelId = "strategies" | "chat" | "studio";
 
 const LABEL: Record<PanelId, string> = {
-  sources: "Sources",
+  strategies: "Strategies",
   chat: "Chat",
   studio: "Studio",
 };
@@ -41,6 +43,8 @@ const SIDE_MIN = 224;
 const SIDE = "minmax(14rem,1fr)";
 // Written as a track like the open ones (a length and a share), so the browser can ease a column between open and shut
 const SHUT = "minmax(3.5rem,0fr)";
+// The list holds only names, so it takes less than the studio
+const LIST = "minmax(14rem,0.7fr)";
 const MIDDLE = "minmax(22rem,1.85fr)";
 // The studio when something is open in it and needs the width to be read
 const ROOMY = "minmax(0,1.6fr)";
@@ -48,6 +52,8 @@ const ROOMY = "minmax(0,1.6fr)";
 const GAP = "1rem";
 const RAIL =
   "flex min-h-0 flex-1 flex-col items-center gap-1 overflow-y-auto pb-3 max-lg:hidden print:hidden";
+
+const LIST_CHOICES = ["open", "shut"] as const;
 
 // Narrower than this, the conversation and both sides don't fit, so only one side is open at a time
 const CRAMPED = "(max-width: 1279px)";
@@ -74,12 +80,11 @@ export const useStudio = () => useContext(StudioContext);
 type NotebookLayoutProps = {
   // The row under the app's header: what is open, and the one thing to do next
   title?: ReactNode;
-  sources?: ReactNode;
   // Brings its own header and scrolls itself
   chat: ReactNode;
   studio: ReactNode;
-  // True while there is nothing in the studio worth showing yet. It stays a strip until this turns false, and then slides open.
-  isStudioWaiting?: boolean;
+  // The one a phone opens on
+  initialTab?: PanelId;
 };
 
 // A panel's name and the button that shuts it to a strip, or opens it again
@@ -130,75 +135,64 @@ function PanelHeader({
   );
 }
 
-// The workspace everything about a strategy is done in: what it rests on, the conversation, and what has been made, side by side. Below
+// The workspace everything about a strategy is done in: the list of strategies, the conversation, and what has been made, side by side. Below
 // the width where the three fit, one at a time behind tabs. Each scrolls on its own, and the page itself doesn't.
 export function NotebookLayout({
   title,
-  sources,
   chat,
   studio,
-  isStudioWaiting = false,
+  initialTab = "studio",
 }: NotebookLayoutProps) {
-  const [tab, setTab] = useState<PanelId>("studio");
-  // Three panels at once is a lot to take in, so the sources start as a strip and the person opens them when they want them
-  const [isSourcesShut, setSourcesShut] = useState(true);
-  const [isStudioShut, setStudioShut] = useState(isStudioWaiting);
+  const [tab, setTab] = useState<PanelId>(initialTab);
   const isCramped = useMediaQuery(CRAMPED);
+  const [isStudioShut, setStudioShut] = useState(false);
+  // Where there is room, the list stays as the person left it from one strategy to the next
+  const [listChoice, setListChoice] = useStoredChoice(
+    "stocks:strategies-panel",
+    LIST_CHOICES,
+    "open"
+  );
+  // Where there is room for only one side, the list is shut until asked for, as the studio holds what was made
+  const [isListOpenCramped, setListOpenCramped] = useState(false);
+  const isListShut = isCramped ? !isListOpenCramped : listChoice === "shut";
 
   // Opening one side where there is room for only one shuts the other
-  const openSources = () => {
-    setSourcesShut(false);
-    if (isCramped) setStudioShut(true);
+  const openList = () => {
+    if (!isCramped) return setListChoice("open");
+    setListOpenCramped(true);
+    setStudioShut(true);
+  };
+  const shutList = () => {
+    if (!isCramped) return setListChoice("shut");
+    setListOpenCramped(false);
   };
   const openStudio = () => {
     setStudioShut(false);
-    if (isCramped) setSourcesShut(true);
+    setListOpenCramped(false);
   };
 
-  // What was waited for has been made: the studio slides open
-  const [wasWaiting, setWasWaiting] = useState(isStudioWaiting);
-  if (isStudioWaiting !== wasWaiting) {
-    setWasWaiting(isStudioWaiting);
-    if (!isStudioWaiting) openStudio();
-  }
-  // The window has narrowed with both sides open: the sources give way, as the studio holds what was made
-  if (isCramped && !isSourcesShut && !isStudioShut) setSourcesShut(true);
+  // The window has narrowed with both sides open: the list gives way
+  if (isCramped && !isListShut && !isStudioShut) setListOpenCramped(false);
   const [needsRoom, setNeedsRoom] = useState(true);
   const [headerSlot, setHeaderSlot] = useState<HTMLElement | null>(null);
-  const [sourcesRail, setSourcesRail] = useState<HTMLElement | null>(null);
   const [studioRail, setStudioRail] = useState<HTMLElement | null>(null);
-  const [sourcesWidth, setSourcesWidth] = useStoredNumber(
-    "stocks:sources-width"
-  );
+  const [listWidth, setListWidth] = useStoredNumber("stocks:strategies-width");
   const [studioWidth, setStudioWidth] = useStoredNumber("stocks:studio-width");
-  const sourcesRailContext = useMemo(
-    () => ({
-      slot: sourcesRail,
-      show: () => {
-        setSourcesShut(false);
-        if (isCramped) setStudioShut(true);
-      },
-    }),
-    [sourcesRail, isCramped]
-  );
   const studioRailContext = useMemo(
     () => ({
       slot: studioRail,
       show: () => {
         setStudioShut(false);
-        if (isCramped) setSourcesShut(true);
+        setListOpenCramped(false);
       },
     }),
-    [studioRail, isCramped]
+    [studioRail]
   );
   const studioContext = useMemo(
     () => ({ setNeedsRoom, headerSlot }),
     [headerSlot]
   );
-  const hasSources = Boolean(sources);
-  const tabs: PanelId[] = hasSources
-    ? ["sources", "chat", "studio"]
-    : ["chat", "studio"];
+  const tabs: PanelId[] = ["strategies", "chat", "studio"];
 
   // A button anywhere that asks the agent something takes the person to where the answer will be
   useEffect(() => {
@@ -212,23 +206,24 @@ export function NotebookLayout({
     const showStudio = () => {
       setTab("studio");
       setStudioShut(false);
-      if (isCramped) setSourcesShut(true);
+      setListOpenCramped(false);
     };
     window.addEventListener(SHOW_STUDIO_EVENT, showStudio);
     return () => window.removeEventListener(SHOW_STUDIO_EVENT, showStudio);
-  }, [isCramped]);
+  }, []);
 
   const getStudioColumn = () => {
     if (isStudioShut) return SHUT;
     if (studioWidth) return toDraggedColumn(studioWidth);
     return needsRoom ? ROOMY : SIDE;
   };
-  const getSourcesColumn = () => {
-    if (isSourcesShut) return SHUT;
-    return sourcesWidth ? toDraggedColumn(sourcesWidth) : SIDE;
+  const getListColumn = () => {
+    if (isListShut) return SHUT;
+    return listWidth ? toDraggedColumn(listWidth) : LIST;
   };
-  const left = hasSources ? [getSourcesColumn(), GAP] : [];
-  const columns = [...left, MIDDLE, GAP, getStudioColumn()].join(" ");
+  const columns = [getListColumn(), GAP, MIDDLE, GAP, getStudioColumn()].join(
+    " "
+  );
   // On a phone the tab says which panel is there
   const getPanelClass = (id: PanelId) =>
     cn(PANEL, tab !== id && "max-lg:hidden");
@@ -271,38 +266,36 @@ export function NotebookLayout({
           "in-data-dragging:transition-none motion-reduce:transition-none lg:transition-[grid-template-columns] lg:duration-300 lg:ease-in-out"
         )}
       >
-        {hasSources && (
-          <section
-            aria-label="Sources"
-            className={cn(getPanelClass("sources"), CARD, "print:hidden")}
-          >
-            <PanelHeader
-              id="sources"
-              isShut={isSourcesShut}
-              onToggle={() =>
-                isSourcesShut ? openSources() : setSourcesShut(true)
-              }
-            />
-            {isSourcesShut && <div ref={setSourcesRail} className={RAIL} />}
-            <div
-              className={cn(
-                "min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-3",
-                isSourcesShut && "lg:hidden"
-              )}
-            >
-              <RailContext value={sourcesRailContext}>{sources}</RailContext>
-            </div>
-          </section>
-        )}
-        {hasSources && (
-          <ResizeHandle
-            side="left"
-            label="Resize sources"
-            min={SIDE_MIN}
-            isDisabled={isSourcesShut}
-            onResize={setSourcesWidth}
+        <section
+          aria-label="Strategies"
+          className={cn(getPanelClass("strategies"), CARD, "print:hidden")}
+        >
+          <PanelHeader
+            id="strategies"
+            isShut={isListShut}
+            onToggle={() => (isListShut ? openList() : shutList())}
           />
-        )}
+          {isListShut && (
+            <div className={RAIL}>
+              <NewStrategyIcon />
+            </div>
+          )}
+          <div
+            className={cn(
+              "min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-3",
+              isListShut && "lg:hidden"
+            )}
+          >
+            <StrategyList />
+          </div>
+        </section>
+        <ResizeHandle
+          side="left"
+          label="Resize strategies"
+          min={SIDE_MIN}
+          isDisabled={isListShut}
+          onResize={setListWidth}
+        />
 
         <section
           aria-label="Chat"

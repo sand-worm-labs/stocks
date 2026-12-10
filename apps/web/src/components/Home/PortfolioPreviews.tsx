@@ -4,10 +4,9 @@ import { rankByValue } from "@/lib/portfolios/portfolio";
 import type { Portfolio } from "@/types/portfolios";
 import type { Session } from "@/types/session";
 
-import { NewPortfolioCard } from "./NewPortfolioCard";
 import { PortfolioPreviewCard } from "./PortfolioPreviewCard";
 
-const SHOWN = 5;
+const SHOWN = 6;
 
 export function PortfolioPreviews({
   portfolios,
@@ -17,10 +16,10 @@ export function PortfolioPreviews({
   mode: Session["network"]["mode"];
 }) {
   const ranked = rankByValue(portfolios);
-  const drafts = portfolios.filter(({ status }) => status === "draft").length;
+  const drafts = portfolios.filter(({ status }) => status === "draft");
   const meta = [
     formatCount(ranked.length, "live strategy"),
-    drafts ? formatCount(drafts, "draft") : "",
+    drafts.length ? formatCount(drafts.length, "draft") : "",
   ]
     .filter(Boolean)
     .join(" · ");
@@ -33,7 +32,7 @@ export function PortfolioPreviews({
         link={{ route: "portfolios", label: "See all →" }}
       />
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {ranked.slice(0, SHOWN).map((portfolio, index) => (
+        {[...ranked, ...drafts].slice(0, SHOWN).map((portfolio, index) => (
           <PortfolioPreviewCard
             key={portfolio.id}
             portfolio={portfolio}
@@ -41,7 +40,6 @@ export function PortfolioPreviews({
             mode={mode}
           />
         ))}
-        <NewPortfolioCard />
       </div>
     </section>
   );

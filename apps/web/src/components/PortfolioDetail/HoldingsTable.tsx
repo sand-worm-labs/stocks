@@ -22,8 +22,8 @@ import { cn } from "@/lib/utils";
 import type { Portfolio } from "@/types/portfolios";
 import type { Session } from "@/types/session";
 
-// Left out on a phone, where only what is held, what it is worth and the buttons fit
-const WIDE_ONLY = "max-md:hidden";
+// Left out where the studio is narrow, as on a phone: only what is held, what it is worth and the buttons fit
+const WIDE_ONLY = "@max-2xl:hidden";
 
 type HoldingsTableProps = {
   portfolio: Portfolio;
@@ -45,7 +45,8 @@ export function HoldingsTable({
   return (
     // The shared table draws its own border only in dark mode, so in light this one is given the same
     <div className="border-border-secondary overflow-hidden rounded-xl border dark:border-0">
-      <Table>
+      {/* Tighter where narrow, so Buy and Sell are never cut off */}
+      <Table className="@max-sm:[&_td]:px-2 @max-sm:[&_th]:px-2">
         <TableHeader>
           <TableRow>
             <TableHead>Token</TableHead>
@@ -60,7 +61,7 @@ export function HoldingsTable({
             <TableHead className="text-right">
               <span className="inline-flex items-center justify-end gap-2">
                 Trade{" "}
-                <span className="max-md:hidden">
+                <span className="@max-2xl:hidden">
                   <TradingModeBadge mode={mode} />
                 </span>
               </span>
@@ -110,10 +111,10 @@ export function HoldingsTable({
                       <Flash value={value}>
                         <Money value={value} />
                       </Flash>
-                      {/* The gain's own column is dropped on a phone, so it is said under the value */}
+                      {/* The gain's own column is dropped when narrow, so it is said under the value */}
                       <span
                         className={cn(
-                          "block text-xs md:hidden",
+                          "block text-xs @2xl:hidden",
                           TONE_TEXT_CLASSNAME[changeTone(gain)]
                         )}
                       >

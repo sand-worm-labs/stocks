@@ -24,7 +24,12 @@ export const PORTFOLIO_STATUS = {
     icon: PiChartLineUp,
     route: "portfolio",
   },
-  draft: { label: "Draft", tone: "warning", icon: PiHourglass, route: "rules" },
+  draft: {
+    label: "Draft",
+    tone: "warning",
+    icon: PiHourglass,
+    route: "portfolio",
+  },
   // Was trading and has been closed: everything sold and the cash taken out. It is kept to read.
   closed: {
     label: "Closed",
@@ -48,15 +53,25 @@ export const PORTFOLIO_PENDING_TEXT = {
 } as const satisfies Partial<Record<PortfolioStatus, string>>;
 
 export const DRAFT_STAGE = {
-  designing: { label: "Designing", detail: "Your AI is writing its rules" },
+  designing: {
+    label: "Designing",
+    detail: "Your AI is writing its rules",
+    action: "Watch",
+  },
   rules: {
     label: "Rules to confirm",
     detail: "Read the rules, then confirm them",
+    action: "Confirm rules",
   },
-  researching: { label: "Researching", detail: "The agent is working on it" },
+  researching: {
+    label: "Researching",
+    detail: "The agent is working on it",
+    action: "Watch",
+  },
   ready: {
     label: "Ready to buy",
     detail: "Review it, then buy.",
+    action: "Review",
   },
 } as const;
 

@@ -96,7 +96,7 @@ describe("the report taking its place when research is done", () => {
 describe("the rules after they are confirmed", () => {
   it("are the confirmed view, not the place they are set", () => {
     show({ stage: "researching", hasResult: false });
-    fireEvent.click(screen.getByRole("tab", { name: "Rules" }));
+    fireEvent.click(screen.getByRole("button", { name: "Rules" }));
     expect(screen.getByText("The confirmed rules")).toBeInTheDocument();
     expect(screen.queryByText("The rules")).not.toBeInTheDocument();
   });
@@ -105,7 +105,7 @@ describe("the rules after they are confirmed", () => {
 describe("the backtest tab with nothing in it yet", () => {
   it("says it is being waited for while the run goes, not that there is none", () => {
     show({ stage: "researching", hasResult: false });
-    fireEvent.click(screen.getByRole("tab", { name: "Backtest" }));
+    fireEvent.click(screen.getByRole("button", { name: "Backtest" }));
     expect(screen.getByText(/Waiting for the backtest/)).toBeInTheDocument();
     expect(screen.queryByText(/No backtest yet/)).not.toBeInTheDocument();
   });
@@ -151,7 +151,7 @@ describe("the tabs while the agent works", () => {
 
     addResearch();
 
-    expect(screen.getByRole("tabpanel", { name: "Research" })).toBeVisible();
+    expect(screen.getByRole("region", { name: "Research" })).toBeVisible();
   });
 
   it("stays on the rules once they have", () => {
@@ -161,7 +161,7 @@ describe("the tabs while the agent works", () => {
     addResearch();
 
     expect(screen.getByRole("button", { name: "A rule" })).toBeVisible();
-    expect(screen.queryByRole("tabpanel", { name: "Research" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Research" })).toBeNull();
   });
 
   it("doesn't take the person away from the chat they are reading", () => {

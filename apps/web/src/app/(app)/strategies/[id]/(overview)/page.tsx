@@ -40,7 +40,13 @@ export default async function PortfolioPage({
   if (!portfolio) notFound();
   // A new strategy is designed by the person's AI on this page while they watch, then becomes the draft to confirm
   if (portfolio.status === "draft" && portfolio.stage === "designing")
-    return <DesignStudio id={portfolio.id} brief={portfolio.brief} />;
+    return (
+      <DesignStudio
+        id={portfolio.id}
+        name={portfolio.name}
+        brief={portfolio.brief}
+      />
+    );
   if (portfolio.status === "draft")
     return <DraftWorkspace portfolio={portfolio} />;
 
@@ -112,7 +118,7 @@ export default async function PortfolioPage({
         mode={session.network.mode}
       />
       {own.funding?.mode === "testnet" && <RebalanceCard id={id} />}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 @2xl:grid-cols-2">
         <ExitsCard
           portfolio={portfolio}
           rules={rules}

@@ -115,7 +115,7 @@ export function StockPicker({
         )}
 
         {/* The list scrolls in here, so the page stays short however many stocks there are */}
-        <div className="h-[clamp(12rem,calc(100dvh-32rem),26rem)] overflow-y-auto max-md:h-[clamp(12rem,calc(100dvh-39rem),26rem)]">
+        <div className="h-[clamp(10rem,calc(100dvh-35rem),26rem)] overflow-y-auto max-md:h-[clamp(12rem,calc(100dvh-39rem),26rem)]">
           {view.isEmpty ? (
             <EmptyResults
               icon={PiMagnifyingGlass}

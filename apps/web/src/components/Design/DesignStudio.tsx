@@ -1,23 +1,55 @@
 "use client";
 
-import { FlowLayout } from "@/components/Flow/FlowLayout";
-import { Badge } from "@/components/ui/badge";
+import { useState } from "react";
+
+import { StockList } from "@/components/Research/StockList";
+import { NotebookLayout } from "@/components/Workspace/NotebookLayout";
+import { StudioTabs } from "@/components/Workspace/StudioTabs";
+import { UnwrittenHeader } from "@/components/Workspace/UnwrittenHeader";
+import {
+  DRAFT_STATUS,
+  STUDIO_SECTION,
+  toLockedSection,
+} from "@/constants/studio";
+import { type Tone } from "@/constants/tone";
 import { useDesign } from "@/hooks/use-design";
 
 import { DesignAgentPanel } from "./DesignAgentPanel";
-import { DesignCanvas } from "./DesignCanvas";
-import { TypedText } from "./TypedText";
+import { DesignRules } from "./DesignRules";
 
-type DesignStudioProps = { id: string; brief: string };
+type DesignStudioProps = { id: string; name: string; brief: string };
 
-/// A new strategy while the person's AI designs it: the page starts blank, the agent slides in beside it, and the name and each rule land as
-/// it writes them. Laid out as the strategy it becomes, so when it is done the page turns into the rules to confirm without moving.
-export function DesignStudio({ id, brief }: DesignStudioProps) {
+const DESIGNING: { label: string; tone: Tone } = {
+  label: "Designing",
+  tone: "info",
+};
+// There is nothing to open in these until the rules are written
+const LOCKED = [
+  STUDIO_SECTION.research,
+  STUDIO_SECTION.backtest,
+  STUDIO_SECTION.report,
+  STUDIO_SECTION.sources,
+].map(toLockedSection);
+
+/// A new strategy while the person's AI designs it: the same workspace as the draft it becomes, with the name and each rule landing as the
+/// AI writes them.
+export function DesignStudio({ id, name, brief }: DesignStudioProps) {
   const { design, retry, stop } = useDesign(id);
+  const [section, setSection] = useState<string | null>(
+    STUDIO_SECTION.rules.id
+  );
+  const symbols = design.stocks?.symbols ?? [];
 
   return (
-    <FlowLayout
-      aside={
+    <NotebookLayout
+      title={
+        <UnwrittenHeader
+          id={id}
+          name={design.name ?? name}
+          status={design.phase === "done" ? DRAFT_STATUS : DESIGNING}
+        />
+      }
+      chat={
         <DesignAgentPanel
           brief={brief}
           design={design}
@@ -25,41 +57,24 @@ export function DesignStudio({ id, brief }: DesignStudioProps) {
           onStop={stop}
         />
       }
-    >
-      <div className="flex flex-col gap-6">
-        <header className="flex max-w-2xl flex-col gap-2">
-          <Badge className="w-fit gap-2 px-3 py-1">
-            <span
-              aria-hidden="true"
-              className="size-1.5 animate-pulse rounded-full bg-violet-500"
-            />
-            {design.phase === "done" ? "Draft" : "Designing"}
-          </Badge>
-          <h1 className="min-h-10 text-2xl font-medium md:text-[32px] md:leading-10">
-            {design.name ? (
-              <TypedText text={design.name} />
-            ) : (
-              <span
-                aria-label="Naming it"
-                className="skeleton inline-block h-8 w-72 max-w-full rounded-lg align-middle"
-              />
-            )}
-          </h1>
-          <p className="text-ink-400 text-sm">&ldquo;{brief}&rdquo;</p>
-        </header>
-
-        <section aria-label="Rules" className="flex flex-col gap-3">
-          <div className="flex items-baseline justify-between gap-3">
-            <h2 className="text-lg font-medium">Rules</h2>
-            <span className="text-ink-400 text-sm">
-              {design.phase === "done"
-                ? "Written. Read them, then confirm."
-                : "Your AI is writing them…"}
-            </span>
-          </div>
-          <DesignCanvas design={design} />
-        </section>
-      </div>
-    </FlowLayout>
+      studio={
+        <StudioTabs
+          current={section}
+          onChange={setSection}
+          sections={[
+            {
+              ...STUDIO_SECTION.rules,
+              content: <DesignRules design={design} />,
+            },
+            {
+              ...STUDIO_SECTION.stocks,
+              isLocked: !symbols.length,
+              content: <StockList symbols={symbols} />,
+            },
+            ...LOCKED,
+          ]}
+        />
+      }
+    />
   );
 }

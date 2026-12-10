@@ -165,8 +165,12 @@ export function assembleDesign(
     by: draft.by,
     include: draft.include,
     avoid: draft.avoid,
-    symbols: chosen.map(({ symbol }) => symbol),
+    // What was found for the ask, whether the AI chose it or its words did: none means Base really has nothing for it
+    symbols,
   };
+  // A note written by an AI that chose nothing says Base has nothing, which isn't so once its words have found stocks
+  const isNoteOutdated = draft.by === "ai" && !chosen.length && symbols.length;
+  const note = isNoteOutdated ? undefined : draft.note;
   const coverage =
     draft.by === "ai"
       ? describeDesignCoverage({ focus, symbols, market, maxShare })
@@ -190,7 +194,7 @@ export function assembleDesign(
       { label: "Benchmark", value: BENCHMARK },
     ],
     // Said plainly where the rules are read, so nobody finds out from the results that the stocks they named weren't the ones tested
-    assumption: [draft.note, coverage.headline && `${coverage.headline}.`]
+    assumption: [note, coverage.headline && `${coverage.headline}.`]
       .filter(Boolean)
       .join(" "),
   };

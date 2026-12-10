@@ -7,22 +7,29 @@ import { NetworkFollowsWallet } from "@/components/scaffold-eth/NetworkFollowsWa
 import { AppShell } from "@/components/Shell/AppShell";
 import { ProductTour } from "@/components/Tour/ProductTour";
 import { Toaster } from "@/components/ui/sonner";
+import { StrategyListProvider } from "@/components/Workspace/StrategyListContext";
 import { TICKER_TOKENS } from "@/constants/markets";
 import { getActivity } from "@/lib/activity/source";
 import { getAllPoolQuotes } from "@/lib/markets/pools";
 import { getBaseTokens } from "@/lib/markets/tokens";
 import { toNotifications } from "@/lib/notifications/notifications";
 import { getNotificationState } from "@/lib/notifications/source";
+import { getPortfolios } from "@/lib/portfolios/source";
 import { getMarketFeedUrl } from "@/lib/realtime/url";
 import { getSession } from "@/lib/session/source";
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
-  const [session, tokens, activity, notificationState] = await Promise.all([
-    getSession(),
-    getBaseTokens(),
-    getActivity(),
-    getNotificationState(),
-  ]);
+  const [session, tokens, activity, notificationState, portfolios] =
+    await Promise.all([
+      getSession(),
+      getBaseTokens(),
+      getActivity(),
+      getNotificationState(),
+      getPortfolios(),
+    ]);
+  const strategies = portfolios
+    .toSorted((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .map(({ id, name, status }) => ({ id, name, status }));
   const pools = await getAllPoolQuotes(tokens.map(({ address }) => address));
 
   return (
@@ -46,7 +53,9 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
           />
         }
       >
-        {children}
+        <StrategyListProvider strategies={strategies}>
+          {children}
+        </StrategyListProvider>
       </AppShell>
       <ProductTour initiallyOpen={session.welcomePending} />
       <NetworkFollowsWallet />

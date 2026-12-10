@@ -2,8 +2,10 @@ import type { ReactNode } from "react";
 import {
   PiChartLineUp,
   PiChatCircle,
+  PiCoins,
   PiFileText,
   PiGlobe,
+  PiListBullets,
   PiListChecks,
   PiNotebook,
   PiSquaresFour,
@@ -28,10 +30,10 @@ export type TourStep = {
 
 const WORKSPACE: TourPart[] = [
   {
-    icon: PiGlobe,
+    icon: PiListBullets,
     tint: "text-sky-500",
-    label: "Sources",
-    note: "What it rests on, and web search",
+    label: "Strategies",
+    note: "Every one you've made, and a new one",
   },
   {
     icon: PiChatCircle,
@@ -43,7 +45,7 @@ const WORKSPACE: TourPart[] = [
     icon: PiSquaresFour,
     tint: "text-amber-500",
     label: "Studio",
-    note: "Rules, research and results",
+    note: "Rules, results, stocks and sources",
   },
 ];
 
@@ -72,6 +74,18 @@ const STUDIO: TourPart[] = [
     tint: "text-amber-500",
     label: "Report",
     note: "The verdict, before you trade",
+  },
+  {
+    icon: PiCoins,
+    tint: "text-rose-500",
+    label: "Stocks",
+    note: "What it's about, to research one",
+  },
+  {
+    icon: PiGlobe,
+    tint: "text-teal-500",
+    label: "Sources",
+    note: "Pages read, and web search",
   },
 ];
 
@@ -133,7 +147,7 @@ export const TOUR_STEPS: TourStep[] = [
     route: "/strategies",
     target: "nav-portfolios",
     title: "Your strategies and your money",
-    text: "Every strategy is kept under Strategies. Once one is trading it has Overview, Rules, Activity and Results tabs. Portfolio adds up your money and every stock you hold.",
+    text: "Every strategy is kept under Strategies, and listed beside the one you are in. Once one is trading, its Studio has Overview and Activity too. Portfolio adds up your money and every stock you hold.",
   },
   {
     id: "activity",

@@ -19,8 +19,6 @@ const LEGEND_ROWS = 7;
 
 const BOXES = 6;
 
-const DRAFTS = 4;
-
 const STOCKS = 6;
 
 const ACTIVITY = 4;
@@ -227,24 +225,6 @@ export function HomeSkeleton() {
               <BoxSkeleton key={i} />
             ))}
           </div>
-        </section>
-        <section className="flex flex-col gap-3">
-          <SectionHeader title="Continue" />
-          <Card>
-            {Array.from({ length: DRAFTS }, (_, i) => (
-              <div
-                key={i}
-                className="border-border-secondary dark:border-border-tertiary flex items-center gap-3 border-t p-4 first:border-t-0"
-              >
-                <Skeleton className="size-9 flex-none rounded-xl" />
-                <div className="flex min-w-0 flex-1 flex-col">
-                  <SkeletonText lineHeight={24} className="w-44" />
-                  <SkeletonText lineHeight={20} className="w-72 max-w-full" />
-                </div>
-                <SkeletonText lineHeight={20} className="w-20" />
-              </div>
-            ))}
-          </Card>
         </section>
       </HomeLayout>
     </div>

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { PiCaretLeft, PiCircleNotch, PiPlus } from "react-icons/pi";
+import { PiCircleNotch, PiPlus } from "react-icons/pi";
 
 import { AppLink } from "@/components/AppLink/AppLink";
 
@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import type { WorkspacePhase } from "@/types/ui";
 
 import { EditableName } from "./EditableName";
+import { StrategiesCrumb } from "./StrategiesCrumb";
 
 const MAIN_BUTTON = buttonVariants({
   intent: "dark",
@@ -27,7 +28,8 @@ const SECOND_BUTTON = buttonVariants({
 });
 
 type DraftHeaderProps = {
-  id: string;
+  // None on the page that starts one
+  id?: string;
   name: string;
   // A strategy the person made, which can be renamed and managed
   isReal: boolean;
@@ -83,20 +85,8 @@ export function DraftHeader({
     <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 lg:flex-nowrap">
       {/* Where it is and what it is called on one line: the idea behind it is read under Sources */}
       <div className="flex w-full min-w-0 items-center gap-x-3 sm:w-auto sm:flex-wrap sm:gap-y-1 lg:flex-nowrap [&_button]:min-w-0 [&_h1]:truncate [&_h1]:text-xl [&_h1]:leading-7 [&_input]:text-xl [&_input]:leading-7">
-        <p className="text-ink-400 flex flex-none items-center gap-3 text-sm">
-          <AppLink
-            route="portfolios"
-            className="hover:text-ink-100 transition-colors max-sm:-m-2 max-sm:p-2"
-          >
-            {/* On a phone an arrow back, so the name has the row */}
-            <PiCaretLeft aria-hidden="true" size={18} className="sm:hidden" />
-            <span className="max-sm:sr-only">Strategies</span>
-          </AppLink>
-          <span aria-hidden="true" className="max-sm:hidden">
-            /
-          </span>
-        </p>
-        {isReal ? (
+        <StrategiesCrumb />
+        {isReal && id ? (
           <EditableName id={id} name={name} />
         ) : (
           <h1 className="font-medium">{name}</h1>
@@ -113,13 +103,15 @@ export function DraftHeader({
         {isStatusWithActions && (
           <StatusBadge status={status} className="mr-auto sm:hidden" />
         )}
-        <AppLink
-          route="newPortfolio"
-          className="hover:bg-hover-bg flex h-9 items-center gap-2 rounded-full px-3 text-sm font-medium whitespace-nowrap max-xl:hidden"
-        >
-          <PiPlus aria-hidden="true" size={16} />
-          New strategy
-        </AppLink>
+        {id && (
+          <AppLink
+            route="newPortfolio"
+            className="hover:bg-hover-bg flex h-9 items-center gap-2 rounded-full px-3 text-sm font-medium whitespace-nowrap max-xl:hidden"
+          >
+            <PiPlus aria-hidden="true" size={16} />
+            New strategy
+          </AppLink>
+        )}
         {phase === "rules" && (
           <button
             type="button"
@@ -155,7 +147,7 @@ export function DraftHeader({
           </button>
         )}
         {actions}
-        {isReal && phase !== "researching" && (
+        {isReal && id && phase !== "researching" && (
           <StrategyManage id={id} name={name} status="draft" isIconOnly />
         )}
       </div>

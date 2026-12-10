@@ -10,17 +10,17 @@ import {
   useRef,
   useState,
 } from "react";
-import {
-  PiChartLineUp,
-  PiFileText,
-  PiListChecks,
-  PiNotebook,
-} from "react-icons/pi";
 import { toast } from "sonner";
 
 import { StrategyNotebook } from "@/components/Notebook/StrategyNotebook";
+import { StockList } from "@/components/Research/StockList";
 
 import { RESEARCH_EVENT } from "@/constants/research";
+import {
+  BACKTEST_LABEL,
+  DRAFT_STATUS,
+  STUDIO_SECTION,
+} from "@/constants/studio";
 import { type Tone } from "@/constants/tone";
 import { OPEN_BUY_EVENT } from "@/constants/trade";
 import { useIdeaCoverage } from "@/hooks/use-idea-coverage";
@@ -48,7 +48,7 @@ import { StudioTabs } from "./StudioTabs";
 import { CoverContext } from "./WorkspaceCover";
 
 const STATUS: Record<WorkspacePhase, { label: string; tone: Tone }> = {
-  rules: { label: "Draft", tone: "warning" },
+  rules: DRAFT_STATUS,
   researching: { label: "Researching", tone: "info" },
   ready: { label: "Results ready", tone: "positive" },
 };
@@ -277,6 +277,8 @@ export function ModelWorkspace({
       />
     );
 
+  const symbols = stocks ?? [];
+
   const rulesSection = (
     <div
       className="flex flex-col gap-4"
@@ -344,8 +346,6 @@ export function ModelWorkspace({
   return (
     <DraftFlowProvider value={{ skip, busy: skipping }}>
       <NotebookLayout
-        // The studio waits for the report: until the research is done the conversation has the room
-        isStudioWaiting={phase !== "ready"}
         title={
           <DraftHeader
             id={id}
@@ -356,7 +356,7 @@ export function ModelWorkspace({
               phase === "researching" && isStopped ? STOPPED : STATUS[phase]
             }
             confirm={{
-              label: "Run backtest",
+              label: BACKTEST_LABEL,
               onConfirm: confirm,
               isBusy: confirming,
               isBlocked: !hasStocks || !hasBudget,
@@ -375,13 +375,6 @@ export function ModelWorkspace({
             actions={phase === "ready" && (isReportShown || real) && buy}
           />
         }
-        sources={
-          <SourcesPanel
-            strategyId={real ? id : undefined}
-            stocks={stocks}
-            isResearching={phase === "researching"}
-          />
-        }
         chat={
           <div className="flex h-full min-h-0 flex-col">
             {progress && (
@@ -391,7 +384,7 @@ export function ModelWorkspace({
             )}
             <div className="min-h-0 flex-1">
               <CoverContext
-                value={{ title: name, summary: brief, stocks: stocks ?? [] }}
+                value={{ title: name, summary: brief, stocks: symbols }}
               >
                 <OpenResearchContext value={researchInStudio}>
                   <Fragment key={phase}>{agents[phase]}</Fragment>
@@ -406,17 +399,11 @@ export function ModelWorkspace({
             onChange={openSection}
             sections={[
               {
-                id: "rules",
-                label: "Rules",
-                icon: PiListChecks,
-                tint: "text-violet-500",
+                ...STUDIO_SECTION.rules,
                 content: rulesSection,
               },
               {
-                id: "research",
-                label: "Research",
-                icon: PiNotebook,
-                tint: "text-sky-500",
+                ...STUDIO_SECTION.research,
                 made: hasResearch
                   ? {
                       title: "Research notebook",
@@ -426,10 +413,7 @@ export function ModelWorkspace({
                 content: researchSection,
               },
               {
-                id: "backtest",
-                label: "Backtest",
-                icon: PiChartLineUp,
-                tint: "text-emerald-500",
+                ...STUDIO_SECTION.backtest,
                 made:
                   isReportShown && backtest
                     ? { title: "Backtest", detail: "On past prices" }
@@ -442,15 +426,43 @@ export function ModelWorkspace({
                   ),
               },
               {
-                id: "report",
-                label: "Report",
-                icon: PiFileText,
-                tint: "text-amber-500",
+                ...STUDIO_SECTION.report,
                 isLocked: !isReportShown,
                 made: isReportShown
                   ? { title: "Report", detail: "Results ready" }
                   : undefined,
                 content: isReportShown ? reportSection : null,
+              },
+              {
+                ...STUDIO_SECTION.stocks,
+                made: symbols.length
+                  ? {
+                      title: STUDIO_SECTION.stocks.label,
+                      detail: formatCount(symbols.length, "stock"),
+                    }
+                  : undefined,
+                content: symbols.length ? (
+                  <StockList symbols={symbols} />
+                ) : (
+                  <p className="text-ink-400 py-10 text-center text-sm">
+                    No stocks yet. Say what to invest in.
+                  </p>
+                ),
+              },
+              {
+                ...STUDIO_SECTION.sources,
+                made: pageCount
+                  ? {
+                      title: STUDIO_SECTION.sources.label,
+                      detail: formatCount(pageCount, "web page"),
+                    }
+                  : undefined,
+                content: (
+                  <SourcesPanel
+                    strategyId={real ? id : undefined}
+                    isResearching={phase === "researching"}
+                  />
+                ),
               },
             ]}
           />

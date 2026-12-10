@@ -29,13 +29,6 @@ export async function QuickBuyWorkspace({
   return (
     <FlowLayout
       aside={<AgentWorkspace script={script} strategyId={portfolio.id} />}
-      sources={
-        <SourcesPanel
-          strategyId={portfolio.id}
-          idea={portfolio.brief}
-          stocks={listStrategySymbols(own.strategy)}
-        />
-      }
     >
       <div className="flex flex-col gap-6">
         <PortfolioBreadcrumb name={portfolio.name} />
@@ -56,6 +49,18 @@ export async function QuickBuyWorkspace({
               portfolio={portfolio}
               strategy={own.strategy}
               initial={own.rules}
+            />
+          </div>
+        </details>
+        <details>
+          <summary className="text-ink-400 hover:text-ink-100 cursor-pointer text-sm font-medium">
+            Stocks and sources
+          </summary>
+          <div className="pt-3">
+            <SourcesPanel
+              strategyId={portfolio.id}
+              idea={portfolio.brief}
+              stocks={listStrategySymbols(own.strategy)}
             />
           </div>
         </details>

@@ -1,4 +1,3 @@
-import { DRAFT_STAGE } from "@/constants/portfolio";
 import { getActivity } from "@/lib/activity/source";
 import { getBenchmarks } from "@/lib/benchmarks/source";
 import { getStocks } from "@/lib/markets/source";
@@ -15,7 +14,7 @@ import { getPortfolios } from "@/lib/portfolios/source";
 import { findMaxWeight } from "@/lib/rules/readings";
 import { getRules } from "@/lib/rules/source";
 
-import type { AttentionItem, LiveStock } from "@/types/home";
+import type { LiveStock } from "@/types/home";
 import type { Stock } from "@/types/markets";
 
 const POPULAR_COUNT = 5;
@@ -59,16 +58,6 @@ export async function getHome() {
     : 1;
 
   return {
-    attention: portfolios
-      .filter(({ status }) => status === "draft")
-      .map(
-        ({ id, name, stage }): AttentionItem => ({
-          id,
-          title: name,
-          detail: DRAFT_STAGE[stage ?? "rules"].detail,
-          action: { label: "Continue", route: "portfolio", slug: id },
-        })
-      ),
     portfolios,
     chart,
     activity: portfolios.length ? activity.slice(0, 4) : [],

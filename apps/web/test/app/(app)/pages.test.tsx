@@ -167,7 +167,6 @@ describe("app screens", () => {
     expect(html).toContain("Total value");
     expect(html).toContain("Held in stocks");
     expect(html).toContain("By strategy");
-    expect(html).toContain("Continue");
     expect(html).toContain("What the agent did");
   });
 

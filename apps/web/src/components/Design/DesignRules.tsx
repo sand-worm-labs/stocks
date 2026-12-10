@@ -6,10 +6,6 @@ import type { DesignState } from "@/types/design";
 
 import { DesignRuleCard, RuleSlot } from "./DesignRuleCard";
 
-// The dotted ground the design is drawn on, the same as the rules diagram it becomes
-const CANVAS =
-  "border-border-secondary dark:border-border-tertiary relative flex min-h-[26rem] flex-col gap-5 rounded-2xl border p-5 [background-image:radial-gradient(var(--color-border)_1px,transparent_1px)] [background-size:16px_16px]";
-
 function FocusRow({ focus }: { focus: NonNullable<DesignState["focus"]> }) {
   const chips = [
     { label: "Goal", value: focus.goal },
@@ -71,20 +67,18 @@ function ChosenStocks({
   );
 }
 
-/// The space the AI fills while the person watches: blank at first, then what the strategy is for, then each rule as it is added, then its
-/// note. Where the next rule will land is held while it is still writing.
-export function DesignCanvas({ design }: { design: DesignState }) {
+/// What the AI has written so far: what the strategy is for, its stocks, each rule as it is added, then its note. Where the next rule will
+/// land is held while it is still writing.
+export function DesignRules({ design }: { design: DesignState }) {
   const { findings, focus, stocks, rules, note, fallback, phase } = design;
   const isWriting = phase === "starting" || phase === "designing";
-  const isEmpty = !findings.length && !focus && !rules.length;
 
   return (
-    <div className={CANVAS} aria-live="polite" aria-busy={isWriting}>
-      {isEmpty && isWriting && (
-        <p className="text-ink-400 animate-fade-up m-auto text-sm">
-          Your strategy will take shape here
-        </p>
-      )}
+    <div
+      className="flex flex-col gap-5"
+      aria-live="polite"
+      aria-busy={isWriting}
+    >
       {fallback && (
         <p className="animate-fade-up text-ink-400 flex items-center gap-2 text-[13px]">
           <PiWarningCircle aria-hidden="true" className="flex-none" />
@@ -94,12 +88,12 @@ export function DesignCanvas({ design }: { design: DesignState }) {
       <ResearchFindings findings={findings} />
       {focus && <FocusRow focus={focus} />}
       {stocks && <ChosenStocks stocks={stocks} />}
-      {(rules.length > 0 || (focus && isWriting)) && (
+      {(rules.length > 0 || isWriting) && (
         <ol aria-label="Rules" className="flex flex-col gap-2.5">
           {rules.map(({ rule, label }) => (
             <DesignRuleCard key={label} rule={rule} label={label} />
           ))}
-          {isWriting && focus && <RuleSlot />}
+          {isWriting && <RuleSlot />}
         </ol>
       )}
       {note && (

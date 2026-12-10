@@ -3,7 +3,6 @@ import type { Metadata } from "next";
 import { HoldingsEmpty } from "@/components/Holdings/HoldingsEmpty";
 import { HoldingsSection } from "@/components/Holdings/HoldingsSection";
 import { ActivityFeed } from "@/components/Home/ActivityFeed";
-import { AttentionList } from "@/components/Home/AttentionList";
 import { HomeLayout } from "@/components/Home/HomeLayout";
 import { HomeSummaryLive } from "@/components/Home/HomeSummaryLive";
 import { PortfolioPreviewsLive } from "@/components/Home/PortfolioPreviewsLive";
@@ -80,7 +79,6 @@ export default async function PortfolioPage({
               addresses={home.addresses}
               mode={network.mode}
             />
-            <AttentionList items={home.attention} />
           </>
         )}
       </HomeLayout>

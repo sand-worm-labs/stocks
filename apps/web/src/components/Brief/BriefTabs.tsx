@@ -80,15 +80,16 @@ export function BriefTabs({ orb, panels }: BriefTabsProps) {
       <div className="flex flex-col items-center gap-6 pt-4">
         {/* The list on the other tab needs the height, so that its way on is on screen without scrolling */}
         <div className={cn(current !== "brief" && "hidden")}>{orb}</div>
-        <h1
+        {/* Sized to the panel it is in, not the window. The page's heading is the strategy's name above. */}
+        <h2
           key={current}
           className={cn(
             displayFont.className,
-            "animate-fade-up text-center text-[40px] leading-[44px] font-normal tracking-tight text-balance [-webkit-text-stroke:1px_currentColor] md:text-[56px] md:leading-[60px] md:[-webkit-text-stroke:1.5px_currentColor]"
+            "animate-fade-up text-center text-[40px] leading-[44px] font-normal tracking-tight text-balance [-webkit-text-stroke:1px_currentColor] @3xl:text-[56px] @3xl:leading-[60px] @3xl:[-webkit-text-stroke:1.5px_currentColor]"
           )}
         >
           {title}
-        </h1>
+        </h2>
       </div>
 
       <nav

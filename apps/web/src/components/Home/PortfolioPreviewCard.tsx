@@ -5,7 +5,7 @@ import { PortfolioStatusBadge } from "@/components/Portfolios/PortfolioStatusBad
 import { StockAvatar } from "@/components/StockAvatar/StockAvatar";
 import { TradingModeBadge } from "@/components/Trading/TradingModeBadge";
 import { CARD_SURFACE, CARD_TINTS } from "@/constants/cards";
-import { PORTFOLIO_STATUS } from "@/constants/portfolio";
+import { DRAFT_STAGE } from "@/constants/portfolio";
 import { TONE_TEXT_CLASSNAME } from "@/constants/tone";
 import { formatDay } from "@/lib/dates";
 import { formatPercent } from "@/lib/format";
@@ -32,7 +32,7 @@ export function PortfolioPreviewCard({
 
   return (
     <AppLink
-      route={PORTFOLIO_STATUS[status].route}
+      route="portfolio"
       slug={portfolio.id}
       className={cn(
         CARD_SURFACE,
@@ -87,7 +87,7 @@ export function PortfolioPreviewCard({
         {isBought && <TradingModeBadge mode={mode} long />}
         {!isBought && (
           <span className="text-primary flex-none text-sm font-medium">
-            Confirm rules →
+            {DRAFT_STAGE[portfolio.stage ?? "rules"].action} →
           </span>
         )}
       </div>

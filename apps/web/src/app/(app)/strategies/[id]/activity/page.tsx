@@ -54,7 +54,7 @@ export default async function PortfolioActivityPage({
 
   return (
     <>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 @md:grid-cols-3">
         {stats.map(({ label, value, usdc }, i) => (
           <Card
             key={label}

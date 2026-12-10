@@ -1,8 +1,8 @@
 import { BriefOrb } from "@/components/Brief/BriefOrb";
 import { BriefTabs } from "@/components/Brief/BriefTabs";
 import { BriefWorkspace } from "@/components/Brief/BriefWorkspace";
+import { StartStudio } from "@/components/Brief/StartStudio";
 import { StockShortcuts } from "@/components/Brief/StockShortcuts";
-import { FlowLayout } from "@/components/Flow/FlowLayout";
 import { StockPicker } from "@/components/StockPicker/StockPicker";
 import { getBriefDraft } from "@/lib/brief/source";
 import { compareLiquidity } from "@/lib/markets/filter";
@@ -44,10 +44,8 @@ export async function StartPage({ briefText, briefKey }: StartPageProps) {
   );
 
   return (
-    <div className="relative mx-auto w-full max-w-[820px]">
-      <FlowLayout>
-        <BriefTabs orb={<BriefOrb />} panels={{ brief, stockPicker }} />
-      </FlowLayout>
-    </div>
+    <StartStudio>
+      <BriefTabs orb={<BriefOrb />} panels={{ brief, stockPicker }} />
+    </StartStudio>
   );
 }

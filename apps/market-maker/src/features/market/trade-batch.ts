@@ -1,4 +1,5 @@
-import { maxUint256, type Address } from "viem";
+import { formatEther, maxUint256, type Address } from "viem";
+import { log } from "../../common/log.js";
 import type { MarketConfig } from "../../core/config/market.config.js";
 import {
   accountOf,
@@ -33,6 +34,12 @@ export async function tradeBatch(
   if (goals.length === 0) return 0;
 
   const me = accountOf(chain);
+  // Trading stops at the reserve and starts again as faucet ETH arrives, so the wallet never runs dry
+  const balance = await reader.getBalance({ address: me });
+  if (balance < config.gasReserve) {
+    log(`${formatEther(balance)} ETH left, under the reserve: not trading`);
+    return 0;
+  }
   const needs = needsOf(config, goals);
   await mintWhatIsMissing(trading, needs, me);
   await approveRouterSpending(trading, needs, me);

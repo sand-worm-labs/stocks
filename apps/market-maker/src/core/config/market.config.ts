@@ -1,4 +1,4 @@
-import { zeroAddress, type Address, type Hex } from "viem";
+import { parseEther, zeroAddress, type Address, type Hex } from "viem";
 import { z } from "zod";
 import { addressSchema, bytes32Schema } from "../../common/address.js";
 
@@ -35,6 +35,10 @@ const configSchema = z.object({
   KEEP_MIN_TRADES: z.coerce.number().int().positive().default(1),
   KEEP_MAX_TRADES: z.coerce.number().int().positive().default(6),
   KEEP_SETTLE_TICKS: z.coerce.number().int().min(0).default(2),
+  GAS_RESERVE_ETH: z
+    .string()
+    .regex(/^\d+(\.\d+)?$/)
+    .default("0.003"),
   REPORT_SECONDS: z.coerce.number().int().positive().default(300),
   REPORT_FILE: z.string().default("market-report.json"),
   CREATE_AGAIN_SECONDS: z.coerce.number().int().positive().default(21_600),
@@ -66,6 +70,7 @@ export type MarketConfig = {
   minTrades: number;
   maxTrades: number;
   settleTicks: number;
+  gasReserve: bigint;
   checkTolerancePercent: number;
   reportSeconds: number;
   reportFile: string;
@@ -120,6 +125,7 @@ const readKeeperSettings = (parsed: Env) => ({
   minTrades: Math.min(parsed.KEEP_MIN_TRADES, parsed.KEEP_MAX_TRADES),
   maxTrades: parsed.KEEP_MAX_TRADES,
   settleTicks: parsed.KEEP_SETTLE_TICKS,
+  gasReserve: parseEther(parsed.GAS_RESERVE_ETH),
 });
 
 // How often it reports, and how much it trades just to look alive

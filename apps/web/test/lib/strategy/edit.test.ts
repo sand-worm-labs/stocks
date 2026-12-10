@@ -4,10 +4,10 @@ import {
   addChild,
   canRemove,
   createBlock,
+  listStrategySymbols,
   removeAt,
   setFilter,
   setShare,
-  listStrategySymbols,
 } from "@/lib/strategy/edit";
 import { strategySchema } from "@/lib/strategy/schema";
 import type { Strategy } from "@/types/strategy";

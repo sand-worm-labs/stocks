@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  isReady,
   computeReadyAt,
+  isReady,
   waitText,
 } from "@/utils/scaffold-eth/claim-status";
 

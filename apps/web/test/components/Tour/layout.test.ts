@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { place, computeSpotlight } from "@/components/Tour/layout";
+import { computeSpotlight, place } from "@/components/Tour/layout";
 import { GAP, MARGIN, PAD } from "@/constants/components/tour/product-tour";
 
 const view = { width: 1000, height: 800 };

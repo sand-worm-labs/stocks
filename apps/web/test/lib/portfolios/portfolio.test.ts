@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  listExposure,
-  listHeldSymbols,
   computePortfolioValue,
   describeStatus,
+  listExposure,
+  listHeldSymbols,
 } from "@/lib/portfolios/portfolio";
 import type { Portfolio } from "@/types/portfolios";
 

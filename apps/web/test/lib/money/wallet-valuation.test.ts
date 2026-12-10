@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  buildWalletHistory,
   computeReturns,
   sumLines,
-  buildWalletHistory,
 } from "@/lib/money/history";
 import { changeOver, computeProfit } from "@/lib/money/performance";
 import { markToMarket } from "@/lib/money/valuation";

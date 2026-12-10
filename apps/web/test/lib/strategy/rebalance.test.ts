@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 import { runBacktest } from "@/lib/strategy/backtest";
 import {
   createBlock,
-  setRebalance,
   listStrategySymbols,
+  setRebalance,
 } from "@/lib/strategy/edit";
 import { evaluate, listSymbols } from "@/lib/strategy/evaluate";
 import { explainStrategy } from "@/lib/strategy/explain";

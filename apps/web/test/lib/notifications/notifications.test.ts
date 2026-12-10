@@ -2,18 +2,18 @@ import { describe, expect, it } from "vitest";
 
 import {
   archiveNotification,
-  listArchived,
   archiveReadItems,
+  countUnread,
+  listArchived,
   listInbox,
   markAllRead,
   markRead,
   NO_NOTIFICATION_STATE,
-  toNotifications,
   type NotificationState,
   parseNotificationState,
-  serializeNotificationState,
   restoreOne,
-  countUnread,
+  serializeNotificationState,
+  toNotifications,
 } from "@/lib/notifications/notifications";
 import type { Activity } from "@/types/activity";
 

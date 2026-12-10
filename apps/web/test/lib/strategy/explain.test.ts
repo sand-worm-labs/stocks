@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  explainStrategy,
   describeRuleCondition,
+  explainStrategy,
   listTerms,
 } from "@/lib/strategy/explain";
 import { getStrategy } from "@/lib/strategy/source";

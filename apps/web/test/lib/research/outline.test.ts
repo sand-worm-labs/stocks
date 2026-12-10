@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  toBlockLink,
-  SECTION_IDS,
   getSectionNumber,
+  SECTION_IDS,
+  toBlockLink,
 } from "@/lib/research/outline";
 import {
   SECTION_IDS as appSections,

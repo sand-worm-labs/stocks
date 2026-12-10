@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 
 import {
   buildDepositLines,
-  LedgerError,
-  getLedger,
-  computePositions,
   buildSaleLines,
+  computePositions,
+  getLedger,
+  LedgerError,
   withdrawLine,
   withLines,
 } from "@/lib/money/ledger";

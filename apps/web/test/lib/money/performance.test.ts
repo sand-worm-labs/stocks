@@ -2,11 +2,11 @@ import { describe, expect, it } from "vitest";
 
 import {
   changeOver,
-  returnOnDeposit,
   computeWeekValue,
+  returnOnDeposit,
   valueOverWeek,
 } from "@/lib/money/performance";
-import { isLive, computePortfolioValue } from "@/lib/portfolios/portfolio";
+import { computePortfolioValue, isLive } from "@/lib/portfolios/portfolio";
 import { getPortfolios } from "@/lib/portfolios/source";
 
 // These tests are about the made-up strategies, which a person only gets when they ask for them in Settings

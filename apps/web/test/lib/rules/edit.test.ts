@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  listAddableRules,
+  createRule,
   getField,
   hasBudget,
-  createRule,
+  listAddableRules,
   withoutRule,
   withRule,
 } from "@/lib/rules/edit";

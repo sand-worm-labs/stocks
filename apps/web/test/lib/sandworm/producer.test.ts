@@ -7,8 +7,8 @@ import { researchResultSchema } from "@/lib/research/result";
 import { createSandwormClient, SandwormError } from "@/lib/sandworm/client";
 import { buildResearchNotebook, RESULT_MARKER } from "@/lib/sandworm/notebooks";
 import {
-  createSandwormProducer,
   buildInputs,
+  createSandwormProducer,
   readLimits,
   type TemplateClient,
 } from "@/lib/sandworm/producer";

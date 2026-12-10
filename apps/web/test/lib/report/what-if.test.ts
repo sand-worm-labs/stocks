@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  computeYearRange,
   POINTS_PER_YEAR,
   simulateFrom,
-  computeYearRange,
 } from "@/lib/report/what-if";
 
 const points = (strategy: number[], bench: number[] = strategy) =>

@@ -4,14 +4,14 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_COMPARED,
   defaultPicked,
+  findMarkerTimes,
+  formatPercent,
   getFormats,
   LINE_COLORS,
-  findMarkerTimes,
   MAX_COMPARED,
-  formatPercent,
+  toggleSlot,
   toPlottedValue,
   toRisingTimes,
-  toggleSlot,
   withAlpha,
 } from "@/lib/charts/trading";
 

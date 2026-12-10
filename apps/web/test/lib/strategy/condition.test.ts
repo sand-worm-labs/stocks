@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import {
   computeEditorHeight,
+  createComparison,
   fromList,
   JOINER,
-  createComparison,
   toList,
 } from "@/lib/strategy/condition";
 import { setCondition } from "@/lib/strategy/edit";

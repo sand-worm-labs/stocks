@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  groupStocks,
   groupHoldingsByModel,
+  groupStocks,
   matchesSearch,
   summarizeHoldings,
 } from "@/lib/holdings/groups";

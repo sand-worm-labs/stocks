@@ -8,10 +8,10 @@ import {
   computeCumulativeReturn,
   computeEma,
   computeMaxDrawdown,
-  priceDeviation,
   computeRsi,
   computeSma,
   computeVolatility,
+  priceDeviation,
 } from "@/lib/strategy/indicators";
 import type { Condition, History, Node, Strategy } from "@/types/strategy";
 

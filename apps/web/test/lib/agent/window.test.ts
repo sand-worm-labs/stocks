@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  clampRect,
   clampDockedWidth,
+  clampRect,
   FLOATING,
   initialWindow,
   readWindow,

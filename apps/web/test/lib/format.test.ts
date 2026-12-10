@@ -4,11 +4,11 @@ import {
   formatAddress,
   formatAmount,
   formatCompactUsd,
+  formatCount,
   formatDecimal,
   formatPercent,
   formatSignedAmount,
   formatUsd,
-  formatCount,
   shortenAddress,
 } from "@/lib/format";
 

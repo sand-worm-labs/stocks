@@ -45,4 +45,13 @@ describe("useGasOnSignIn", () => {
     rerender({ address: "0xdef" });
     expect(topUpGas).toHaveBeenCalledTimes(2);
   });
+
+  it("asks again until the gas is given, as a new account asks before its session is made", async () => {
+    vi.useFakeTimers();
+    topUpGas.mockResolvedValueOnce("Sign in first");
+    renderHook(() => useGasOnSignIn(true, "0xabc", readToken));
+    await vi.runAllTimersAsync();
+    expect(topUpGas).toHaveBeenCalledTimes(2);
+    vi.useRealTimers();
+  });
 });

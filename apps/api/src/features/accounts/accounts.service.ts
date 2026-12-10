@@ -15,6 +15,14 @@ export class AccountsService {
     return linked.map(({ address }) => address);
   }
 
+  // Every address anyone has used here on this chain, each once
+  async everyWallet(chainId: number) {
+    const repository = this.dataSource.getRepository(Wallet);
+    const linked = await repository.findBy({ chainId });
+    const addresses = linked.map(({ address }) => address);
+    return [...new Set(addresses)];
+  }
+
   // Makes the account the first time a person signs in, and notes any wallet of theirs it has not seen. Safe to run on every sign-in:
   // what exists is left alone. Only addresses are kept, never a key.
   async ensure(userId: string, addresses: string[], chainId: number) {

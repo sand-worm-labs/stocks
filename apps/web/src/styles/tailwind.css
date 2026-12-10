@@ -274,6 +274,11 @@
   If we ever want to remove these styles, we need to add an explicit border
   color utility to any element that depends on these defaults.
 */
+/* Moderat's equal-width figures are a typewriter's, with a slashed zero. Numbers keep its ordinary ones, as the rest of Sandworm does. */
+.tabular-nums {
+  font-variant-numeric: normal;
+}
+
 /* How tall the header and the price strip are together, for anything that sits under them */
 :root {
   --shell-top: 6.25rem;

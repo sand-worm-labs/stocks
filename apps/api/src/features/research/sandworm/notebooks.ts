@@ -207,7 +207,7 @@ chart(fig, title="${title}", source="Source: Yahoo Finance daily closes, the tes
 print("${RESULT_MARKER}" + json.dumps({"kind": "${kind}", "idx": idx, "strategy": [round(${strategy}[i], ${digits}) for i in idx], "bench": [round(${benchmark}[i], ${digits}) for i in idx]}, separators=(",", ":")))
 `;
 
-// The charts of NautilusTrader's tearsheet, drawn the Sandworm way from the test's own numbers and fills
+// Where the test bought and sold, on the growth line
 const TRADES = `
 import plotly.graph_objects as go
 from sandworm_theme import chart
@@ -220,48 +220,23 @@ for name, buying in (("Buys", True), ("Sells", False)):
 chart(fig, title=f"When it bought and sold: {len(fills)} fills", source="Source: NautilusTrader fills, Yahoo Finance daily closes")
 `;
 
-const MONTHS_AND_YEARS = `
-import calendar
-import plotly.graph_objects as go
+// The charts of NautilusTrader's own tearsheet. They are given the daily values every other number here comes from: the engine's account
+// returns count weekends as trading days and would not agree with them.
+const TEARSHEET = `
+import pandas as pd
+from nautilus_trader.analysis.tearsheet import create_monthly_returns_heatmap, create_returns_distribution, create_rolling_sharpe, create_yearly_returns
 from sandworm_theme import chart
 
-by_month = dict(monthly)
-years_seen = sorted({m[:4] for m in by_month})
-fig = go.Figure(go.Heatmap(x=list(calendar.month_abbr)[1:], y=years_seen, name="Return, %",
-                           z=[[round(by_month[f"{y}-{k:02d}"] * 100, 1) if f"{y}-{k:02d}" in by_month else None for k in range(1, 13)] for y in years_seen]))
-chart(fig, title=f"Each month, %: {pct(positive, False)} of them were up", source="Source: the test above")
-
-year_end = {d[:4]: i for i, d in enumerate(dates)}
-yrs = sorted(year_end)
-def each_year(series):
-    return [round((series[year_end[y]] / series[year_end[yrs[k - 1]] if k else 0] - 1) * 100, 1) for k, y in enumerate(yrs)]
-fig = go.Figure()
-fig.add_trace(go.Bar(x=yrs, y=each_year(values), name="This strategy"))
-fig.add_trace(go.Bar(x=yrs, y=each_year(bench), name="S&P 500"))
-chart(fig, title="Each year, %: this strategy vs the S&P 500", source="Source: the test above; the first and last years are part years")
-`;
-
-const DAILY_RETURNS = `
-import plotly.graph_objects as go
-from sandworm_theme import chart
-
-fig = go.Figure()
-fig.add_trace(go.Histogram(x=[x * 100 for x in r_p], name="This strategy", opacity=0.75))
-fig.add_trace(go.Histogram(x=[x * 100 for x in r_b], name="S&P 500", opacity=0.75))
-fig.update_layout(barmode="overlay")
+returns = pd.Series(r_p, index=pd.to_datetime(dates[1:]))
+SOURCE = "Source: NautilusTrader tearsheet charts of the test above"
+chart(create_monthly_returns_heatmap(returns, title=""), title=f"Each month, %: {pct(positive, False)} of them were up", source=SOURCE)
+chart(create_yearly_returns(returns, title=""), title="Each year's return, %", source=SOURCE)
 up = sum(1 for x in r_p if x > 0) / len(r_p)
-chart(fig, title=f"Daily moves, %: {pct(up, False)} of days were up", source="Source: the test above")
+chart(create_returns_distribution(returns, title=""), title=f"Daily moves, %: {pct(up, False)} of days were up", source=SOURCE)
 
 WINDOW = 126
-def sharpe_of(rs):
-    v = math.sqrt(cov(rs, rs) * 252)
-    return mean(rs) * 252 / v if v else 0.0
-ends = list(range(WINDOW, len(r_p) + 1, 5))
-if ends:
-    fig = go.Figure()
-    fig.add_trace(go.Scatter(x=[dates[t] for t in ends], y=[round(sharpe_of(r_p[t - WINDOW:t]), 2) for t in ends], name="This strategy"))
-    fig.add_trace(go.Scatter(x=[dates[t] for t in ends], y=[round(sharpe_of(r_b[t - WINDOW:t]), 2) for t in ends], name="S&P 500"))
-    chart(fig, title=f"Sharpe ratio over each 6 months, now {sharpe_of(r_p[-WINDOW:]):.2f}", source="Source: the test above")
+if len(returns) >= WINDOW:
+    chart(create_rolling_sharpe(returns, window=WINDOW, title=""), title="Sharpe ratio over each 6 months", source=SOURCE)
 else:
     print(f"Fewer than {WINDOW} trading days were tested, so there is no rolling Sharpe ratio.")
 `;
@@ -421,8 +396,7 @@ export function buildResearchNotebook(
   addPart(
     "risk",
     createPythonCell("Worst month and risk", MONTHS_AND_RISK),
-    createPythonCell("Each month and year", MONTHS_AND_YEARS),
-    createPythonCell("Daily moves and rolling Sharpe", DAILY_RETURNS)
+    createPythonCell("NautilusTrader tearsheet", TEARSHEET)
   );
   addPart(
     "buyable",

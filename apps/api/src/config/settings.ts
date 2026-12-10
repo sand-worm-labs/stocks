@@ -69,7 +69,7 @@ const schema = z.object({
     .regex(/^0x[a-fA-F0-9]{64}$/)
     .transform(key => key as `0x${string}`)
     .optional(),
-  GAS_MIN_ETH: z.string().default("0.00005"),
+  GAS_MIN_ETH: z.string().default("0.001"),
   // A Coinbase Developer Platform key, the same as apps/gas-keeper's. With it a wallet the app wallet can't give to is given ETH from
   // Coinbase's faucet instead, so a test still works when the app wallet is dry or isn't set.
   CDP_API_KEY_ID: z.string().min(1).optional(),

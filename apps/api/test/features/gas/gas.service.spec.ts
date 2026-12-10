@@ -20,8 +20,12 @@ jest.mock("@/features/auth/dynamic/dynamic-token", () => ({
 
 const MINE = "0x1111111111111111111111111111111111111111";
 const THEIRS = "0x2222222222222222222222222222222222222222";
+const keep = jest.fn();
+const everyWallet = jest.fn();
 const service = new GasService({
   wallets: async () => [MINE],
+  everyWallet,
+  ensure: keep,
 } as unknown as AccountsService);
 
 describe("GasService", () => {
@@ -86,6 +90,37 @@ describe("GasService", () => {
     });
   });
 
+  describe("the sweep", () => {
+    let run: jest.SpyInstance;
+
+    beforeEach(() => {
+      gas.walletKey = "0xkey";
+      everyWallet.mockReset().mockResolvedValue([MINE, THEIRS]);
+      run = jest
+        .spyOn(service as unknown as { run: () => Promise<string> }, "run")
+        .mockResolvedValue("sent");
+    });
+    afterEach(() => run.mockRestore());
+
+    it("tops up every kept wallet, and one that fails doesn't hold up the rest", async () => {
+      run.mockRejectedValueOnce(new Error("no answer"));
+      await service.topUpEveryone();
+      expect(run.mock.calls).toEqual([[MINE], [THEIRS]]);
+    });
+
+    it("is one sweep when the next is due while it is still going", async () => {
+      await Promise.all([service.topUpEveryone(), service.topUpEveryone()]);
+      expect(everyWallet).toHaveBeenCalledTimes(1);
+    });
+
+    it("reads no wallets when neither an app wallet nor a Coinbase key is set up", async () => {
+      gas.walletKey = undefined;
+      gas.coinbase = undefined;
+      await service.topUpEveryone();
+      expect(everyWallet).not.toHaveBeenCalled();
+    });
+  });
+
   describe("a wallet made after the person signed in", () => {
     const NEW = "0x3333333333333333333333333333333333333333";
 
@@ -103,6 +138,7 @@ describe("GasService", () => {
       await expect(service.ensure("u1", NEW, "jwt")).resolves.toEqual({
         status: "sent",
       });
+      expect(keep).toHaveBeenCalledWith("u1", [NEW], expect.any(Number));
     });
 
     it("is refused when the token doesn't name it, or isn't one Dynamic made", async () => {

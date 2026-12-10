@@ -67,7 +67,8 @@ class _Any:
 plotly = types.ModuleType("plotly"); go = types.ModuleType("plotly.graph_objects")
 go.Figure = go.Scatter = go.Bar = go.Heatmap = go.Histogram = _Any
 theme = types.ModuleType("sandworm_theme"); theme.chart = lambda *a, **k: None
-sys.modules.update({"plotly": plotly, "plotly.graph_objects": go, "sandworm_theme": theme})
+tearsheet = types.ModuleType("nautilus_trader.analysis.tearsheet"); tearsheet.__getattr__ = lambda name: _Any
+sys.modules.update({"plotly": plotly, "plotly.graph_objects": go, "sandworm_theme": theme, "nautilus_trader.analysis.tearsheet": tearsheet})
 `;
 
 function printedBy(plan: ReturnType<typeof buildResearchNotebook>) {

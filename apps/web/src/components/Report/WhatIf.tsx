@@ -49,7 +49,7 @@ export function WhatIf({
   const ahead = result ? result.strategyNow >= result.benchNow : true;
 
   return (
-    <Card raised className="flex flex-col gap-5 p-5 md:p-6">
+    <Card raised className="@container flex flex-col gap-5 p-5 md:p-6">
       <div className="flex items-center gap-2.5">
         <span
           aria-hidden="true"
@@ -67,7 +67,7 @@ export function WhatIf({
         </InfoTip>
       </div>
 
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 @lg:grid-cols-2">
         <div className="flex flex-col gap-2">
           <label
             htmlFor="what-if-amount"

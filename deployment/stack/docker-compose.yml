@@ -4,7 +4,7 @@
 #
 #   DOMAIN        web          ws.DOMAIN   realtime (market and chat sockets)
 #   api.DOMAIN    api          mcp.DOMAIN  mcp
-#   agent, gas-keeper and the database are internal only.
+#   agent, gas-keeper, market-maker and the database are internal only.
 #
 # Settings: stack/.env.example, entered in Coolify (never in git).
 x-pull: &pull
@@ -152,6 +152,20 @@ services:
     image: ghcr.io/sand-worm-labs/stocks-gas-keeper:${IMAGE_TAG:?}
     command: ["node", "node_modules/tsx/dist/cli.mjs", "src/index.ts"]
     mem_limit: 192m
+
+  # Internal: keeps our Base Sepolia pools at their stocks' prices. Its pool list and
+  # last report are kept in ./market-maker on the host (owned by uid 1000, the image's
+  # node user); Docker starts it again whenever it stops.
+  market-maker:
+    <<: *pull
+    image: ghcr.io/sand-worm-labs/stocks-market-maker:${IMAGE_TAG:?}
+    command: ["node", "node_modules/tsx/dist/cli.mjs", "src/market.ts", "run"]
+    environment:
+      MARKET_FILE: deployments/base-sepolia/market.json
+      REPORT_FILE: deployments/base-sepolia/report.json
+    volumes:
+      - ./market-maker:/app/deployments/base-sepolia
+    mem_limit: 512m
 
 volumes:
   db-data:

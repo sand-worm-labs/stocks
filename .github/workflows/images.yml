@@ -46,6 +46,7 @@ jobs:
           - { name: mcp, context: ., file: deployment/docker/app.Dockerfile, dir: apps/mcp }
           - { name: agent, context: ., file: deployment/docker/app.Dockerfile, dir: apps/agent }
           - { name: gas-keeper, context: ., file: deployment/docker/app.Dockerfile, dir: apps/gas-keeper }
+          - { name: market-maker, context: ., file: deployment/docker/app.Dockerfile, dir: apps/market-maker }
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-buildx-action@v3

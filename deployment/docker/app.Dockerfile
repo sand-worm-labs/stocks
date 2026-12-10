@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.7
 #
-# One image recipe for the Node apps (web, mcp, agent, gas-keeper). Build it from the repo
+# One image recipe for the Node apps (web, mcp, agent, gas-keeper, market-maker). Build it from the repo
 # root and pick the app with APP_DIR:
 #
 #   docker build -f deployment/docker/app.Dockerfile --build-arg APP_DIR=apps/web -t stocks-web .
@@ -39,7 +39,7 @@ ARG NEXT_PUBLIC_CASH_FAUCET_ADDRESS
 # the image keeps next.config's localhost:4000, which inside the container is
 # nothing. api:4000 is the api service on the stack's network.
 ARG STOCKS_API_URL=http://api:4000
-# Build when the app has a build script (web); mcp, agent and gas-keeper run TypeScript through tsx
+# Build when the app has a build script (web); mcp, agent, gas-keeper and market-maker run TypeScript through tsx
 RUN env | grep -E '^NEXT_PUBLIC_[A-Z0-9_]*=.' > .env.production || true; \
     if node -e "process.exit(require('./package.json').scripts?.build ? 0 : 1)"; then \
       NODE_OPTIONS=--max-old-space-size=6144 pnpm build; \

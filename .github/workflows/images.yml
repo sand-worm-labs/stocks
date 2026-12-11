@@ -1,8 +1,8 @@
 # Builds the Sandworm Stocks images, pushes them to GHCR, then tells Coolify to
 # deploy (deployment/stack). The server only pulls: it never builds.
 #
-#   push to `main`  -> images tagged `production` -> deploy
-#   Run workflow    -> the same, by hand
+#   push to `main`  -> the apps changed since the last deploy are built, tagged `production` -> deploy
+#   Run workflow    -> all of them, by hand (needed after changing a NEXT_PUBLIC_ variable, which touches no file)
 #
 # The `production` environment (Settings > Environments) holds:
 #   variables: NEXT_PUBLIC_DYNAMIC_ENVIRONMENT_ID, NEXT_PUBLIC_WEB_APP_URL,
@@ -28,13 +28,37 @@ concurrency:
 permissions:
   contents: read
   packages: write
+  # To find the commit of the last run that passed
+  actions: read
 
 env:
   REGISTRY: ghcr.io/${{ github.repository_owner }}
 
 jobs:
+  changes:
+    name: find changed apps
+    runs-on: ubuntu-latest
+    outputs:
+      apps: ${{ steps.find.outputs.apps }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          base=""
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            base=$(gh run list --workflow images.yml --branch main --status success --limit 1 --json headSha --jq '.[0].headSha // empty')
+          fi
+          apps=$(deployment/ci/changed-apps.sh "$base")
+          echo "Building: $apps"
+          echo "apps=$apps" >> "$GITHUB_OUTPUT"
+
   build:
     name: build ${{ matrix.name }}
+    needs: changes
     runs-on: ubuntu-latest
     environment: production
     strategy:
@@ -55,6 +79,7 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - uses: docker/build-push-action@v6
+        if: ${{ contains(fromJSON(needs.changes.outputs.apps), matrix.name) }}
         with:
           context: ${{ matrix.context }}
           file: ${{ matrix.file }}
@@ -71,6 +96,12 @@ jobs:
             NEXT_PUBLIC_WEB_APP_URL=${{ vars.NEXT_PUBLIC_WEB_APP_URL }}
             NEXT_PUBLIC_LANDING_URL=${{ vars.NEXT_PUBLIC_LANDING_URL }}
             NEXT_PUBLIC_CASH_FAUCET_ADDRESS=${{ vars.NEXT_PUBLIC_CASH_FAUCET_ADDRESS }}
+      # A rollback asks for all five images by one commit's tag, so an unchanged app's last image gets this commit's too
+      - name: Tag the last image
+        if: ${{ !contains(fromJSON(needs.changes.outputs.apps), matrix.name) }}
+        run: |
+          image="$REGISTRY/stocks-${{ matrix.name }}"
+          docker buildx imagetools create -t "$image:production-$GITHUB_SHA" "$image:production"
 
   deploy:
     needs: build

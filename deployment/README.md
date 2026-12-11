@@ -49,7 +49,7 @@ part of the stack: run it from a laptop (`apps/market-maker`).
 8. **CI.** In GitHub, environment `production`: variables
    `NEXT_PUBLIC_DYNAMIC_ENVIRONMENT_ID`, `COOLIFY_URL`, `COOLIFY_RESOURCE_UUID`
    (the stack's resource) and secret `COOLIFY_TOKEN` (Coolify > Keys & Tokens).
-   From then on, a push to `main` builds and deploys.
+   From then on, a push to `main` builds the apps that changed and deploys. Run the workflow by hand to build all of them.
 
 ## Without Coolify (a plain Docker host)
 

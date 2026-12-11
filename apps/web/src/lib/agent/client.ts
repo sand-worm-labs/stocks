@@ -11,14 +11,19 @@ export const loadThread = (strategyId: string) =>
 
 // The person's message as it was kept, and the agent's answer to it. `superseded` are steps it had asked to confirm that this answer takes
 // off the table.
-// The model the person chose goes with every message, as it is kept on this device
-export const sendMessage = (strategyId: string, text: string, model: string) =>
+// The model the person chose goes with every message, as it is kept on this device. `replaces` is the message an edit takes the place of.
+export const sendMessage = (
+  strategyId: string,
+  text: string,
+  model: string,
+  replaces?: string
+) =>
   call<{
     messages: AgentMessage[];
     superseded: string[];
     // The person's AI credit is used up, which is why this wasn't answered
     isOutOfCredit?: boolean;
-  }>(`${toAgentUrl(strategyId)}/messages`, "POST", { text, model });
+  }>(`${toAgentUrl(strategyId)}/messages`, "POST", { text, model, replaces });
 
 // Gives up the answer being worked on. The message that asked for it then comes back saying it was stopped.
 export const stopAnswer = (strategyId: string) =>

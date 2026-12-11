@@ -52,6 +52,7 @@ type Conversation = {
   messages: AgentMessage[];
   thinking: boolean;
   send: (message: string) => void;
+  edit?: (messageId: string, text: string) => void;
   stop: () => void;
   // Sent while an answer was being worked on, and waiting for their turn
   queued?: QueuedMessage[];
@@ -187,6 +188,7 @@ function AgentPanel({
   const {
     thinking,
     send,
+    edit,
     stop,
     queued = [],
     unqueue = () => {},
@@ -202,11 +204,12 @@ function AgentPanel({
   const context = useMemo(
     () => ({
       send,
+      edit: thinking ? undefined : edit,
       decide,
       addToResearch,
       strategyId: conversationStrategyId,
     }),
-    [send, decide, addToResearch, conversationStrategyId]
+    [send, edit, thinking, decide, addToResearch, conversationStrategyId]
   );
   // Nothing is drawn until the kept conversation is in, so it arrives whole and in order instead of piece by piece
   const messages =

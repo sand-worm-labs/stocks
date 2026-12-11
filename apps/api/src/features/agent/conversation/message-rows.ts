@@ -58,6 +58,7 @@ export function toMessage(row: AgentMessageRow): AgentMessage {
     from: row.author,
     blocks: [...row.blocks, ...listCards(row)],
     at: row.createdAt.toISOString(),
+    ...(row.author === "user" && !row.milestone && { isEditable: true }),
   };
 }
 

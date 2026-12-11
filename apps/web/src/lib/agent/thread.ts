@@ -10,6 +10,12 @@ export function withMessage(messages: AgentMessage[], message: AgentMessage) {
     : [...messages, message];
 }
 
+/// What was said before the message with this id, which is what an edit of it keeps
+export function listBefore(messages: AgentMessage[], messageId: string) {
+  const index = messages.findIndex(({ id }) => id === messageId);
+  return index === -1 ? messages : messages.slice(0, index);
+}
+
 /// The proposal in the message with this id, set to a new status
 export function withProposalStatus(
   messages: AgentMessage[],

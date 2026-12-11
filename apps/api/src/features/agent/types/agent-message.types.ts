@@ -122,6 +122,8 @@ export type Proposal = {
 export type AgentMessage = {
   id: string;
   from: "user" | "agent";
+  // Whether the person can change these words and have them answered afresh
+  isEditable?: boolean;
   blocks: AgentBlock[];
   at: string;
 };

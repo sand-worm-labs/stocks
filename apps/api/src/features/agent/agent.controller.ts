@@ -37,6 +37,8 @@ const sayingSchema = z
     model: z.string().trim().max(MODEL_NAME_MAX_LENGTH).optional(),
     // Set to have the idea the strategy was made from answered. The strategy holds its words, so none are sent.
     isIdea: z.boolean().optional(),
+    // The person's earlier message these words are an edit of. It and all that followed make way for them.
+    replaces: z.string().uuid().optional(),
   })
   .refine(({ text, isIdea }) => isIdea || text.length > 0);
 const decisionSchema = z.object({ decision: z.enum(["confirm", "cancel"]) });
@@ -138,6 +140,7 @@ export class AgentController {
       model: saying.model,
       sandwormToken,
       isIdea: saying.isIdea,
+      replaces: saying.replaces,
     });
   }
 

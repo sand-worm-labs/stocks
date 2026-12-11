@@ -1,7 +1,7 @@
 import { isSandwormLink } from "@/features/research/sandworm-link";
 import { Injectable, Logger } from "@nestjs/common";
 import { isDeepStrictEqual } from "node:util";
-import { DataSource } from "typeorm";
+import { DataSource, IsNull, MoreThanOrEqual } from "typeorm";
 
 import { settings } from "@/config/settings";
 import { StocksService } from "@/features/market/stocks.service";
@@ -96,6 +96,7 @@ type AnswerAsk = {
   sandwormToken?: string;
   isIdea?: boolean;
   asked?: AgentMessageRow;
+  replaces?: string;
 };
 
 @Injectable()
@@ -174,16 +175,21 @@ export class AgentThread {
   /// The idea a strategy was made from is answered once, in its own words as the strategy holds them, and is not kept again: the chat
   /// already has it as the person's first message.
   /// When the answer filled in the last thing that was missing, the strategy's summary and the way to start the research follow it.
+  /// An edited message is answered as a new one, in place of the old one and all that followed it. What was already done to the
+  /// strategy stays done.
   /// A message is answered in the strategy's queue, after whatever was asked for before it. One that has to wait is kept at once and
   /// answered later, so the person sees it in the chat and the answer comes when its turn does.
   async say(
     ownerId: string,
     strategyId: string,
     said: string,
-    ask: { model?: string; sandwormToken?: string; isIdea?: boolean } = {}
+    ask: Omit<AnswerAsk, "asked"> = {}
   ) {
     await this.getStrategy(ownerId, strategyId);
     const isWaiting = this.queue.isBusy(strategyId);
+    // An edit takes messages away, which can't be done under an answer still being written
+    if (isWaiting && ask.replaces)
+      throw new StrategyError("Wait for the answer before editing", 409);
     const asked =
       isWaiting && !ask.isIdea
         ? await this.keepWaitingWords(ownerId, strategyId, said)
@@ -236,6 +242,7 @@ export class AgentThread {
     ask: AnswerAsk,
     stop: AbortSignal
   ) {
+    if (ask.replaces) await this.removeFrom(ownerId, strategyId, ask.replaces);
     const before = await this.getStrategy(ownerId, strategyId);
     const buildDecisionReply = await this.answerTo(
       ownerId,
@@ -261,6 +268,28 @@ export class AgentThread {
       ...buildDecisionReply,
       messages: [...buildDecisionReply.messages, toMessage(kept)],
     };
+  }
+
+  // The person's message and everything said after it
+  private async removeFrom(
+    ownerId: string,
+    strategyId: string,
+    messageId: string
+  ) {
+    const edited = await this.messages.findOneBy({
+      id: messageId,
+      strategyId,
+      ownerId,
+      author: "user",
+      // The idea the strategy was made from is the app's to keep, and would only be put back
+      milestone: IsNull(),
+    });
+    if (!edited)
+      throw new StrategyError("That is no longer in the conversation", 404);
+    await this.messages.delete({
+      strategyId,
+      createdAt: MoreThanOrEqual(edited.createdAt),
+    });
   }
 
   /// Stops what is running for this strategy and everything waiting behind it, if there is anything

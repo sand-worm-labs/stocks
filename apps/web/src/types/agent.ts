@@ -148,6 +148,8 @@ export type AgentMessage = {
   from: "user" | "agent";
   blocks: AgentBlock[];
   at?: string;
+  // Whether the person can change these words and have them answered afresh
+  isEditable?: boolean;
 };
 
 // The conversation about a strategy as the API keeps it, with what the person can ask next

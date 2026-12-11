@@ -5,7 +5,7 @@ import { AgentThinking } from "./AgentThinking";
 import { BlockView } from "./blocks/registry";
 import { ChatSources } from "./ChatSources";
 import { MessageActions } from "./MessageActions";
-import { UserBubble } from "./UserBubble";
+import { UserMessage } from "./UserMessage";
 
 type AgentMessageViewProps = {
   message: AgentMessage;
@@ -19,7 +19,11 @@ export function AgentMessageView({
   thinking,
   isKept,
 }: AgentMessageViewProps) {
-  const { id, from, blocks } = message;
+  const { id, from, blocks, isEditable } = message;
+  const said = blocks
+    .flatMap(block => (block.type === "text" ? [block.text] : []))
+    .join("\n\n");
+
   if (from === "user") {
     return (
       <div
@@ -28,18 +32,10 @@ export function AgentMessageView({
         data-from="user"
         className="flex justify-end pl-10"
       >
-        {blocks.map((block, i) =>
-          block.type === "text" ? (
-            <UserBubble key={i} text={block.text} />
-          ) : null
-        )}
+        <UserMessage id={id} text={said} isEditable={isEditable} />
       </div>
     );
   }
-
-  const said = blocks
-    .flatMap(block => (block.type === "text" ? [block.text] : []))
-    .join("\n\n");
 
   return (
     <div

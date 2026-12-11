@@ -13,6 +13,7 @@ import {
 import { useAgentModel } from "@/lib/agent/model";
 import {
   hasRunningWork,
+  listBefore,
   LOCAL_PREFIX,
   mergeThread,
   withMessage,
@@ -119,14 +120,22 @@ export function useAgentThread(strategyId: string) {
   }, [thinking, strategyId]);
 
   const deliver = useCallback(
-    async (text: string, chosenModel: string) => {
+    async (text: string, chosenModel: string, replaces?: string) => {
       const id = String(++count.current);
       const asked = createMessage(`you-${id}`, "user", text);
       isBusy.current = true;
-      setMessages(shown => [...shown, asked]);
+      setMessages(shown => [
+        ...(replaces ? listBefore(shown, replaces) : shown),
+        asked,
+      ]);
       setSuggestions([]);
       try {
-        const answered = await sendMessage(strategyId, text, chosenModel);
+        const answered = await sendMessage(
+          strategyId,
+          text,
+          chosenModel,
+          replaces
+        );
         const { messages: kept, superseded } = answered;
         if (answered.isOutOfCredit) setIsOutOfCredit(true);
         setMessages(shown => {
@@ -150,6 +159,8 @@ export function useAgentThread(strategyId: string) {
             `I couldn't answer that. ${getErrorMessage(error)}`
           ),
         ]);
+        // An edit that didn't get through may have left what it replaced, which is then shown again
+        if (replaces) await load();
       } finally {
         isBusy.current = false;
       }
@@ -160,6 +171,13 @@ export function useAgentThread(strategyId: string) {
   // The model is the one chosen when the message was sent, not when its turn comes
   const send = useCallback(
     (text: string) => add(text, together => deliver(together, model)),
+    [add, deliver, model]
+  );
+
+  // Only offered while nothing is being answered, so it is never joined with a message waiting its turn
+  const edit = useCallback(
+    (messageId: string, text: string) =>
+      add(text, together => deliver(together, model, messageId)),
     [add, deliver, model]
   );
 
@@ -239,6 +257,7 @@ export function useAgentThread(strategyId: string) {
     queued,
     unqueue,
     send,
+    edit,
     stop,
     decide,
     answer,

@@ -234,6 +234,34 @@ const url = process.env.TEST_DATABASE_URL;
       });
     });
 
+    it("answers an edited message in place of the old one and all that followed it", async () => {
+      await thread.say(ME, "a", "How is it doing?");
+      const { messages: asked } = await thread.say(ME, "a", "Buy more");
+      await thread.say(ME, "a", "What are the rules?");
+      const replaces = asked[0]!.id;
+
+      await thread.say(ME, "a", "What do I hold?", { replaces });
+
+      const said = (await messages())
+        .filter(({ from }) => from === "user")
+        .map(({ blocks }) => blocks[0]);
+      expect(said).toEqual([
+        { type: "text", text: "How is it doing?" },
+        { type: "text", text: "What do I hold?" },
+      ]);
+      expect(await messages()).toHaveLength(4);
+    });
+
+    it("edits only what the person said themselves", async () => {
+      const { messages: kept } = await thread.say(ME, "a", "How is it doing?");
+      const replaces = kept.at(-1)!.id;
+
+      await expect(
+        thread.say(ME, "a", "Something else", { replaces })
+      ).rejects.toMatchObject({ status: 404 });
+      expect(await messages()).toHaveLength(2);
+    });
+
     it("says the person is signed out of Sandworm, when that is why no model was asked", async () => {
       stubEnv("AGENT_APP_URL", "http://agent.test");
       const ask = { model: "openai/gpt-5" };

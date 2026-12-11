@@ -75,6 +75,36 @@ describe("the conversation about a strategy", () => {
     expect(result.current.isOutOfCredit).toBe(false);
   });
 
+  it("takes away an edited message and all after it, and sends the new words in its place", async () => {
+    api.sendMessage.mockReturnValue(new Promise(() => {}));
+    const { result } = renderHook(() => useAgentThread("strategy-1"));
+    await waitFor(() => expect(result.current.state).toBe("ready"));
+
+    act(() => void result.current.edit("m1", "A better idea"));
+
+    expect(result.current.messages).toMatchObject([
+      { blocks: [{ text: "A better idea" }] },
+    ]);
+    expect(api.sendMessage).toHaveBeenCalledWith(
+      "strategy-1",
+      "A better idea",
+      expect.any(String),
+      "m1"
+    );
+  });
+
+  it("shows what was there again when an edit does not get through", async () => {
+    api.sendMessage.mockRejectedValue(new Error("It broke"));
+    const { result } = renderHook(() => useAgentThread("strategy-1"));
+    await waitFor(() => expect(result.current.state).toBe("ready"));
+
+    await act(() => result.current.edit("m1", "A better idea"));
+
+    const ids = result.current.messages.map(({ id }) => id);
+    expect(ids.slice(0, 2)).toEqual(["m1", "m2"]);
+    expect(ids).toHaveLength(4);
+  });
+
   it("tells the person when the agent could not answer, and keeps what they said", async () => {
     api.sendMessage.mockRejectedValue(new Error("It broke"));
     const { result } = renderHook(() => useAgentThread("strategy-1"));

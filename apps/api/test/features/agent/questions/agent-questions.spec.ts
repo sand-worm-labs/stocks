@@ -115,6 +115,13 @@ const url = process.env.TEST_DATABASE_URL;
     expect(open.questions).toEqual([budget]);
   });
 
+  it("ends the chat alone, without the AI's closing words", async () => {
+    const { messages } = await questions.answer(ME, "q", await openId(), []);
+    expect(messages[0]!.blocks).not.toContainEqual(
+      expect.objectContaining({ type: "text", text: "Done." })
+    );
+  });
+
   it("is applied once, however many times it is sent", async () => {
     const id = await openId();
     await Promise.all([

@@ -519,15 +519,19 @@ export class AgentThread {
     design: { said: string; steps: ToolStep[]; questions?: Question[] }
   ) {
     const record = await this.getStrategy(ownerId, strategyId);
+    const items = design.questions ?? [];
+    const isReady = isReadyForResearch(record);
+    // The chat ends on one message. The app's summary or questions say what comes next, so the AI's own closing words are kept only when
+    // there is neither
+    const isClosedByTheApp = isReady || items.length > 0;
     const blocks: AgentBlock[] = [
-      ...(design.said ? [say(design.said)] : []),
+      ...(design.said && !isClosedByTheApp ? [say(design.said)] : []),
       ...(design.steps.length
         ? [{ type: "tool-run" as const, steps: design.steps }]
         : []),
       // An idea that said everything gets its summary straight away
-      ...(isReadyForResearch(record) ? buildSummaryReply(record).blocks : []),
+      ...(isReady ? buildSummaryReply(record).blocks : []),
     ];
-    const items = design.questions ?? [];
     if (!blocks.length && !items.length) return;
     if (items.length)
       await supersedeQuestions(this.dataSource.manager, strategyId);

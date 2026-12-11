@@ -1,7 +1,6 @@
 import { Module } from "@nestjs/common";
 
 import { AccountsModule } from "@/features/accounts/accounts.module";
-import { GasModule } from "@/features/gas/gas.module";
 
 import { AgentApprovalController } from "@/features/auth/mcp-oauth/agent-approval.controller";
 import { AgentSignInController } from "@/features/auth/mcp-oauth/agent-sign-in.controller";
@@ -12,7 +11,7 @@ import { SandwormSession } from "@/features/auth/sandworm/sandworm-session.servi
 import { SessionController } from "@/features/auth/core/session.controller";
 
 @Module({
-  imports: [AccountsModule, GasModule],
+  imports: [AccountsModule],
   controllers: [
     SessionController,
     SandwormConnectController,

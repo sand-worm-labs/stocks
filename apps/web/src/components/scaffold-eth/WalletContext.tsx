@@ -28,6 +28,8 @@ export type SendTransaction = (transaction: {
 export type Published = {
   approve: ApproveWith;
   send: SendTransaction;
+  // Asks for the connected wallet's test ETH, and answers with the API's status or why it couldn't be asked
+  getGas: () => Promise<string>;
   isSignedIn: boolean;
   connecting: boolean;
   address?: string;
@@ -60,6 +62,7 @@ export type Wallet = Pick<
   | "signOut"
   | "approve"
   | "send"
+  | "getGas"
 > & {
   status: WalletStatus;
   preload: (when: PreloadWhen) => () => void;
@@ -74,6 +77,7 @@ const WalletContext = createContext<Wallet>({
   connecting: false,
   approve: { switchChain: NO_WALLET, sign: NO_WALLET },
   send: NO_WALLET,
+  getGas: NO_WALLET,
   preload: () => NOTHING,
   openSignIn: NOTHING,
   signInWithGoogle: NOTHING,

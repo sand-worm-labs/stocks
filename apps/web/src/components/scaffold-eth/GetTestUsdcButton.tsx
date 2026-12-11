@@ -7,8 +7,10 @@ import { useCashFaucet } from "@/hooks/scaffold-eth/use-cash-faucet";
 import { env } from "env.mjs";
 
 import { CashClaimButton } from "./CashClaimButton";
+import { GetGasButton } from "./GetGasButton";
 
-// The faucet's claim, for wherever test USDC runs short, so nobody has to leave what they are doing. Nothing without a faucet or a wallet.
+// The faucet's claim and the gas to pay for it, for wherever test USDC runs short, so nobody has to leave what they are doing. Nothing without
+// a faucet or a wallet.
 export function GetTestUsdcButton() {
   const faucet = env.NEXT_PUBLIC_CASH_FAUCET_ADDRESS as Address | undefined;
   if (!faucet) return null;
@@ -38,10 +40,13 @@ function ConnectedClaim({ faucet }: { faucet: Address }) {
       </button>
     );
   return (
-    <CashClaimButton
-      cash={reading.cash}
-      isClaiming={isClaiming}
-      onClaim={claim}
-    />
+    <span className="flex flex-wrap items-center gap-2">
+      <CashClaimButton
+        cash={reading.cash}
+        isClaiming={isClaiming}
+        onClaim={claim}
+      />
+      <GetGasButton />
+    </span>
   );
 }

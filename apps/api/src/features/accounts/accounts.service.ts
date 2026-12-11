@@ -15,14 +15,6 @@ export class AccountsService {
     return linked.map(({ address }) => address);
   }
 
-  // Every address anyone has used here on this chain, each once
-  async everyWallet(chainId: number) {
-    const repository = this.dataSource.getRepository(Wallet);
-    const linked = await repository.findBy({ chainId });
-    const addresses = linked.map(({ address }) => address);
-    return [...new Set(addresses)];
-  }
-
   // Whether they have signed in here before, from any browser
   exists(userId: string) {
     const repository = this.dataSource.getRepository(Profile);

@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 
 import { CashClaimButton, formatUsdc } from "./CashClaimButton";
 import { FaucetLoading } from "./FaucetLoading";
+import { GetGasButton } from "./GetGasButton";
 
 const FULL_WIDTH = "min-h-12 w-full text-[15px] font-medium";
 
@@ -98,6 +99,13 @@ export function CashFaucetPanel({
             Sign in to claim
           </ConnectWalletButton>
         )}
+        <GetGasButton
+          className={cn(
+            buttonVariants({ intent: "outline", size: "sm" }),
+            FULL_WIDTH,
+            "gap-2 disabled:opacity-60"
+          )}
+        />
         <p className="text-ink-400 text-center text-xs">
           Test money with no value. The network fee takes a little test ETH.
         </p>

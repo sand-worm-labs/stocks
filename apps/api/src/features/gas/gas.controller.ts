@@ -20,7 +20,7 @@ const topUpSchema = z.object({
 export class GasController {
   constructor(private readonly gas: GasService) {}
 
-  // Gives the person's wallet the ETH it needs for the transactions it signs, when it has too little. Their wallet asks before it sends one.
+  // Gives the person's wallet the ETH it needs for the transactions it signs, when they ask and it has too little
   @Post("gas")
   @HttpCode(200)
   topUp(

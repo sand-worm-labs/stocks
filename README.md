@@ -183,7 +183,7 @@ pnpm start   # everything, from the build
 | Realtime (chat and live market) | ws://localhost:3002 |
 | Postgres | localhost:5433 |
 
-The API reads the same settings file as the web app, `apps/web/.env.local` (Docker Compose passes it in), so both have the same `AUTH_SECRET`. Put `COINGECKO_API_KEY=…` there too. So that a new test wallet needs no Base Sepolia ETH of its own, put the private key of a Base Sepolia wallet holding some ETH there too (`GAS_WALLET_PRIVATE_KEY`): the API then sends a wallet a little ETH from it before it sends a transaction. With a Coinbase Developer Platform key there as well (`CDP_API_KEY_ID`, `CDP_API_KEY_SECRET`, the gas keeper's), a wallet the app wallet can't give to, as it is dry or not set, is given ETH from Coinbase's faucet instead.
+The API reads the same settings file as the web app, `apps/web/.env.local` (Docker Compose passes it in), so both have the same `AUTH_SECRET`. Put `COINGECKO_API_KEY=…` there too. So that a new test wallet needs no Base Sepolia ETH of its own, put the private key of a Base Sepolia wallet holding some ETH there too (`GAS_WALLET_PRIVATE_KEY`): the API then sends a wallet a little ETH from it when its person presses Get gas. With a Coinbase Developer Platform key there as well (`CDP_API_KEY_ID`, `CDP_API_KEY_SECRET`, the gas keeper's), a wallet the app wallet can't give to, as it is dry or not set, is given ETH from Coinbase's faucet instead.
 
 One app on its own:
 

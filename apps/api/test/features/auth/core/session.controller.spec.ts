@@ -3,7 +3,6 @@ import type { FastifyReply, FastifyRequest } from "fastify";
 import type { AccountsService } from "@/features/accounts/accounts.service";
 import { SessionController } from "@/features/auth/core/session.controller";
 import type { SandwormSession } from "@/features/auth/sandworm/sandworm-session.service";
-import type { GasService } from "@/features/gas/gas.service";
 
 jest.mock("@/features/auth/dynamic/identity", () => ({
   identify: async () => ({ id: "user-1", wallets: [] }),
@@ -26,8 +25,7 @@ const signIn = async (hasAccount: boolean) => {
   };
   const controller = new SessionController(
     accounts as unknown as AccountsService,
-    {} as SandwormSession,
-    { afterSignIn: jest.fn() } as unknown as GasService
+    {} as SandwormSession
   );
 
   const answer = await controller.signIn(

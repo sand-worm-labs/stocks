@@ -122,6 +122,7 @@ export function DynamicProviders({ children }: { children: ReactNode }) {
         sign: rejectWithoutWallet,
       },
       send: live?.send ?? rejectWithoutWallet,
+      getGas: live?.getGas ?? rejectWithoutWallet,
       address: live?.address,
       network: live?.network,
       preload,

@@ -1,9 +1,4 @@
-import {
-  Injectable,
-  Logger,
-  type OnApplicationBootstrap,
-  type OnApplicationShutdown,
-} from "@nestjs/common";
+import { Injectable, Logger } from "@nestjs/common";
 import {
   type Address,
   createPublicClient,
@@ -34,62 +29,15 @@ import {
 
 const logger = new Logger("Gas");
 
-// How often every kept wallet is looked at again
-const SWEEP_MS = 10 * 60 * 1000;
-
 // Gives a person's wallet a little Base Sepolia ETH, so a test needs no ETH from anywhere else: claiming the test USDC and every trade after it
-// are paid for in it. It comes from the app's own wallet, or from Coinbase's faucet when that wallet is dry or not set up. Only for a wallet
-// that is the person's own, and only while it holds too little.
+// are paid for in it. It is given when the person asks, from the app's own wallet, or from Coinbase's faucet when that wallet is dry or not set
+// up. Only for a wallet that is the person's own, and only while it holds too little.
 @Injectable()
-export class GasService
-  implements OnApplicationBootstrap, OnApplicationShutdown
-{
-  private sweepTimer?: NodeJS.Timeout;
-  private sweep?: Promise<void>;
+export class GasService {
   private readonly inFlight = new Map<string, Promise<GasTopUp>>();
   private coinbaseFaucet?: ReturnType<typeof createCoinbaseFaucet>;
 
   constructor(private readonly accounts: AccountsService) {}
-
-  // Not awaited: each top-up waits for its transaction to land, which would hold up the start
-  onApplicationBootstrap() {
-    void this.topUpEveryone();
-    this.sweepTimer = setInterval(() => void this.topUpEveryone(), SWEEP_MS);
-    this.sweepTimer.unref();
-  }
-
-  onApplicationShutdown() {
-    if (this.sweepTimer) clearInterval(this.sweepTimer);
-  }
-
-  // Gives gas to every wallet people have signed in with that has too little, so it reaches those who haven't been back and those a
-  // top-up failed for. A sweep still going when the next is due is left to finish.
-  topUpEveryone() {
-    this.sweep ??= this.sweepWallets()
-      .catch((error: unknown) => logger.error(`No gas sweep: ${String(error)}`))
-      .finally(() => (this.sweep = undefined));
-    return this.sweep;
-  }
-
-  // One wallet at a time, so the faucet isn't asked in a burst. One that fails doesn't hold up the rest.
-  private async sweepWallets() {
-    const { walletKey, coinbase } = settings().gas;
-    if (!walletKey && !coinbase) return;
-
-    const wallets = await this.accounts.everyWallet(TRADE_CHAIN.id);
-    const count = { enough: 0, sent: 0, limited: 0 };
-    for (const wallet of wallets) {
-      const status = await this.topUp(wallet).catch((error: unknown) => {
-        logger.warn(`No gas for ${wallet}: ${String(error)}`);
-        return "limited" as const;
-      });
-      count[status] += 1;
-    }
-    if (count.sent || count.limited)
-      logger.log(
-        `Gas sweep of ${wallets.length} wallet(s): ${count.sent} sent, ${count.limited} still without`
-      );
-  }
 
   async ensure(
     userId: string,
@@ -106,21 +54,7 @@ export class GasService
     return { status: await this.topUp(wallet) };
   }
 
-  // Starts a top-up for each wallet someone has just signed in with, so their first transaction finds gas already there. Dynamic has just
-  // vouched for these wallets, so there is nothing more to check. Sign-in doesn't wait: a top-up waits for its transaction to land.
-  afterSignIn(wallets: string[]) {
-    const { walletKey, coinbase } = settings().gas;
-    if (!walletKey && !coinbase) return;
-
-    for (const address of wallets) {
-      const wallet = address.toLowerCase();
-      this.topUp(wallet).catch((error: unknown) =>
-        logger.warn(`No gas for ${wallet} at sign-in: ${String(error)}`)
-      );
-    }
-  }
-
-  // Asked twice at once (two tabs, a retry, sign-in and a first transaction), it is one top-up
+  // Asked twice at once (two tabs, two buttons), it is one top-up
   private topUp(wallet: string) {
     const running = this.inFlight.get(wallet);
     if (running) return running;
@@ -134,7 +68,7 @@ export class GasService
   }
 
   // A wallet the person has signed in with, or one Dynamic vouches for in the token it has now. A new email or Google sign-in is made its wallet
-  // just after it signs in, so the wallet isn't among those kept yet, and the first transaction it sends is the one that needs the gas.
+  // just after it signs in, so the wallet isn't among those kept yet.
   private async isTheirs(userId: string, wallet: string, token?: string) {
     const kept = await this.accounts.wallets(userId, TRADE_CHAIN.id);
     if (kept.includes(wallet)) return true;
@@ -145,7 +79,7 @@ export class GasService
       () => undefined
     );
     if (!vouched?.wallets.includes(wallet)) return false;
-    // Kept now, so the sweep reaches it even if this top-up fails and they don't come back
+    // Kept now, so it is known as theirs from here on
     await this.accounts.ensure(userId, [wallet], TRADE_CHAIN.id);
     return true;
   }

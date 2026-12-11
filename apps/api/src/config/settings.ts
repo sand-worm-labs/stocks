@@ -62,8 +62,8 @@ const schema = z.object({
   // agent app runs the model on what it has of its own.
   OPENROUTER_MANAGEMENT_KEY: z.string().optional(),
 
-  // The private key of the app's own Base Sepolia wallet, which sends each test wallet a little ETH so people need none of their own to claim
-  // the test USDC or trade. Without it nothing is given. A wallet is sent twice GAS_MIN_ETH when it holds less than GAS_MIN_ETH.
+  // The private key of the app's own Base Sepolia wallet, which sends a test wallet a little ETH when its person presses Get gas, so people need
+  // none of their own to claim the test USDC or trade. Without it nothing is given. A wallet is sent twice GAS_MIN_ETH when it holds less than GAS_MIN_ETH.
   GAS_WALLET_PRIVATE_KEY: z
     .string()
     .regex(/^0x[a-fA-F0-9]{64}$/)

@@ -171,7 +171,7 @@ export const TOUR_STEPS: TourStep[] = [
     route: "/markets",
     target: "faucet",
     title: "Get test USDC",
-    text: "You trade with test money on Base Sepolia, free from this button. Next to it are your notifications, settings and wallet.",
+    text: "You trade with test money on Base Sepolia, free from this button. Get gas, for the network fee, is there too.",
   },
   {
     id: "go",

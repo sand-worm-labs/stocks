@@ -4,8 +4,10 @@ import { AppLink } from "@/components/AppLink/AppLink";
 import { NotificationsMenu } from "@/components/Notifications/NotificationsMenu";
 import { SandwormLogo } from "@/components/SandwormLogo/SandwormLogo";
 import { FaucetDialog } from "@/components/scaffold-eth/FaucetDialog";
+import { GetGasButton } from "@/components/scaffold-eth/GetGasButton";
 import { WalletMenu } from "@/components/scaffold-eth/WalletMenu";
 import { Tooltip } from "@/components/Tooltip/Tooltip";
+import { cn } from "@/lib/utils";
 import { headerIconButtonClassName } from "@/styles/interactive";
 import type { Session } from "@/types/session";
 
@@ -28,6 +30,14 @@ export function AppHeader({ session: { userId } }: { session: Session }) {
 
       <div className="ml-auto flex items-center gap-2">
         <FaucetDialog />
+        {/* A phone has no room for it here, and has it in the faucet instead */}
+        <GetGasButton
+          className={cn(
+            headerIconButtonClassName,
+            "gap-1.5 text-sm font-medium max-sm:hidden xl:w-auto xl:px-3.5"
+          )}
+          labelClassName="sr-only xl:not-sr-only"
+        />
         <NotificationsMenu />
         <Tooltip title="Settings">
           <AppLink route="settings" className={headerIconButtonClassName}>

@@ -20,7 +20,6 @@ import { toast } from "sonner";
 
 import { ONBOARDING_PATH } from "@/constants/onboarding";
 import { TRADE_CHAIN } from "@/constants/trade";
-import { useGasOnSignIn } from "@/hooks/scaffold-eth/use-gas-on-sign-in";
 import { DEFAULT_AFTER_SIGN_IN, SIGN_IN_PATH } from "@/lib/auth/config";
 import { topUpGas } from "@/lib/wallet/gas";
 import { APP_CHAINS } from "@/scaffold.config";
@@ -147,29 +146,31 @@ function Bridge({
     if (Number(await current.getNetwork()) !== chainId)
       await current.switchNetwork(chainId);
     const account = current.address as `0x${string}`;
-    // A test wallet starts with no ETH, which every transaction is paid in, so it is given a little first, unseen
-    // and the send stops here if none arrived, instead of reverting with "gas required exceeds allowance (0)"
+    // A test wallet starts with no ETH, so it is told what to press instead of "gas required exceeds allowance (0)"
     if (chainId === TRADE_CHAIN.id) {
-      const gas = await topUpGas(account, readAuthToken());
-      if ((await testnetClient.getBalance({ address: account })) === 0n)
-        throw new Error(
-          `This wallet has no Base Sepolia ETH for gas yet (gas service: ${gas}). Try again in a minute.`
-        );
+      const balance = await testnetClient.getBalance({ address: account });
+      if (balance === 0n)
+        throw new Error("No gas. Press Get gas in Test USDC, then try again.");
     }
     const client = await current.getWalletClient();
     // The wallet is on the chain asked for by now, so viem has nothing to check the chain against
     return client.sendTransaction({ account, to, data, chain: null });
   });
 
+  const getGas = useRef(async () => {
+    const { address } = findEthereumWallet(wallet.current);
+    return topUpGas(address, readAuthToken());
+  });
+
   const isSignedIn = Boolean(user);
   const address = primaryWallet?.address;
   const connecting = signingIn || showAuthFlow;
-  useGasOnSignIn(isSignedIn, address, readAuthToken);
 
   useEffect(() => {
     publish({
       approve: approve.current,
       send: send.current,
+      getGas: getGas.current,
       isSignedIn,
       connecting,
       address,

@@ -18,7 +18,7 @@ export type Cover = {
 export const CoverContext = createContext<Cover | undefined>(undefined);
 export const useCover = () => useContext(CoverContext);
 
-// One slim strip: the strategy's name over its picture, with its stocks and sources
+// One slim strip: the strategy's name over its picture, with its stocks' logos and a count of sources
 export function WorkspaceCover({
   title,
   stocks,

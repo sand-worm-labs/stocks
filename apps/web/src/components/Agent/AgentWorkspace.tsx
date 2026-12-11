@@ -232,9 +232,8 @@ function AgentPanel({
     !isScripted && state === "ready" && !conversation.messages.length;
   const cover = useCover();
   const { sources } = useConversationSources(messages);
-  // What the conversation rests on: the pages it has read or linked and the strategy's stocks
-  const sourceCount =
-    new Set(sources.map(({ url }) => url)).size + (cover?.stocks.length ?? 0);
+  // What the conversation rests on: the pages it has read or linked
+  const sourceCount = new Set(sources.map(({ url }) => url)).size;
 
   const scrollToBottom = useCallback(() => {
     stream.current?.scrollTo({

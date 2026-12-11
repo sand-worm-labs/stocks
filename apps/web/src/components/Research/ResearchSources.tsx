@@ -4,10 +4,7 @@ import { SourceLogo } from "@/components/SourceLink/SourceLogo";
 import { WORKSPACE_ROW } from "@/constants/workspace";
 import type { Finding } from "@/types/design";
 
-import { StockList } from "./StockList";
-
 type ResearchSourcesProps = {
-  stocks: string[];
   findings: Finding[];
   // The idea the strategy was made from, in the person's words
   idea?: string;
@@ -17,12 +14,8 @@ const HEADING = "text-ink-400 px-2 pb-1 text-xs";
 
 const getSite = (url: string) => new URL(url).hostname.replace(/^www\./, "");
 
-// What the research is about and where it comes from: the idea, the stocks, each a click from being researched, and every page read
-export function ResearchSources({
-  stocks,
-  findings,
-  idea,
-}: ResearchSourcesProps) {
+// Where the research comes from: the idea and every page read
+export function ResearchSources({ findings, idea }: ResearchSourcesProps) {
   const pages = [...new Set(findings.map(({ url }) => url))];
 
   return (
@@ -38,12 +31,6 @@ export function ResearchSources({
             />
             <span className="[overflow-wrap:anywhere]">{idea}</span>
           </p>
-        </div>
-      )}
-      {stocks.length > 0 && (
-        <div>
-          <h3 className={HEADING}>Stocks · {stocks.length}</h3>
-          <StockList symbols={stocks} />
         </div>
       )}
       <div>

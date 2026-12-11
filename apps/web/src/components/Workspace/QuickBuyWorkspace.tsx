@@ -48,14 +48,10 @@ export async function QuickBuyWorkspace({
         </details>
         <details>
           <summary className="text-ink-400 hover:text-ink-100 cursor-pointer text-sm font-medium">
-            Stocks and sources
+            Sources
           </summary>
           <div className="pt-3">
-            <SourcesPanel
-              strategyId={portfolio.id}
-              idea={portfolio.brief}
-              stocks={listStrategySymbols(own.strategy)}
-            />
+            <SourcesPanel strategyId={portfolio.id} idea={portfolio.brief} />
           </div>
         </details>
       </div>

@@ -446,7 +446,6 @@ export function ModelWorkspace({
                 content: (
                   <SourcesPanel
                     strategyId={real ? id : undefined}
-                    stocks={symbols}
                     isResearching={phase === "researching"}
                   />
                 ),

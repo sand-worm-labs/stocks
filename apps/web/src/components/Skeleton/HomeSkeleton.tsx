@@ -1,8 +1,7 @@
+import { GreetingHeader } from "@/components/Home/GreetingHeader";
 import { HomeLayout } from "@/components/Home/HomeLayout";
-import { PageHeader } from "@/components/PageHeader/PageHeader";
 import { SectionHeader } from "@/components/SectionHeader/SectionHeader";
 import { Card } from "@/components/ui/card";
-import { displayFont } from "@/config/fonts";
 import { SUMMARY_CARD_SURFACE } from "@/constants/cards";
 import { cn } from "@/lib/utils";
 
@@ -201,17 +200,8 @@ function RailSkeleton() {
 export function HomeSkeleton() {
   return (
     <div className="flex flex-col gap-8">
-      <PageHeader
-        titleClassName={cn(
-          displayFont.className,
-          "text-[44px] leading-[48px] font-normal tracking-tight md:text-[60px] md:leading-[64px]"
-        )}
-        title={
-          <span className="flex items-center gap-3">
-            GM,
-            <Skeleton className="h-10 w-44 rounded-2xl md:h-12" />
-          </span>
-        }
+      <GreetingHeader
+        name={<Skeleton className="h-10 w-44 rounded-2xl md:h-12" />}
       />
       <HomeLayout rail={<RailSkeleton />}>
         <SummarySkeleton />

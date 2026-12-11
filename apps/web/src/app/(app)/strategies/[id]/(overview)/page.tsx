@@ -88,9 +88,8 @@ export default async function PortfolioPage({
     );
   }
 
-  const [session, activity, benchmarks, addresses, own] = await Promise.all([
+  const [session, benchmarks, addresses, own] = await Promise.all([
     getSession(),
-    getActivity(id),
     getBenchmarks(),
     getHeldAddresses([portfolio]),
     getOwnStrategy(id),
@@ -118,18 +117,7 @@ export default async function PortfolioPage({
         mode={session.network.mode}
       />
       {own.funding?.mode === "testnet" && <RebalanceCard id={id} />}
-      <div className="grid grid-cols-1 gap-4 @2xl:grid-cols-2">
-        <ExitsCard
-          portfolio={portfolio}
-          rules={rules}
-          strategy={own.strategy}
-        />
-        <RecentActivity
-          portfolioId={id}
-          activity={activity}
-          now={session.now}
-        />
-      </div>
+      <ExitsCard portfolio={portfolio} rules={rules} strategy={own.strategy} />
     </>
   );
 }

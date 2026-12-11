@@ -3,11 +3,11 @@ import type { Metadata } from "next";
 import { HoldingsEmpty } from "@/components/Holdings/HoldingsEmpty";
 import { HoldingsSection } from "@/components/Holdings/HoldingsSection";
 import { ActivityFeed } from "@/components/Home/ActivityFeed";
+import { GreetingHeader } from "@/components/Home/GreetingHeader";
 import { HomeLayout } from "@/components/Home/HomeLayout";
 import { HomeSummaryLive } from "@/components/Home/HomeSummaryLive";
 import { PortfolioPreviewsLive } from "@/components/Home/PortfolioPreviewsLive";
 import { StockList } from "@/components/Home/StockList";
-import { PageHeader } from "@/components/PageHeader/PageHeader";
 import { AddFundsDialog } from "@/components/PortfolioDetail/AddFundsDialog";
 import { PortfoliosEmpty } from "@/components/Portfolios/PortfoliosEmpty";
 import { PriceWarnings } from "@/components/Trading/PriceWarnings";
@@ -36,10 +36,8 @@ export default async function PortfolioPage({
 
   return (
     <div className="flex flex-col gap-8">
-      <PageHeader
-        icon="holdings"
-        title="Portfolio"
-        description="Your money, your strategies and every stock you hold"
+      <GreetingHeader
+        name={<span className="pr-1 italic">{session.user.firstName}</span>}
       />
       <HomeLayout
         rail={

@@ -77,7 +77,9 @@ export function TradingStudio({
     sections.push({ ...STUDIO_SECTION.research, content: research });
   if (backtest)
     sections.push({ ...STUDIO_SECTION.backtest, content: backtest });
-  sections.push(toPage("report"), toPage("activity"));
+  sections.push(toPage("report"));
+  // No tab of its own in the studio: it is only there while its page, reached by a link, is being read
+  if (page === "activity") sections.push(toPage("activity"));
   if (symbols.length)
     sections.push({
       ...STUDIO_SECTION.stocks,

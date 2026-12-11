@@ -12,12 +12,12 @@ export function AccountSection({
   name,
   region,
 }: {
-  name: string;
+  name?: string;
   region?: string;
 }) {
   return (
     <SettingsSection title="Account" description="Who you are.">
-      <SettingRow title="Name" description={name} />
+      <SettingRow title="Name" description={name || "Not set"} />
       <SettingRow
         title="Where you live"
         description={

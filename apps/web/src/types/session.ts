@@ -1,7 +1,7 @@
 import type { TRADING_MODE_LABEL } from "@/constants/portfolio";
 
 export type Session = {
-  user: { firstName: string };
+  user: { firstName?: string };
   network: { mode: keyof typeof TRADING_MODE_LABEL; chain: string };
   userId?: string;
   onboarded: boolean;

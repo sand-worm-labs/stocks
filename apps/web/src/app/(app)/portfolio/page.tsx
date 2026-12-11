@@ -37,7 +37,11 @@ export default async function PortfolioPage({
   return (
     <div className="flex flex-col gap-8">
       <GreetingHeader
-        name={<span className="pr-1 italic">{session.user.firstName}</span>}
+        name={
+          session.user.firstName && (
+            <span className="pr-1 italic">{session.user.firstName}</span>
+          )
+        }
       />
       <HomeLayout
         rail={

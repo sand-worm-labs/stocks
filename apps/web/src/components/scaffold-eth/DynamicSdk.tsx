@@ -7,6 +7,7 @@ import {
 import {
   DynamicContextProvider,
   DynamicUserProfile,
+  getAuthToken,
   getMinAuthToken,
   useConnectWithOtp,
   useDynamicContext,
@@ -54,8 +55,9 @@ const toSafeNextPath = (next: string | null) =>
 
 type Publish = (value: Published | undefined) => void;
 
-// Dynamic's sign-in token as it is now, which names the wallet even when it was made after the person signed in
-const readAuthToken = () => getMinAuthToken() ?? undefined;
+// Dynamic's full sign-in token as it is now. Only the full one lists the person's wallets (the minified one, which signs them in, leaves
+// them out), so it is what shows a wallet is theirs, even one made after they signed in.
+const readAuthToken = () => getAuthToken() ?? getMinAuthToken() ?? undefined;
 
 // Dynamic's name for Google, from its ProviderEnum, which its React SDK doesn't pass on
 const GOOGLE = "google" as Parameters<

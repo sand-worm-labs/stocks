@@ -10,8 +10,8 @@ import { GasService } from "./gas.service";
 
 const topUpSchema = z.object({
   address: z.string().regex(/^0x[a-fA-F0-9]{40}$/),
-  // What Dynamic has just handed the browser, which names the wallets it vouches for, new ones included
-  token: z.string().max(10_000).optional(),
+  // Dynamic's full token as it is now, which lists the wallets it vouches for, new ones included. It grows with each one, so it is allowed room.
+  token: z.string().max(30_000).optional(),
 });
 
 @ApiTags("Wallet")

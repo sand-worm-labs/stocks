@@ -111,7 +111,7 @@ function ExampleBuyDialog({
         {noRoom ? (
           <p className="bg-hover-bg border-hover-border rounded-[10px] border px-3 py-2.5 text-[13px] leading-5 dark:bg-white/5">
             {portfolio.cash < 0.005
-              ? "There is no cash to buy with. Add funds first."
+              ? "There is no cash to buy with. Use + Invest first."
               : `${symbol} is already at its ${formatPercent(cap)} cap, so the agent won't buy more.`}
           </p>
         ) : (

@@ -409,7 +409,7 @@ export function createStrategyService({
       throw new StrategyError("It isn't trading yet", 409);
     if (record.funding?.mode !== "testnet")
       throw new StrategyError(
-        "This strategy trades from your wallet: use Add funds, Sell or Close on its page, where your wallet signs it",
+        "This strategy trades from your wallet: use + Invest, Sell or Close on its page, where your wallet signs it",
         409
       );
     return record;

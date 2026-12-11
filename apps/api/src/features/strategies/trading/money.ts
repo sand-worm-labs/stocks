@@ -22,7 +22,7 @@ type Funds = z.infer<typeof fundsSchema>;
 type Sale = z.infer<typeof sellSchema>;
 
 export const ADD_NEEDS_WALLET =
-  "Money goes in as real test USDC from the person's own wallet, with Add funds on the strategy's page in the app. A simulated strategy takes no more";
+  "Money goes in as real test USDC from the person's own wallet, with + Invest on the strategy's page in the app. A simulated strategy takes no more";
 
 // Takes cash out of a simulated strategy. Both the app and an agent come through here, so they can't disagree on the rules. Putting money in is
 // a purchase from the person's wallet, which only the wallet can sign.

@@ -158,13 +158,13 @@ export function AddFundsDialog({
           className,
         })}
       >
-        Add funds
+        + Invest
       </DialogTrigger>
-      <DialogContent aria-label="Add funds" className="max-w-[480px]">
+      <DialogContent aria-label="Invest" className="max-w-[480px]">
         <div className="flex items-center gap-3 pr-8">
           <FancyIcon name="funds" size={44} />
           <div className="flex flex-col">
-            <DialogTitle>{adding ? "Add funds" : "Remove funds"}</DialogTitle>
+            <DialogTitle>{adding ? "Invest" : "Remove funds"}</DialogTitle>
             <DialogDescription>
               {isWallet
                 ? adding

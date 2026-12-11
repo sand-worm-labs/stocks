@@ -34,7 +34,7 @@ export function addTradingTools(server: McpServer, api: Api) {
   addTool(
     server,
     "change_funds",
-    "Take cash out of a simulated strategy. Putting money in (`add`) is refused: it is real test USDC, which only the person can send, with Add funds on the strategy's page in the app.",
+    "Take cash out of a simulated strategy. Putting money in (`add`) is refused: it is real test USDC, which only the person can send, with + Invest on the strategy's page in the app.",
     {
       strategyId,
       direction: z.enum(["add", "remove"]),

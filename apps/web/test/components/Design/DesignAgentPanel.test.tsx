@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeAll, describe, expect, it } from "vitest";
 
 import { DesignAgentPanel } from "@/components/Design/DesignAgentPanel";
@@ -21,6 +21,7 @@ function show(...steps: DesignStep[]) {
     />
   );
   const card = screen.getByRole("region", { name: "Your agent at work" });
+  fireEvent.click(within(card).getByRole("button", { name: /Your agent/ }));
   // The two steps above, so a row for each
   return within(card).getAllByRole("listitem") as [HTMLElement, HTMLElement];
 }
@@ -44,5 +45,22 @@ describe("the agent beside a design", () => {
     show(...STEPS, { type: "done" });
 
     expect(screen.queryByRole("img", { name: "Working" })).toBeNull();
+  });
+});
+
+describe("what the agent says as it designs", () => {
+  it("is formatted, so blank lines and stars never show", () => {
+    const said = "**Naming it**\nChinese Stocks\n\n\n\n\nSearching Base";
+    const { container } = render(
+      <DesignAgentPanel
+        brief="china"
+        design={{ ...initialDesign, phase: "designing", said }}
+        onRetry={() => {}}
+        onStop={() => {}}
+      />
+    );
+
+    expect(screen.getByText("Naming it").tagName).toBe("STRONG");
+    expect(container).not.toHaveTextContent("**");
   });
 });

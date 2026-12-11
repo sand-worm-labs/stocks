@@ -102,6 +102,16 @@ export function RuleLine({
   );
 }
 
+// Where the next rule will land, while the AI is still writing
+export function RuleSlot() {
+  return (
+    <li aria-hidden="true" className={cn(RULE, ROW, "items-center py-3")}>
+      <span className="skeleton h-5 w-[5.5rem] flex-none rounded-md" />
+      <span className="skeleton h-3.5 w-full max-w-64 rounded" />
+    </li>
+  );
+}
+
 export function StepLine({
   step,
   standalone = false,

@@ -40,7 +40,7 @@ export function PercentInput({
     budget && !error ? formatAmount((budget * percent) / 100) : undefined;
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-2">
       <div className="grid grid-cols-3 gap-2">
         {suggestions.map((suggestion, index) => (
           <button
@@ -50,11 +50,11 @@ export function PercentInput({
             onClick={() => onText(asPercentText(suggestion))}
             className={cn(
               CHIP,
-              "flex flex-col items-center gap-1 py-4",
+              "flex flex-col items-center gap-0.5",
               getTone(index)
             )}
           >
-            <span className="text-2xl tracking-tight">
+            <span className="text-base tracking-tight">
               {asPercentText(suggestion)}%
             </span>
             {recommended === suggestion && <RecommendedTag />}

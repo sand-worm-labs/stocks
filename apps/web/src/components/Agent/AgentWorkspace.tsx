@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PiArrowDown } from "react-icons/pi";
 
+import { ComposerDock } from "@/components/Agent/ComposerDock";
 import { AgentComposer } from "@/components/Flow/AgentComposer";
 import {
   useCover,
@@ -221,15 +222,15 @@ function AgentPanel({
   useAgentMotion(stream, messageIds);
   useFollowInStudio(conversation.messages, state === "ready");
 
-  // The questions still waiting open over the page, until the person would rather type
+  // The questions still waiting open over the text box, until the person would rather type
   const card = openCard(messages);
   const [closedCard, setClosedCard] = useState<string>();
   const isAsking = Boolean(card) && card?.id !== closedCard && !thinking;
 
-  // Nothing said yet: the chat opens on a greeting, where there is no cover to open on
-  const cover = useCover();
+  // Nothing said yet: the chat opens on a greeting
   const isNew =
-    !cover && !isScripted && state === "ready" && !conversation.messages.length;
+    !isScripted && state === "ready" && !conversation.messages.length;
+  const cover = useCover();
   const { sources } = useConversationSources(messages);
   // What the conversation rests on: the pages it has read or linked and the strategy's stocks
   const sourceCount =
@@ -258,7 +259,7 @@ function AgentPanel({
     if (thinking) scrollToBottom();
   }, [thinking, scrollToBottom]);
 
-  // Questions arrive at the end of the conversation, so it is followed there
+  // The card shortens the conversation as it rises, so its end is kept in view
   useEffect(() => {
     if (isAsking) scrollToBottom();
   }, [isAsking, scrollToBottom]);
@@ -321,15 +322,6 @@ function AgentPanel({
                 <AgentThinking />
               </div>
             )}
-            {card && answer && (
-              <WalletQuestionCard
-                key={card.id}
-                questions={card.items}
-                isOpen={isAsking}
-                onApply={answers => answer(card.id, answers)}
-                onClose={() => setClosedCard(card.id)}
-              />
-            )}
             {card && card.id === closedCard && (
               <button
                 type="button"
@@ -358,19 +350,27 @@ function AgentPanel({
             </button>
           )}
         </div>
-        <div className="mx-auto flex w-full max-w-3xl flex-col gap-1.5 px-3 pt-2 pb-2">
+        <ComposerDock>
           <QueuedMessages messages={queued} onRemove={unqueue} />
-          <AgentComposer
-            onSend={send}
-            // A kept conversation queues what is sent while it answers; the page's own script takes one at a time
-            isDisabled={state === "loading" || (isScripted && thinking)}
-            onStop={thinking ? stop : undefined}
-            sourceCount={cover ? sourceCount : undefined}
-          />
-          <p className="text-ink-400 text-center text-[11px]">
-            Sandworm can make mistakes, so double-check it.
-          </p>
-        </div>
+          {card && answer && (
+            <WalletQuestionCard
+              key={card.id}
+              questions={card.items}
+              isOpen={isAsking}
+              onApply={answers => answer(card.id, answers)}
+              onClose={() => setClosedCard(card.id)}
+            />
+          )}
+          {/* The card takes the text box's place. Hidden, not removed, so what was half written is kept. */}
+          <div hidden={isAsking}>
+            <AgentComposer
+              onSend={send}
+              // A kept conversation queues what is sent while it answers; the page's own script takes one at a time
+              isDisabled={state === "loading" || (isScripted && thinking)}
+              onStop={thinking ? stop : undefined}
+            />
+          </div>
+        </ComposerDock>
       </aside>
     </AgentContext>
   );

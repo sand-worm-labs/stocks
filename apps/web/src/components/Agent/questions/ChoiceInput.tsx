@@ -32,7 +32,7 @@ export function ChoiceInput({
   const isOther = draft !== undefined && !isOffered;
 
   return (
-    <div role="radiogroup" className="flex flex-col gap-2">
+    <div role="radiogroup" className="flex flex-col gap-0.5">
       {options.map(({ value, label, hint }, index) => (
         <label
           key={value}

@@ -4,10 +4,13 @@ import { useEffect, useRef } from "react";
 import { PiArrowClockwise, PiWarningCircle } from "react-icons/pi";
 
 import { AgentHeader } from "@/components/Agent/AgentHeader";
+import { TextBlock } from "@/components/Agent/blocks/TextBlock";
 import { ToolRunBlock } from "@/components/Agent/blocks/ToolRunBlock";
+import { ComposerDock } from "@/components/Agent/ComposerDock";
 import { RotatingGradientRing } from "@/components/Agent/RotatingGradientRing";
-import { StopButton } from "@/components/Agent/StopButton";
+import { UserBubble } from "@/components/Agent/UserBubble";
 import { BriefOrb } from "@/components/Brief/BriefOrb";
+import { AgentComposer } from "@/components/Flow/AgentComposer";
 import type { DesignState } from "@/types/design";
 
 type DesignAgentPanelProps = {
@@ -61,16 +64,14 @@ export function DesignAgentPanel({
       <AgentHeader />
       <div
         ref={stream}
-        className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-4"
+        className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-[max(1rem,calc((100%-52rem)/2))] py-4"
         aria-live="polite"
       >
         <div className="flex justify-end pl-10">
-          <p className="bg-hover-bg w-fit max-w-full rounded-3xl px-4 py-2.5 text-sm leading-6 break-words whitespace-pre-wrap dark:bg-white/5">
-            {brief}
-          </p>
+          <UserBubble text={brief} />
         </div>
 
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-2">
           <div role="status" className="flex min-h-8 items-center gap-3">
             {isWorking ? (
               <RotatingGradientRing />
@@ -85,23 +86,12 @@ export function DesignAgentPanel({
             </span>
           </div>
 
-          {said && (
-            <p className="text-[13px] leading-relaxed whitespace-pre-wrap">
-              {said}
-              {isWorking && (
-                <span
-                  aria-hidden="true"
-                  className="bg-ink-300 ml-0.5 inline-block h-3.5 w-1.5 animate-pulse align-middle"
-                />
-              )}
-            </p>
-          )}
-
+          {/* The same words and steps the chat keeps, so nothing changes shape when the design is done */}
+          {said && <TextBlock text={said} />}
           {actions.length > 0 && (
             <ToolRunBlock
               block={{ type: "tool-run", steps: actions }}
               isWorking={isWorking}
-              isStartingOpen
             />
           )}
 
@@ -123,14 +113,16 @@ export function DesignAgentPanel({
           )}
         </div>
       </div>
-      <div className="border-border-secondary text-ink-400 dark:border-border-tertiary flex items-center justify-between gap-3 border-t px-4 py-3 text-xs">
-        <p>
-          {isWorking
-            ? "You can chat here once your rules are written."
-            : "Your rules are ready to read."}
-        </p>
-        {isWorking && <StopButton onStop={onStop} />}
-      </div>
+      <ComposerDock>
+        <AgentComposer
+          lockedHint={
+            phase === "done"
+              ? "Your rules are ready to read."
+              : "You can chat here once your rules are written."
+          }
+          onStop={isWorking ? onStop : undefined}
+        />
+      </ComposerDock>
     </aside>
   );
 }

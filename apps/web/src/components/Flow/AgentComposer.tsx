@@ -6,7 +6,6 @@ import { PiPaperPlaneTilt } from "react-icons/pi";
 import { AgentModelSelect } from "@/components/Agent/AgentModelSelect";
 import { StopButton } from "@/components/Agent/StopButton";
 import { hasTouchKeyboard } from "@/components/PromptBox/PromptBox";
-import { formatCount } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 type AgentComposerProps = {
@@ -15,8 +14,8 @@ type AgentComposerProps = {
   // Given while the agent is answering: the stop button is then shown, with send beside it once there is something to queue
   onStop?: () => void;
   className?: string;
-  // How many sources the answer can draw on, said beside the send button
-  sourceCount?: number;
+  // Given while nothing can be written yet: the box is shut, and says why
+  lockedHint?: string;
 };
 
 // Sandworm's chat box (sandworm-web, components/Chats/MiniChatInput.tsx): the words on top, then the model and the send button
@@ -25,7 +24,7 @@ export function AgentComposer({
   isDisabled = false,
   onStop,
   className,
-  sourceCount = 0,
+  lockedHint,
 }: AgentComposerProps) {
   const [message, setMessage] = useState("");
   const canSend = !isDisabled && message.trim().length > 0;
@@ -50,10 +49,12 @@ export function AgentComposer({
         id="agent-message"
         rows={2}
         value={message}
+        disabled={Boolean(lockedHint)}
         placeholder={
-          onStop && !isDisabled
+          lockedHint ??
+          (onStop && !isDisabled
             ? "Queue another message..."
-            : "Ask a question or research a stock..."
+            : "Ask a question or research a stock...")
         }
         onChange={event => setMessage(event.target.value)}
         onKeyDown={event => {
@@ -65,10 +66,7 @@ export function AgentComposer({
         }}
         className="placeholder:text-ink-300 block field-sizing-content max-h-48 min-h-12 w-full resize-none bg-transparent px-4 pt-3 pb-1 text-base outline-none md:text-sm"
       />
-      <div className="flex items-center justify-between gap-2 px-3 pb-2.5">
-        <span className="text-ink-400 text-[11px] whitespace-nowrap">
-          {sourceCount > 0 && formatCount(sourceCount, "source")}
-        </span>
+      <div className="flex items-center justify-end gap-2 px-3 pb-2.5">
         <div className="flex min-w-0 items-center gap-2">
           <AgentModelSelect />
           {onStop && <StopButton onStop={onStop} />}

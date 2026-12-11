@@ -8,7 +8,11 @@ import { formatCount } from "@/lib/format";
 
 const MOST_LOGOS = 4;
 
-export type Cover = { title: string; stocks: string[] };
+export type Cover = {
+  title: string;
+  stocks: string[];
+  onOpenSources: () => void;
+};
 
 // What the workspace is about, for the head of the conversation
 export const CoverContext = createContext<Cover | undefined>(undefined);
@@ -19,6 +23,7 @@ export function WorkspaceCover({
   title,
   stocks,
   sourceCount,
+  onOpenSources,
 }: Cover & { sourceCount: number }) {
   return (
     <div className="relative flex h-14 flex-none items-center gap-3 overflow-hidden rounded-2xl px-4 text-white">
@@ -31,7 +36,11 @@ export function WorkspaceCover({
       />
       <div className="absolute inset-0 bg-black/55" />
       <h2 className="relative min-w-0 flex-1 truncate font-medium">{title}</h2>
-      <div className="relative flex flex-none items-center gap-2 text-xs">
+      <button
+        type="button"
+        onClick={onOpenSources}
+        className="relative -mr-2 flex min-h-9 flex-none cursor-pointer items-center gap-2 rounded-full px-2 text-xs transition-colors hover:bg-white/15"
+      >
         <span className="flex -space-x-1.5">
           {stocks.slice(0, MOST_LOGOS).map(symbol => (
             <StockAvatar
@@ -42,7 +51,7 @@ export function WorkspaceCover({
           ))}
         </span>
         {formatCount(sourceCount, "source")}
-      </div>
+      </button>
     </div>
   );
 }

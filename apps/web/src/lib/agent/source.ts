@@ -3,7 +3,6 @@ import { routeHref } from "@/config/routes";
 import type { ResearchResult } from "@/lib/research/result";
 import type { AgentMessage, AgentScript } from "@/types/agent";
 import type { Portfolio } from "@/types/portfolios";
-import type { Rule } from "@/types/rules";
 import type { ResearchRun } from "@/types/store";
 
 const toBriefMessage = ({ brief, id }: Portfolio): AgentMessage => ({
@@ -12,30 +11,14 @@ const toBriefMessage = ({ brief, id }: Portfolio): AgentMessage => ({
   blocks: [{ type: "text", text: brief }],
 });
 
-type RulesInput = { rules: Rule[] };
-
+// Only the idea: what to do next is said by the AI's reply and its questions, and a second voice saying it is noise
 export async function getRulesScript(
-  portfolio: Portfolio,
-  { rules }: RulesInput
+  portfolio: Portfolio
 ): Promise<AgentScript> {
   const { status } = agentMockData.rules;
-  // The rules are in the diagram and Confirm is in the page's header, so the chat speaks only when there are no rules yet
-  const noRulesYet: AgentMessage = {
-    id: `${portfolio.id}-rules`,
-    from: "agent",
-    blocks: [
-      {
-        type: "text",
-        text: "You haven't set any rules yet, and I won't assume any. Tell me them here, or use Add a rule in the diagram.",
-      },
-    ],
-  };
-
   return {
     status: { label: status, tone: "warning" },
-    messages: rules.length
-      ? [toBriefMessage(portfolio)]
-      : [toBriefMessage(portfolio), noRulesYet],
+    messages: [toBriefMessage(portfolio)],
   };
 }
 

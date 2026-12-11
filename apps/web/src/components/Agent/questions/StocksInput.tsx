@@ -4,7 +4,6 @@ import { PiMagnifyingGlass } from "react-icons/pi";
 import { TokenAvatar } from "@/components/Markets/TokenAvatar";
 import { Checkbox } from "@/components/ui/checkbox";
 import { MOST_STOCKS_PICKED } from "@/lib/agent/questions";
-import { cn } from "@/lib/utils";
 import type { QuestionOption } from "@/types/agent";
 
 import { RecommendedTag } from "./RecommendedTag";
@@ -53,17 +52,17 @@ export function StocksInput({
           {picked.length} picked
         </span>
       </div>
-      <ul className="flex max-h-64 flex-col gap-1.5 overflow-y-auto p-0.5">
+      <ul className="flex max-h-40 flex-col gap-0.5 overflow-y-auto p-0.5">
         {shown.map(({ value, label, hint }) => (
           <li key={value}>
-            <label className={cn(TILE, "py-2.5")}>
+            <label className={TILE}>
               <Checkbox
                 aria-label={`${label} ${hint ?? ""}`}
                 checked={picked.includes(value)}
                 disabled={isFull && !picked.includes(value)}
                 onChange={() => toggle(value)}
               />
-              <TokenAvatar symbol={value} className="size-8 flex-none" />
+              <TokenAvatar symbol={value} className="size-6 flex-none" />
               <span className="text-sm font-medium">{label}</span>
               <span className="text-ink-400 min-w-0 flex-1 truncate text-xs">
                 {hint}

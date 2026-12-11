@@ -1,81 +1,37 @@
 import { PiWarningCircle } from "react-icons/pi";
 
-import { ResearchFindings } from "@/components/Research/ResearchFindings";
-import { StockAvatar } from "@/components/StockAvatar/StockAvatar";
+import { Fold } from "@/components/Strategy/ModelRules";
+import { RuleLine, RuleSlot } from "@/components/Strategy/RuleLines";
+import { Card } from "@/components/ui/card";
+import { isExitRule } from "@/lib/rules/readings";
+import { toRule } from "@/lib/rules/spec";
 import type { DesignState } from "@/types/design";
+import type { Rule } from "@/types/rules";
 
-import { DesignRuleCard, RuleSlot } from "./DesignRuleCard";
-
-function FocusRow({ focus }: { focus: NonNullable<DesignState["focus"]> }) {
-  const chips = [
-    { label: "Goal", value: focus.goal },
-    { label: "Horizon", value: focus.horizon },
-    ...(focus.include.length
-      ? [{ label: "Around", value: focus.include.join(", ") }]
-      : []),
-    ...(focus.avoid.length
-      ? [{ label: "Avoiding", value: focus.avoid.join(", ") }]
-      : []),
-  ];
+function RuleGroup({ title, rules }: { title: string; rules: Rule[] }) {
+  if (!rules.length) return null;
   return (
-    <ul aria-label="What it is for" className="flex flex-wrap gap-2">
-      {chips.map(({ label, value }, index) => (
-        <li
-          key={label}
-          style={{ "--index": index } as React.CSSProperties}
-          className="animate-fade-up bg-block-surface border-border-secondary dark:border-border-tertiary flex items-center gap-1.5 rounded-full border px-3 py-1 text-[13px]"
-        >
-          <span className="text-ink-400">{label}</span>
-          <span className="font-medium">{value}</span>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-// The stocks the AI chose on Base, each landing in turn, or a plain word that it found none that fit
-function ChosenStocks({
-  stocks,
-}: {
-  stocks: NonNullable<DesignState["stocks"]>;
-}) {
-  if (!stocks.symbols.length) {
-    return (
-      <p className="animate-fade-up text-ink-400 text-[13px]">
-        Nothing on Base fits this idea yet.
-      </p>
-    );
-  }
-  return (
-    <section aria-label="Stocks it tests" className="flex flex-col gap-2">
-      <ul className="flex flex-wrap gap-2">
-        {stocks.symbols.map((symbol, index) => (
-          <li
-            key={symbol}
-            style={{ "--index": index } as React.CSSProperties}
-            className="animate-fade-up bg-block-surface border-border-secondary dark:border-border-tertiary flex items-center gap-2 rounded-full border py-1 pr-3 pl-1 text-[13px] font-medium"
-          >
-            <StockAvatar symbol={symbol} className="size-6" />
-            {symbol}
-          </li>
+    <Fold title={title} count={rules.length}>
+      <ul className="[&>li]:animate-fade-up flex flex-col">
+        {rules.map(rule => (
+          <RuleLine key={rule.id} rule={rule} />
         ))}
       </ul>
-      {stocks.reason && (
-        <p className="text-ink-400 text-[13px]">{stocks.reason}</p>
-      )}
-    </section>
+    </Fold>
   );
 }
 
-/// What the AI has written so far: what the strategy is for, its stocks, each rule as it is added, then its note. Where the next rule will
-/// land is held while it is still writing.
+/// The rules the AI has written so far, laid out as the draft's rules are, so the page keeps its shape when the design is done
 export function DesignRules({ design }: { design: DesignState }) {
-  const { findings, focus, stocks, rules, note, fallback, phase } = design;
+  const { stocks, rules, note, fallback, phase } = design;
   const isWriting = phase === "starting" || phase === "designing";
+  const written = rules.map(({ rule }, index) => toRule(rule, index));
+  const exits = written.filter(isExitRule);
+  const limits = written.filter(rule => !isExitRule(rule));
 
   return (
     <div
-      className="flex flex-col gap-5"
+      className="flex flex-col gap-4"
       aria-live="polite"
       aria-busy={isWriting}
     >
@@ -85,19 +41,24 @@ export function DesignRules({ design }: { design: DesignState }) {
           {fallback}
         </p>
       )}
-      <ResearchFindings findings={findings} />
-      {focus && <FocusRow focus={focus} />}
-      {stocks && <ChosenStocks stocks={stocks} />}
-      {(rules.length > 0 || isWriting) && (
-        <ol aria-label="Rules" className="flex flex-col gap-2.5">
-          {rules.map(({ rule, label }) => (
-            <DesignRuleCard key={label} rule={rule} label={label} />
-          ))}
-          {isWriting && <RuleSlot />}
-        </ol>
+      {stocks && !stocks.symbols.length && (
+        <p className="animate-fade-up text-ink-400 text-[13px]">
+          Nothing on Base fits this idea yet.
+        </p>
+      )}
+      {(written.length > 0 || isWriting) && (
+        <Card className="flex flex-col gap-3 rounded-[14px] p-4 md:p-6">
+          <RuleGroup title="Exits" rules={exits} />
+          <RuleGroup title="Limits" rules={limits} />
+          {isWriting && (
+            <ul>
+              <RuleSlot />
+            </ul>
+          )}
+        </Card>
       )}
       {note && (
-        <p className="animate-fade-up text-ink-300 max-w-2xl text-sm leading-relaxed">
+        <p className="animate-fade-up text-ink-300 text-sm leading-relaxed">
           {note}
         </p>
       )}

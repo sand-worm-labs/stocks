@@ -3,7 +3,6 @@ import { QuickBuy } from "@/components/Buy/QuickBuy";
 import { FlowLayout } from "@/components/Flow/FlowLayout";
 import { RuleEditor } from "@/components/Rules/RuleEditor";
 import { getRulesScript } from "@/lib/agent/source";
-import { getRules } from "@/lib/rules/source";
 import { getSession } from "@/lib/session/source";
 import { listStrategySymbols } from "@/lib/strategy/edit";
 import type { Portfolio } from "@/types/portfolios";
@@ -19,11 +18,8 @@ export async function QuickBuyWorkspace({
   portfolio,
   own,
 }: QuickBuyWorkspaceProps) {
-  const [rules, session] = await Promise.all([
-    getRules(portfolio),
-    getSession(),
-  ]);
-  const script = await getRulesScript(portfolio, rules);
+  const session = await getSession();
+  const script = await getRulesScript(portfolio);
 
   return (
     <FlowLayout

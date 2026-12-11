@@ -28,7 +28,6 @@ import {
 import { toSavedSources } from "@/lib/notebook/sources";
 import { getOrders, getReport } from "@/lib/report/source";
 import { hasBudget } from "@/lib/rules/edit";
-import { getRules } from "@/lib/rules/source";
 import { getSession } from "@/lib/session/source";
 import { getOwnStrategy } from "@/lib/strategies/source";
 import { listStrategySymbols } from "@/lib/strategy/edit";
@@ -38,8 +37,7 @@ import { ModelWorkspace } from "./ModelWorkspace";
 import { QuickBuyWorkspace } from "./QuickBuyWorkspace";
 
 export async function DraftWorkspace({ portfolio }: { portfolio: Portfolio }) {
-  const [rulesData, report, orders, session, own] = await Promise.all([
-    getRules(portfolio),
+  const [report, orders, session, own] = await Promise.all([
     getReport(1, portfolio.id),
     getOrders(1, portfolio.id),
     getSession(),
@@ -55,7 +53,7 @@ export async function DraftWorkspace({ portfolio }: { portfolio: Portfolio }) {
   const result = own.research?.result;
   const run = own.research;
   const [rulesScript, researchScript, reportScript] = await Promise.all([
-    getRulesScript(portfolio, rulesData),
+    getRulesScript(portfolio),
     run?.mode === "waiting"
       ? getLiveResearchScript(portfolio, run)
       : getResearchScript(portfolio),

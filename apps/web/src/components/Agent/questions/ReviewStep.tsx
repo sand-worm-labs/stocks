@@ -16,7 +16,7 @@ type ReviewStepProps = {
 // Everything picked, before any of it is saved. A row goes back to its question.
 export function ReviewStep({ questions, drafts, onChange }: ReviewStepProps) {
   return (
-    <ul className="flex flex-col gap-2">
+    <ul className="flex flex-col gap-0.5">
       {questions.map((question, index) => {
         const picked = describeDraft(question, drafts[question.id]);
         return (
@@ -34,7 +34,7 @@ export function ReviewStep({ questions, drafts, onChange }: ReviewStepProps) {
                 <span className="text-ink-400 text-xs">{question.prompt}</span>
                 <span
                   className={cn(
-                    "text-base font-medium [overflow-wrap:anywhere]",
+                    "text-sm font-medium [overflow-wrap:anywhere]",
                     !picked && "text-ink-400 text-sm font-normal"
                   )}
                 >

@@ -39,7 +39,7 @@ const isTyping = (target: EventTarget) =>
   target instanceof HTMLInputElement &&
   ["text", "search"].includes(target.type);
 
-// The agent's questions as a card in the conversation, one at a time, then one look over everything before it is saved
+// The agent's questions as a card that rises over the text box, one at a time, then one look over everything before it is saved
 export function QuestionCard({
   questions,
   balance,
@@ -124,9 +124,9 @@ export function QuestionCard({
   return (
     <section
       hidden={!isOpen}
-      className="border-border-secondary bg-block-surface dark:border-border-tertiary flex-none overflow-hidden rounded-3xl border"
+      className="animate-sheet-up border-border-secondary bg-block-surface dark:border-border-tertiary flex-none overflow-hidden rounded-2xl border shadow-lg"
     >
-      <div aria-hidden="true" className={cn("h-1", BRAND_FILL)} />
+      <div aria-hidden="true" className={cn("h-0.5", BRAND_FILL)} />
       <form
         ref={form}
         tabIndex={-1}
@@ -134,23 +134,21 @@ export function QuestionCard({
         noValidate
         onSubmit={submit}
         onKeyDown={onKeyDown}
-        // A wash of the same colours behind who is asking, fading out before the answers
-        className="flex flex-col bg-linear-to-b from-[#9b5cff]/10 to-transparent to-35% outline-none"
+        className="flex flex-col outline-none"
       >
         <QuestionHeader
+          title={question ? question.prompt : "Check your answers"}
           index={index}
           total={questions.length}
           onGo={go}
           onClose={onClose}
         />
 
-        <div className="px-5 py-4">
+        {/* Scrolls inside, so a long list never pushes the conversation off the screen */}
+        <div className="max-h-[40dvh] overflow-y-auto px-4 pt-1 pb-3">
           {/* Keyed, so each question slides in as it comes */}
           <div key={question?.id ?? "review"} className="animate-panel">
-            <h3 className="text-lg leading-tight tracking-tight text-balance">
-              {question ? question.prompt : "Check your answers"}
-            </h3>
-            <p className="text-ink-400 mt-1.5 mb-4 flex gap-1.5 text-[13px]">
+            <p className="text-ink-400 mb-2.5 flex gap-1.5 text-xs">
               {reason && (
                 <PiSparkleFill
                   aria-hidden="true"
@@ -185,14 +183,7 @@ export function QuestionCard({
           )}
         </div>
 
-        <footer className="flex items-center gap-2 px-5 pb-4">
-          <button
-            type="button"
-            onClick={onClose}
-            className="text-ink-400 hover:text-ink-100 mr-auto text-xs transition-colors"
-          >
-            Answer in the chat instead
-          </button>
+        <footer className="flex items-center justify-end gap-2 px-4 pb-3">
           {question && (
             <button
               type="button"
@@ -200,7 +191,7 @@ export function QuestionCard({
               className={buttonVariants({
                 intent: "outline",
                 size: "compact",
-                className: "px-5",
+                className: "px-4",
               })}
             >
               Skip

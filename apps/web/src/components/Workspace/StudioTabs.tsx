@@ -1,12 +1,15 @@
 "use client";
 
-import { type ComponentType, type ReactNode, useEffect, useState } from "react";
+import {
+  type ComponentType,
+  type ReactNode,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { createPortal } from "react-dom";
-import { PiCaretLeft, PiCaretRight } from "react-icons/pi";
 
-import { TRADING_SECTION } from "@/constants/studio";
 import { TAB } from "@/constants/tabs";
-import { WORKSPACE_ROW } from "@/constants/workspace";
 import { cn } from "@/lib/utils";
 
 import { useStudio } from "./NotebookLayout";
@@ -18,94 +21,56 @@ export type StudioSection = {
   icon: ComponentType<{ size?: number; className?: string }>;
   // The icon's colour, so each one is told apart at a glance
   tint: string;
-  // A tab of its own beside Overview, instead of a line in it
-  isTab?: boolean;
   // Not there to be opened yet
   isLocked?: boolean;
-  // What is in it so far, said at the end of its line
-  detail?: string;
   content: ReactNode;
 };
 
 type StudioTabsProps = {
   sections: StudioSection[];
-  // The one that is open, or none: the overview
+  // The one asked for. With none, the first that can be opened is shown.
   current: string | null;
-  onChange: (id: string | null) => void;
+  onChange: (id: string) => void;
 };
 
 type ListProps = Omit<StudioTabsProps, "current">;
 
-// A strategy that trades has an overview of its own to show; one being made has only the lines
-const { id: OVERVIEW, label: OVERVIEW_LABEL } = TRADING_SECTION.overview;
-
+// Scrolls sideways where the panel is too narrow for them all, fading at the edge to say there is more
 function Tabs({ sections, current, onChange }: StudioTabsProps) {
-  const hasOverview = sections.some(({ id }) => id === OVERVIEW);
-  const tabs = [
-    { id: OVERVIEW, label: OVERVIEW_LABEL, isLocked: false },
-    ...sections.filter(({ isTab }) => isTab),
-  ];
+  const row = useRef<HTMLDivElement>(null);
+  // A tab opened from elsewhere may be off the side of the row
+  useEffect(() => {
+    const selected = row.current?.querySelector('[aria-selected="true"]');
+    selected?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+  }, [current]);
 
   return (
     <div
+      ref={row}
       role="tablist"
       aria-label="Studio"
-      className="border-border-secondary dark:border-border-tertiary flex border-b print:hidden"
+      className="border-border-secondary dark:border-border-tertiary flex overflow-x-auto overflow-y-hidden border-b [mask-image:linear-gradient(to_right,black_calc(100%-2rem),transparent)] pr-8 [scrollbar-width:none] print:hidden"
     >
-      {tabs.map(({ id, label, isLocked }) => {
-        const isShown = id === (current ?? OVERVIEW);
-        const target = id === OVERVIEW && !hasOverview ? null : id;
-        return (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            aria-selected={isShown}
-            disabled={isLocked}
-            onClick={() => onChange(target)}
-            className={cn(
-              TAB,
-              "disabled:cursor-not-allowed disabled:opacity-40",
-              isShown
-                ? "border-ink-100 text-ink-100"
-                : "text-ink-400 enabled:hover:text-ink-100 border-transparent"
-            )}
-          >
-            {label}
-          </button>
-        );
-      })}
+      {sections.map(({ id, label, isLocked }) => (
+        <button
+          key={id}
+          type="button"
+          role="tab"
+          aria-selected={id === current}
+          disabled={isLocked}
+          onClick={() => onChange(id)}
+          className={cn(
+            TAB,
+            "px-3 disabled:cursor-not-allowed disabled:opacity-40",
+            id === current
+              ? "border-ink-100 text-ink-100"
+              : "text-ink-400 enabled:hover:text-ink-100 border-transparent"
+          )}
+        >
+          {label}
+        </button>
+      ))}
     </div>
-  );
-}
-
-// Everything else, a line each, in the overview
-function Lines({ sections, onChange }: ListProps) {
-  return (
-    <ul className="flex flex-col print:hidden">
-      {sections
-        .filter(({ id, isTab }) => !isTab && id !== OVERVIEW)
-        .map(({ id, label, icon: Icon, tint, detail, isLocked }) => (
-          <li key={id}>
-            <button
-              type="button"
-              disabled={isLocked}
-              onClick={() => onChange(id)}
-              className={cn(
-                WORKSPACE_ROW,
-                "min-h-11 disabled:cursor-not-allowed disabled:opacity-40"
-              )}
-            >
-              <Icon size={19} className={cn("flex-none", tint)} />
-              <span className="min-w-0 flex-1 truncate">{label}</span>
-              {detail && (
-                <span className="text-ink-400 truncate text-xs">{detail}</span>
-              )}
-              <PiCaretRight aria-hidden="true" className="text-ink-400" />
-            </button>
-          </li>
-        ))}
-    </ul>
   );
 }
 
@@ -137,53 +102,31 @@ function RailIcons({ sections, onChange }: ListProps) {
   );
 }
 
-// The studio: three tabs, the overview with a line for everything else, or the one thing opened from it. A section is drawn when it is
-// first opened (a chart can't be drawn out of sight) and then kept, so coming back to it finds it as it was left.
+// The studio: a tab for each section. One is drawn when it is first opened (a chart can't be drawn out of sight) and then kept, so coming back
+// to it finds it as it was left.
 export function StudioTabs({ sections, current, onChange }: StudioTabsProps) {
-  const [opened, setOpened] = useState(current ? [current] : []);
-  if (current && !opened.includes(current)) setOpened([...opened, current]);
+  const available = sections.filter(({ isLocked }) => !isLocked);
+  const asked = available.find(({ id }) => id === current);
+  const shown = (asked ?? available[0])?.id ?? null;
+  const [opened, setOpened] = useState<string[]>([]);
+  if (shown && !opened.includes(shown)) setOpened([...opened, shown]);
 
-  const open = sections.find(({ id }) => id === current);
-  const overview = sections.find(({ id }) => id === OVERVIEW);
-  const isOnOverview = !open || open.id === OVERVIEW;
-  const isOnTab = isOnOverview || Boolean(open.isTab);
-
-  const { setNeedsRoom, headerSlot } = useStudio();
-  // The tabs share one width, so switching between them doesn't move the panel
-  const needsRoom = isOnTab ? Boolean(overview) : true;
+  const { setNeedsRoom } = useStudio();
+  // With nothing to read yet the panel stays narrow, and switching tabs doesn't move it
+  const needsRoom = Boolean(shown);
   useEffect(() => setNeedsRoom(needsRoom), [needsRoom, setNeedsRoom]);
 
   return (
     <div className="flex flex-col gap-3">
       <RailIcons sections={sections} onChange={onChange} />
-      {open &&
-        !isOnTab &&
-        headerSlot &&
-        createPortal(
-          <button
-            type="button"
-            onClick={() => onChange(overview ? OVERVIEW : null)}
-            aria-label="Back to the studio"
-            className="text-ink-400 hover:text-ink-100 flex max-w-full items-center gap-1.5"
-          >
-            <PiCaretLeft aria-hidden="true" className="flex-none" />
-            <span className="truncate">
-              Studio / <span className="text-ink-100">{open.label}</span>
-            </span>
-          </button>,
-          headerSlot
-        )}
-      {isOnTab && (
-        <Tabs sections={sections} current={current} onChange={onChange} />
-      )}
-      {isOnOverview && <Lines sections={sections} onChange={onChange} />}
+      <Tabs sections={sections} current={shown} onChange={onChange} />
       {sections.map(
         ({ id, label, content }) =>
           opened.includes(id) && (
             <section
               key={id}
               aria-label={label}
-              hidden={id !== current}
+              hidden={id !== shown}
               className="min-w-0"
             >
               {content}

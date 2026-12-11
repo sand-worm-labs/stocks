@@ -11,7 +11,6 @@ import {
 } from "@/components/Workspace/StudioTabs";
 import { routeHref, type RouteId } from "@/config/routes";
 import { STUDIO_SECTION, TRADING_SECTION } from "@/constants/studio";
-import { formatCount } from "@/lib/format";
 import { findPortfolioTab } from "@/lib/portfolios/tab";
 import type { PortfolioTab } from "@/types/ui";
 
@@ -36,7 +35,7 @@ type TradingStudioProps = {
   children: ReactNode;
 };
 
-/// The studio of a strategy that trades or has closed: the same tiles as while it was made, with how it is doing and what it did
+/// The studio of a strategy that trades or has closed: the same tabs as while it was made, with how it is doing and what it did
 export function TradingStudio({
   strategyId,
   symbols,
@@ -47,18 +46,18 @@ export function TradingStudio({
 }: TradingStudioProps) {
   const router = useRouter();
   const page = findPortfolioTab(usePathname() ?? "");
-  // What is open instead of the address's own page: another section, or none for the tiles
-  const [picked, setPicked] = useState<string | null>();
+  // What is open instead of the address's own page
+  const [picked, setPicked] = useState<string>();
   const [seenPage, setSeenPage] = useState(page);
   if (page !== seenPage) {
     setSeenPage(page);
     setPicked(undefined);
   }
 
-  const open = (id: string | null) => {
+  const open = (id: string) => {
     if (id === page) return setPicked(undefined);
     setPicked(id);
-    if (!id || !isPage(id)) return;
+    if (!isPage(id)) return;
     const href = routeHref(PAGES[id].route, undefined, strategyId);
     if (href) router.push(href);
   };
@@ -82,16 +81,11 @@ export function TradingStudio({
   if (symbols.length)
     sections.push({
       ...STUDIO_SECTION.stocks,
-      detail: formatCount(symbols.length, "stock"),
       content: <StockList symbols={symbols} />,
     });
   if (sources) sections.push({ ...STUDIO_SECTION.sources, content: sources });
 
   return (
-    <StudioTabs
-      sections={sections}
-      current={picked === undefined ? page : picked}
-      onChange={open}
-    />
+    <StudioTabs sections={sections} current={picked ?? page} onChange={open} />
   );
 }

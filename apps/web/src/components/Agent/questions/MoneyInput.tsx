@@ -1,6 +1,5 @@
 import { UsdcMark } from "@/components/UsdcMark/UsdcMark";
 import { formatAmount } from "@/lib/format";
-import { cn } from "@/lib/utils";
 
 import { CHIP, FIELD } from "./styles";
 
@@ -37,9 +36,9 @@ export function MoneyInput({
   const shownError = text.trim() ? error : undefined;
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className={cn(FIELD, "px-4")}>
-        <UsdcMark className="size-8 flex-none" />
+    <div className="flex flex-col gap-2">
+      <div className={FIELD}>
+        <UsdcMark className="size-5 flex-none" />
         <input
           type="text"
           inputMode="decimal"
@@ -49,7 +48,7 @@ export function MoneyInput({
           placeholder="0.00"
           value={text}
           onChange={event => onText(event.target.value)}
-          className="h-20 w-full min-w-0 flex-1 bg-transparent text-4xl font-medium tracking-tight tabular-nums outline-none"
+          className="h-11 w-full min-w-0 flex-1 bg-transparent text-xl font-medium tracking-tight tabular-nums outline-none"
         />
         <span className="text-ink-400 text-xs">{currency}</span>
         {mostNow >= min && (

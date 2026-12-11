@@ -5,6 +5,7 @@ import { AgentThinking } from "./AgentThinking";
 import { BlockView } from "./blocks/registry";
 import { ChatSources } from "./ChatSources";
 import { MessageActions } from "./MessageActions";
+import { UserBubble } from "./UserBubble";
 
 type AgentMessageViewProps = {
   message: AgentMessage;
@@ -29,12 +30,7 @@ export function AgentMessageView({
       >
         {blocks.map((block, i) =>
           block.type === "text" ? (
-            <p
-              key={i}
-              className="text-ink-500 dark:text-ink-100 w-fit max-w-full rounded-2xl rounded-br-sm bg-[#eaedef] px-4 py-2.5 text-[13px] leading-relaxed break-words whitespace-pre-wrap max-lg:text-[15px] dark:bg-white/10"
-            >
-              {block.text}
-            </p>
+            <UserBubble key={i} text={block.text} />
           ) : null
         )}
       </div>

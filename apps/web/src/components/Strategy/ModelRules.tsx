@@ -10,7 +10,7 @@ import type { Strategy } from "@/types/strategy";
 import { RuleLine, StepLine } from "./RuleLines";
 import type { RuleEditing } from "./StrategyCanvas";
 
-function Fold({
+export function Fold({
   title,
   count,
   open: startOpen = true,

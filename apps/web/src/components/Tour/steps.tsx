@@ -45,7 +45,7 @@ const WORKSPACE: TourPart[] = [
     icon: PiSquaresFour,
     tint: "text-amber-500",
     label: "Studio",
-    note: "Overview, stocks and sources",
+    note: "Rules, research and results",
   },
 ];
 
@@ -147,7 +147,7 @@ export const TOUR_STEPS: TourStep[] = [
     route: "/strategies",
     target: "nav-portfolios",
     title: "Your strategies and your money",
-    text: "Every strategy is kept under Strategies, and listed beside the one you are in. Once one is trading, its Studio has Overview and Activity too. Portfolio adds up your money and every stock you hold.",
+    text: "Every strategy is kept under Strategies, and listed beside the one you are in. Once one is trading, its Studio has Holdings and Activity too. Portfolio adds up your money and every stock you hold.",
   },
   {
     id: "activity",

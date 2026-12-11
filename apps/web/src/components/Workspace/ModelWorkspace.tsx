@@ -25,7 +25,6 @@ import { type Tone } from "@/constants/tone";
 import { OPEN_BUY_EVENT } from "@/constants/trade";
 import { useIdeaCoverage } from "@/hooks/use-idea-coverage";
 import { useResearchThread } from "@/hooks/use-research-thread";
-import { formatCount } from "@/lib/format";
 import {
   confirmRules,
   finishResearch,
@@ -209,13 +208,13 @@ export function ModelWorkspace({
   // A real report is shown once the page has what the research found, never the stand-in's before that
   const isReportShown = phase === "ready" && (!real || hasResult);
 
-  // The studio opens on what this step is about, and follows the strategy as it moves on. While research runs it is the tiles, as the conversation is where to look
+  // The studio opens on what this step is about, and follows the strategy as it moves on
   const getStepSection = () => {
     if (phase === "rules") return "rules";
-    return isReportShown ? "report" : null;
+    return isReportShown ? "report" : "research";
   };
   const step = getStepSection();
-  const [section, setSection] = useState<string | null>(step);
+  const [section, setSection] = useState(step);
   const [seenStep, setSeenStep] = useState(step);
   if (step !== seenStep) {
     setSeenStep(step);
@@ -224,7 +223,7 @@ export function ModelWorkspace({
 
   // Once the person has touched the rules, the agent doesn't turn the studio away from them: only they do
   const isUsingRules = useRef(false);
-  const openSection = useCallback((next: string | null) => {
+  const openSection = useCallback((next: string) => {
     isUsingRules.current = false;
     setSection(next);
   }, []);
@@ -237,18 +236,23 @@ export function ModelWorkspace({
     isUsingRules.current = true;
   };
 
-  const showResearch = useCallback(() => {
-    openSection("research");
-    window.dispatchEvent(new Event(SHOW_STUDIO_EVENT));
-  }, [openSection]);
+  // Asked for from the chat, so the studio is brought into view too
+  const showSection = useCallback(
+    (next: string) => {
+      openSection(next);
+      window.dispatchEvent(new Event(SHOW_STUDIO_EVENT));
+    },
+    [openSection]
+  );
+  const showResearch = useCallback(
+    () => showSection(STUDIO_SECTION.research.id),
+    [showSection]
+  );
 
-  // What the research has left behind, for the studio's tiles
-  const { sources, link } = useResearchThread(
+  const { link } = useResearchThread(
     real ? id : undefined,
     phase === "researching"
   );
-  const pageCount = new Set(sources.map(({ url }) => url)).size;
-  const hasResearch = Boolean(link) || pageCount > 0;
   const documentId = link?.documentId;
   const researchInStudio = useMemo(
     () => ({ open: showResearch, follow: followAgent, documentId }),
@@ -389,7 +393,13 @@ export function ModelWorkspace({
               </div>
             )}
             <div className="min-h-0 flex-1">
-              <CoverContext value={{ title: name, stocks: symbols }}>
+              <CoverContext
+                value={{
+                  title: name,
+                  stocks: symbols,
+                  onOpenSources: () => showSection(STUDIO_SECTION.sources.id),
+                }}
+              >
                 <OpenResearchContext value={researchInStudio}>
                   <Fragment key={phase}>{agents[phase]}</Fragment>
                 </OpenResearchContext>
@@ -406,17 +416,9 @@ export function ModelWorkspace({
                 ...STUDIO_SECTION.rules,
                 content: rulesSection,
               },
-              {
-                ...STUDIO_SECTION.research,
-                detail: hasResearch
-                  ? formatCount(pageCount, "source")
-                  : undefined,
-                content: researchSection,
-              },
+              { ...STUDIO_SECTION.research, content: researchSection },
               {
                 ...STUDIO_SECTION.backtest,
-                detail:
-                  isReportShown && backtest ? "On past prices" : undefined,
                 content:
                   isReportShown && backtest ? (
                     backtest
@@ -427,14 +429,10 @@ export function ModelWorkspace({
               {
                 ...STUDIO_SECTION.report,
                 isLocked: !isReportShown,
-                detail: isReportShown ? "Results ready" : undefined,
                 content: isReportShown ? reportSection : null,
               },
               {
                 ...STUDIO_SECTION.stocks,
-                detail: symbols.length
-                  ? formatCount(symbols.length, "stock")
-                  : undefined,
                 content: symbols.length ? (
                   <StockList symbols={symbols} />
                 ) : (
@@ -445,12 +443,10 @@ export function ModelWorkspace({
               },
               {
                 ...STUDIO_SECTION.sources,
-                detail: pageCount
-                  ? formatCount(pageCount, "web page")
-                  : undefined,
                 content: (
                   <SourcesPanel
                     strategyId={real ? id : undefined}
+                    stocks={symbols}
                     isResearching={phase === "researching"}
                   />
                 ),

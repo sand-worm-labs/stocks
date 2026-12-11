@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { ModelWorkspace } from "@/components/Workspace/ModelWorkspace";
 import { useResearchInStudio } from "@/components/Workspace/OpenResearchContext";
+import { useCover } from "@/components/Workspace/WorkspaceCover";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: vi.fn() }),
@@ -96,7 +97,7 @@ describe("the report taking its place when research is done", () => {
 describe("the rules after they are confirmed", () => {
   it("are the confirmed view, not the place they are set", () => {
     show({ stage: "researching", hasResult: false });
-    fireEvent.click(screen.getByRole("button", { name: "Rules" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Rules" }));
     expect(screen.getByText("The confirmed rules")).toBeInTheDocument();
     expect(screen.queryByText("The rules")).not.toBeInTheDocument();
   });
@@ -105,7 +106,7 @@ describe("the rules after they are confirmed", () => {
 describe("the backtest tab with nothing in it yet", () => {
   it("says it is being waited for while the run goes, not that there is none", () => {
     show({ stage: "researching", hasResult: false });
-    fireEvent.click(screen.getByRole("button", { name: "Backtest" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Backtest" }));
     expect(screen.getByText(/Waiting for the backtest/)).toBeInTheDocument();
     expect(screen.queryByText(/No backtest yet/)).not.toBeInTheDocument();
   });
@@ -171,6 +172,43 @@ describe("the tabs while the agent works", () => {
     addResearch();
 
     expect(screen.getByRole("tab", { name: "Chat" })).toHaveAttribute(
+      "aria-selected",
+      "true"
+    );
+  });
+});
+
+describe("the source count over the chat", () => {
+  it("opens the sources in the studio", () => {
+    const Chat = () => {
+      const cover = useCover();
+      return (
+        <button type="button" onClick={cover?.onOpenSources}>
+          1 source
+        </button>
+      );
+    };
+    render(
+      <ModelWorkspace
+        id="s1"
+        real
+        hasResult={false}
+        stage="rules"
+        agents={{ rules: <Chat />, researching: null, ready: null }}
+        name="Chinese Stocks"
+        brief="China stocks"
+        rules={<p>The rules</p>}
+        confirmedRules={null}
+        plan=""
+        verdict={null}
+        report={null}
+        buy={null}
+      />
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "1 source" }));
+
+    expect(screen.getByRole("tab", { name: "Sources" })).toHaveAttribute(
       "aria-selected",
       "true"
     );

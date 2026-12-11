@@ -12,19 +12,12 @@ type ThoughtsProps = {
   aside?: ReactNode;
   // What is still said while shut, as it shouldn't take a tap to find
   whenShut?: ReactNode;
-  isStartingOpen?: boolean;
   children: ReactNode;
 };
 
 // An agent's steps, folded into one line: the answer is what is read, and how it got there is a tap away
-export function Thoughts({
-  title,
-  aside,
-  whenShut,
-  isStartingOpen = false,
-  children,
-}: ThoughtsProps) {
-  const [isOpen, setOpen] = useState(isStartingOpen);
+export function Thoughts({ title, aside, whenShut, children }: ThoughtsProps) {
+  const [isOpen, setOpen] = useState(false);
 
   const hasBelow = isOpen || Boolean(whenShut);
 

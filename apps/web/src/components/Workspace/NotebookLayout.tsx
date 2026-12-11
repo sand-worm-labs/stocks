@@ -33,7 +33,7 @@ const LABEL: Record<PanelId, string> = {
 const PANEL = "flex min-h-0 min-w-0 flex-col print:overflow-visible";
 // All three panels are cards, so the conversation has edges of its own
 const CARD =
-  "bg-block-surface overflow-hidden rounded-3xl shadow-sm ring-1 ring-black/[0.04] dark:ring-white/[0.06]";
+  "bg-block-surface overflow-hidden shadow-sm lg:rounded-3xl ring-1 ring-black/[0.04] dark:ring-white/[0.06]";
 const HEADER =
   "flex h-14 flex-none items-center justify-between gap-2 px-5 text-base font-medium print:hidden";
 const HEADER_BUTTON =
@@ -72,17 +72,12 @@ const toDraggedColumn = (width: number) => `minmax(14rem,${width}px)`;
 type Studio = {
   // Told by what is in the studio whether it needs room: a list of tiles doesn't, a report does
   setNeedsRoom: (needsRoom: boolean) => void;
-  // The place in the panel's header for what is open, which stays put while it is scrolled
-  headerSlot: HTMLElement | null;
 };
 
 // Sent on the window when something outside the studio has opened one of its sections
 export const SHOW_STUDIO_EVENT = "stocks:show-studio";
 
-const StudioContext = createContext<Studio>({
-  setNeedsRoom: () => {},
-  headerSlot: null,
-});
+const StudioContext = createContext<Studio>({ setNeedsRoom: () => {} });
 export const useStudio = () => useContext(StudioContext);
 
 type NotebookLayoutProps = {
@@ -102,32 +97,16 @@ function PanelHeader({
   id,
   isShut,
   onToggle,
-  onSlot,
 }: {
   id: PanelId;
   isShut: boolean;
   onToggle: () => void;
-  // Takes the name's place once something is put in it
-  onSlot?: (slot: HTMLElement | null) => void;
 }) {
   const name = LABEL[id].toLowerCase();
 
   return (
     <div className={cn(HEADER, isShut && "lg:justify-center lg:px-0")}>
-      {id === "studio" && (
-        <div
-          ref={onSlot}
-          className={cn("peer min-w-0 empty:hidden", isShut && "lg:hidden")}
-        />
-      )}
-      <h2
-        className={cn(
-          id === "studio" && "hidden peer-empty:block",
-          isShut && "lg:!hidden"
-        )}
-      >
-        {LABEL[id]}
-      </h2>
+      <h2 className={cn(isShut && "lg:hidden")}>{LABEL[id]}</h2>
       <button
         type="button"
         aria-label={isShut ? `Show ${name}` : `Hide ${name}`}
@@ -186,7 +165,6 @@ export function NotebookLayout({
   // The window has narrowed with both sides open: the list gives way
   if (isCramped && !isListShut && !isStudioShut) setListOpenCramped(false);
   const [needsRoom, setNeedsRoom] = useState(true);
-  const [headerSlot, setHeaderSlot] = useState<HTMLElement | null>(null);
   const [studioRail, setStudioRail] = useState<HTMLElement | null>(null);
   const [listWidth, setListWidth] = useStoredNumber("stocks:strategies-width");
   const [studioWidth, setStudioWidth] = useStoredNumber("stocks:studio-width");
@@ -200,10 +178,7 @@ export function NotebookLayout({
     }),
     [studioRail]
   );
-  const studioContext = useMemo(
-    () => ({ setNeedsRoom, headerSlot }),
-    [headerSlot]
-  );
+  const studioContext = useMemo(() => ({ setNeedsRoom }), []);
   const tabs: PanelId[] = ["strategies", "chat", "studio"];
 
   // A button anywhere that asks the agent something takes the person to where the answer will be
@@ -254,7 +229,7 @@ export function NotebookLayout({
       <div
         role="tablist"
         aria-label="Workspace"
-        className="bg-block-surface flex flex-none gap-1 rounded-full p-1 lg:hidden print:hidden"
+        className="bg-block-surface flex flex-none gap-1 p-1 lg:hidden print:hidden"
       >
         {tabs.map(id => (
           <button
@@ -264,7 +239,7 @@ export function NotebookLayout({
             aria-selected={tab === id}
             onClick={() => setTab(id)}
             className={cn(
-              "min-h-9 flex-1 rounded-full text-[13px] font-medium transition-colors",
+              "min-h-9 flex-1 text-[13px] font-medium transition-colors",
               tab === id ? "bg-hover-bg dark:bg-white/10" : "text-ink-400"
             )}
           >
@@ -340,7 +315,6 @@ export function NotebookLayout({
             id="studio"
             isShut={isStudioShut}
             onToggle={() => (isStudioShut ? openStudio() : setStudioShut(true))}
-            onSlot={setHeaderSlot}
           />
           {actions && (
             <div

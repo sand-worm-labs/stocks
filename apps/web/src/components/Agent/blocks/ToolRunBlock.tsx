@@ -21,8 +21,6 @@ type ToolRunBlockProps = {
   block: Extract<AgentBlock, { type: "tool-run" }>;
   // The agent hasn't finished: its newest step turns until the next one lands
   isWorking?: boolean;
-  // Open from the start, where watching the steps land is the point
-  isStartingOpen?: boolean;
 };
 type Icon = ComponentType<{
   size?: number;
@@ -114,7 +112,6 @@ function KeptInResearch() {
 export function ToolRunBlock({
   block: { client, steps },
   isWorking,
-  isStartingOpen,
 }: ToolRunBlockProps) {
   const refused = steps.filter(step => step.isError);
   // Said on the shut line: money moving is never something to go looking for
@@ -157,7 +154,6 @@ export function ToolRunBlock({
       <Thoughts
         title={title}
         aside={progress}
-        isStartingOpen={isStartingOpen}
         whenShut={
           (lastDone || refused.length > 0) && (
             <>

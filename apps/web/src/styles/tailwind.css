@@ -509,6 +509,26 @@ html[data-skeleton] .animate-grow-x {
   }
 }
 
+/* A card rising from the foot of the chat, over where the text box was */
+@keyframes sheet-up {
+  from {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@utility animate-sheet-up {
+  animation: sheet-up 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
 /* A bar that grows out from its left edge, each a little after the one before */
 @keyframes grow-x {
   from {

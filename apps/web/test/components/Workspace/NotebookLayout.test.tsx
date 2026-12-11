@@ -90,10 +90,7 @@ describe("the studio's sections", () => {
     const { rerender } = render(studio("rules"));
     expect(screen.queryByText("content of report")).toBeNull();
 
-    fireEvent.click(screen.getByRole("button", { name: "Back to the studio" }));
-    expect(onChange).toHaveBeenCalledWith(null);
-    rerender(studio(null));
-    fireEvent.click(screen.getByRole("button", { name: "report" }));
+    fireEvent.click(screen.getByRole("tab", { name: "report" }));
     expect(onChange).toHaveBeenCalledWith("report");
     rerender(studio("report"));
 
@@ -101,55 +98,22 @@ describe("the studio's sections", () => {
     expect(screen.getByText("content of rules")).not.toBeVisible();
   });
 
-  it("says what is in a section on its tile, and opens it", () => {
-    const onChange = vi.fn();
-    const research = { ...section("research"), detail: "2 sources" };
+  it("gives every section a tab, and shows the first that can be opened", () => {
+    const sections = [
+      { ...section("report"), isLocked: true },
+      section("rules"),
+      section("stocks"),
+    ];
+
     render(
-      <StudioTabs sections={[research]} current={null} onChange={onChange} />
+      <StudioTabs sections={sections} current={null} onChange={vi.fn()} />
     );
 
-    fireEvent.click(
-      screen.getByRole("button", { name: /research.*2 sources/ })
-    );
-
-    expect(onChange).toHaveBeenCalledWith("research");
-  });
-});
-
-describe("the studio's three tabs", () => {
-  const section = (id: string, isTab = false) => ({
-    id,
-    label: id,
-    icon: PiListChecks,
-    tint: "",
-    isTab,
-    content: <p>content of {id}</p>,
-  });
-  const sections = [section("rules"), section("Stocks", true)];
-
-  it("keeps a tab beside the overview, and the rest as lines in it", () => {
-    const onChange = vi.fn();
-    render(
-      <StudioTabs sections={sections} current={null} onChange={onChange} />
-    );
-
-    expect(screen.getByRole("tab", { selected: true })).toHaveTextContent(
-      "Overview"
-    );
-    expect(screen.queryByRole("tab", { name: "rules" })).toBeNull();
-    screen.getByRole("button", { name: "rules" });
-
-    fireEvent.click(screen.getByRole("tab", { name: "Stocks" }));
-    expect(onChange).toHaveBeenCalledWith("Stocks");
-  });
-
-  it("shows a tab's own content, without the overview's lines", () => {
-    render(
-      <StudioTabs sections={sections} current="Stocks" onChange={vi.fn()} />
-    );
-
-    expect(screen.getByText("content of Stocks")).toBeVisible();
-    expect(screen.queryByRole("button", { name: "rules" })).toBeNull();
+    const tabs = screen.getAllByRole("tab").map(tab => tab.textContent);
+    expect(tabs).toEqual(["report", "rules", "stocks"]);
+    expect(screen.getByRole("tab", { name: "report" })).toBeDisabled();
+    expect(selected()).toBe("rules");
+    expect(screen.getByText("content of rules")).toBeVisible();
   });
 });
 

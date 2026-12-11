@@ -11,7 +11,7 @@ import { ApiTags } from "@nestjs/swagger";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 
-import { ONBOARDING_COOKIES } from "./onboarding-cookies";
+import { markOnboarded } from "./onboarding-cookies";
 import { TRADE_CHAIN } from "@/features/strategies/trading/trade.constants";
 import { ForTheApp } from "@/core/decorators/for-people.decorator";
 import { ZodPipe } from "@/core/pipes/zod.pipe";
@@ -30,7 +30,6 @@ import {
 import { isSecureRequest } from "./request";
 import { SandwormAccountError } from "@/features/auth/sandworm/sandworm-login";
 import { readSession, signSession } from "./token";
-import { getOnboardedMarker } from "./onboarding-marker";
 
 import { SandwormSession } from "@/features/auth/sandworm/sandworm-session.service";
 
@@ -65,6 +64,8 @@ export class SessionController {
       if (isExplained(error)) throw error;
       throw new UnauthorizedException("We couldn't sign you in");
     });
+    // Asked before the account is made: only someone new is taken through onboarding
+    const hasAccount = await this.accounts.exists(identity.id);
     await this.accounts.ensure(identity.id, identity.wallets, TRADE_CHAIN.id);
     this.gas.afterSignIn(identity.wallets);
 
@@ -83,10 +84,9 @@ export class SessionController {
     // The cookie it was kept in before it was kept here
     void reply.clearCookie(SANDWORM_COOKIE, { path: "/" });
 
-    const onboarded =
-      request.cookies[ONBOARDING_COOKIES.done] ===
-      getOnboardedMarker(identity.id);
-    return { ok: true, onboarded };
+    if (hasAccount)
+      markOnboarded(reply, identity.id, isSecureRequest(request.headers));
+    return { ok: true, onboarded: hasAccount };
   }
 
   @Post("logout")

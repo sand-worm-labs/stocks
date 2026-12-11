@@ -23,6 +23,12 @@ export class AccountsService {
     return [...new Set(addresses)];
   }
 
+  // Whether they have signed in here before, from any browser
+  exists(userId: string) {
+    const repository = this.dataSource.getRepository(Profile);
+    return repository.existsBy({ userId });
+  }
+
   // Makes the account the first time a person signs in, and notes any wallet of theirs it has not seen. Safe to run on every sign-in:
   // what exists is left alone. Only addresses are kept, never a key.
   async ensure(userId: string, addresses: string[], chainId: number) {

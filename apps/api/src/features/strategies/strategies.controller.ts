@@ -609,7 +609,6 @@ export class StrategiesController {
     return planWalletAction(
       this.engine.steps,
       this.engine.chain,
-      () => this.stocks.readPrices(),
       ownerId,
       id,
       body,

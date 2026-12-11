@@ -21,7 +21,6 @@ A **share price is not a token price**. One token can stand for several shares (
 | `ledger.ts` | Holdings and cash from what happened (the only copy of this sum) |
 | `wallet-lines.ts` | The ledger lines of a trade, from the chain's own record of it |
 | `swap-quote.ts` | A pool's price, and what a swap gets (the same sum as StockRouter) |
-| `price-guard.ts` | Refusing to buy from a pool that is far from the market |
 | `price-checks.ts` | What to tell the person when a price shown can't be fully trusted |
 | `deposit.ts`, `fee.ts`, `portfolio-value.ts` | How simulated money is spread, fees, a portfolio's total |
 | `kept-ledger.ts` | The ledger as the database holds it |

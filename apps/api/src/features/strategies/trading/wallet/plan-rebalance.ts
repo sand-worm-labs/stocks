@@ -1,7 +1,6 @@
 import { type Address, encodeFunctionData, parseUnits } from "viem";
 
 import { positionsOf } from "@/features/money/ledger";
-import { findReasonNotToBuy } from "@/features/money/price-guard";
 import { computePoolPrice, quoteSwap } from "@/features/money/swap-quote";
 import { TRADE_ACTION, TRADE_SIDE } from "@/features/money/trade.constants";
 import {
@@ -60,7 +59,6 @@ const priceFrom =
 export async function planRebalanceTrade(
   service: StrategyService,
   chain: StockChain,
-  marketPrices: () => Promise<Record<string, number>>,
   ownerId: string,
   id: string,
   request: RebalanceRequest,
@@ -142,32 +140,17 @@ export async function planRebalanceTrade(
 
   let skipped: string | undefined;
   if (buys.length) {
-    const market = await marketPrices().catch(() =>
-      refuse(
-        "We couldn't check the market price just now. Try again in a moment",
-        503
-      )
-    );
-    skipped = findReasonNotToBuy(
-      buys.map(({ symbol, pool }) => ({
-        symbol,
-        price: computePoolPrice(pool),
-      })),
-      market
-    );
-    if (!skipped) {
-      try {
-        // No new money goes in, so what the rules say about how much may be put in isn't asked: only the ones about what is bought and when
-        const purchase = { ...toPurchase(record, 0, buys), invested: 0 };
-        const traded = buys.map(({ symbol }) => symbol);
-        const stocks = await listed(listPricedSymbols(record.rules, traded));
-        checkBuyRules(record.rules, purchase, stocks);
-      } catch (error) {
-        if (!(error instanceof StrategyError)) throw error;
-        skipped = error.message;
-      }
+    try {
+      // No new money goes in, so what the rules say about how much may be put in isn't asked: only the ones about what is bought and when
+      const purchase = { ...toPurchase(record, 0, buys), invested: 0 };
+      const traded = buys.map(({ symbol }) => symbol);
+      const stocks = await listed(listPricedSymbols(record.rules, traded));
+      checkBuyRules(record.rules, purchase, stocks);
+    } catch (error) {
+      if (!(error instanceof StrategyError)) throw error;
+      skipped = error.message;
+      buys = [];
     }
-    if (skipped) buys = [];
   }
 
   const deadline = BigInt(

@@ -9,7 +9,6 @@ import { planRebalanceTrade } from "./plan-rebalance";
 export function planWalletAction(
   service: StrategyService,
   chain: StockChain,
-  marketPrices: () => Promise<Record<string, number>>,
   ownerId: string,
   id: string,
   request: PlanRequest,
@@ -20,21 +19,11 @@ export function planWalletAction(
     return planRebalanceTrade(
       service,
       chain,
-      marketPrices,
       ownerId,
       id,
       request,
       now,
       listed
     );
-  return planTrade(
-    service,
-    chain,
-    marketPrices,
-    ownerId,
-    id,
-    request,
-    now,
-    listed
-  );
+  return planTrade(service, chain, ownerId, id, request, now, listed);
 }

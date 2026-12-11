@@ -50,7 +50,6 @@ import type { StrategyRecord } from "@/features/strategies/types/strategy-record
 import { USDC_DECIMALS } from "@/infrastructure/chain/chains";
 import { basketAbi } from "@/infrastructure/chain/stock-market.abi";
 import type { Pool, StockChain } from "@/infrastructure/chain/stock-market";
-import { findReasonNotToBuy } from "@/features/money/price-guard";
 import { computePoolPrice, quoteSwap } from "@/features/money/swap-quote";
 import { marketSymbol } from "@/features/money/venue-prices";
 import { RULE_TYPE } from "@/features/strategies/rules/rules.constants";
@@ -382,8 +381,6 @@ export async function findApprovals(
 export async function planTrade(
   service: StrategyService,
   chain: StockChain,
-  // What each stock's token really trades at, which a purchase is checked against
-  marketPrices: () => Promise<Record<string, number>>,
   ownerId: string,
   id: string,
   request: PlanRequest,
@@ -417,21 +414,6 @@ export async function planTrade(
       ? await planBuyLegs(chain, record, request)
       : await sellLegs(chain, record, from, request);
   if (!wanted.length) refuse("There is nothing to trade");
-  if (side === TRADE_SIDE.buy) {
-    const market = await marketPrices().catch(() =>
-      refuse(
-        "We couldn't check the market price just now. Try again in a moment",
-        503
-      )
-    );
-    const pools = wanted.map(({ symbol, pool }) => ({
-      symbol,
-      price: computePoolPrice(pool),
-    }));
-    const reason = findReasonNotToBuy(pools, market);
-    if (reason) refuse(reason, 409);
-  }
-
   const slippage = request.slippageBps ?? DEFAULT_SLIPPAGE_BPS;
   const quoted = wanted.map(leg => ({
     ...leg,

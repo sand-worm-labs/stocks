@@ -39,7 +39,6 @@ Differences that remain even with the market maker running: our pools' depths ar
 | Safeguard | Where |
 | --- | --- |
 | Wallet strategies valued only at the pools they trade in | `apps/api/src/features/money/venue-prices.ts` |
-| Buying refused when a pool is more than 10% from the real market, or can't be checked | `.../money/price-guard.ts` |
 | The person is warned: price unavailable, unchecked, more than 3% off, or a sale bringing over 2% less than shown | `.../money/price-checks.ts` |
 | Pools follow the real token; left alone when a real market and the shares are more than 10% apart | `apps/market-maker/src/features/market/token-price.ts` |
 | Returns ignore money put in or taken out | `apps/web/src/lib/money/history.ts` |
@@ -51,6 +50,7 @@ The trading code does not move to mainnet by changing one setting.
 | Area | Today | Needed |
 | --- | --- | --- |
 | Quotes and prices | Constant-product maths from `reserves()`, which only our pools have | Quotes from Aerodrome Slipstream (its quoter). The real SNDKc pool rejects `reserves()` |
+| Buying from a pool far from the market | Allowed: nothing stops a trade | Decide whether real money needs a limit |
 | Value shown | Our pool's price, with a warning when a sale would bring less | The quote for selling what is held |
 | Pool fee | Fixed 0.05% (`wallet-lines.ts`, buy screen) | Read per pool. The deepest SNDKc pool's was about 0.033%, and Slipstream fees can change |
 | Choosing a pool | One per stock | Routing across several; some are nearly empty |

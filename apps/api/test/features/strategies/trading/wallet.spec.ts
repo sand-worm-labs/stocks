@@ -57,12 +57,6 @@ beforeEach(async () => {
   });
 });
 
-// The real market agrees with the test pools, at 100 a stock
-const marketOf =
-  ({ tokens }: ReturnType<typeof fakeChain>) =>
-  async () =>
-    Object.fromEntries([...tokens.keys()].map(symbol => [symbol, 100]));
-
 const marketStocks = async () =>
   market.stocks.map(stock => ({ ...stock, series: [100, 100] }));
 
@@ -72,16 +66,7 @@ async function setUp() {
   const record = await service.finishResearch("u1", draft.id);
   const fake = fakeChain(record.orders!.map(({ symbol }) => symbol));
   const plan = (request: PlanRequest) =>
-    planTrade(
-      service,
-      fake.chain,
-      marketOf(fake),
-      "u1",
-      record.id,
-      request,
-      NOW,
-      marketStocks
-    );
+    planTrade(service, fake.chain, "u1", record.id, request, NOW, marketStocks);
   const confirm = (hash: Hex, isClosing?: boolean) =>
     confirmTrade(service, fake.chain, "u1", record.id, { hash, isClosing });
   const spendable = record.orders!.reduce((sum, { spend }) => sum + spend, 0);
@@ -98,7 +83,6 @@ const planAs = (
   return planTrade(
     { ...service, getOwned: async () => record },
     fake.chain,
-    marketOf(fake),
     "u1",
     record.id,
     request,
@@ -169,9 +153,7 @@ describe("planning a purchase from a wallet", () => {
   });
 
   it("says there is nothing lined up to buy, not that the plan spends nothing, when a ready strategy has no orders", async () => {
-    const { record, chain, tokens } = await setUp();
-    const marketPrices = async () =>
-      Object.fromEntries([...tokens.keys()].map(symbol => [symbol, 100]));
+    const { record, chain } = await setUp();
     await expect(
       planTrade(
         {
@@ -179,7 +161,6 @@ describe("planning a purchase from a wallet", () => {
           getOwned: async () => ({ ...record, orders: undefined }),
         },
         chain,
-        marketPrices,
         "u1",
         record.id,
         { action: "buy", wallet: ME, amount: 100 },
@@ -211,7 +192,6 @@ describe("planning a purchase from a wallet", () => {
       planTrade(
         service,
         empty,
-        async () => ({}),
         "u1",
         id,
         { action: "buy", wallet: ME, amount: 100 },
@@ -220,70 +200,14 @@ describe("planning a purchase from a wallet", () => {
     ).rejects.toThrow(/There is no/);
   });
 
-  it("is refused when a test pool is far from what the stock really trades at, as after a split the pool missed", async () => {
-    const { chain, id, tokens } = await setUp();
-    const eightTimes = async () =>
-      Object.fromEntries([...tokens.keys()].map(symbol => [symbol, 800]));
-    await expect(
-      planTrade(
-        service,
-        chain,
-        eightTimes,
-        "u1",
-        id,
-        { action: "buy", wallet: ME, amount: 100 },
-        NOW
-      )
-    ).rejects.toThrow(
-      /test pool is priced at 100\.00 USDC, but the stock trades at 800\.00/
-    );
-    const unknown = async () => ({});
-    await expect(
-      planTrade(
-        service,
-        chain,
-        unknown,
-        "u1",
-        id,
-        { action: "buy", wallet: ME, amount: 100 },
-        NOW
-      )
-    ).rejects.toThrow(/real market price of .* couldn't be read/);
-  });
-
-  it("never refuses a sale for the pool's price", async () => {
-    const { chain, id } = await bought();
-    const far = async () => ({});
-    await expect(
-      planTrade(
-        service,
-        chain,
-        far,
-        "u1",
-        id,
-        { action: "sell", wallet: ME },
-        NOW
-      )
-    ).resolves.toMatchObject({ legs: expect.any(Array) });
-  });
-
   it("offers the vault on a day the strategy's trading days don't allow, while a sale is never held back", async () => {
-    const { chain, id, tokens } = await bought();
+    const { chain, id } = await bought();
     const record = await service.getOwned("u1", id);
     record.rules.push({ type: "schedule", every: "week", weekdays: [1] });
     const live = { ...service, getOwned: async () => record };
     const tuesday = new Date("2026-12-01T12:00:00.000Z");
     const asked = (request: PlanRequest) =>
-      planTrade(
-        live,
-        chain,
-        marketOf({ tokens } as ReturnType<typeof fakeChain>),
-        "u1",
-        id,
-        request,
-        tuesday,
-        marketStocks
-      );
+      planTrade(live, chain, "u1", id, request, tuesday, marketStocks);
 
     await expect(
       asked({ action: "buy", wallet: ME, amount: 10 })
@@ -384,7 +308,6 @@ describe("planning a purchase from a wallet", () => {
       planTrade(
         { ...service, getOwned: async () => record },
         chain,
-        marketOf({ tokens } as ReturnType<typeof fakeChain>),
         "u1",
         id,
         { action: "buy", wallet: ME, amount: 100, buyThinPool },
@@ -615,7 +538,6 @@ describe("putting a strategy bought from a wallet back where its rules want it",
       planRebalanceTrade(
         { ...service, getOwned: async () => record },
         context.chain,
-        marketOf(context),
         "u1",
         context.id,
         { action: "rebalance", wallet: ME, ...request },
@@ -649,7 +571,7 @@ describe("putting a strategy bought from a wallet back where its rules want it",
   });
 
   it("is refused when every stock is inside its band and its cap", async () => {
-    const { plan, record, chain, tokens, id } = await bought(400);
+    const { plan, record, chain, id } = await bought(400);
     // Without the cap, which the four stocks of this plan are past from the start
     const uncapped = {
       ...record,
@@ -659,8 +581,6 @@ describe("putting a strategy bought from a wallet back where its rules want it",
       planRebalanceTrade(
         { ...service, getOwned: async () => uncapped },
         chain,
-        async () =>
-          Object.fromEntries([...tokens.keys()].map(symbol => [symbol, 100])),
         "u1",
         id,
         { action: "rebalance", wallet: ME },
@@ -672,14 +592,12 @@ describe("putting a strategy bought from a wallet back where its rules want it",
   });
 
   it("leaves a simulated strategy alone", async () => {
-    const { plan, id, spendable, chain, tokens } = await setUp();
+    const { plan, id, spendable, chain } = await setUp();
     await service.goLive("u1", id, spendable, { mode: "testnet" });
     await expect(
       planRebalanceTrade(
         service,
         chain,
-        async () =>
-          Object.fromEntries([...tokens.keys()].map(symbol => [symbol, 100])),
         "u1",
         id,
         { action: "rebalance", wallet: ME },

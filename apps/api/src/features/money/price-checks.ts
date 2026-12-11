@@ -4,13 +4,12 @@ import { TRADE_SIDE } from "@/features/money/trade.constants";
 import { STOCK_DECIMALS } from "@/features/strategies/trading/trade.constants";
 import { USDC_DECIMALS } from "@/infrastructure/chain/chains";
 import type { Pool } from "@/infrastructure/chain/stock-market";
-import { priceGap } from "./price-guard";
 import { computePoolPrice, quoteSwap } from "./swap-quote";
 
 // NO QUIET FALLBACKS: when a number shown for a wallet's strategy can't be fully trusted, the person is told which and why. Nothing here
 // changes a value; it says what is wrong with one.
 
-// How far a pool may be from the real market before the person is told. Buying is refused further out (price-guard.ts).
+// How far a pool may be from the real market before the person is told. It never stops a trade.
 export const MOST_QUIET_GAP = 0.03;
 // How much less than the value shown a sale may return, as a fraction, before the person is told
 export const MOST_SALE_SHORTFALL = 0.02;
@@ -24,6 +23,9 @@ export type PriceCheck = {
 };
 
 type Held = { symbol: string; units: number };
+
+const priceGap = (poolPrice: number, marketPrice: number) =>
+  poolPrice / marketPrice - 1;
 
 // What selling all of a holding now would put in the wallet
 export function quoteSale(pool: Pool, units: number) {

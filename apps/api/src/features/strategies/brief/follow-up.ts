@@ -11,6 +11,7 @@ import type { SettingField } from "./brief.types";
 import { findNamedItems } from "./idea-coverage";
 import {
   AMOUNT_ALONE,
+  ASKS_FOR_A_TEST,
   ASKS_OR_ORDERS,
   NOT_PICKING,
   REFUSES,
@@ -113,7 +114,9 @@ export function readAnswers(
 ): Answers | undefined {
   const isForTheAgent =
     text.includes("?") ||
-    [ASKS_OR_ORDERS, REFUSES, TAKES_AWAY].some(says => says.test(text));
+    [ASKS_OR_ORDERS, ASKS_FOR_A_TEST, REFUSES, TAKES_AWAY].some(says =>
+      says.test(text)
+    );
   if (isForTheAgent) return undefined;
 
   const read = [...readRules(text), ...readLoneAmount(text)];

@@ -16,6 +16,7 @@ import {
 } from "./result/SectionFrame";
 import { SelectionCard } from "./result/SelectionCard";
 import { SourcesCard } from "./result/SourcesCard";
+import { TestedWithCard } from "./result/TestedWithCard";
 import { TradabilityCard } from "./result/TradabilityCard";
 import { WhatIf } from "./WhatIf";
 
@@ -99,6 +100,8 @@ export function ResearchResultView({
     notebook,
     blocks,
     dataNote,
+    // A report kept before this was written has none
+    testedWith = [],
   } = result;
   // Where in the notebook each part of the report is worked out
   const readUrl = notebook.publicUrl ?? notebook.url;
@@ -124,6 +127,8 @@ export function ResearchResultView({
         <ResultHeader {...result} answerLink={openPart("answer")} />
       )}
       <FullResearchButton notebook={notebook} />
+
+      {testedWith.length > 0 && <TestedWithCard rows={testedWith} />}
 
       {hasBacktest && metrics.length > 0 && <ResultMetrics metrics={metrics} />}
 
@@ -156,7 +161,11 @@ export function ResearchResultView({
           chart={drop}
           section="drawdown"
           link={openPart("drawdown")}
-          tip="How far below its highest point the value was on each day. Deep dips are the times it would have felt worst. The dotted line is the loss you said you'd panic at."
+          tip={
+            drop.mark
+              ? "How far below its highest point the value was on each day. Deep dips are the times it would have felt worst. The dotted line is your loss limit."
+              : "How far below its highest point the value was on each day. Deep dips are the times it would have felt worst."
+          }
         />
       )}
 

@@ -35,7 +35,15 @@ export function DrawdownSection({
         items={[
           { label: "This strategy", color: CHART_COLORS.negative },
           { label: "S&P 500", color: CHART_COLORS.muted, dashed: true },
-          { label: "You'd panic", color: CHART_COLORS.warning, dashed: true },
+          ...(tolerance.panic === undefined
+            ? []
+            : [
+                {
+                  label: "Your loss limit",
+                  color: CHART_COLORS.warning,
+                  dashed: true,
+                },
+              ]),
         ]}
       />
       <DrawdownChart

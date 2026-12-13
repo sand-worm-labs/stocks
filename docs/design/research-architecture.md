@@ -55,7 +55,8 @@ notebook where the work can be opened. Every field is bounded because some of it
 
 No model is involved. It:
 
-1. gets daily prices for the plan's stocks and the S&P 500 (SPY), the same days for all;
+1. gets daily prices for the plan's stocks and the S&P 500 (SPY), the same days for all, for the period asked (90 days to 10 years,
+   3 years when none is), plus the days before it that the rules look back over;
 2. builds one notebook in the strategy's folder (`notebooks.ts`), a part for each section of the report;
 3. runs it and reads back the lines it prints (`STOCKS_RESULT {json}`);
 4. writes the result (`report.ts`): every number comes from the notebook, and the sentences are written from those numbers and from what
@@ -65,11 +66,13 @@ Each step is reported as it goes (`research.progress`). A run that stops can be 
 stopped. The person's Sandworm login is kept sealed and renewed when it runs out (`features/auth/sandworm`); without it, confirming is
 refused before the rules are locked.
 
-**What it tests:** the plan's weights, looked at again every 21 trading days, the cost of each trade (swap fee and slippage), and the
-portfolio stop.
+**What it tests:** the plan's weights and every rule, day by day in NautilusTrader, with each trade's cost (swap fee and slippage).
 
-**What it doesn't:** any other rule (buy on dips, trailing stop and the rest), the strategy tree, a token drifting from its share, or a
-pool's depth. Stocks that aren't listed yet are left out and said so.
+**What it says:** a report opens with *Tested with*: each setting and whether the person chose it (`tested-with.ts`). A loss limit is
+never assumed. A test under a year is read over the test, not as a yearly rate, and gets no verdict. The period is the one setting of
+the test that can be asked for, as `periodDays` on `POST /strategies/:id/confirm` and on the `confirm_rules` tool.
+
+**What it doesn't:** the strategy tree, a token drifting from its share, or a pool's depth. Stocks that aren't listed yet are left out and said so.
 
 ## The report
 
@@ -91,4 +94,4 @@ The template producer has not been tested end to end here with a real Sandworm l
 
 ## Known gaps
 
-- The backtest does not re-run the strategy day by day (see *What it doesn't* above).
+- Another period can't be tested once the rules are confirmed.

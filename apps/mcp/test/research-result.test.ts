@@ -17,10 +17,13 @@ const sample = {
   },
 };
 
+// The app writes what a test was run with itself (see its tested-with.ts), so an agent is never asked for it
+const submitted = appSchema.omit({ testedWith: true });
+
 describe("the research result an agent is told to build", () => {
   it("has the same fields as the app's", () => {
     expect(Object.keys(researchResultSchema.shape).sort()).toEqual(
-      Object.keys(appSchema.shape).sort()
+      Object.keys(submitted.shape).sort()
     );
   });
 
@@ -29,7 +32,7 @@ describe("the research result an agent is told to build", () => {
   });
 
   it("fills in the same defaults as the app's", () => {
-    expect(researchResultSchema.parse(sample)).toEqual(appSchema.parse(sample));
+    expect(researchResultSchema.parse(sample)).toEqual(submitted.parse(sample));
   });
 
   it("refuses what the app refuses", () => {

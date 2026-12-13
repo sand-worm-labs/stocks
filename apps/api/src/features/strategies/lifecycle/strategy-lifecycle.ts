@@ -25,6 +25,8 @@ import {
   researchResultSchema,
 } from "@/features/research/research-result";
 import { isSandwormLink } from "@/features/research/sandworm-link";
+import { describeAsked } from "@/features/research/tested-with";
+import type { TestSettings } from "@/features/research/test-settings";
 import type { RuleSpec } from "@/features/strategies/rules/spec";
 import { findRulesProblem } from "@/features/strategies/rules/rule-problems";
 import { StoreConflict } from "./store-conflict";
@@ -386,13 +388,21 @@ export function createStrategyService({
       const isStillMade = record.name === generateName(record.brief);
       const name = suggested && isStillMade ? suggested : record.name;
       const { name: _suggested, ...result } = parsed.data;
+      // A run made here says what it tested. One handed in from outside is only known by what was asked of it, never by what it claims.
+      const testedWith = runStartedAt
+        ? result.testedWith
+        : describeAsked(record.rules, record.research?.settings);
       return finish({
         ...record,
         name,
         strategy: { ...record.strategy, name },
         research: {
           ...record.research,
-          result: { ...result, notebook: { ...result.notebook, publicUrl } },
+          result: {
+            ...result,
+            testedWith,
+            notebook: { ...result.notebook, publicUrl },
+          },
           error: undefined,
         },
       });
@@ -1129,7 +1139,8 @@ export function createStrategyService({
     async confirmRules(
       ownerId: string,
       id: string,
-      context: ProduceContext = {}
+      context: ProduceContext = {},
+      settings?: TestSettings
     ) {
       const record = await getOwned(ownerId, id);
       // Refused before the rules are locked, so connecting Sandworm and confirming works, rather than a locked strategy with no research
@@ -1165,6 +1176,7 @@ export function createStrategyService({
               startedAt: startedAt.toISOString(),
               mode: "waiting",
               runner: producer.runner ?? "sandworm",
+              settings,
             }
           : {
               startedAt: startedAt.toISOString(),
@@ -1172,6 +1184,7 @@ export function createStrategyService({
                 startedAt.getTime() + RESEARCH_MS
               ).toISOString(),
               mode: "timed",
+              settings,
             },
         events: appendEvent(record, "researching"),
       });
@@ -1282,6 +1295,7 @@ export function createStrategyService({
           startedAt: now().toISOString(),
           mode: "waiting",
           runner: record.research.runner,
+          settings: record.research.settings,
         },
       });
     },

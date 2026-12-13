@@ -32,10 +32,13 @@ describe("who runs the backtest when the rules are confirmed", () => {
 
   it("is left to an outside agent, which hands it back", async () => {
     const caller = { ownerId, isAgent: true, isAppAgent: false };
-    await controller.confirm(caller, "s1");
-    expect(confirmRules).toHaveBeenCalledWith(ownerId, "s1", {
-      submittedByAgent: true,
-    });
+    await controller.confirm(caller, "s1", { periodDays: 90 });
+    expect(confirmRules).toHaveBeenCalledWith(
+      ownerId,
+      "s1",
+      { submittedByAgent: true },
+      { periodDays: 90 }
+    );
     expect(startResearch).not.toHaveBeenCalled();
   });
 });

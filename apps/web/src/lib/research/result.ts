@@ -132,6 +132,17 @@ export const researchResultSchema = z.object({
   blocks: z.record(z.enum(SECTION_IDS), z.string().min(1).max(100)).optional(),
   // Where the numbers came from, and as of when
   dataNote: createTextSchema(200).optional(),
+  // What the test was run with and who chose each thing. Written by the API; missing from a report kept before it was.
+  testedWith: z
+    .array(
+      z.object({
+        label: createTextSchema(40),
+        value: createTextSchema(200),
+        by: z.enum(["you", "standard"]),
+      })
+    )
+    .max(10)
+    .optional(),
   // True when the numbers are made up for a test, so the page can say so
   isExample: z.boolean().default(false),
 });

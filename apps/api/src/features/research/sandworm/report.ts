@@ -5,6 +5,8 @@ import {
   type Priority,
   rankKpis,
 } from "@/features/research/report-spec";
+import { describePeriod } from "@/features/research/test-settings";
+import type { TestedRow } from "@/features/research/tested-with";
 import type { ResearchResult } from "@/features/research/research-result";
 
 // What the notebooks print. Each is a line of numbers; nothing in them is a sentence.
@@ -23,6 +25,11 @@ export type Backtest = {
   volatility?: number;
   positiveMonths?: number;
   year?: { bad: number; typical: number; good: number } | null;
+  // A test under a year, whose numbers are read over the whole test and not as a yearly rate
+  isShort?: boolean;
+  days?: number;
+  total?: number;
+  benchTotal?: number;
 };
 
 export type Risk = {
@@ -32,7 +39,12 @@ export type Risk = {
   worstMonth: { label: string; value: number };
   stops: number;
   risk: { symbol: string; weight: number; riskShare: number }[];
-  alone?: { symbol: string; cagr: number; maxDrawdown: number }[];
+  alone?: {
+    symbol: string;
+    cagr: number;
+    total?: number;
+    maxDrawdown: number;
+  }[];
 };
 
 // A chart's two lines, as positions in the price dates
@@ -54,7 +66,10 @@ export type Findings = {
 export type ReportContext = {
   notebook: { title: string; url: string };
   dates: string[];
-  panic: number;
+  // The loss limit the person set, as a fraction. Missing when they set none, and then the report says so.
+  panic?: number;
+  testedWith?: TestedRow[];
+  hasSchedule?: boolean;
   maxShare?: number;
   priorities: Priority[];
   skipped: string[];
@@ -86,6 +101,44 @@ const asSeries = (dates: string[], { idx }: Series, values: number[]) =>
   idx.map((at, i) => ({ label: dates[at] ?? "", value: values[i] ?? 0 }));
 
 type Metric = ResearchResult["metrics"][number];
+type Verdict = NonNullable<ResearchResult["verdict"]>;
+type Check = ResearchResult["checks"][number];
+
+// What a test under a year made, over the test itself
+const totalsOf = ({ total = 0, benchTotal = 0, days = 0 }: Backtest) => ({
+  total,
+  benchTotal,
+  period: describePeriod(days),
+});
+
+// The tiles of a short test: nothing annualised, and none of the numbers that need a year or more to mean anything
+function buildShortTiles({
+  backtest,
+  risk,
+}: Findings): Partial<Record<KpiId, Metric>> {
+  const { total, benchTotal } = totalsOf(backtest);
+  const points = (total - benchTotal) * 100;
+  return {
+    cagr: {
+      label: "Return",
+      value: formatChange(total),
+      note: `S&P 500 ${formatChange(benchTotal)}`,
+      help: "How much it grew or shrank over the whole test, after trading costs.",
+    },
+    maxDrawdown: {
+      label: "Worst drop",
+      value: formatChange(risk.maxDrawdown),
+      note: `S&P 500 ${formatChange(risk.benchMaxDrawdown)}`,
+      help: "The deepest fall from a high point to the next low during the test.",
+    },
+    edge: {
+      label: "Against the S&P 500",
+      value: `${points >= 0 ? "+" : "−"}${Math.abs(points).toFixed(1)} pts`,
+      note: "over the test",
+      help: "How many percentage points it made above or below simply holding the S&P 500 over the same days.",
+    },
+  };
+}
 
 // Each number a report can lead with, as the tile and the words behind its (i). A number the notebooks didn't print isn't offered, so a
 // report never shows a tile with nothing in it.
@@ -169,6 +222,109 @@ function buildTiles({
   };
 }
 
+// How it did against the market and against their limit, in a word or a few
+function judge(
+  backtest: Backtest,
+  { panic, isWithinLimit }: { panic?: number; isWithinLimit: boolean }
+): Verdict {
+  if (backtest.isShort)
+    return { tone: "warn", label: "Too short a test to judge" };
+
+  const margin = backtest.cagr - backtest.benchCagr;
+  if (Math.abs(margin) < MATERIAL_GAP)
+    return { tone: "warn", label: "No clear edge over the S&P 500" };
+  if (margin < 0) return { tone: "bad", label: "Behind the S&P 500" };
+  if (!isWithinLimit)
+    return { tone: "warn", label: "Ahead, but past your limit" };
+  if (backtest.beta > 1.3)
+    return { tone: "warn", label: "Ahead, mostly by taking more market risk" };
+  const limit = panic === undefined ? "" : ", within your limit";
+  return { tone: "good", label: `Ahead of the S&P 500${limit}` };
+}
+
+// The worst fall, against their limit when they set one and against the market's when they didn't
+function checkFall(risk: Risk, panic?: number): Check {
+  const fell = `Worst fall from a peak was ${formatChange(risk.maxDrawdown)}`;
+  const market = `The S&P 500's was ${formatChange(risk.benchMaxDrawdown)}.`;
+  if (panic === undefined)
+    return {
+      tone: risk.maxDrawdown >= risk.benchMaxDrawdown ? "good" : "warn",
+      text: `${fell}. You set no loss limit. ${market}`,
+    };
+
+  const isWithin = Math.abs(risk.maxDrawdown) <= panic;
+  return {
+    tone: isWithin ? "good" : "bad",
+    text: `${fell}, ${isWithin ? "inside" : "past"} the −${Math.round(panic * 100)}% loss limit you set. ${market}`,
+  };
+}
+
+// A year or more of prices: against the market a year, the last twelve months and how much was the market's own movement
+function checkLongRun(backtest: Backtest, fall: Check): Check[] {
+  const margin = backtest.cagr - backtest.benchCagr;
+  const ahead = margin >= MATERIAL_GAP;
+  const matched = Math.abs(margin) < MATERIAL_GAP;
+  return [
+    {
+      tone: ahead ? "good" : "warn",
+      text: `${ahead ? "Beat" : matched ? "About the same as" : "Behind"} just holding the S&P 500 after costs: ${formatChange(backtest.cagr)} a year vs ${formatChange(backtest.benchCagr)}.`,
+    },
+    fall,
+    {
+      tone: backtest.recent.strategy >= backtest.recent.bench ? "good" : "warn",
+      text: `Over the last 12 months: ${formatChange(backtest.recent.strategy, 0)} vs ${formatChange(backtest.recent.bench, 0)} for the S&P 500.`,
+    },
+    {
+      tone: backtest.beta > 1.3 ? "warn" : "good",
+      text: `Beta ${backtest.beta.toFixed(2)}: it moved ${backtest.beta.toFixed(2)}× as much as the market. What it earned beyond that (alpha) is about ${formatChange(backtest.alpha, 0)} a year.`,
+    },
+  ];
+}
+
+function checkShortRun(backtest: Backtest, fall: Check): Check[] {
+  const { total, benchTotal, period } = totalsOf(backtest);
+  return [
+    {
+      tone: "warn",
+      text: `This test is ${period} long. It shows how these stocks behaved, not whether the plan works. A longer test says more.`,
+    },
+    {
+      tone: total >= benchTotal ? "good" : "warn",
+      text: `Over those ${period}, after costs: ${formatChange(total)} vs ${formatChange(benchTotal)} for the S&P 500.`,
+    },
+    fall,
+  ];
+}
+
+const describeOwnReturn = (
+  { cagr, total = 0 }: { cagr: number; total?: number },
+  { isShort }: Backtest
+) =>
+  isShort
+    ? `${formatChange(total)} over the test`
+    : `${formatChange(cagr)} a year over the test`;
+
+// What the test did, in a paragraph
+function summarize(
+  backtest: Backtest,
+  { panic, hasSchedule }: Pick<ReportContext, "panic" | "hasSchedule">
+) {
+  const when = hasSchedule
+    ? "bought on your schedule"
+    : "looked at again every 21 trading days";
+  const cost = ((SWAP_FEE_RATE + SLIPPAGE) * 100).toFixed(1);
+  const stop = panic === undefined ? "" : " and your loss limit";
+  return `A backtest of this strategy's plan on daily prices from ${backtest.from} to ${backtest.to}: its weights, ${when}, ${cost}% paid on every trade${stop}. The S&P 500 (SPY) is the comparison. It doesn't model a token drifting from its share, and past results don't predict future ones.`;
+}
+
+function headlineOf(backtest: Backtest, risk: Risk) {
+  const drop = `with a worst drop of ${formatChange(risk.maxDrawdown, 0)}`;
+  if (!backtest.isShort)
+    return `Over ${backtest.years} years of real prices it made ${formatChange(backtest.cagr)} a year, ${drop}`;
+  const { total, period } = totalsOf(backtest);
+  return `Over ${period} of real prices it made ${formatChange(total)}, ${drop}`;
+}
+
 // The report, from what the notebooks found. Every number comes from a notebook's printed line; the sentences are written here from those
 // numbers and from what the person asked for, so each claim can be checked against the notebook it came from.
 export function toResult(
@@ -180,6 +336,8 @@ export function toResult(
     notebook,
     dates,
     panic,
+    testedWith = [],
+    hasSchedule,
     maxShare,
     priorities,
     skipped,
@@ -188,11 +346,8 @@ export function toResult(
     asOf,
   } = context;
 
-  // A gap under a point a year is noise over three years of prices, so it is called a match and not a win
-  const margin = backtest.cagr - backtest.benchCagr;
-  const ahead = margin >= MATERIAL_GAP;
-  const matched = Math.abs(margin) < MATERIAL_GAP;
-  const withinPanic = Math.abs(risk.maxDrawdown) <= panic;
+  const isWithinLimit =
+    panic === undefined || Math.abs(risk.maxDrawdown) <= panic;
   const byRisk = risk.risk.toSorted(
     (first, second) => second.riskShare - first.riskShare
   );
@@ -200,39 +355,12 @@ export function toResult(
   const topRisk = top.reduce((sum, { riskShare }) => sum + riskShare, 0);
   const topWeight = top.reduce((sum, { weight }) => sum + weight, 0);
 
-  const verdict: NonNullable<ResearchResult["verdict"]> = !ahead
-    ? {
-        tone: matched ? "warn" : "bad",
-        label: matched
-          ? "No clear edge over the S&P 500"
-          : "Behind the S&P 500",
-      }
-    : withinPanic && backtest.beta <= 1.3
-      ? { tone: "good", label: "Ahead of the S&P 500, within your limit" }
-      : {
-          tone: "warn",
-          label: !withinPanic
-            ? "Ahead, but past your limit"
-            : "Ahead, mostly by taking more market risk",
-        };
-
+  const verdict = judge(backtest, { panic, isWithinLimit });
+  const fall = checkFall(risk, panic);
   const checks: ResearchResult["checks"] = [
-    {
-      tone: ahead ? "good" : "warn",
-      text: `${ahead ? "Beat" : matched ? "About the same as" : "Behind"} just holding the S&P 500 after costs: ${formatChange(backtest.cagr)} a year vs ${formatChange(backtest.benchCagr)}.`,
-    },
-    {
-      tone: withinPanic ? "good" : "bad",
-      text: `Worst fall from a peak was ${formatChange(risk.maxDrawdown)}, ${withinPanic ? "inside" : "past"} the −${Math.round(panic * 100)}% you said you'd panic at. The S&P 500's was ${formatChange(risk.benchMaxDrawdown)}.`,
-    },
-    {
-      tone: backtest.recent.strategy >= backtest.recent.bench ? "good" : "warn",
-      text: `Over the last 12 months: ${formatChange(backtest.recent.strategy, 0)} vs ${formatChange(backtest.recent.bench, 0)} for the S&P 500.`,
-    },
-    {
-      tone: backtest.beta > 1.3 ? "warn" : "good",
-      text: `Beta ${backtest.beta.toFixed(2)}: it moved ${backtest.beta.toFixed(2)}× as much as the market. What it earned beyond that (alpha) is about ${formatChange(backtest.alpha, 0)} a year.`,
-    },
+    ...(backtest.isShort
+      ? checkShortRun(backtest, fall)
+      : checkLongRun(backtest, fall)),
     {
       tone: topRisk > topWeight + 0.15 ? "warn" : "good",
       text: `${top.map(({ symbol }) => symbol).join(" and ")} carry ${formatPercent(topRisk)} of the risk with ${formatPercent(topWeight)} of the money.`,
@@ -254,7 +382,9 @@ export function toResult(
       text: `No stock was held above ${formatPercent(maxShare)} of the money when the test started or rebalanced.`,
     });
 
-  const available = buildTiles(findings);
+  const available = backtest.isShort
+    ? buildShortTiles(findings)
+    : buildTiles(findings);
   const metrics = rankKpis(priorities)
     .flatMap(id => (available[id] ? [available[id]] : []))
     .slice(0, 4);
@@ -284,14 +414,14 @@ export function toResult(
       symbol,
       ...(name && { name }),
       text: own
-        ? `Picked from your idea. On its own it returned ${formatChange(own.cagr)} a year over the test, with a worst fall of ${formatChange(own.maxDrawdown, 0)}. That shows how it behaved, not that it will do well.`
+        ? `Picked from your idea. On its own it returned ${describeOwnReturn(own, backtest)}, with a worst fall of ${formatChange(own.maxDrawdown, 0)}. That shows how it behaved, not that it will do well.`
         : "Picked from your idea. It has no price history here, so it isn't part of the test.",
     };
   });
 
   return {
-    headline: `Over ${backtest.years} years of real prices it made ${formatChange(backtest.cagr)} a year, with a worst drop of ${formatChange(risk.maxDrawdown, 0)}`,
-    summary: `A backtest of this strategy's plan on daily prices from ${backtest.from} to ${backtest.to}: its weights, looked at again every 21 trading days, ${((SWAP_FEE_RATE + SLIPPAGE) * 100).toFixed(1)}% paid on every trade, and the portfolio stop. The S&P 500 (SPY) is the comparison. It doesn't model a token drifting from its share, and past results don't predict future ones.`,
+    headline: headlineOf(backtest, risk),
+    summary: summarize(backtest, { panic, hasSchedule }),
     verdict,
     metrics,
     charts: [
@@ -321,10 +451,12 @@ export function toResult(
             points: asSeries(dates, drawdown, drawdown.bench),
           },
         ],
-        mark: {
-          label: `You'd panic at −${Math.round(panic * 100)}%`,
-          value: -panic * 100,
-        },
+        ...(panic !== undefined && {
+          mark: {
+            label: `Your loss limit −${Math.round(panic * 100)}%`,
+            value: -panic * 100,
+          },
+        }),
       },
     ],
     checks,
@@ -341,6 +473,7 @@ export function toResult(
       { label: "Results" },
     ],
     ...(backtest.year && { yearRange: backtest.year }),
+    testedWith,
     tradability,
     selection,
     sources: [

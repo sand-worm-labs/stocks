@@ -83,7 +83,7 @@ export function createLocalPipeline(template: Report): Pipeline {
               : `Its example worst drop is past the −${Math.round(loss * 100)}% you said you'd panic at.`,
         ],
         tolerance: {
-          panic: -loss,
+          panic: hasLossLimit ? -loss : undefined,
           worst: template.tolerance.worst,
           fits,
           text: fits

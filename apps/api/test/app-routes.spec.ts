@@ -303,6 +303,25 @@ const url = process.env.TEST_DATABASE_URL;
       expect(refused.json().error).toMatch(/research result/);
     });
 
+    it("keeps the period a backtest was asked for, and refuses one too short to run", async () => {
+      const id = await create();
+      const confirm = (periodDays: number) =>
+        call("POST", `/strategies/${id}/confirm`, {
+          session: mine,
+          body: { periodDays },
+        });
+
+      const refused = await confirm(30);
+      expect(refused.statusCode).toBe(400);
+
+      const confirmed = await confirm(90);
+      expect(confirmed.statusCode).toBe(200);
+      const { StrategyEngine } =
+        await import("@/features/strategies/strategy-engine.service");
+      const kept = await app.get(StrategyEngine).steps.getOwned(ME, id);
+      expect(kept.research?.settings).toEqual({ periodDays: 90 });
+    });
+
     it("is not found by anyone else", async () => {
       const id = await create();
       const response = await call("GET", `/strategies/${id}`, {

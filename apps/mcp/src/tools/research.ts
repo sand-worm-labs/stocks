@@ -13,9 +13,13 @@ export function addResearchTools(server: McpServer, api: Api) {
   addTool(
     server,
     "confirm_rules",
-    "Lock a strategy's rules and start its research, which backtests it. Call it only when the person has asked for a backtest or full research by name; otherwise use buy_without_research. If `coverage.basis` is 'fallback' or 'partly', make sure the person has been told what isn't on Base and has said to go ahead with what is tested. After this the strategy waits for research: do it on Sandworm, then give the result back with submit_research.",
-    { strategyId },
-    input => api.post(`/strategies/${path(input.strategyId)}/confirm`)
+    "Lock a strategy's rules and start its research, which backtests it. Call it only when the person has asked for a backtest or full research by name; otherwise use buy_without_research. `periodDays` is how many calendar days of prices to test, 90 to 3650: pass it only when the person named a period, and left out it is 3 years. It is the one setting of the test itself, so say you can't change anything else about it. If `coverage.basis` is 'fallback' or 'partly', make sure the person has been told what isn't on Base and has said to go ahead with what is tested. After this the strategy waits for research: do it on Sandworm, then give the result back with submit_research.",
+    {
+      strategyId,
+      periodDays: z.number().int().min(90).max(3650).optional(),
+    },
+    ({ strategyId: id, periodDays }) =>
+      api.post(`/strategies/${path(id)}/confirm`, { periodDays })
   );
 
   addTool(

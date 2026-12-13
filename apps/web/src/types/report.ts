@@ -71,7 +71,8 @@ export type Report = {
     note: string;
     fan: FanPoint[];
   };
-  tolerance: { panic: number; worst: number; fits: boolean; text: string };
+  // `panic` is the loss limit the person set, missing when they set none
+  tolerance: { panic?: number; worst: number; fits: boolean; text: string };
   concentration: { symbol: string; weight: number; risk: number }[];
   liquidity: { symbol: string; token: number; share: number }[];
   venue: {

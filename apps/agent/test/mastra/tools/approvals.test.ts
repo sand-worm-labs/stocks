@@ -151,5 +151,27 @@ describe("locking the rules", () => {
       label: "What happens",
       value: "Locks the rules and runs the backtest",
     });
+    expect(proposals[0]!.rows[1]).toEqual({
+      label: "Period tested",
+      value: "The last 3 years",
+    });
+  });
+
+  it("shows the period they asked for, and runs the step with it", async () => {
+    const proposals: Proposal[] = [];
+    const tools = {
+      stocks_confirm_rules: {
+        execute: async (_input?: Record<string, unknown>) => "run",
+      },
+    };
+
+    const given = gateDestructive(tools, "s1", proposals);
+    await given.stocks_confirm_rules!.execute({ periodDays: 90 });
+
+    expect(proposals[0]!.args).toEqual({ strategyId: "s1", periodDays: 90 });
+    expect(proposals[0]!.rows).toContainEqual({
+      label: "Period tested",
+      value: "The last 90 days",
+    });
   });
 });

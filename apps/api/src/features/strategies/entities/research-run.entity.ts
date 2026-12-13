@@ -27,6 +27,7 @@ export class ResearchRun {
   @Column("timestamptz", { name: "finished_at", nullable: true })
   finishedAt: Date | null;
   @Column("text", { nullable: true }) mode: "timed" | "waiting" | null;
+  @Column("jsonb", { nullable: true }) settings: Json | null;
   @Column("jsonb", { nullable: true }) result: Json | null;
   @Column("text", { nullable: true }) error: string | null;
   @Column("jsonb", { nullable: true }) progress: Json | null;

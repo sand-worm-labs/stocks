@@ -363,6 +363,7 @@ describe("research that is waited on", () => {
       url: "https://app.sandwormlab.xyz/workspace/w/documents/d/notebook/edit",
     },
     notes: [],
+    testedWith: [],
     isExample: true,
   };
 
@@ -395,6 +396,30 @@ describe("research that is waited on", () => {
       agent.completeResearch("u1", draft.id, result)
     ).rejects.toMatchObject({ status: 409 });
     expect(publish).not.toHaveBeenCalled();
+  });
+
+  it("says what was asked of an outside run, and takes no one's word for what was chosen", async () => {
+    const agent = waiting();
+    const draft = await agent.create("u1", BRIEF);
+    await agent.confirmRules(
+      "u1",
+      draft.id,
+      { submittedByAgent: true },
+      { periodDays: 90 }
+    );
+
+    const done = await agent.completeResearch("u1", draft.id, {
+      ...result,
+      testedWith: [{ label: "Loss limit", value: "Invented", by: "you" }],
+    });
+
+    const tested = done.research?.result?.testedWith;
+    expect(tested).toContainEqual({
+      label: "Period",
+      value: "90 days",
+      by: "you",
+    });
+    expect(tested?.map(({ value }) => value)).not.toContain("Invented");
   });
 
   it("keeps a research in one notebook: a step that links to another notebook is refused, and the blocks of the parts are kept", async () => {
@@ -575,7 +600,7 @@ describe("research that is waited on", () => {
       random: () => `f${++counter}`,
     });
     const { id } = await flaky.create("u1", BRIEF);
-    await flaky.confirmRules("u1", id);
+    await flaky.confirmRules("u1", id, {}, { periodDays: 180 });
     await flaky.produce("u1", id, {});
 
     const stopped = await store.get(id);
@@ -588,6 +613,10 @@ describe("research that is waited on", () => {
 
     await flaky.retryResearch("u1", id);
     expect((await store.get(id))?.research?.error).toBeUndefined();
+    // Tried again, it tests what was asked the first time
+    expect((await store.get(id))?.research?.settings).toEqual({
+      periodDays: 180,
+    });
     await expect(flaky.retryResearch("u1", id)).rejects.toMatchObject({
       status: 409,
     });
@@ -1066,6 +1095,7 @@ describe("a strategy that changes while a step is being made", () => {
       url: "https://app.sandwormlab.xyz/workspace/w/documents/d/notebook/edit",
     },
     notes: [],
+    testedWith: [],
     isExample: true,
   };
 

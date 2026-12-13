@@ -48,11 +48,20 @@ const hideSecretValues = (tool: string, args: Record<string, unknown>) =>
     ? { ...args, variables: listVariableNames(args.variables) }
     : args;
 
+// The period a backtest will run is on its card even when none was asked for, so the person sees it before they say yes
+const periodRow = (days: unknown) => ({
+  label: "Period tested",
+  value:
+    typeof days === "number" ? `The last ${days} days` : "The last 3 years",
+});
+
 /// What the person is asked to confirm, spelled out from the call itself and
 /// never from what the model says about it, so the card can't differ from what
 /// would be done
 export function summarize(tool: string, args: Record<string, unknown>) {
-  const given = Object.entries(hideSecretValues(tool, args))
+  const { periodDays, ...others } = hideSecretValues(tool, args);
+  const tested = tool === "confirm_rules" ? [periodRow(periodDays)] : [];
+  const given = Object.entries(others)
     .filter(([, value]) => value !== undefined && value !== null)
     .map(([label, value]) => ({
       label: humanize(label),
@@ -60,7 +69,7 @@ export function summarize(tool: string, args: Record<string, unknown>) {
     }));
   const effect = STOCKS_ASKS_FIRST.get(tool);
   const said = effect ? [{ label: "What happens", value: effect }] : [];
-  const rows = [...said, ...given].slice(0, MAX_CARD_ROWS);
+  const rows = [...said, ...tested, ...given].slice(0, MAX_CARD_ROWS);
   return { title: humanize(tool), rows };
 }
 

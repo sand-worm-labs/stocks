@@ -1,3 +1,4 @@
+import type { TestSettings } from "@/features/research/test-settings";
 import { type LedgerKind } from "@/features/money/trade.constants";
 import type { DesignFocus } from "@/features/strategies/design/pipeline.types";
 import type { DraftStage, PortfolioStatus } from "./strategy-status";
@@ -56,6 +57,8 @@ export type ResearchRun = {
   mode?: "timed" | "waiting";
   // Who does a waiting run: Sandworm's own agent, started from here (`sandworm`), or an agent from outside that hands the result back (`agent`)
   runner?: "sandworm" | "agent";
+  // What the person asked the test to run with, apart from the rules. A run that is tried again keeps it.
+  settings?: TestSettings;
   result?: ResearchResult;
   error?: string;
   // Where a waiting run has got to, step by step, each with its notebook once there is one

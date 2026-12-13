@@ -50,6 +50,10 @@ export type ResearchInputs = {
   cost: number;
   dates: string[];
   closes: Record<string, number[]>;
+  // The closes before the first day tested, which only the rules that look back read
+  before?: Record<string, number[]>;
+  // The period asked for, when the prices reach back that far, so it is named as it was asked and not by its first and last trading day
+  periodDays?: number;
   benchmark: string;
 };
 
@@ -59,12 +63,16 @@ const about = `Made by Sandworm Stocks for this strategy, on real daily prices o
 // uses, so the working is written once and the parts that follow only read from it.
 const THE_TEST = `
 import json, math
+from datetime import date
 
 D = DATA
 dates, closes, w = D["dates"], D["closes"], D["weights"]
 syms = list(w)
 n = len(dates)
 EVERY = 21
+# A stretch under a year isn't annualised: three months compounded into a year reads as a promise
+is_short = (date.fromisoformat(dates[-1]) - date.fromisoformat(dates[0])).days < 360
+span_days = D.get("periodDays") or (date.fromisoformat(dates[-1]) - date.fromisoformat(dates[0])).days
 
 def pct(x, signed=True):
     return f"{x * 100:+.1f}%" if signed else f"{x * 100:.1f}%"
@@ -94,7 +102,8 @@ def drawdowns(series):
     return out
 
 def every_week(series):
-    idx = list(range(0, n, 5))
+    # Weekly, or further apart on a long test, so a chart never has more points than a report keeps
+    idx = list(range(0, n, max(5, math.ceil(n / 250))))
     if idx[-1] != n - 1:
         idx.append(n - 1)
     return idx
@@ -142,10 +151,19 @@ bt = {
     "volatility": round(vol, 4),
     "positiveMonths": round(positive, 3),
     "year": year,
+    "isShort": is_short,
+    "days": span_days,
+    "total": round(values[-1] / values[0] - 1, 4),
+    "benchTotal": round(bench[-1] / bench[0] - 1, 4),
 }
-edge = bt["cagr"] - bt["benchCagr"]
-print(f"Over {bt['years']} years it grew {pct(bt['cagr'])} a year; the S&P 500 grew {pct(bt['benchCagr'])} a year.")
-print(f"That is {'ahead of' if edge >= 0 else 'behind'} the market by {pct(abs(edge), False)} a year, after trading costs.")
+if is_short:
+    edge = bt["total"] - bt["benchTotal"]
+    print(f"Over {span_days} days it returned {pct(bt['total'])}; the S&P 500 returned {pct(bt['benchTotal'])}.")
+    print(f"That is {'ahead of' if edge >= 0 else 'behind'} the market by {pct(abs(edge), False)}, after trading costs. So short a test shows how the stocks behaved, not whether the plan works.")
+else:
+    edge = bt["cagr"] - bt["benchCagr"]
+    print(f"Over {bt['years']} years it grew {pct(bt['cagr'])} a year; the S&P 500 grew {pct(bt['benchCagr'])} a year.")
+    print(f"That is {'ahead of' if edge >= 0 else 'behind'} the market by {pct(abs(edge), False)} a year, after trading costs.")
 print("${RESULT_MARKER}" + json.dumps(bt))
 `;
 
@@ -162,6 +180,12 @@ rows = [
 if bt["year"]:
     rows.append(("A bad / typical / good year", f"{pct(bt['year']['bad'])} / {pct(bt['year']['typical'])} / {pct(bt['year']['good'])}", "the 5th, 50th and 95th of every 12-month stretch"))
 rows.append(("The last 12 months", pct(bt["recent"]["strategy"]), "S&P 500 " + pct(bt["recent"]["bench"])))
+if is_short:
+    rows = [
+        ("Return over the test", pct(bt["total"]), "S&P 500 " + pct(bt["benchTotal"])),
+        ("Worst fall from a peak", pct(min(dd_p)), "S&P 500 " + pct(min(dd_b))),
+        ("Ups and downs, as a yearly rate", pct(bt["volatility"], False), "volatility"),
+    ]
 for label, value, note in rows:
     print(f"{label:<30}{value:<28}{note}")
 `;
@@ -180,7 +204,7 @@ rk = {
     "worstMonth": {"label": worst[0], "value": round(worst[1], 4)},
     "stops": stops,
     "risk": [{"symbol": s, "weight": round(w[s], 4), "riskShare": round(contribution[s], 4)} for s in syms],
-    "alone": [{"symbol": s, "cagr": round((closes[s][-1] / closes[s][0]) ** (1 / years) - 1, 4), "maxDrawdown": round(min(drawdowns(closes[s])), 4)} for s in syms],
+    "alone": [{"symbol": s, "cagr": round((closes[s][-1] / closes[s][0]) ** (1 / years) - 1, 4), "total": round(closes[s][-1] / closes[s][0] - 1, 4), "maxDrawdown": round(min(drawdowns(closes[s])), 4)} for s in syms],
 }
 print(f"The worst month was {worst[0]}: {pct(worst[1])}.")
 print("Where the ups and downs came from (money is how much is in it; risk is its share of the ups and downs):")
@@ -282,9 +306,10 @@ for p in POOLS:
 
 const ownCell = createPythonCell(
   "Each stock on its own",
-  `print(f"{'Stock':<10}{'Money in it':>14}{'Its own return a year':>24}{'Its own worst fall':>22}")
+  `own_return, own_title = ("total", "Its own return") if is_short else ("cagr", "Its own return a year")
+print(f"{'Stock':<10}{'Money in it':>14}{own_title:>24}{'Its own worst fall':>22}")
 for a in rk["alone"]:
-    print(f"{a['symbol']:<10}{w[a['symbol']] * 100:>13.1f}%{pct(a['cagr']):>24}{pct(a['maxDrawdown']):>22}")`
+    print(f"{a['symbol']:<10}{w[a['symbol']] * 100:>13.1f}%{pct(a[own_return]):>24}{pct(a['maxDrawdown']):>22}")`
 );
 
 // The real daily closes of the shares each token follows (Yahoo Finance), the S&P 500 as SPY, and the plan's weights, as the first cell of a
@@ -293,6 +318,8 @@ export function buildPricesCell(inputs: ResearchInputs): NotebookCell {
   const data = JSON.stringify({
     dates: inputs.dates,
     closes: inputs.closes,
+    before: inputs.before ?? {},
+    periodDays: inputs.periodDays,
     weights: inputs.weights,
     stop: inputs.stop,
     pause: inputs.pause,

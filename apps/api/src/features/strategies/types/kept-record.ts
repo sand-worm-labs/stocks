@@ -67,6 +67,7 @@ export type StrategyRecord = {
     readyAt?: string;
     mode?: "timed" | "waiting";
     runner?: "sandworm" | "agent";
+    settings?: Json;
     result?: Json;
     error?: string;
     progress?: Json;

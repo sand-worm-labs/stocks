@@ -22,6 +22,7 @@ export function toBriefView({
   strategy,
   stage,
   basedOn,
+  research,
 }: StrategyRecord) {
   const priorities = findPriorities(brief, rules);
   const kpis = pickKpis(priorities);
@@ -47,7 +48,7 @@ export function toBriefView({
         title: getSectionTitle(id),
         reads,
       })),
-      instructions: reportInstructions(priorities, kpis),
+      instructions: reportInstructions(priorities, kpis, research?.settings),
     },
   };
 }

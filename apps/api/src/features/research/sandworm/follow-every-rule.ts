@@ -6,6 +6,10 @@ export const FOLLOW_EVERY_RULE = `
 # whole portfolio in view before each order.
 
 RULES = D.get("rules") or []
+# What the rules read: the days before the test, then the test's own. \`at\` counts from the test's first day, \`at + WARM\` from the first price.
+BEFORE = D.get("before") or {}
+history = {s: BEFORE.get(s, []) + closes[s] for s in closes}
+WARM = len(BEFORE.get(D["benchmark"], []))
 def rules_of(kind):
     return [r for r in RULES if r["type"] == kind]
 def rule(kind):
@@ -13,7 +17,7 @@ def rule(kind):
     return found[0] if found else None
 
 def reading(sym, at, ind):
-    s = closes.get(sym)
+    s, at = history.get(sym), at + WARM
     if not s or at >= len(s):
         return None
     k, d = ind["kind"], ind.get("days", 0)
@@ -217,7 +221,8 @@ def simulate_rules():
                     self.sell(s, at)
                     continue
                 for r in rules_of("sell-on-fall"):
-                    if at >= r["days"] and price[s] <= closes[s][at - r["days"]] * (1 - r["fall"]):
+                    past, now = history[s], at + WARM
+                    if now >= r["days"] and price[s] <= past[now - r["days"]] * (1 - r["fall"]):
                         fire("sell-on-fall")
                         self.sell(s, at, r.get("share", 1.0))
                         break
@@ -235,8 +240,12 @@ def simulate_rules():
             for s, change in wanted.items():
                 if change < 0 and not (min_hold and at - state["since"].get(s, at) < min_hold["days"]):
                     self.trade(s, math.ceil(change), at)
+            def is_dip(s, r):
+                past, now = history[s], at + WARM
+                return now >= r["days"] and closes[s][at] <= max(past[now - r["days"]:now + 1]) * (1 - r["fall"])
+
             buy_rules = [("buy-when", lambda s, r: holds(r["condition"], at)),
-                         ("buy-dip", lambda s, r: at >= r["days"] and closes[s][at] <= max(closes[s][at - r["days"]:at + 1]) * (1 - r["fall"])),
+                         ("buy-dip", is_dip),
                          ("limit-buy", lambda s, r: r["symbol"] != s or closes[s][at] <= r["price"])]
             per_buy, most = rule("max-per-buy"), rule("max-invested")
             for s, change in wanted.items():

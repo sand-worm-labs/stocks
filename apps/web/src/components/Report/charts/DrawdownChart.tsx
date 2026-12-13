@@ -20,19 +20,17 @@ import { type DrawdownRow, formatMonthTick } from "@/lib/report/performance";
 
 const GRADIENT_ID = "drawdown-fill";
 
-type DrawdownChartProps = { rows: DrawdownRow[]; panic: number };
+// `panic` is the person's loss limit, when they set one
+type DrawdownChartProps = { rows: DrawdownRow[]; panic?: number };
 
 export function DrawdownChart({ rows, panic }: DrawdownChartProps) {
   const floor =
     Math.floor(
-      Math.min(panic, ...rows.map(({ portfolio }) => portfolio)) * 10
+      Math.min(panic ?? 0, ...rows.map(({ portfolio }) => portfolio)) * 10
     ) / 10;
 
   return (
-    <ChartFrame
-      height={240}
-      label="How far below its peak the strategy was, against the loss you said you'd panic at"
-    >
+    <ChartFrame height={240} label="How far below its peak the strategy was">
       {animate => (
         <ResponsiveChart>
           <ComposedChart
@@ -77,17 +75,19 @@ export function DrawdownChart({ rows, panic }: DrawdownChartProps) {
               tickFormatter={(value: number) => formatPercent(value)}
               tick={{ fill: CHART_COLORS.text, fontSize: 11 }}
             />
-            <ReferenceLine
-              y={panic}
-              stroke={CHART_COLORS.warning}
-              strokeDasharray="5 4"
-              label={{
-                value: `You'd panic at ${formatPercent(panic)}`,
-                position: "insideBottomRight",
-                fill: CHART_COLORS.warning,
-                fontSize: 11,
-              }}
-            />
+            {panic !== undefined && (
+              <ReferenceLine
+                y={panic}
+                stroke={CHART_COLORS.warning}
+                strokeDasharray="5 4"
+                label={{
+                  value: `Your loss limit ${formatPercent(panic)}`,
+                  position: "insideBottomRight",
+                  fill: CHART_COLORS.warning,
+                  fontSize: 11,
+                }}
+              />
+            )}
             <Tooltip
               animationDuration={120}
               cursor={{ stroke: CHART_COLORS.muted, strokeDasharray: "3 3" }}
@@ -111,8 +111,8 @@ export function DrawdownChart({ rows, panic }: DrawdownChartProps) {
                       },
                     ]}
                     footer={
-                      row.portfolio < panic
-                        ? "Past the loss you'd panic at"
+                      panic !== undefined && row.portfolio < panic
+                        ? "Past your loss limit"
                         : undefined
                     }
                   />

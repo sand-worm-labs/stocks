@@ -28,6 +28,10 @@ import { signReportShare } from "@/features/auth/core/token";
 import { packForIdea } from "@/features/research/idea-pack";
 import { isSandwormLink } from "@/features/research/sandworm-link";
 import {
+  testSettingsSchema,
+  type TestSettings,
+} from "@/features/research/test-settings";
+import {
   MOST_TEXT,
   MOST_THINKING,
 } from "@/features/research/types/research-chat.types";
@@ -495,8 +499,12 @@ export class StrategiesController {
   @Post(":id/confirm")
   @HttpCode(200)
   @Queued()
-  async confirm(@Asking() caller: Caller, @Param("id") id: string) {
-    return this.beginResearch("confirmRules", caller, id);
+  async confirm(
+    @Asking() caller: Caller,
+    @Param("id") id: string,
+    @Body(new ZodPipe(testSettingsSchema.default({}))) settings?: TestSettings
+  ) {
+    return this.beginResearch("confirmRules", caller, id, settings);
   }
 
   // Ready to buy with no research and no backtest. Nothing is bought: the person's wallet signs that.
@@ -658,20 +666,28 @@ export class StrategiesController {
   private async beginResearch(
     step: "confirmRules" | "retryResearch",
     { ownerId, isAgent, isAppAgent }: Caller,
-    id: string
+    id: string,
+    // Only a first run takes them: a retry keeps the ones it was started with
+    settings?: TestSettings
   ) {
     // An outside agent does the research itself and hands it back, so there is no Sandworm login of the person's to use and nothing to start here
     const isOutsideAgent = isAgent && !isAppAgent;
     if (isOutsideAgent) {
-      const { stage } = await this.engine.steps[step](ownerId, id, {
-        submittedByAgent: true,
-      });
+      const { stage } = await this.engine.steps[step](
+        ownerId,
+        id,
+        { submittedByAgent: true },
+        settings
+      );
       return { stage };
     }
     const sandwormToken = await this.sandworm.tokenOf(ownerId);
-    const { stage } = await this.engine.steps[step](ownerId, id, {
-      sandwormToken,
-    });
+    const { stage } = await this.engine.steps[step](
+      ownerId,
+      id,
+      { sandwormToken },
+      settings
+    );
     this.engine.startResearch(ownerId, id, { sandwormToken });
     return { stage };
   }

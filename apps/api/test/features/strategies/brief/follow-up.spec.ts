@@ -111,3 +111,12 @@ describe("an idea that gives no numbers", () => {
     ).toBeUndefined();
   });
 });
+
+describe("a message about testing", () => {
+  const design = assembleDesign(IDEA, draftFromIdea(IDEA), market);
+
+  it("is left for the agent, its days not read as how long they will hold", () => {
+    expect(readAnswers("backtest the last 90 days", design)).toBeUndefined();
+    expect(readAnswers("a 90 day back-test please", design)).toBeUndefined();
+  });
+});

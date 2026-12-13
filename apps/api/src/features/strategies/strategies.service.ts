@@ -272,6 +272,7 @@ export class StrategiesService {
             run.mode === "waiting" && run.source !== "standin"
               ? run.source
               : undefined,
+          settings: run.settings ?? undefined,
           result: run.result ?? undefined,
           error: run.error ?? undefined,
           progress: run.progress ?? undefined,
@@ -382,6 +383,7 @@ async function saveResearch(
         ? (record.research.runner ?? "sandworm")
         : ("standin" as const),
     mode: record.research?.mode ?? null,
+    settings: record.research?.settings ?? null,
     result: record.research?.result ?? null,
     error: record.research?.error ?? null,
     progress: record.research?.progress ?? null,

@@ -58,9 +58,11 @@ export function HonestyCheck({ report, research, chain }: HonestyCheckProps) {
       {!research && !report.preview && (
         <p className={SAYS}>
           Beats holding the S&amp;P 500 in the backtest,{" "}
-          {fits
-            ? `fits your ${formatPercent(panic)}, but`
-            : `is past your ${formatPercent(panic)}, and`}{" "}
+          {panic === undefined
+            ? "but"
+            : fits
+              ? `fits your ${formatPercent(panic)}, but`
+              : `is past your ${formatPercent(panic)}, and`}{" "}
           most of the return is market risk, not skill.
         </p>
       )}

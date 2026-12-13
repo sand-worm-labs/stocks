@@ -1,6 +1,13 @@
 import { SWAP_FEE_RATE } from "@/features/strategies/trading/trade.constants";
 import { BENCHMARK, getDailyPrices, shareOf } from "@/features/research/prices";
 import { findPriorities } from "@/features/research/report-spec";
+import { STANDARD_PERIOD_DAYS } from "@/features/research/test-settings";
+import {
+  cutToPeriod,
+  lookbackOf,
+  yearsToFetch,
+} from "@/features/research/test-window";
+import { describeRun } from "@/features/research/tested-with";
 import type { Producer } from "@/features/strategies/lifecycle/strategy-lifecycle";
 import type { AgentStep } from "@/features/research/types/agent-step.types";
 import type { Stock } from "@/features/market/types/market.types";
@@ -30,7 +37,6 @@ import {
 import { RULE_TYPE } from "@/features/strategies/rules/rules.constants";
 
 const DEFAULT_PAUSE_DAYS = 63;
-const DEFAULT_PANIC = 0.2;
 
 export type Printed = { kind: string } & Record<string, unknown>;
 
@@ -91,9 +97,18 @@ export async function buildInputs(
   const rules = JSON.parse(JSON.stringify(record.rules), (key, value) =>
     key === "symbol" ? (named.push(shareOf(value)), shareOf(value)) : value
   );
-  const { dates, closes } = await getPrices([
-    ...new Set([...tested.map(({ symbol }) => shareOf(symbol)), ...named]),
-  ]);
+  const settings = record.research?.settings;
+  const periodDays = settings?.periodDays ?? STANDARD_PERIOD_DAYS;
+  const lookback = lookbackOf(record.rules);
+  const prices = await getPrices(
+    [...new Set([...tested.map(({ symbol }) => shareOf(symbol)), ...named])],
+    yearsToFetch(periodDays, lookback)
+  );
+  const { dates, closes, before, warmUpDays, isShortOfPeriod } = cutToPeriod(
+    prices,
+    periodDays,
+    lookback
+  );
   const weights = Object.fromEntries(
     tested.map(({ symbol, spend }) => [
       shareOf(symbol),
@@ -112,9 +127,21 @@ export async function buildInputs(
       cost: SWAP_FEE_RATE + SLIPPAGE,
       dates,
       closes,
+      before,
+      periodDays: isShortOfPeriod ? undefined : periodDays,
       benchmark: BENCHMARK,
     },
-    panic: stop ?? DEFAULT_PANIC,
+    // Only a limit they set: with none, the report says there is none
+    panic: stop ?? undefined,
+    testedWith: describeRun(record.rules, settings, {
+      from: dates[0] ?? "",
+      to: dates.at(-1) ?? "",
+      isShortOfPeriod,
+      lookback,
+      warmUpDays,
+      defaultPause: DEFAULT_PAUSE_DAYS,
+      slippage: SLIPPAGE,
+    }),
     maxShare,
     skipped,
     // What each stock is, and how deep its pool is against what this plan would put into it
@@ -190,7 +217,7 @@ type Options = {
 
 type Found = Pick<
   Awaited<ReturnType<typeof buildInputs>>,
-  "inputs" | "panic" | "maxShare" | "asOf" | "skipped" | "stocks"
+  "inputs" | "panic" | "testedWith" | "maxShare" | "asOf" | "skipped" | "stocks"
 >;
 
 // What the notebook printed, written up as the result. Whoever made the notebook, a person's template or Sandworm's agent, it is read the same.
@@ -211,7 +238,7 @@ export function buildResult(
   if (!backtest || !risk || !growth || !drawdown)
     throw new SandwormError("The notebook didn't print its results");
 
-  const { inputs, panic, maxShare, asOf, skipped, stocks } = found;
+  const { inputs, panic, maxShare, asOf, skipped, stocks, testedWith } = found;
   // A name for the strategy, when whoever researched it chose one: the notebook's agent prints it as a line of its own
   const nameLine = lines.findLast(({ kind }) => kind === "name");
   const name =
@@ -223,6 +250,8 @@ export function buildResult(
       notebook,
       dates: inputs.dates,
       panic,
+      testedWith,
+      hasSchedule: record.rules.some(rule => rule.type === RULE_TYPE.schedule),
       maxShare,
       skipped,
       stocks,
@@ -286,14 +315,14 @@ export function createSandwormProducer({
           "Sandworm has signed you out. Connect Sandworm again"
         );
       await progress(describeProgress(1));
-      const { inputs, panic, maxShare, asOf, skipped, stocks } =
-        await buildInputs(record, getPrices, await market());
+      const found = await buildInputs(record, getPrices, await market());
+      const { inputs } = found;
       await progress(describeProgress(2));
       const sandworm = client(sandwormToken);
 
       const { title, cells, sections } = plan(
         inputs,
-        buildContext(record, { inputs, panic, maxShare, asOf, skipped, stocks })
+        buildContext(record, found)
       );
       const made = newNotebook
         ? await newNotebook(sandworm, record)
@@ -316,13 +345,7 @@ export function createSandwormProducer({
       const lines = readPrinted(ran);
       await progress(describeProgress(STEPS.length - 1, urls));
 
-      return buildResult(
-        lines,
-        record,
-        { inputs, panic, maxShare, asOf, skipped, stocks },
-        { title, url },
-        blocks
-      );
+      return buildResult(lines, record, found, { title, url }, blocks);
     },
   };
 }

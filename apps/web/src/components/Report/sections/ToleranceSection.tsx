@@ -12,6 +12,8 @@ export function ToleranceSection({
   report: Report;
 }) {
   const { panic, worst, fits, text } = tolerance;
+  // With no limit of theirs there is nothing to hold the worst drop against
+  if (panic === undefined) return null;
   const scale = Math.max(Math.abs(worst), Math.abs(panic), 0.05) * HEADROOM;
   const worstAt = `${(Math.abs(worst) / scale) * 100}%`;
   const panicAt = `${(Math.abs(panic) / scale) * 100}%`;

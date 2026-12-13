@@ -124,6 +124,17 @@ export const researchResultSchema = z.object({
     .max(8)
     .default([]),
   notes: z.array(createTextSchema(300)).max(8).default([]),
+  // What the test was run with and who chose each thing. Written by code, never by whoever researched it (see tested-with.ts).
+  testedWith: z
+    .array(
+      z.object({
+        label: createTextSchema(40),
+        value: createTextSchema(200),
+        by: z.enum(["you", "standard"]),
+      })
+    )
+    .max(10)
+    .default([]),
   // The one notebook all the research is in, with its summary at the top
   notebook: notebookLinkSchema,
   // The block of that notebook each part of the report is built from, by the part's id (see report-outline.ts): what a link from that part of the
@@ -158,6 +169,7 @@ const DEFAULTS = {
   selection: [],
   sources: [],
   notes: [],
+  testedWith: [],
   isExample: false,
 } satisfies Partial<ResearchResult>;
 

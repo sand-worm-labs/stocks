@@ -173,6 +173,8 @@ export const NOT_PICKING =
   /\b(?:no|not|don'?t|never|without|except|avoid|hate|dislike|remove|delete|sell|drop|exclude|take out|what|why|price)\b/i;
 // A message that is a number and nothing else: the amount, when that is what is asked for
 export const AMOUNT_ALONE = /^\W*\$?\s?(\d[\d,]*(?:\.\d+)?)\s?(k)?\W*$/i;
+// A message about testing is for the agent: the days it names are the test's, not how long the person will hold
+export const ASKS_FOR_A_TEST = /\bback[- ]?test/i;
 // Taking something away, said anywhere in the message, answers nothing: "take out the 3 weeks one" sets no horizon of three weeks
 export const TAKES_AWAY =
   /\b(?:take\s+(?:\S+\s+){0,4}?(?:out|off|away)|remove|delete|delet|get rid of|undo)\b/i;

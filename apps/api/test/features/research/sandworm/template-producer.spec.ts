@@ -186,6 +186,69 @@ describe("what the strategy asks for", () => {
     ).toMatch(/not listed yet.*counted as cash/);
   });
 
+  it("chooses no loss limit for them, and says none was set", async () => {
+    const result = await createSandwormProducer({
+      baseUrl: "https://x/api",
+      getPrices,
+      client: () =>
+        fakeSandworm({
+          n1: line(backtest) + line(growth) + line(risk) + line(drawdown),
+        }),
+    }).run!({ ...record, rules: [] }, { sandwormToken: "t" });
+
+    const words = JSON.stringify(result);
+    expect(words).not.toMatch(/panic|−20%/);
+    expect(result.charts[1]?.mark).toBeUndefined();
+    expect(result.checks.map(({ text }) => text).join(" ")).toContain(
+      "You set no loss limit"
+    );
+    expect(result.verdict?.label).toBe("Ahead of the S&P 500");
+  });
+
+  it("tests the period that was asked for, and says it was", async () => {
+    const asked: (number | undefined)[] = [];
+    const { inputs, testedWith } = await buildInputs(
+      {
+        ...record,
+        research: { startedAt: "", settings: { periodDays: 90 } },
+      },
+      async (tickers, years) => (asked.push(years), getPrices(tickers))
+    );
+    expect(asked).toEqual([1]);
+    expect(inputs.dates).toHaveLength(91);
+    expect(testedWith[0]).toEqual({
+      label: "Period",
+      value: `90 days: ${inputs.dates[0]} to ${inputs.dates.at(-1)}`,
+      by: "you",
+    });
+  });
+
+  it("reads a test under a year over the test, not as a yearly rate", async () => {
+    const short = {
+      ...backtest,
+      isShort: true,
+      days: 90,
+      total: 0.04,
+      benchTotal: 0.01,
+    };
+    const result = await createSandwormProducer({
+      baseUrl: "https://x/api",
+      getPrices,
+      client: () =>
+        fakeSandworm({
+          n1: line(short) + line(growth) + line(risk) + line(drawdown),
+        }),
+    }).run!(record, { sandwormToken: "t" });
+
+    expect(result.headline).toMatch(/^Over 90 days .* \+4\.0%/);
+    expect(result.verdict?.label).toBe("Too short a test to judge");
+    expect(result.metrics.map(({ label }) => label)).not.toContain(
+      "Return a year"
+    );
+    expect(JSON.stringify(result.metrics)).not.toContain("a year");
+    expect(researchResultSchema.safeParse(result).success).toBe(true);
+  });
+
   it("refuses a strategy with nothing to test", async () => {
     await expect(
       buildInputs({ ...record, orders: [] } as StrategyRecord, getPrices)
@@ -276,6 +339,28 @@ describeWithNautilus("the notebooks' own test, run in python", () => {
     expect(text).toMatch(/The worst month was/);
     expect(text).toMatch(/NVDAc\s+900,000/);
     expect(text).toMatch(/Its own return a year/);
+  });
+
+  it("runs a 90-day test on 90 days, and lets a rule that looks back act from the first", async () => {
+    const buyAboveAverage = {
+      type: "buy-when",
+      condition: {
+        left: { symbol: "NVDAc", indicator: { kind: "price" } },
+        op: ">",
+        right: { symbol: "NVDAc", indicator: { kind: "sma", days: 100 } },
+      },
+    };
+    const asked = {
+      ...record,
+      rules: [buyAboveAverage],
+      research: { startedAt: "", settings: { periodDays: 90 } },
+    } as unknown as StrategyRecord;
+    const { inputs } = await buildInputs(asked, getPrices);
+    const [backtest, growth] = runPython(buildResearchNotebook(inputs));
+
+    expect(backtest).toMatchObject({ isShort: true, days: 90 });
+    // With no earlier prices the average wouldn't exist for 100 days, and the money would never leave cash
+    expect((growth!.strategy as number[]).at(-1)).toBeGreaterThan(1);
   });
 
   it("sells everything when the portfolio stop is hit, and waits before buying again", async () => {

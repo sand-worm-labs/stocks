@@ -4,15 +4,31 @@ import { describe, expect, it } from "vitest";
 
 import { proxy } from "@/proxy";
 
-describe("who can open what", () => {
-  it("sends someone who isn't signed in to sign in, except for a report shared by link", async () => {
-    const page = await proxy(new NextRequest("http://localhost/strategies"));
-    expect(page.status).toBe(307);
-    expect(page.headers.get("location")).toContain("/signin");
+const visit = (path: string) =>
+  proxy(new NextRequest(`http://localhost${path}`));
 
-    const shared = await proxy(
-      new NextRequest("http://localhost/share/some-token")
-    );
-    expect(shared.headers.get("location")).toBeNull();
+describe("what someone who isn't signed in can open", () => {
+  it.each([
+    "/",
+    "/markets",
+    "/markets/NVDAx",
+    "/strategies",
+    "/strategies/new/brief",
+    "/portfolio",
+    "/activity",
+    "/settings",
+    "/share/some-token",
+  ])("lets them look at %s", async path => {
+    const page = await visit(path);
+    expect(page.headers.get("location")).toBeNull();
   });
+
+  it.each(["/strategies/trash", "/strategies/abc", "/onboarding"])(
+    "asks them to sign in for %s",
+    async path => {
+      const page = await visit(path);
+      expect(page.status).toBe(307);
+      expect(page.headers.get("location")).toContain("/signin?next=");
+    }
+  );
 });

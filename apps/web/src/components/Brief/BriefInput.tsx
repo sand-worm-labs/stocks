@@ -1,11 +1,13 @@
 "use client";
 
+import { useEffect } from "react";
 import { PiCircleNotch, PiPaperPlaneTilt } from "react-icons/pi";
 
 import { AgentModelSelect } from "@/components/Agent/AgentModelSelect";
 import { buttonVariants } from "@/components/Button/Button";
 import { PromptBox } from "@/components/PromptBox/PromptBox";
 import { BRIEF_PROMPTS } from "@/constants/flow";
+import { dropPendingBrief, readPendingBrief } from "@/lib/brief/pending";
 import { cn } from "@/lib/utils";
 
 import { useStartStrategy } from "./useStartStrategy";
@@ -21,6 +23,7 @@ type BriefInputProps = {
   onChange: (value: string) => void;
   canContinue: boolean;
   actionLabel: string;
+  isSignedIn: boolean;
 };
 
 export function BriefInput({
@@ -28,8 +31,19 @@ export function BriefInput({
   onChange,
   canContinue,
   actionLabel,
+  isSignedIn,
 }: BriefInputProps) {
   const { start, busy } = useStartStrategy();
+
+  // What they sent before signing in goes back in the box, and is sent once they are in
+  useEffect(() => {
+    const pending = readPendingBrief();
+    if (!pending) return;
+    onChange(pending);
+    if (!isSignedIn) return;
+    dropPendingBrief();
+    void start(pending);
+  }, [isSignedIn, onChange, start]);
 
   return (
     <div data-tour="idea-box">
@@ -42,7 +56,8 @@ export function BriefInput({
         prompts={BRIEF_PROMPTS}
         controls={
           <>
-            <AgentModelSelect />
+            {/* The models are the account's, so there is nothing to pick before signing in */}
+            {isSignedIn && <AgentModelSelect />}
             <button
               type="button"
               disabled={!canContinue || busy}

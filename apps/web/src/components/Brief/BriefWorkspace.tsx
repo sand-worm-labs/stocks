@@ -16,6 +16,7 @@ type BriefWorkspaceProps = {
   initialText: string;
   examples: string[];
   shortcuts: ReactNode;
+  isSignedIn: boolean;
 };
 
 // The brief, and what the agent makes of it. The words are the one source of truth: everything else is read from them,
@@ -24,6 +25,7 @@ export function BriefWorkspace({
   initialText,
   examples,
   shortcuts,
+  isSignedIn,
 }: BriefWorkspaceProps) {
   const [text, setText] = useState(initialText);
   const analysis = useMemo(() => analyzeBrief(text), [text]);
@@ -48,6 +50,7 @@ export function BriefWorkspace({
           onChange={setText}
           canContinue={canContinue}
           actionLabel="Continue"
+          isSignedIn={isSignedIn}
         />
         {/* What was read and what is wrong with it, close under the box and in from its rounded corners */}
         <div className="flex flex-col gap-2 px-2">

@@ -5,8 +5,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { RECONNECT_MS } from "@/constants/realtime";
 import type { ChatMessage, ServerEvent } from "@/lib/chat/protocol";
 
-// connecting: opening; live: in the room; offline: dropped, and trying again; unavailable: no chat server is set up for this site
-export type ChatStatus = "connecting" | "live" | "offline" | "unavailable";
+// signedOut: nobody to speak as; connecting: opening; live: in the room; offline: dropped, and trying again; unavailable: no chat server is set up for this site
+export type ChatStatus =
+  | "signedOut"
+  | "connecting"
+  | "live"
+  | "offline"
+  | "unavailable";
 
 export function useChatRoom(room: string) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -21,8 +26,8 @@ export function useChatRoom(room: string) {
     let attempt = 0;
     let retry: ReturnType<typeof setTimeout>;
 
-    const retryLater = () => {
-      setStatus("offline");
+    const retryLater = (why: ChatStatus = "offline") => {
+      setStatus(why);
       retry = setTimeout(
         open,
         RECONNECT_MS[Math.min(attempt++, RECONNECT_MS.length - 1)]
@@ -34,6 +39,8 @@ export function useChatRoom(room: string) {
         cache: "no-store",
       }).catch(() => undefined);
       if (stopped) return;
+      // Asked again like any drop, so the room opens by itself once they have signed in
+      if (answer?.status === 401) return retryLater("signedOut");
       if (!answer?.ok) return retryLater();
       const { ticket, url } = (await answer.json()) as {
         ticket: string;

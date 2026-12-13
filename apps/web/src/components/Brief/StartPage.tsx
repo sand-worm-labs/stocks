@@ -12,6 +12,7 @@ import {
   getStocks,
 } from "@/lib/markets/source";
 import { isBuyable } from "@/lib/markets/stock";
+import { getOwnerId } from "@/lib/strategies/source";
 
 // What the idea box starts with: words carried in from a link, or else the saved draft. `key` starts it afresh when they change.
 type StartPageProps = { briefText?: string; briefKey?: string };
@@ -19,7 +20,8 @@ type StartPageProps = { briefText?: string; briefKey?: string };
 /// Both ways to start a strategy, on one page: the idea, and stocks or a category. Both routes draw this, so switching between them is
 /// in place, with everything both tabs need read once.
 export async function StartPage({ briefText, briefKey }: StartPageProps) {
-  const [draft, stocks, categories, summary] = await Promise.all([
+  const [ownerId, draft, stocks, categories, summary] = await Promise.all([
+    getOwnerId(),
     getBriefDraft(),
     getStocks(),
     getCategories(),
@@ -30,6 +32,7 @@ export async function StartPage({ briefText, briefKey }: StartPageProps) {
   const brief = (
     <BriefWorkspace
       key={briefKey}
+      isSignedIn={Boolean(ownerId)}
       initialText={briefText ?? draft.text}
       examples={draft.examples}
       shortcuts={<StockShortcuts stocks={shortcuts} total={summary.buyable} />}

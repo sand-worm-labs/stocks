@@ -4,7 +4,7 @@ export const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7;
 export const SIGN_IN_PATH = "/signin";
 export const DEFAULT_AFTER_SIGN_IN = "/strategies";
 
-// Every page needs a signed-in account except the sign-in page itself, so there is no list of protected pages to keep up to date.
+// Every other page needs a signed-in account (bar the sign-in page and shared reports), so there is no list of protected pages to keep up to date.
 // Signing in is required unless AUTH_REQUIRED is set to "false", for working on the app without a wallet.
 export const isAuthRequired = () => process.env.AUTH_REQUIRED !== "false";
 

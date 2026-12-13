@@ -1,12 +1,15 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useRef } from "react";
 import { PiChatCenteredText } from "react-icons/pi";
 
 import { BaseMark } from "@/components/BaseMark/BaseMark";
+import { buttonVariants } from "@/components/Button/Button";
 import { useLiveMarketContext } from "@/components/Markets/LiveMarket";
 import { Card } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
+import { useAskToSignIn } from "@/hooks/use-ask-to-sign-in";
 import { type ChatStatus } from "@/hooks/use-chat-room";
 import { useChatRoom } from "@/hooks/use-chat-room";
 import { useStoredChoice } from "@/hooks/use-stored-choice";
@@ -22,6 +25,7 @@ import { ChatComposer } from "./ChatComposer";
 const ALERTS_KEY = "sandworm-stocks:chat:trade-alerts";
 
 const STATUS_TEXT: Record<Exclude<ChatStatus, "live">, string> = {
+  signedOut: "Sign in to chat",
   connecting: "Connecting…",
   offline: "Reconnecting…",
   unavailable: "Chat isn't connected",
@@ -105,6 +109,24 @@ function Bubble({
         {message.text}
       </p>
     </li>
+  );
+}
+
+// The sign-in page, if it comes to that, brings them back to this stock's chat
+function SignInToChat() {
+  const askToSignIn = useAskToSignIn(`${usePathname()}?tab=community`);
+
+  return (
+    <button
+      type="button"
+      onClick={askToSignIn}
+      className={cn(
+        buttonVariants({ intent: "dark", size: "compact" }),
+        "w-full justify-center"
+      )}
+    >
+      {STATUS_TEXT.signedOut}
+    </button>
   );
 }
 
@@ -222,16 +244,20 @@ export function TokenChat({
       </ul>
 
       <div className="border-border-secondary dark:border-border-tertiary border-t p-3">
-        <ChatComposer
-          symbol={symbol}
-          disabled={status !== "live"}
-          placeholder={
-            status === "live"
-              ? `Say something about ${symbol}...`
-              : STATUS_TEXT[status]
-          }
-          onSend={say}
-        />
+        {status === "signedOut" ? (
+          <SignInToChat />
+        ) : (
+          <ChatComposer
+            symbol={symbol}
+            disabled={status !== "live"}
+            placeholder={
+              status === "live"
+                ? `Say something about ${symbol}...`
+                : STATUS_TEXT[status]
+            }
+            onSend={say}
+          />
+        )}
         {notice && (
           <p role="status" className="text-error mt-1.5 text-xs">
             {notice}

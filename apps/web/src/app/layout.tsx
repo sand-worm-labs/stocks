@@ -11,7 +11,17 @@ export const metadata: Metadata = {
   description:
     "Tell an AI agent your investing goals. Get a researched, sourced strategy of tokenized stocks, and trade it onchain once you approve.",
   icons: { icon: "/logo.svg" },
-  openGraph: { siteName: "Sandworm", title: "Sandworm Stocks" },
+  // Link previews need a full address for the image
+  metadataBase: new URL("https://stocks.sandwormlab.xyz"),
+  openGraph: {
+    siteName: "Sandworm",
+    title: "Sandworm Stocks",
+    type: "website",
+    images: [
+      { url: "/og-thumbnail.png", width: 1200, height: 630, alt: "Sandworm" },
+    ],
+  },
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({

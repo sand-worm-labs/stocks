@@ -16,6 +16,8 @@ type EmptyStateProps = {
   primary?: EmptyAction;
   secondary?: EmptyAction;
   className?: string;
+  // Anything more to offer, under a line at the foot of the card
+  children?: ReactNode;
 };
 
 function EmptyState({
@@ -25,6 +27,7 @@ function EmptyState({
   primary,
   secondary,
   className,
+  children,
 }: EmptyStateProps) {
   return (
     <Card
@@ -60,6 +63,11 @@ function EmptyState({
               {secondary.label}
             </AppLink>
           )}
+        </div>
+      )}
+      {children && (
+        <div className="border-border dark:border-border-tertiary mt-10 w-full max-w-md border-t pt-5 text-left">
+          {children}
         </div>
       )}
     </Card>

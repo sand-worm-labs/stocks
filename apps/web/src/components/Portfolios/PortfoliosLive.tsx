@@ -89,7 +89,7 @@ export function PortfoliosLive({
   const shown = live.filter(portfolio => isInView(portfolio, view));
   const selection = useSelection(shown);
 
-  if (live.length === 0 && !searching) return <PortfoliosEmpty />;
+  if (live.length === 0 && !searching) return <PortfoliosEmpty hasNewButton />;
 
   return (
     <>

@@ -3,10 +3,11 @@
 import { type CSSProperties, useId, useRef } from "react";
 
 import { useRobotGaze } from "@/hooks/use-robot-gaze";
+import { useTypingSpin } from "@/hooks/use-typing-spin";
 import { cn } from "@/lib/utils";
 
 // The agent's face, drawn in code so it stays sharp at any size: our dark purple tile as a robot's head, inside a frame with the colours of
-// the ring round our icons (FancyIcon). The colours hold still until a strategy is being started, then turn until its page opens.
+// the ring round our icons (FancyIcon). The colours hold still until someone types (see useTypingSpin) or a strategy is being started.
 const RING: CSSProperties = {
   background:
     "conic-gradient(#6368ff, #cbecff, #7bff42, #2db2ff, #f00, #ded757, #ff00e1, #6368ff)",
@@ -45,7 +46,9 @@ export function AgentRobot({ className = HERO_SIZE }: { className?: string }) {
   // Every robot on a page needs gradients of its own name
   const id = useId().replace(/:/g, "");
   const robot = useRef<HTMLDivElement>(null);
+  const ring = useRef<HTMLDivElement>(null);
   useRobotGaze(robot);
+  useTypingSpin(ring);
   const head = `${id}-head`;
   const visor = `${id}-visor`;
 
@@ -63,10 +66,10 @@ export function AgentRobot({ className = HERO_SIZE }: { className?: string }) {
         className="absolute inset-0 overflow-hidden rounded-[30%]"
         style={FRAME}
       >
-        <div
-          className="absolute -inset-1/4 motion-safe:group-has-[[data-starting=true]]/start:animate-[spin_2s_linear_infinite]"
-          style={RING}
-        />
+        {/* Two boxes, so the steady turn of a start and the turn from typing don't undo each other */}
+        <div className="absolute -inset-1/4 motion-safe:group-has-[[data-starting=true]]/start:animate-[spin_2s_linear_infinite]">
+          <div ref={ring} className="size-full" style={RING} />
+        </div>
       </div>
       <svg
         viewBox="0 0 100 100"

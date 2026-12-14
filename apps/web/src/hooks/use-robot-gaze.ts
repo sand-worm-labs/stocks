@@ -1,5 +1,7 @@
 import { type RefObject, useEffect } from "react";
 
+import { isTextBox } from "@/lib/robot/is-text-box";
+
 // How far the pointer is from the robot, in pixels, for it to be looking all the way that way
 const FULL_LOOK_PX = 260;
 // About how many characters a line of the idea box holds: the eyes cross with the words being typed
@@ -8,12 +10,6 @@ const LINE_CHARACTERS = 70;
 const TYPING_MS = 350;
 
 const clamp = (value: number) => Math.max(-1, Math.min(1, value));
-
-const isTextBox = (
-  target: EventTarget | null
-): target is HTMLTextAreaElement | HTMLInputElement =>
-  target instanceof HTMLTextAreaElement ||
-  (target instanceof HTMLInputElement && target.type === "text");
 
 // Turns the robot's eyes and face toward the pointer, and down along the line as someone types. It is written straight to the element, as a
 // render for every move of the mouse would be wasted.

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { PiRobot, PiWarningCircle } from "react-icons/pi";
 
-import { BriefOrb } from "@/components/Brief/BriefOrb";
+import { RotatingGradientRing } from "@/components/Agent/RotatingGradientRing";
 import { buttonVariants } from "@/components/Button/Button";
 import { FullResearchButton } from "@/components/Report/FullResearchButton";
 import { useNow } from "@/hooks/use-now";
@@ -171,7 +171,7 @@ export function ResearchWaiting({
   return (
     <div className="bg-hover-bg flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl px-3.5 py-2.5 dark:bg-white/5">
       {isWorking ? (
-        <BriefOrb className="relative block size-8 flex-none" />
+        <RotatingGradientRing size={22} />
       ) : error ? (
         <PiWarningCircle
           size={18}

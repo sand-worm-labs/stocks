@@ -33,11 +33,13 @@ async function readSavedMode(): Promise<keyof typeof TRADING_MODE_LABEL> {
 // the rest of the profile is still the mock until accounts and settings are stored.
 export const getSession = cache(async (): Promise<Session> => {
   const { profile, done, welcomePending } = await readOnboarding();
+  const userId = await getSignedInUserId();
 
   return {
     ...sessionMockData,
-    user: { firstName: profile.name },
-    userId: await getSignedInUserId(),
+    // The name's cookie outlasts the sign-in, and must not greet whoever has the browser next
+    user: { firstName: userId ? profile.name : undefined },
+    userId,
     network: { ...sessionMockData.network, mode: await readSavedMode() },
     region: await readSavedRegion(),
     onboarded: done,

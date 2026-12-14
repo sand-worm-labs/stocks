@@ -24,6 +24,19 @@ const pool = (
 });
 
 describe("the stocks on offer", () => {
+  it("is priced by its shares when its pool was not believed, and is no Base buy", () => {
+    const [stock] = buildStocks({
+      listings: [listing("HTZc")],
+      pools: new Map(),
+      standIns: new Map([["0xhtzc", 1.03]]),
+      profiles: new Map(),
+      isOnTestMarket: () => true,
+    });
+
+    expect(stock).toMatchObject({ price: 1.03, isTestOnly: true });
+    expect(stock?.liquidity).toBeUndefined();
+  });
+
   it("can be bought when its token has a pool, with the pool’s price and depth", () => {
     const [stock] = buildStocks({
       listings: [listing("PFEc")],

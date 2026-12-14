@@ -9,7 +9,7 @@ import {
 import { ApiTags } from "@nestjs/swagger";
 
 import { CoinGeckoService } from "@/infrastructure/datasource/coingecko/coingecko.service";
-import { DexScreenerService } from "@/infrastructure/datasource/dexscreener/dexscreener.service";
+import { PoolsService } from "./pools/pools.service";
 import { StocksService } from "./stocks.service";
 import { HistoryWindow } from "@/infrastructure/datasource/datasource.types";
 import { YahooService } from "@/infrastructure/datasource/yahoo/yahoo.service";
@@ -39,7 +39,7 @@ export class MarketController {
   constructor(
     private readonly yahoo: YahooService,
     private readonly coingecko: CoinGeckoService,
-    private readonly dexscreener: DexScreenerService,
+    private readonly pools: PoolsService,
     private readonly stocks: StocksService
   ) {}
 
@@ -92,7 +92,7 @@ export class MarketController {
       throw new BadRequestException(
         `Ask for ${MOST_ADDRESSES} tokens or fewer`
       );
-    return this.dexscreener.fetchPoolQuotes(list);
+    return this.pools.readPools(list);
   }
 
   @Get("quotes")

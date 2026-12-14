@@ -13,13 +13,13 @@ const coingecko = {
   fetchTokenHistory: jest.fn(),
   fetchEthPrice: jest.fn(),
 };
-const dexscreener = { fetchPoolQuotes: jest.fn() };
+const pools = { readPools: jest.fn() };
 
 const controller = () =>
   new MarketController(
     yahoo as never,
     coingecko as never,
-    dexscreener as never,
+    pools as never,
     {} as never
   );
 

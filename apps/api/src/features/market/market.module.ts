@@ -10,6 +10,7 @@ import { MarketsController } from "./markets.controller";
 import { StockDescriptionsService } from "./stock-descriptions.service";
 import { StocksService } from "./stocks.service";
 import { TokenizedStocksService } from "@/infrastructure/datasource/coinbase/tokenized-stocks.service";
+import { PoolsService } from "./pools/pools.service";
 import { StockProfilesService } from "./profiles/stock-profiles.service";
 import { UniverseService } from "./universe/universe.service";
 import { LISTING_SOURCES, TEST_MARKET_READER } from "./universe/universe.types";
@@ -44,6 +45,7 @@ import { SecService } from "@/infrastructure/datasource/sec/sec.service";
       useFactory: () => testMarket(createStockChain()),
     },
     StockProfilesService,
+    PoolsService,
     UniverseService,
     StocksService,
     StockDescriptionsService,

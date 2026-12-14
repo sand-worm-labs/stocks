@@ -11,6 +11,8 @@ type Inputs = {
   listings: Listing[];
   // By the token's contract, lowercase
   pools: Map<string, PoolQuote>;
+  // By the token's contract too: the price of one whose pool was not believed
+  standIns?: Map<string, number>;
   // By the share's ticker
   profiles: Map<string, CompanyProfile>;
   isOnTestMarket?: (symbol: string) => boolean;
@@ -23,6 +25,7 @@ export function buildStocks({
   listings,
   pools,
   profiles,
+  standIns = new Map(),
   isOnTestMarket = () => false,
 }: Inputs): Stock[] {
   const byTicker = new Map<string, Stock>();
@@ -35,7 +38,10 @@ export function buildStocks({
       continue;
     }
     const stock = buildStock(
-      listing,
+      {
+        ...listing,
+        navPrice: standIns.get(listing.address) ?? listing.navPrice,
+      },
       pools.get(listing.address),
       profiles.get(ticker)
     );

@@ -1,11 +1,11 @@
 import { Inject, Injectable } from "@nestjs/common";
 
 import { TtlCache } from "@/infrastructure/datasource/cache/ttl-cache";
-import { DexScreenerService } from "@/infrastructure/datasource/dexscreener/dexscreener.service";
 import type { Stock } from "@/features/market/types/market.types";
 import { underlyingTicker } from "@/features/market/stock";
 import type { testMarket } from "@/features/market/test-market";
 
+import { PoolsService } from "../pools/pools.service";
 import { StockProfilesService } from "../profiles/stock-profiles.service";
 import { buildStocks } from "./build-stocks";
 import {
@@ -29,7 +29,7 @@ export class UniverseService {
 
   constructor(
     @Inject(LISTING_SOURCES) private readonly sources: ListingSource[],
-    private readonly pools: DexScreenerService,
+    private readonly pools: PoolsService,
     private readonly profiles: StockProfilesService,
     @Inject(TEST_MARKET_READER)
     private readonly readTestMarket: ReturnType<typeof testMarket>
@@ -45,8 +45,8 @@ export class UniverseService {
       this.sources.map(source => source.listListings())
     );
     const listings = lists.flat();
-    const [pools, profiles, isOnTestMarket] = await Promise.all([
-      this.pools.fetchPoolQuotes(listings.map(({ address }) => address)),
+    const [{ pools, standIns }, profiles, isOnTestMarket] = await Promise.all([
+      this.pools.read(listings.map(({ address }) => address)),
       this.profiles.listKnown(),
       this.readTestMarket(),
     ]);
@@ -61,6 +61,7 @@ export class UniverseService {
       listings,
       pools: new Map(pools.map(pool => [pool.address, pool])),
       profiles,
+      standIns,
       isOnTestMarket,
     });
   }

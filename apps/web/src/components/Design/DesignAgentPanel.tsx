@@ -9,7 +9,7 @@ import { ToolRunBlock } from "@/components/Agent/blocks/ToolRunBlock";
 import { ComposerDock } from "@/components/Agent/ComposerDock";
 import { RotatingGradientRing } from "@/components/Agent/RotatingGradientRing";
 import { UserBubble } from "@/components/Agent/UserBubble";
-import { BriefOrb } from "@/components/Brief/BriefOrb";
+import { AgentRobot } from "@/components/Brief/AgentRobot";
 import { AgentComposer } from "@/components/Flow/AgentComposer";
 import type { DesignState } from "@/types/design";
 
@@ -76,7 +76,7 @@ export function DesignAgentPanel({
             {isWorking ? (
               <RotatingGradientRing />
             ) : (
-              <BriefOrb className="block size-8 flex-none opacity-60" />
+              <AgentRobot className="block size-9 flex-none" />
             )}
             <span
               key={describeStatus(design)}

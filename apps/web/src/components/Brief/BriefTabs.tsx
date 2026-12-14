@@ -22,7 +22,10 @@ const TABS: { tab: BriefTab; label: string; title: string }[] = [
   },
 ];
 
-type BriefTabsProps = { orb: ReactNode; panels: Record<BriefTab, ReactNode> };
+type BriefTabsProps = {
+  mascot: ReactNode;
+  panels: Record<BriefTab, ReactNode>;
+};
 
 const getHref = (tab: BriefTab) => routeHref(tab) ?? "/";
 
@@ -69,7 +72,7 @@ export function BriefTabLink({
 
 // The two ways to start a strategy, both drawn once and switched in place. Each tab is still its own address, so a link or the back button
 // opens the right one, but switching only changes the address: nothing is fetched again and what was typed in the other tab is kept.
-export function BriefTabs({ orb, panels }: BriefTabsProps) {
+export function BriefTabs({ mascot, panels }: BriefTabsProps) {
   const pathname = usePathname();
   const current: BriefTab =
     pathname === getHref("stockPicker") ? "stockPicker" : "brief";
@@ -79,7 +82,7 @@ export function BriefTabs({ orb, panels }: BriefTabsProps) {
     <div className="flex flex-col gap-6">
       <div className="flex flex-col items-center gap-6 pt-4">
         {/* The list on the other tab needs the height, so that its way on is on screen without scrolling */}
-        <div className={cn(current !== "brief" && "hidden")}>{orb}</div>
+        <div className={cn(current !== "brief" && "hidden")}>{mascot}</div>
         {/* Sized to the panel it is in, not the window. The page's heading is the strategy's name above. */}
         <h2
           key={current}

@@ -1,4 +1,4 @@
-import { BriefOrb } from "@/components/Brief/BriefOrb";
+import { AgentRobot } from "@/components/Brief/AgentRobot";
 import { BriefTabs } from "@/components/Brief/BriefTabs";
 import { BriefWorkspace } from "@/components/Brief/BriefWorkspace";
 import { StartStudio } from "@/components/Brief/StartStudio";
@@ -48,7 +48,7 @@ export async function StartPage({ briefText, briefKey }: StartPageProps) {
 
   return (
     <StartStudio>
-      <BriefTabs orb={<BriefOrb />} panels={{ brief, stockPicker }} />
+      <BriefTabs mascot={<AgentRobot />} panels={{ brief, stockPicker }} />
     </StartStudio>
   );
 }

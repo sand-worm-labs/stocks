@@ -6,7 +6,7 @@ import { useRobotGaze } from "@/hooks/use-robot-gaze";
 import { cn } from "@/lib/utils";
 
 // The agent's face, drawn in code so it stays sharp at any size: our dark purple tile as a robot's head, inside a frame with the colours of
-// the ring round our icons (FancyIcon) turning through it.
+// the ring round our icons (FancyIcon). The colours hold still until a strategy is being started, then turn until its page opens.
 const RING: CSSProperties = {
   background:
     "conic-gradient(#6368ff, #cbecff, #7bff42, #2db2ff, #f00, #ded757, #ff00e1, #6368ff)",
@@ -64,7 +64,7 @@ export function AgentRobot({ className = HERO_SIZE }: { className?: string }) {
         style={FRAME}
       >
         <div
-          className="absolute -inset-1/4 [animation-duration:6s] motion-safe:animate-spin"
+          className="absolute -inset-1/4 motion-safe:group-has-[[data-starting=true]]/start:animate-[spin_2s_linear_infinite]"
           style={RING}
         />
       </div>

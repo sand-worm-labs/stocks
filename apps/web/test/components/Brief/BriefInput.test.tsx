@@ -5,8 +5,9 @@ import { BriefInput } from "@/components/Brief/BriefInput";
 import { keepPendingBrief, readPendingBrief } from "@/lib/brief/pending";
 
 const start = vi.fn();
+const starting = vi.hoisted(() => ({ busy: false }));
 vi.mock("@/components/Brief/useStartStrategy", () => ({
-  useStartStrategy: () => ({ start, busy: false }),
+  useStartStrategy: () => ({ start, busy: starting.busy }),
 }));
 vi.mock("@/components/Agent/AgentModelSelect", () => ({
   AgentModelSelect: () => null,
@@ -52,5 +53,17 @@ describe("an idea sent before signing in", () => {
     await waitFor(() => expect(onChange).toHaveBeenCalledWith(IDEA));
     expect(start).not.toHaveBeenCalled();
     expect(readPendingBrief()).toBe(IDEA);
+  });
+});
+
+describe("while a strategy is being started", () => {
+  beforeEach(() => sessionStorage.clear());
+
+  it("says so, which is what turns the ring round the robot", () => {
+    starting.busy = true;
+    renderBox(true);
+
+    expect(document.querySelector("[data-starting=true]")).not.toBeNull();
+    starting.busy = false;
   });
 });

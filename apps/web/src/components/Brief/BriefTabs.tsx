@@ -79,7 +79,7 @@ export function BriefTabs({ mascot, panels }: BriefTabsProps) {
   const title = TABS.find(({ tab }) => tab === current)?.title;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="group/start flex flex-col gap-6">
       <div className="flex flex-col items-center gap-6 pt-4">
         {/* The list on the other tab needs the height, so that its way on is on screen without scrolling */}
         <div className={cn(current !== "brief" && "hidden")}>{mascot}</div>

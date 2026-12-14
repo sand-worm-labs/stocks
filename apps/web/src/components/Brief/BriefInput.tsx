@@ -45,8 +45,9 @@ export function BriefInput({
     void start(pending);
   }, [isSignedIn, onChange, start]);
 
+  // `data-starting` is what turns the ring round the robot above (AgentRobot), from the send until the page changes
   return (
-    <div data-tour="idea-box">
+    <div data-tour="idea-box" data-starting={busy}>
       <PromptBox
         id="brief"
         label="Your idea"

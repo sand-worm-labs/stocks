@@ -4,17 +4,15 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { BacktestDialog } from "@/components/Backtest/BacktestDialog";
 import { buttonVariants } from "@/components/Button/Button";
 import { AmountField } from "@/components/Money/AmountField";
+import { BACKTEST_LABEL } from "@/constants/studio";
 import { MIN_BUY_AMOUNT, TESTNET_DEPOSIT_MAX } from "@/constants/trade";
 import { askAgent } from "@/lib/agent/ask";
 import { formatAmount } from "@/lib/format";
 import { readAmount } from "@/lib/portfolios/amount";
-import {
-  confirmRules,
-  getErrorMessage,
-  skipResearch,
-} from "@/lib/strategies/client";
+import { getErrorMessage, skipResearch } from "@/lib/strategies/client";
 import type { Order } from "@/types/report";
 import type { Session } from "@/types/session";
 
@@ -37,6 +35,7 @@ export function QuickBuy({ id, symbols, orders, network }: QuickBuyProps) {
   const [text, setText] = useState("");
   const [isChanging, setIsChanging] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
+  const [isChoosingTest, setIsChoosingTest] = useState(false);
   // The review opens by itself after an amount is given here, so giving one is not a step of its own
   const [hasJustSet, setHasJustSet] = useState(false);
 
@@ -141,13 +140,17 @@ export function QuickBuy({ id, symbols, orders, network }: QuickBuyProps) {
           type="button"
           className={SECONDARY}
           disabled={isBusy || isAsking}
-          onClick={() =>
-            run(() => confirmRules(id), "Couldn't start the backtest")
-          }
+          onClick={() => setIsChoosingTest(true)}
         >
-          Run a full backtest
+          {BACKTEST_LABEL}
         </button>
       </div>
+      <BacktestDialog
+        id={id}
+        isOpen={isChoosingTest}
+        onOpenChange={setIsChoosingTest}
+        onStarted={() => router.refresh()}
+      />
     </section>
   );
 }

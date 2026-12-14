@@ -7,6 +7,7 @@ import { DexScreenerService } from "@/infrastructure/datasource/dexscreener/dexs
 import { MARKET_FETCH } from "@/infrastructure/datasource/datasource.constants";
 import { MarketController } from "./market.controller";
 import { MarketsController } from "./markets.controller";
+import { StockDescriptionsService } from "./stock-descriptions.service";
 import { StocksService } from "./stocks.service";
 import { TokenizedStocksService } from "@/infrastructure/datasource/coinbase/tokenized-stocks.service";
 import { StockProfilesService } from "./profiles/stock-profiles.service";
@@ -15,9 +16,13 @@ import { LISTING_SOURCES, TEST_MARKET_READER } from "./universe/universe.types";
 import { testMarket } from "./test-market";
 import { createStockChain } from "@/infrastructure/chain/stock-market";
 import { YahooService } from "@/infrastructure/datasource/yahoo/yahoo.service";
+import { CompanyService } from "@/features/company/company.service";
+import { InsidersService } from "@/features/company/insiders.service";
+import { NewsModule } from "@/features/news/news.module";
+import { SecService } from "@/infrastructure/datasource/sec/sec.service";
 
 @Module({
-  imports: [CategoriesModule],
+  imports: [CategoriesModule, NewsModule],
   controllers: [MarketController, MarketsController],
   providers: [
     { provide: MARKET_FETCH, useValue: fetch },
@@ -25,6 +30,9 @@ import { YahooService } from "@/infrastructure/datasource/yahoo/yahoo.service";
     CoinGeckoService,
     DexScreenerService,
     TokenizedStocksService,
+    SecService,
+    CompanyService,
+    InsidersService,
     // Where stocks are found. Another issuer or chain is one more source here; nothing that reads the universe changes.
     {
       provide: LISTING_SOURCES,
@@ -38,7 +46,14 @@ import { YahooService } from "@/infrastructure/datasource/yahoo/yahoo.service";
     StockProfilesService,
     UniverseService,
     StocksService,
+    StockDescriptionsService,
   ],
-  exports: [YahooService, StocksService, UniverseService],
+  exports: [
+    YahooService,
+    StocksService,
+    UniverseService,
+    CompanyService,
+    StockDescriptionsService,
+  ],
 })
 export class MarketModule {}

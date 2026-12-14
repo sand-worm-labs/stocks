@@ -7,9 +7,12 @@ import { BriefOrb } from "@/components/Brief/BriefOrb";
 import { buttonVariants } from "@/components/Button/Button";
 import { FullResearchButton } from "@/components/Report/FullResearchButton";
 import { useNow } from "@/hooks/use-now";
+import { hasEarlierResult } from "@/lib/backtest/earlier";
 import {
   finishResearch,
   getErrorMessage,
+  keepEarlierResult,
+  listBacktests,
   retryResearch,
 } from "@/lib/strategies/client";
 import { cn } from "@/lib/utils";
@@ -86,6 +89,30 @@ export function ResearchWaiting({
   const [steps, setSteps] = useState(progress ?? []);
   const called = useRef(false);
   const [retrying, setRetrying] = useState(false);
+  // Whether a run that stopped has an earlier result to go back to
+  const [canKeepEarlier, setCanKeepEarlier] = useState(false);
+  const [isKeeping, setIsKeeping] = useState(false);
+
+  useEffect(() => {
+    if (!error || runner !== "sandworm") return;
+    listBacktests(id)
+      .then(({ backtests }) => setCanKeepEarlier(hasEarlierResult(backtests)))
+      // Trying again is still offered without it
+      .catch(() => undefined);
+  }, [id, error, runner]);
+
+  const keepEarlier = async () => {
+    setIsKeeping(true);
+    try {
+      await keepEarlierResult(id);
+      setError(undefined);
+      await onDone();
+    } catch (problem) {
+      setError(getErrorMessage(problem));
+    } finally {
+      setIsKeeping(false);
+    }
+  };
 
   // Starts the run again from the beginning, and goes back to watching it
   const retry = async () => {
@@ -189,6 +216,20 @@ export function ResearchWaiting({
           })}
         >
           {retrying ? "Starting…" : "Try again"}
+        </button>
+      )}
+      {canRetry && canKeepEarlier && (
+        <button
+          type="button"
+          onClick={keepEarlier}
+          disabled={isKeeping}
+          className={buttonVariants({
+            intent: "outline",
+            size: "compact",
+            className: "flex-none px-3 py-1 text-xs",
+          })}
+        >
+          Keep the earlier result
         </button>
       )}
       {isWorking && steps.length > 0 && (

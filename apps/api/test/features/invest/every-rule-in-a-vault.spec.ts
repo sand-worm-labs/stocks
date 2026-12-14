@@ -14,8 +14,15 @@ const above = (value: number) => ({
   right: { value },
 });
 
+// How the stocks are picked and the money split can't be held to by a vault, which is made with equal parts
+type Carried = Exclude<RuleSpec["type"], "split" | "pick-top">;
+const REFUSED: RuleSpec[] = [
+  { type: "split", by: "volatility" },
+  { type: "pick-top", by: "momentum", count: 1 },
+];
+
 // One of every type there is, and what each must turn into: the contract's own number, or a signal the keeper posts
-const EVERY: Record<RuleSpec["type"], { rule: RuleSpec; becomes: object }> = {
+const EVERY: Record<Carried, { rule: RuleSpec; becomes: object }> = {
   budget: {
     rule: { type: "budget", amount: 200 },
     becomes: { budget: 200_000_000n },
@@ -109,7 +116,12 @@ const EVERY: Record<RuleSpec["type"], { rule: RuleSpec; becomes: object }> = {
 
 describe("every kind of rule, in a vault", () => {
   it("has an answer for every type there is", () => {
-    expect(Object.keys(EVERY).sort()).toEqual(Object.values(RULE_TYPE).sort());
+    const answered = [...Object.keys(EVERY), ...REFUSED.map(one => one.type)];
+    expect(answered.sort()).toEqual(Object.values(RULE_TYPE).sort());
+  });
+
+  it.each(REFUSED)("refuses $type, saying why", rule => {
+    expect(() => vaultRules([rule], STOCKS.length)).toThrow("equal parts");
   });
 
   it.each(Object.entries(EVERY))("carries %s", (_, { rule, becomes }) => {

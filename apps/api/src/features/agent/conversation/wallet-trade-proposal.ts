@@ -1,5 +1,10 @@
 import { formatPercent } from "@/common/utils/format";
 import { planRebalance } from "@/features/strategies/trading/rebalance";
+import { hasMethod } from "@/features/playbook/shares";
+import {
+  describeMethodRule,
+  isMethodRule,
+} from "@/features/strategies/rules/method-rules";
 import { MIN_BUY_AMOUNT } from "@/features/strategies/trading/trade.constants";
 
 import type { Fact, Reply, WalletTrade } from "../types/agent-message.types";
@@ -102,8 +107,25 @@ function sellCard({ record }: Context, trade: WalletTrade): Reply {
 
 const symbolsOf = (names: string[]) => names.join(", ");
 
+const rebalanceProposal = (rows: Fact[]): Reply => ({
+  blocks: [say(WALLET.rebalanceIntro)],
+  proposal: {
+    step: { kind: "wallet-trade", trade: { action: "rebalance" } },
+    title: TITLE.rebalance,
+    rows: [...rows, walletRow()],
+    confirmLabel: TITLE.rebalance,
+  },
+});
+
 // What putting it back would do, from today's prices: what is sold, what is bought with it, and which rule or band made it needed
 function rebalanceCard({ record, stocks }: Context): Reply {
+  // Rules that split or rank read past prices, which aren't here: the trades are worked out when the person confirms
+  if (hasMethod(record.rules)) {
+    const rules = record.rules.filter(isMethodRule).map(describeMethodRule);
+    return rebalanceProposal([
+      { label: WALLET.rulesRow, value: rules.join(". ") },
+    ]);
+  }
   const price = (symbol: string) =>
     stocks.find(stock => stock.symbol === symbol)?.price;
   const plan = planRebalance(record, price);
@@ -158,15 +180,7 @@ function rebalanceCard({ record, stocks }: Context): Reply {
       : []),
     { label: WALLET.feesRow, value: formatUsdc(plan.fees) },
   ];
-  return {
-    blocks: [say(WALLET.rebalanceIntro)],
-    proposal: {
-      step: { kind: "wallet-trade", trade: { action: "rebalance" } },
-      title: TITLE.rebalance,
-      rows: [...rows, walletRow()],
-      confirmLabel: TITLE.rebalance,
-    },
-  };
+  return rebalanceProposal(rows);
 }
 
 function closeCard(): Reply {

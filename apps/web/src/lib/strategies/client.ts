@@ -3,6 +3,7 @@ import { TRADE_SIDE, type TradeSide } from "@/lib/money/trade.constants";
 import type { RuleSpec } from "@/lib/rules/spec";
 import { connectSandworm, needsConnect } from "@/lib/sandworm/connect";
 import type { AgentStep } from "@/types/agent";
+import type { TestPlan, TestSettings } from "@/types/backtest-plan";
 import type { IdeaCoverage } from "@/types/coverage";
 import type { Backtest, Backtests, Versions } from "@/types/versions";
 
@@ -73,8 +74,26 @@ export async function saveRules(id: string, rules: RuleSpec[]) {
   window.dispatchEvent(new Event(RULES_SAVED_EVENT));
   return kept;
 }
-export const confirmRules = (id: string) =>
-  call<{ stage: string }>(`/api/strategies/${id}/confirm`, "POST");
+// The rules are confirmed and the first backtest runs, with the settings given. What is left out is the standard.
+export const confirmRules = (id: string, settings?: TestSettings) =>
+  call<{ stage: string }>(`/api/strategies/${id}/confirm`, "POST", settings);
+// What a backtest would run with, and why
+export const readTestPlan = (id: string) =>
+  call<TestPlan>(`/api/strategies/${id}/test-plan`, "GET");
+export const rerunBacktest = (id: string, settings: TestSettings) =>
+  call<{ stage: string }>(`/api/strategies/${id}/rerun`, "POST", settings);
+// Sets aside a backtest that stopped and goes back to the result before it
+export const keepEarlierResult = (id: string) =>
+  call<{ stage: string }>(`/api/strategies/${id}/keep-earlier`, "POST");
+// One rule added or put in place of the one it says again, the others left as they are
+export async function setRule(id: string, rule: RuleSpec) {
+  await call(`/api/strategies/${id}/rules`, "POST", { rule });
+  window.dispatchEvent(new Event(RULES_SAVED_EVENT));
+}
+export async function removeRule(id: string, type: RuleSpec["type"]) {
+  await call(`/api/strategies/${id}/rules/remove`, "POST", { rule: { type } });
+  window.dispatchEvent(new Event(RULES_SAVED_EVENT));
+}
 export const skipResearch = (id: string, amount?: number) =>
   call<{ stage: string }>(`/api/strategies/${id}/skip-research`, "POST", {
     amount,

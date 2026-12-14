@@ -1,6 +1,11 @@
 import { type Address, encodeFunctionData, parseUnits } from "viem";
 
 import { positionsOf } from "@/features/money/ledger";
+import {
+  readTargetShares,
+  NO_PAST,
+  type MarketPast,
+} from "@/features/playbook/read-shares";
 import { computePoolPrice, quoteSwap } from "@/features/money/swap-quote";
 import { TRADE_ACTION, TRADE_SIDE } from "@/features/money/trade.constants";
 import {
@@ -63,7 +68,8 @@ export async function planRebalanceTrade(
   id: string,
   request: RebalanceRequest,
   now = new Date(),
-  listed: ListStocks = async () => []
+  listed: ListStocks = async () => [],
+  past: MarketPast = NO_PAST
 ) {
   const record = await service.getOwned(ownerId, id);
   if (record.status === "closed") refuse("This strategy is closed", 409);
@@ -78,12 +84,15 @@ export async function planRebalanceTrade(
   if (waiting) refuse(waiting, 409);
 
   const held = positionsOf(record.ledger ?? []).holdings;
-  const markets = await findStockMarkets(
-    chain,
-    held.map(({ symbol }) => symbol)
-  );
+  // What a ranking picks now may not be held yet, so its pool is needed too
+  const shares = await readTargetShares(record, past);
+  const symbols = new Set([
+    ...held.map(({ symbol }) => symbol),
+    ...(shares?.keys() ?? []),
+  ]);
+  const markets = await findStockMarkets(chain, [...symbols]);
   const marketOf = new Map(markets.map(market => [market.symbol, market]));
-  const plan = planRebalance(record, priceFrom(marketOf));
+  const plan = planRebalance(record, priceFrom(marketOf), shares);
   if (!plan.isNeeded)
     refuse(
       "Every stock is inside its band and its cap, so there is nothing to put back",

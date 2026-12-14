@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { reportMockData } from "@/_mockdata/reports";
 import { BRIEF, market } from "../../../support/pipeline-fixtures";
 import { createLocalPipeline } from "@/features/strategies/design/local-pipeline";
+import type { ReadAccounts } from "@/features/playbook/read-shares";
 import type { ResearchResult } from "@/features/research/research-result";
 import { StoreConflict } from "@/features/strategies/lifecycle/store-conflict";
 import { MemoryStore as FileStore } from "../../../support/memory-store";
@@ -411,8 +412,16 @@ describe("research that is waited on", () => {
     const done = await agent.completeResearch("u1", draft.id, {
       ...result,
       testedWith: [{ label: "Loss limit", value: "Invented", by: "you" }],
+      evidence: { rating: "holds-up", checks: [], caveat: "Invented" },
+      scorecard: {
+        asOf: "2026-01-01",
+        stocks: [{ symbol: "NVDAc", score: 100, parts: {} }],
+      },
     });
 
+    // A rating is only ever one worked out here
+    expect(done.research?.result?.evidence).toBeUndefined();
+    expect(done.research?.result?.scorecard).toBeUndefined();
     const tested = done.research?.result?.testedWith;
     expect(tested).toContainEqual({
       label: "Period",
@@ -1064,6 +1073,9 @@ function withRivals(inner: StrategyStore, rivals: () => number) {
     listRemoved: ownerId => inner.listRemoved(ownerId),
     removedBefore: cutoff => inner.removedBefore(cutoff),
     purge: id => inner.purge(id),
+    dropUnfinishedRun: (id, startedAt) =>
+      inner.dropUnfinishedRun(id, startedAt),
+    countFinishedRuns: id => inner.countFinishedRuns(id),
     async save(record: StrategyRecord) {
       saves.count += 1;
       if (rivalsLeft > 0 && record.id) {
@@ -1221,6 +1233,9 @@ describe("a strategy that changes while a step is being made", () => {
       listRemoved: ownerId => store.listRemoved(ownerId),
       removedBefore: cutoff => store.removedBefore(cutoff),
       purge: storeId => store.purge(storeId),
+      dropUnfinishedRun: (storeId, startedAt) =>
+        store.dropUnfinishedRun(storeId, startedAt),
+      countFinishedRuns: storeId => store.countFinishedRuns(storeId),
       async save(record) {
         if (record.stage === "ready")
           keptAfterBehind = (await store.get(id))?.research?.progress;
@@ -1286,5 +1301,200 @@ describe("the notebook of a run", () => {
     await stops.confirmRules("u1", id);
     await stops.produce("u1", id, {});
     expect(publish).toHaveBeenCalledWith("u1", NOTEBOOK);
+  });
+});
+
+describe("running a finished backtest again", () => {
+  const finished = async () => {
+    const record = await ready();
+    later(RESEARCH_MS);
+    return service.finishResearch("u1", record.id);
+  };
+
+  it("tests the same rules with the settings given now, and keeps the report and stocks", async () => {
+    const draft = await service.create("u1", BRIEF);
+    await service.confirmRules("u1", draft.id, {}, { periodDays: 90 });
+    later(RESEARCH_MS);
+    const first = await service.finishResearch("u1", draft.id);
+    later(1000);
+
+    const again = await service.rerunBacktest(
+      "u1",
+      first.id,
+      {},
+      { rebalanceDays: 63 }
+    );
+
+    expect(again.stage).toBe("researching");
+    // What is left out is the standard, not what the run before had
+    expect(again.research?.settings).toEqual({ rebalanceDays: 63 });
+    expect(again.research?.startedAt).not.toBe(first.research?.startedAt);
+    expect(again.version).toBe(first.version);
+    expect(again.report).toEqual(first.report);
+    expect(again.orders).toEqual(first.orders);
+  });
+
+  it("is refused until there is a finished backtest, and while one is running", async () => {
+    const draft = await service.create("u1", BRIEF);
+    await expect(service.rerunBacktest("u1", draft.id)).rejects.toMatchObject({
+      status: 409,
+    });
+    await service.confirmRules("u1", draft.id);
+    await expect(service.rerunBacktest("u1", draft.id)).rejects.toMatchObject({
+      status: 409,
+    });
+  });
+
+  it("takes no rebalancing setting when the rules say when to buy", async () => {
+    const draft = await service.create("u1", BRIEF);
+    await service.addRule("u1", draft.id, {
+      type: "schedule",
+      every: "month",
+      day: 1,
+    });
+    await expect(
+      service.confirmRules("u1", draft.id, {}, { rebalanceDays: 63 })
+    ).rejects.toMatchObject({ status: 400 });
+  });
+
+  it("can't be set aside unless it stopped", async () => {
+    const record = await finished();
+    await expect(
+      service.keepEarlierResult("u1", record.id)
+    ).rejects.toMatchObject({ status: 409 });
+    await service.rerunBacktest("u1", record.id);
+    await expect(
+      service.keepEarlierResult("u1", record.id)
+    ).rejects.toMatchObject({ status: 409 });
+  });
+});
+
+describe("a rerun that stops", () => {
+  const result: ResearchResult = {
+    headline: "The first result",
+    summary: "Example numbers.",
+    metrics: [],
+    charts: [],
+    checks: [],
+    holdings: [],
+    steps: [],
+    selection: [],
+    sources: [],
+    notes: [],
+    testedWith: [],
+    isExample: false,
+    notebook: {
+      title: "Research",
+      url: "https://app.sandwormlab.xyz/workspace/w/documents/d/notebook/edit",
+    },
+  };
+  // Works the first time it is asked and fails after that
+  const worksOnce = () => {
+    let attempts = 0;
+    return createStrategyService({
+      store,
+      pipeline: createLocalPipeline(reportMockData[1]),
+      producer: {
+        run: async () => {
+          if (++attempts > 1) throw new Error("boom");
+          return result;
+        },
+      },
+      market: async () => market,
+      now: () => clock,
+      random: () => `r${++counter}`,
+    });
+  };
+  const stopped = async () => {
+    const steps = worksOnce();
+    const { id } = await steps.create("u1", BRIEF);
+    await steps.confirmRules("u1", id);
+    await steps.produce("u1", id, {});
+    later(1000);
+    await steps.rerunBacktest("u1", id, {}, { periodDays: 90 });
+    await steps.produce("u1", id, {});
+    return { steps, id };
+  };
+
+  it("can be set aside, which brings the earlier result back", async () => {
+    const { steps, id } = await stopped();
+    expect((await store.get(id))?.research?.error).toMatch(/stopped/);
+
+    const kept = await steps.keepEarlierResult("u1", id);
+
+    expect(kept.stage).toBe("ready");
+    expect(kept.research?.error).toBeUndefined();
+    expect(kept.research?.result).toBeDefined();
+    expect(kept.research?.settings).toBeUndefined();
+  });
+
+  it("is let go when the rules change, so their version keeps its result", async () => {
+    const { steps, id } = await stopped();
+    const before = await store.get(id);
+    await steps.addRule("u1", id, { type: "stop-loss", limit: 0.1 });
+    const after = await store.get(id);
+    expect(after?.version).not.toBe(before?.version);
+    expect(after?.stage).toBe("rules");
+  });
+});
+
+describe("buying a strategy whose rules split or rank", () => {
+  // Every stock rises, each a little faster than the one before it in the market's list
+  const closesOf = async (symbol: string) => {
+    const rate =
+      0.0005 * (1 + market.stocks.findIndex(one => one.symbol === symbol));
+    return Array.from({ length: 300 }, (_, day) => 100 * (1 + rate) ** day);
+  };
+  const serviceWith = (
+    closes: (symbol: string) => Promise<number[]>,
+    accounts: ReadAccounts = async () => []
+  ) =>
+    createStrategyService({
+      store,
+      pipeline: createLocalPipeline(reportMockData[1]),
+      market: async () => market,
+      past: { closes, accounts },
+      now: () => clock,
+      random: () => `m${++counter}`,
+    });
+  const draftHolding = async (steps: StrategyService) => {
+    const { id } = await steps.create("u1", BRIEF);
+    return steps.addRule("u1", id, {
+      type: "pick-top",
+      by: "momentum",
+      count: 1,
+    });
+  };
+
+  it("orders only what the ranking picks", async () => {
+    const steps = serviceWith(closesOf);
+    const { id } = await draftHolding(steps);
+
+    const confirmed = await steps.confirmRules("u1", id);
+
+    expect(confirmed.orders).toHaveLength(1);
+  });
+
+  it("is refused, rather than bought in equal parts, when the prices can't be had", async () => {
+    const steps = serviceWith(async () => []);
+    const { id } = await draftHolding(steps);
+
+    await expect(steps.confirmRules("u1", id)).rejects.toMatchObject({
+      status: 503,
+    });
+  });
+
+  it("is refused the same way when it ranks by company accounts that can't be had", async () => {
+    const steps = serviceWith(closesOf);
+    const { id } = await steps.create("u1", BRIEF);
+    await steps.addRule("u1", id, {
+      type: "pick-top",
+      by: "quality",
+      count: 1,
+    });
+
+    await expect(steps.confirmRules("u1", id)).rejects.toMatchObject({
+      status: 503,
+    });
   });
 });

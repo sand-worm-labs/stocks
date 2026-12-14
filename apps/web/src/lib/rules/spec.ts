@@ -15,6 +15,13 @@ import type { Portfolio } from "@/types/portfolios";
 import type { Rule } from "@/types/rules";
 import type { Condition } from "@/types/strategy";
 
+import {
+  describeMethodRule,
+  explainMethodRule,
+  isMethodRule,
+  type MethodRule,
+  methodRuleSchemas,
+} from "./method-words";
 import { readRules, type RuleReading } from "./readings";
 import {
   describeTradeRule,
@@ -45,9 +52,11 @@ export type RuleSpec =
     }
   // Buy only on these days: every Monday, once a month, once a year. It never holds a sale back.
   | TradingDays
-  | TradeRule;
+  | TradeRule
+  | MethodRule;
 
 const ruleSchema: z.ZodType<RuleSpec> = z.union([
+  ...methodRuleSchemas,
   z
     .object({
       type: z.literal(RULE_TYPE.budget),
@@ -133,6 +142,7 @@ export const rulesSchema = z.array(ruleSchema).max(20);
 
 export function describeRule(spec: RuleSpec) {
   if (isTradeRule(spec)) return describeTradeRule(spec);
+  if (isMethodRule(spec)) return describeMethodRule(spec);
   switch (spec.type) {
     case RULE_TYPE.budget:
       return `Budget ${spec.amount.toLocaleString("en-US", { maximumFractionDigits: 0 })} USDC`;
@@ -168,6 +178,7 @@ export function explainRule(spec: RuleSpec): {
   text: string;
 } {
   if (isTradeRule(spec)) return explainTradeRule(spec);
+  if (isMethodRule(spec)) return explainMethodRule(spec);
   switch (spec.type) {
     case RULE_TYPE.budget:
       return {
@@ -225,6 +236,14 @@ export function toRule(spec: RuleSpec, id: number): Rule {
       label,
       kind: spec.type,
       trade: spec,
+      state: RULE_STATE.holds,
+    };
+  if (isMethodRule(spec))
+    return {
+      id,
+      label,
+      kind: spec.type,
+      method: spec,
       state: RULE_STATE.holds,
     };
   switch (spec.type) {
@@ -307,8 +326,10 @@ export function toSpec({
   condition,
   schedule,
   trade,
+  method,
 }: Rule): RuleSpec | undefined {
   if (trade) return trade;
+  if (method) return method;
   if (kind === RULE_KIND.budget && limit)
     return { type: RULE_TYPE.budget, amount: limit };
   if (kind === RULE_KIND.maxWeight && limit)

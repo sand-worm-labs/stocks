@@ -1,12 +1,33 @@
 import { SWAP_FEE_RATE } from "@/features/strategies/trading/trade.constants";
 import { BENCHMARK, getDailyPrices, shareOf } from "@/features/research/prices";
+import {
+  takeSnapshot,
+  type ScorecardSnapshot,
+  type ScoreStocks,
+} from "@/features/research/scorecard-snapshot";
 import { findPriorities } from "@/features/research/report-spec";
-import { STANDARD_PERIOD_DAYS } from "@/features/research/test-settings";
+import { STANDARD_PAUSE_DAYS } from "@/features/research/test-plan";
+import {
+  STANDARD_PERIOD_DAYS,
+  STANDARD_REBALANCE_DAYS,
+} from "@/features/research/test-settings";
 import {
   cutToPeriod,
   lookbackOf,
   yearsToFetch,
+  type TestWindow,
 } from "@/features/research/test-window";
+import { canRank, hasMethod, needsAccounts } from "@/features/playbook/shares";
+import {
+  NO_PAST,
+  readEach,
+  type ReadAccounts,
+} from "@/features/playbook/read-shares";
+import type { EvidenceLine } from "@/features/research/evidence";
+import { listSymbols } from "@/features/strategies/language/evaluate";
+import type { Order } from "@/features/research/types/report.types";
+import type { RuleSpec } from "@/features/strategies/rules/spec";
+import { LATEST_SHARE } from "./honest-cells";
 import { describeRun } from "@/features/research/tested-with";
 import type { Producer } from "@/features/strategies/lifecycle/strategy-lifecycle";
 import type { AgentStep } from "@/features/research/types/agent-step.types";
@@ -29,14 +50,13 @@ import type { SectionId } from "@/features/research/report-outline";
 import { describeRule } from "@/features/strategies/rules/spec";
 import {
   type Backtest,
+  type Findings,
   type Risk,
   type Series,
   SLIPPAGE,
   toResult,
 } from "./report";
 import { RULE_TYPE } from "@/features/strategies/rules/rules.constants";
-
-const DEFAULT_PAUSE_DAYS = 63;
 
 export type Printed = { kind: string } & Record<string, unknown>;
 
@@ -62,9 +82,76 @@ export function readLimits({ rules }: Pick<StrategyRecord, "rules">) {
   const max = rules.find(rule => rule.type === RULE_TYPE.maxWeight);
   return {
     stop: stop?.limit ?? null,
-    pause: stop?.pause ?? DEFAULT_PAUSE_DAYS,
+    pause: stop?.pause ?? STANDARD_PAUSE_DAYS,
     maxShare: max?.limit,
   };
+}
+
+// What each stock is given of the money before the test starts. Rules that split or rank are worked out by the test itself, date by date, so
+// it starts from all the stocks in equal parts: what was ordered today was chosen with prices the test must not have seen.
+function planned(record: StrategyRecord, budget: number): Order[] {
+  const orders = record.orders ?? [];
+  if (!hasMethod(record.rules)) return orders;
+  const symbols = listSymbols(record.strategy.root);
+  const spend = budget / symbols.length;
+  return symbols.map(symbol => ({
+    symbol,
+    spend,
+    receive: 0,
+    impact: orders.find(order => order.symbol === symbol)?.impact ?? 0,
+  }));
+}
+
+// Whether the plan holds its stocks in equal parts and leaves them there: no rule that changes what is bought, sold or held, and no cap
+// small enough to bite. Its test is then the equal-parts test, and only the market is left to set it against.
+function isEqualParts(rules: RuleSpec[], equalWeight: number) {
+  const idle: RuleSpec["type"][] = [
+    RULE_TYPE.budget,
+    RULE_TYPE.minLiquidity,
+    RULE_TYPE.approval,
+    RULE_TYPE.schedule,
+  ];
+  return rules.every(rule => {
+    if (rule.type === RULE_TYPE.maxWeight) return rule.limit >= equalWeight;
+    return idle.includes(rule.type);
+  });
+}
+
+// The window without its latest share of days, and which days those were
+function withoutLatest(window: TestWindow, share: number) {
+  const kept = Math.floor(window.dates.length * (1 - share));
+  const closes = Object.fromEntries(
+    Object.entries(window.closes).map(([ticker, series]) => [
+      ticker,
+      series.slice(0, kept),
+    ])
+  );
+  return {
+    dates: window.dates.slice(0, kept),
+    closes,
+    heldBack: {
+      days: window.dates.length - kept,
+      from: window.dates[kept] ?? "",
+    },
+  };
+}
+
+// What each company had reported, for a plan that ranks by it. Refused when there are too few to choose by: the test would hold every stock
+// and read as though the ranking had been followed.
+async function readRankedAccounts(
+  rules: RuleSpec[],
+  closes: Record<string, number[]>,
+  day: string,
+  readAccounts: ReadAccounts
+) {
+  if (!needsAccounts(rules)) return undefined;
+  const tickers = Object.keys(closes).filter(ticker => ticker !== BENCHMARK);
+  const accounts = await readEach(tickers, readAccounts);
+  if (!canRank(tickers, rules, { closes, accounts, day }))
+    throw new SandwormError(
+      "The company accounts this ranking reads can't be had for enough of these stocks, so it can't be tested. Remove the ranking or pick a price one"
+    );
+  return accounts;
 }
 
 // What the notebooks are given for a strategy: the plan's weights, and real prices for the stocks that have them. A stock that isn't listed
@@ -73,13 +160,18 @@ export function readLimits({ rules }: Pick<StrategyRecord, "rules">) {
 export async function buildInputs(
   record: StrategyRecord,
   getPrices: typeof getDailyPrices,
-  market: Stock[] = []
+  market: Stock[] = [],
+  // How many variants of this strategy have been tested, this one among them
+  tried = 1,
+  readAccounts: ReadAccounts = NO_PAST.accounts
 ) {
-  const orders = record.orders ?? [];
-  const budget = orders.reduce((sum, { spend }) => sum + spend, 0);
-  if (!orders.length || !budget)
+  const ordered = record.orders ?? [];
+  const orderedTotal = ordered.reduce((sum, { spend }) => sum + spend, 0);
+  if (!ordered.length || !orderedTotal)
     throw new SandwormError("This strategy has no stocks to test");
+  const budget = record.budget || orderedTotal;
 
+  const orders = planned(record, budget);
   const unlisted = new Set(
     market.filter(({ preIpo }) => preIpo).map(({ symbol }) => symbol)
   );
@@ -100,22 +192,38 @@ export async function buildInputs(
   const settings = record.research?.settings;
   const periodDays = settings?.periodDays ?? STANDARD_PERIOD_DAYS;
   const lookback = lookbackOf(record.rules);
+  const endDate = settings?.endDate;
+  const slippage = settings?.slippage ?? SLIPPAGE;
+  const rebalanceDays = settings?.rebalanceDays ?? STANDARD_REBALANCE_DAYS;
   const prices = await getPrices(
     [...new Set([...tested.map(({ symbol }) => shareOf(symbol)), ...named])],
-    yearsToFetch(periodDays, lookback)
+    yearsToFetch(periodDays, lookback, endDate)
   );
-  const { dates, closes, before, warmUpDays, isShortOfPeriod } = cutToPeriod(
-    prices,
-    periodDays,
-    lookback
+  const window = cutToPeriod(prices, periodDays, lookback, endDate);
+  const { before, warmUpDays, isShortOfPeriod } = window;
+  // Days asked to be kept unseen never reach the notebook, so nothing about them can be read from it
+  const { dates, closes, heldBack } = settings?.holdBack
+    ? withoutLatest(window, LATEST_SHARE)
+    : { ...window, heldBack: undefined };
+  if (dates.length < 2)
+    throw new SandwormError(
+      "These stocks have no prices that far back. Pick a later end date"
+    );
+  const testedCloses = Object.fromEntries(
+    tested.map(({ symbol }) => [shareOf(symbol), closes[shareOf(symbol)] ?? []])
+  );
+  const accounts = await readRankedAccounts(
+    record.rules,
+    testedCloses,
+    dates.at(-1) ?? "",
+    readAccounts
   );
   const weights = Object.fromEntries(
-    tested.map(({ symbol, spend }) => [
-      shareOf(symbol),
-      spend / (record.budget || budget),
-    ])
+    tested.map(({ symbol, spend }) => [shareOf(symbol), spend / budget])
   );
+  const equalWeight = 1 / orders.length;
   const { stop, pause, maxShare } = readLimits(record);
+  const isPlain = isEqualParts(record.rules, equalWeight);
   return {
     inputs: {
       name: record.name,
@@ -123,13 +231,19 @@ export async function buildInputs(
       stop,
       pause,
       rules,
-      budget: record.budget || budget,
-      cost: SWAP_FEE_RATE + SLIPPAGE,
+      budget,
+      cost: SWAP_FEE_RATE + slippage,
+      rebalanceDays,
       dates,
       closes,
       before,
-      periodDays: isShortOfPeriod ? undefined : periodDays,
+      accounts,
+      periodDays: isShortOfPeriod || heldBack ? undefined : periodDays,
       benchmark: BENCHMARK,
+      equalWeight,
+      plain: isPlain,
+      tried,
+      heldBack,
     },
     // Only a limit they set: with none, the report says there is none
     panic: stop ?? undefined,
@@ -139,9 +253,15 @@ export async function buildInputs(
       isShortOfPeriod,
       lookback,
       warmUpDays,
-      defaultPause: DEFAULT_PAUSE_DAYS,
-      slippage: SLIPPAGE,
+      defaultPause: STANDARD_PAUSE_DAYS,
+      standardSlippage: SLIPPAGE,
+      heldBack,
+      isPlain,
     }),
+    rebalanceDays,
+    slippage,
+    // A test that was asked to end in the past has no "last 12 months" of today's
+    isPastPeriod: Boolean(endDate || heldBack),
     maxShare,
     skipped,
     // What each stock is, and how deep its pool is against what this plan would put into it
@@ -209,6 +329,10 @@ type Options = {
   getPrices?: typeof getDailyPrices;
   // The stocks on offer, which says which aren't listed yet and how deep each pool is
   market?: () => Promise<Stock[]>;
+  // What each share's company had reported, for a ranking that reads it
+  readAccounts?: ReadAccounts;
+  // The stocks' marks on the scorecard today, kept with the report
+  score?: ScoreStocks;
   plan?: (
     inputs: Parameters<typeof buildResearchNotebook>[0],
     context: NotebookContext
@@ -217,8 +341,17 @@ type Options = {
 
 type Found = Pick<
   Awaited<ReturnType<typeof buildInputs>>,
-  "inputs" | "panic" | "testedWith" | "maxShare" | "asOf" | "skipped" | "stocks"
->;
+  | "inputs"
+  | "panic"
+  | "testedWith"
+  | "maxShare"
+  | "asOf"
+  | "skipped"
+  | "stocks"
+  | "rebalanceDays"
+  | "slippage"
+  | "isPastPeriod"
+> & { scorecard?: ScorecardSnapshot };
 
 // What the notebook printed, written up as the result. Whoever made the notebook, a person's template or Sandworm's agent, it is read the same.
 export function buildResult(
@@ -237,27 +370,39 @@ export function buildResult(
     Series | undefined;
   if (!backtest || !risk || !growth || !drawdown)
     throw new SandwormError("The notebook didn't print its results");
+  const equal = lines.find(({ kind }) => kind === "equal") as
+    Findings["equal"] | undefined;
+  const evidence = lines.find(({ kind }) => kind === "evidence") as
+    EvidenceLine | undefined;
 
   const { inputs, panic, maxShare, asOf, skipped, stocks, testedWith } = found;
+  const { rebalanceDays, slippage, isPastPeriod, scorecard } = found;
   // A name for the strategy, when whoever researched it chose one: the notebook's agent prints it as a line of its own
   const nameLine = lines.findLast(({ kind }) => kind === "name");
   const name =
     typeof nameLine?.name === "string" ? nameLine.name.trim().slice(0, 60) : "";
 
   const result = toResult(
-    { backtest, risk, growth, drawdown },
+    { backtest, risk, growth, drawdown, equal, evidence },
     {
       notebook,
       dates: inputs.dates,
       panic,
       testedWith,
+      scorecard,
       hasSchedule: record.rules.some(rule => rule.type === RULE_TYPE.schedule),
+      hasMethod: hasMethod(record.rules),
+      rebalanceDays,
+      slippage,
+      isPastPeriod,
       maxShare,
       skipped,
       stocks,
       asOf,
       priorities: findPriorities(record.brief, record.rules),
-      prices: `Daily closes from Yahoo Finance, to ${asOf}; the S&P 500 is SPY.`,
+      prices: `Daily closes from Yahoo Finance, to ${asOf}; the S&P 500 is SPY.${
+        needsAccounts(record.rules) ? " Company accounts from SEC filings." : ""
+      }`,
     }
   );
   // Which block of the notebook each part of the report is built from, so a part of the report can link to its own block
@@ -271,9 +416,10 @@ export function buildResult(
 // What the notebook says about the strategy besides its prices: the person's words and rules, and what the design left out or assumed
 function buildContext(
   record: StrategyRecord,
-  { maxShare, stocks }: Found
+  { maxShare, stocks, scorecard }: Found
 ): NotebookContext {
   return {
+    scorecard,
     idea: record.brief,
     rules: record.rules.map(describeRule),
     notes: record.assumption ? [record.assumption] : [],
@@ -302,6 +448,8 @@ export function createSandwormProducer({
   client = token => createSandwormClient({ baseUrl, token }),
   getPrices = getDailyPrices,
   market = async () => [],
+  readAccounts = NO_PAST.accounts,
+  score = async () => [],
   plan = buildResearchNotebook,
 }: Options): Producer {
   return {
@@ -315,7 +463,16 @@ export function createSandwormProducer({
           "Sandworm has signed you out. Connect Sandworm again"
         );
       await progress(describeProgress(1));
-      const found = await buildInputs(record, getPrices, await market());
+      const built = await buildInputs(
+        record,
+        getPrices,
+        await market(),
+        context.tried,
+        readAccounts
+      );
+      const symbols = (record.orders ?? []).map(({ symbol }) => symbol);
+      const scorecard = await takeSnapshot(symbols, record.rules, score);
+      const found = { ...built, scorecard };
       const { inputs } = found;
       await progress(describeProgress(2));
       const sandworm = client(sandwormToken);

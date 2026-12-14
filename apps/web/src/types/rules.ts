@@ -4,6 +4,7 @@ import {
   RULE_STATE,
   RULE_TYPE,
 } from "@/constants/rules";
+import type { MethodRule } from "@/lib/rules/method-words";
 import type { TradeRule } from "@/lib/rules/trade-words";
 import type { TradingDays } from "@/lib/rules/trading-days";
 import type { Condition } from "@/types/strategy";
@@ -21,9 +22,12 @@ export type Rule = {
     | typeof RULE_TYPE.takeProfit
     | typeof RULE_TYPE.portfolioStop
     | typeof RULE_TYPE.schedule
-    | TradeRule["type"];
+    | TradeRule["type"]
+    | MethodRule["type"];
   // A rule about one side of a trade, kept whole
   trade?: TradeRule;
+  // The same for how the stocks are picked and the money split
+  method?: MethodRule;
   limit?: number;
   pause?: number;
   mode?: typeof CONDITION_MODE.never | typeof CONDITION_MODE.only;

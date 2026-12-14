@@ -8,18 +8,57 @@ import { ApiError, type Api } from "../api";
 
 const strategyId = z.string();
 
+// The settings of a test, as the API takes them
+const testSettings = {
+  periodDays: z.number().int().min(90).max(3650).optional(),
+  endDate: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .optional(),
+  rebalanceDays: z
+    .union([z.literal(5), z.literal(21), z.literal(63), z.literal(252)])
+    .optional(),
+  slippage: z.number().min(0).max(0.02).optional(),
+  holdBack: z.boolean().optional(),
+};
+
+const SETTINGS_HELP =
+  "The test takes these settings and no others, each only when the person asked for it: `periodDays`, calendar days of prices, 90 to 3650 (left out, 3 years); `endDate`, the last day tested as YYYY-MM-DD (left out, the latest price); `rebalanceDays`, trading days between rebalances, 5, 21, 63 or 252 (left out, 21; not for rules that name the buying days); `slippage`, the allowance on top of the swap fee as a fraction, up to 0.02 (left out, 0.001); `holdBack`, true to keep the latest 30% of the period unseen while choosing (left out, false). The result's `evidence` says holds up, weak or can't tell, with its checks: give it with what failed, and never as a chance of profit. Say you can't change anything else about the test.";
+
 // Getting a strategy researched: locking its rules, doing the work in its Sandworm notebook, and handing the result back
 export function addResearchTools(server: McpServer, api: Api) {
   addTool(
     server,
+    "get_test_plan",
+    "What a strategy's backtest would run with and the reason for each setting, worked out from its own rules and prices. `mode` says which tool runs it: 'first' is confirm_rules, 'again' is rerun_backtest, and missing means neither can run now. Read it when the person asks what will be tested or why, or wants help choosing. Give the reasons as they are written; suggest no loss limit they didn't ask for.",
+    { strategyId },
+    input => api.get(`/strategies/${path(input.strategyId)}/test-plan`)
+  );
+
+  addTool(
+    server,
     "confirm_rules",
-    "Lock a strategy's rules and start its research, which backtests it. Call it only when the person has asked for a backtest or full research by name; otherwise use buy_without_research. `periodDays` is how many calendar days of prices to test, 90 to 3650: pass it only when the person named a period, and left out it is 3 years. It is the one setting of the test itself, so say you can't change anything else about it. If `coverage.basis` is 'fallback' or 'partly', make sure the person has been told what isn't on Base and has said to go ahead with what is tested. After this the strategy waits for research: do it on Sandworm, then give the result back with submit_research.",
-    {
-      strategyId,
-      periodDays: z.number().int().min(90).max(3650).optional(),
-    },
-    ({ strategyId: id, periodDays }) =>
-      api.post(`/strategies/${path(id)}/confirm`, { periodDays })
+    `Lock a strategy's rules and start its research, which backtests it. Call it only when the person has asked for a backtest or full research by name; otherwise use buy_without_research. ${SETTINGS_HELP} If \`coverage.basis\` is 'fallback' or 'partly', make sure the person has been told what isn't on Base and has said to go ahead with what is tested. After this the strategy waits for research: do it on Sandworm, then give the result back with submit_research.`,
+    { strategyId, ...testSettings },
+    ({ strategyId: id, ...settings }) =>
+      api.post(`/strategies/${path(id)}/confirm`, settings)
+  );
+
+  addTool(
+    server,
+    "rerun_backtest",
+    `Run a finished backtest again with other settings, on the same rules. Earlier backtests are kept (list_backtests). Only when the person asks for it. What you leave out is the standard, not what the run before had, so pass every setting they want. ${SETTINGS_HELP} To change the loss limit or the most in one stock, change the rule (add_rule, remove_rule), which starts a new version, then confirm_rules.`,
+    { strategyId, ...testSettings },
+    ({ strategyId: id, ...settings }) =>
+      api.post(`/strategies/${path(id)}/rerun`, settings)
+  );
+
+  addTool(
+    server,
+    "keep_earlier_backtest",
+    "When a backtest run again stopped with an error, set it aside and go back to the result before it.",
+    { strategyId },
+    input => api.post(`/strategies/${path(input.strategyId)}/keep-earlier`)
   );
 
   addTool(

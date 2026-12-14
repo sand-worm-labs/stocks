@@ -85,3 +85,76 @@ describe("a report that is backed by one notebook", () => {
     expect(new Set(hrefs())).toEqual(new Set([NOTEBOOK]));
   });
 });
+
+describe("the checks behind a verdict", () => {
+  const evidence = {
+    rating: "weak" as const,
+    checks: [
+      {
+        label: "Against the S&P 500",
+        passed: "no" as const,
+        text: "Behind just holding it.",
+      },
+      {
+        label: "More than luck",
+        passed: "unknown" as const,
+        text: "Too short to say.",
+      },
+    ],
+    periods: "In 3-month stretches it averaged: flat ones +1.0%.",
+    caveat: "Not a chance of profit.",
+  };
+
+  it("lists each check with what it found, says its mark in words, and what the verdict is not", () => {
+    render(<ResearchResultView result={{ ...base, evidence }} amount={500} />);
+
+    const card = screen.getByRole("heading", { name: /Does it hold up/ });
+    expect(card).toBeInTheDocument();
+    expect(screen.getByText("Against the S&P 500")).toHaveTextContent(
+      "Did not pass"
+    );
+    expect(screen.getByText("More than luck")).toHaveTextContent("Not checked");
+    expect(screen.getByText("Behind just holding it.")).toBeInTheDocument();
+    expect(screen.getByText(evidence.periods)).toBeInTheDocument();
+    expect(screen.getByText(evidence.caveat)).toBeInTheDocument();
+  });
+
+  it("goes with the answer, not with the half that shows past prices", () => {
+    render(
+      <ResearchResultView
+        result={{ ...base, evidence }}
+        amount={500}
+        show="backtest"
+      />
+    );
+    expect(screen.queryByText(evidence.caveat)).not.toBeInTheDocument();
+  });
+
+  it("is kept when a result is read in", () => {
+    const { evidence: kept } = researchResultSchema.parse({
+      ...base,
+      evidence,
+    });
+    expect(kept).toEqual(evidence);
+  });
+});
+
+describe("how the stocks scored", () => {
+  const scorecard = {
+    asOf: "2026-12-14",
+    stocks: [
+      { symbol: "NVDAc", score: 71.8, parts: { price: 27.3, business: 95 } },
+      { symbol: "ANTc", parts: {} },
+    ],
+  };
+
+  it("shows each stock's marks as they stood that day, with a dash for one not marked", () => {
+    render(<ResearchResultView result={{ ...base, scorecard }} amount={500} />);
+
+    expect(screen.getByText("How they scored")).toBeInTheDocument();
+    expect(screen.getByText("72")).toBeInTheDocument();
+    expect(screen.getByText(/As they stood on 2026-12-14/)).toBeInTheDocument();
+    // A part nobody was marked on has no column
+    expect(screen.queryByText("News")).not.toBeInTheDocument();
+  });
+});

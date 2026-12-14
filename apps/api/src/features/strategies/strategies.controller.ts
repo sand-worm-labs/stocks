@@ -496,6 +496,12 @@ export class StrategiesController {
     return buildRuleAnswer(before, record);
   }
 
+  // What a backtest would run with and why each setting, for a person or an agent to choose from before running it
+  @Get(":id/test-plan")
+  async getTestPlan(@Asking() { ownerId }: Caller, @Param("id") id: string) {
+    return this.engine.readTestPlan(ownerId, id);
+  }
+
   @Post(":id/confirm")
   @HttpCode(200)
   @Queued()
@@ -505,6 +511,27 @@ export class StrategiesController {
     @Body(new ZodPipe(testSettingsSchema.default({}))) settings?: TestSettings
   ) {
     return this.beginResearch("confirmRules", caller, id, settings);
+  }
+
+  // Runs a finished backtest again with other settings, beside the earlier ones. Nothing about the rules changes.
+  @Post(":id/rerun")
+  @HttpCode(200)
+  @Queued()
+  async rerun(
+    @Asking() caller: Caller,
+    @Param("id") id: string,
+    @Body(new ZodPipe(testSettingsSchema.default({}))) settings?: TestSettings
+  ) {
+    return this.beginResearch("rerunBacktest", caller, id, settings);
+  }
+
+  // Sets aside a run that stopped and goes back to the result before it
+  @Post(":id/keep-earlier")
+  @HttpCode(200)
+  @Queued()
+  async keepEarlier(@Asking() { ownerId }: Caller, @Param("id") id: string) {
+    const { stage } = await this.engine.steps.keepEarlierResult(ownerId, id);
+    return { stage };
   }
 
   // Ready to buy with no research and no backtest. Nothing is bought: the person's wallet signs that.
@@ -621,7 +648,8 @@ export class StrategiesController {
       id,
       body,
       new Date(),
-      symbols => this.stocks.readStocksWithHistory(symbols)
+      symbols => this.stocks.readStocksWithHistory(symbols),
+      this.engine.past
     );
   }
 
@@ -664,10 +692,10 @@ export class StrategiesController {
   }
 
   private async beginResearch(
-    step: "confirmRules" | "retryResearch",
+    step: "confirmRules" | "rerunBacktest" | "retryResearch",
     { ownerId, isAgent, isAppAgent }: Caller,
     id: string,
-    // Only a first run takes them: a retry keeps the ones it was started with
+    // A retry takes none: it keeps the ones it was started with
     settings?: TestSettings
   ) {
     // An outside agent does the research itself and hands it back, so there is no Sandworm login of the person's to use and nothing to start here

@@ -76,6 +76,15 @@ const schema = z.object({
   CDP_API_KEY_SECRET: z.string().min(1).optional(),
 
   COINGECKO_API_KEY: z.string().optional(),
+  // The SEC asks whoever reads its filings to give an address to reach them at. Without it, company accounts and filings aren't read.
+  SEC_CONTACT_EMAIL: z.string().email().optional(),
+  // A free key from currentsapi.services, for headlines about a company. Without it, the news isn't read.
+  CURRENTS_API_KEY: z.string().min(1).optional(),
+  // A key from newsdata.io, searched when the news above has no requests left for the day
+  NEWSDATA_API_KEY: z.string().min(1).optional(),
+  // A key from openrouter.ai of the app's own, for a small model to say what each headline is about. Without it fixed word lists decide.
+  OPENROUTER_API_KEY: z.string().min(1).optional(),
+  HEADLINE_MODEL: z.string().default("anthropic/claude-haiku-5.5"),
   // The subgraph that lists what is deployed (apps/contracts/subgraph). Without it nothing deployed is listed.
   SUBGRAPH_URL: z.string().url().optional(),
   MARKET_CACHE_DIR: z.string().optional(),
@@ -150,6 +159,10 @@ export function settings() {
       coinbase: readCoinbaseKeys(env.CDP_API_KEY_ID, env.CDP_API_KEY_SECRET),
     },
     coingeckoKey: env.COINGECKO_API_KEY,
+    secContactEmail: env.SEC_CONTACT_EMAIL,
+    currentsKey: env.CURRENTS_API_KEY,
+    newsDataKey: env.NEWSDATA_API_KEY,
+    headlines: { key: env.OPENROUTER_API_KEY, model: env.HEADLINE_MODEL },
     marketCacheDir: env.MARKET_CACHE_DIR,
   };
 }

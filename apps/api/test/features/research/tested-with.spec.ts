@@ -26,3 +26,25 @@ describe("what a test says it was given", () => {
     expect(rowOf(rows, "Loss limit")?.value).toContain("15%");
   });
 });
+
+describe("the settings of a run made elsewhere", () => {
+  it("lists the ones the person chose, beyond the period", () => {
+    const rows = describeAsked([], {
+      endDate: "2025-06-30",
+      rebalanceDays: 5,
+      slippage: 0.005,
+    });
+    expect(rowOf(rows, "Period")).toMatchObject({
+      value: "3 years up to 2025-06-30",
+      by: "you",
+    });
+    expect(rowOf(rows, "Rebalanced")).toMatchObject({
+      value: "Every 5 trading days",
+      by: "you",
+    });
+    expect(rowOf(rows, "Trading cost")).toMatchObject({
+      value: "0.8% of each trade",
+      by: "you",
+    });
+  });
+});

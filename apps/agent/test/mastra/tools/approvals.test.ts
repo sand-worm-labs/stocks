@@ -174,4 +174,27 @@ describe("locking the rules", () => {
       value: "The last 90 days",
     });
   });
+
+  it("spells out every setting of a backtest run again", async () => {
+    const proposals: Proposal[] = [];
+    const tools = {
+      stocks_rerun_backtest: {
+        execute: async (_input?: Record<string, unknown>) => "run",
+      },
+    };
+
+    const given = gateDestructive(tools, "s1", proposals);
+    await given.stocks_rerun_backtest!.execute({
+      periodDays: 365,
+      endDate: "2025-12-31",
+      rebalanceDays: 63,
+      slippage: 0.005,
+    });
+
+    expect(proposals[0]!.rows.slice(1, 4)).toEqual([
+      { label: "Period tested", value: "365 days up to 2025-12-31" },
+      { label: "Rebalanced", value: "Every 63 trading days" },
+      { label: "Slippage allowed", value: "0.5%" },
+    ]);
+  });
 });

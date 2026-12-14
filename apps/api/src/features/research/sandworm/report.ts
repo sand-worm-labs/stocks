@@ -5,9 +5,18 @@ import {
   type Priority,
   rankKpis,
 } from "@/features/research/report-spec";
-import { describePeriod } from "@/features/research/test-settings";
+import {
+  describePeriod,
+  STANDARD_REBALANCE_DAYS,
+} from "@/features/research/test-settings";
 import type { TestedRow } from "@/features/research/tested-with";
 import type { ResearchResult } from "@/features/research/research-result";
+import {
+  rateEvidence,
+  verdictOf,
+  type EvidenceLine,
+} from "@/features/research/evidence";
+import type { ScorecardSnapshot } from "@/features/research/scorecard-snapshot";
 
 // What the notebooks print. Each is a line of numbers; nothing in them is a sentence.
 export type Backtest = {
@@ -60,6 +69,10 @@ export type Findings = {
   risk: Risk;
   growth: Series;
   drawdown: Series;
+  // The comparison with the same stocks in equal parts, on the growth line's days, and what the checks found. Missing on a run made by
+  // anything but the template, or with nothing to compare.
+  equal?: { values: number[] };
+  evidence?: EvidenceLine;
 };
 
 // What Stocks knows that the notebooks don't: where they are, what the person asked for, and what each token is
@@ -69,7 +82,15 @@ export type ReportContext = {
   // The loss limit the person set, as a fraction. Missing when they set none, and then the report says so.
   panic?: number;
   testedWith?: TestedRow[];
+  scorecard?: ScorecardSnapshot;
   hasSchedule?: boolean;
+  // True when rules split or rank the stocks, so how much is in each changed as the test went
+  hasMethod?: boolean;
+  // What the person chose for this run; each missing is the standard one
+  rebalanceDays?: number;
+  slippage?: number;
+  // True when the test was asked to end in the past, so its last year is not the last 12 months
+  isPastPeriod?: boolean;
   maxShare?: number;
   priorities: Priority[];
   skipped: string[];
@@ -142,10 +163,14 @@ function buildShortTiles({
 
 // Each number a report can lead with, as the tile and the words behind its (i). A number the notebooks didn't print isn't offered, so a
 // report never shows a tile with nothing in it.
-function buildTiles({
-  backtest,
-  risk,
-}: Findings): Partial<Record<KpiId, Metric>> {
+// The last year of a test is "the last 12 months" only when the test runs up to today
+const nameLastYear = (isPastPeriod?: boolean) =>
+  isPastPeriod ? "Its last 12 months" : "Last 12 months";
+
+function buildTiles(
+  { backtest, risk }: Findings,
+  isPastPeriod?: boolean
+): Partial<Record<KpiId, Metric>> {
   const {
     cagr,
     benchCagr,
@@ -214,7 +239,7 @@ function buildTiles({
       },
     }),
     recent: {
-      label: "Last 12 months",
+      label: nameLastYear(isPastPeriod),
       value: formatChange(recent.strategy, 0),
       note: `S&P 500 ${formatChange(recent.bench, 0)}`,
       help: "How it did over the most recent year of the test. Recent results matter, but one year is a small sample, so don't read too much into a single good or bad one.",
@@ -260,19 +285,26 @@ function checkFall(risk: Risk, panic?: number): Check {
 }
 
 // A year or more of prices: against the market a year, the last twelve months and how much was the market's own movement
-function checkLongRun(backtest: Backtest, fall: Check): Check[] {
+function checkLongRun(
+  backtest: Backtest,
+  fall: Check,
+  isPastPeriod?: boolean,
+  isMarketSaid?: boolean
+): Check[] {
   const margin = backtest.cagr - backtest.benchCagr;
   const ahead = margin >= MATERIAL_GAP;
   const matched = Math.abs(margin) < MATERIAL_GAP;
+  const market: Check = {
+    tone: ahead ? "good" : "warn",
+    text: `${ahead ? "Beat" : matched ? "About the same as" : "Behind"} just holding the S&P 500 after costs: ${formatChange(backtest.cagr)} a year vs ${formatChange(backtest.benchCagr)}.`,
+  };
   return [
-    {
-      tone: ahead ? "good" : "warn",
-      text: `${ahead ? "Beat" : matched ? "About the same as" : "Behind"} just holding the S&P 500 after costs: ${formatChange(backtest.cagr)} a year vs ${formatChange(backtest.benchCagr)}.`,
-    },
+    // The evidence says this one already, when there is evidence
+    ...(isMarketSaid ? [] : [market]),
     fall,
     {
       tone: backtest.recent.strategy >= backtest.recent.bench ? "good" : "warn",
-      text: `Over the last 12 months: ${formatChange(backtest.recent.strategy, 0)} vs ${formatChange(backtest.recent.bench, 0)} for the S&P 500.`,
+      text: `${isPastPeriod ? "Over the last 12 months of the test" : "Over the last 12 months"}: ${formatChange(backtest.recent.strategy, 0)} vs ${formatChange(backtest.recent.bench, 0)} for the S&P 500.`,
     },
     {
       tone: backtest.beta > 1.3 ? "warn" : "good",
@@ -307,14 +339,33 @@ const describeOwnReturn = (
 // What the test did, in a paragraph
 function summarize(
   backtest: Backtest,
-  { panic, hasSchedule }: Pick<ReportContext, "panic" | "hasSchedule">
+  {
+    panic,
+    hasSchedule,
+    hasMethod,
+    rebalanceDays = STANDARD_REBALANCE_DAYS,
+    slippage = SLIPPAGE,
+  }: Pick<
+    ReportContext,
+    "panic" | "hasSchedule" | "hasMethod" | "rebalanceDays" | "slippage"
+  >,
+  isAgainstEqualParts: boolean
 ) {
   const when = hasSchedule
     ? "bought on your schedule"
-    : "looked at again every 21 trading days";
-  const cost = ((SWAP_FEE_RATE + SLIPPAGE) * 100).toFixed(1);
+    : `looked at again every ${rebalanceDays} trading days`;
+  const cost = Number(((SWAP_FEE_RATE + slippage) * 100).toFixed(2));
   const stop = panic === undefined ? "" : " and your loss limit";
-  return `A backtest of this strategy's plan on daily prices from ${backtest.from} to ${backtest.to}: its weights, ${when}, ${cost}% paid on every trade${stop}. The S&P 500 (SPY) is the comparison. It doesn't model a token drifting from its share, and past results don't predict future ones.`;
+  const weights = hasMethod
+    ? "its split and ranking worked out at each rebalance from the prices up to then"
+    : "its weights";
+  const compared = isAgainstEqualParts
+    ? "It is set against the S&P 500 (SPY) and the same stocks in equal parts."
+    : "The S&P 500 (SPY) is the comparison.";
+  const held = hasMethod
+    ? " The money shown in each stock is its average over the test."
+    : "";
+  return `A backtest of this strategy's plan on daily prices from ${backtest.from} to ${backtest.to}: ${weights}, ${when}, ${cost}% paid on every trade${stop}. ${compared}${held} It doesn't model a token drifting from its share, and past results don't predict future ones.`;
 }
 
 function headlineOf(backtest: Backtest, risk: Risk) {
@@ -325,19 +376,34 @@ function headlineOf(backtest: Backtest, risk: Risk) {
   return `Over ${period} of real prices it made ${formatChange(total)}, ${drop}`;
 }
 
+// The marks without the figures behind them, which the notebook shows
+const toReportScorecard = ({ asOf, stocks }: ScorecardSnapshot) => ({
+  asOf,
+  stocks: stocks.map(({ symbol, name, scorecard }) => ({
+    symbol,
+    name,
+    ...scorecard,
+  })),
+});
+
 // The report, from what the notebooks found. Every number comes from a notebook's printed line; the sentences are written here from those
 // numbers and from what the person asked for, so each claim can be checked against the notebook it came from.
 export function toResult(
   findings: Findings,
   context: ReportContext
 ): ResearchResult {
-  const { backtest, risk, growth, drawdown } = findings;
+  const { backtest, risk, growth, drawdown, equal } = findings;
   const {
     notebook,
     dates,
     panic,
     testedWith = [],
+    scorecard,
     hasSchedule,
+    hasMethod,
+    rebalanceDays,
+    slippage,
+    isPastPeriod,
     maxShare,
     priorities,
     skipped,
@@ -355,12 +421,20 @@ export function toResult(
   const topRisk = top.reduce((sum, { riskShare }) => sum + riskShare, 0);
   const topWeight = top.reduce((sum, { weight }) => sum + weight, 0);
 
-  const verdict = judge(backtest, { panic, isWithinLimit });
+  const evidence =
+    findings.evidence &&
+    rateEvidence(findings.evidence, {
+      ...backtest,
+      maxDrawdown: risk.maxDrawdown,
+    });
+  const verdict = evidence
+    ? verdictOf(evidence)
+    : judge(backtest, { panic, isWithinLimit });
   const fall = checkFall(risk, panic);
   const checks: ResearchResult["checks"] = [
     ...(backtest.isShort
       ? checkShortRun(backtest, fall)
-      : checkLongRun(backtest, fall)),
+      : checkLongRun(backtest, fall, isPastPeriod, Boolean(evidence))),
     {
       tone: topRisk > topWeight + 0.15 ? "warn" : "good",
       text: `${top.map(({ symbol }) => symbol).join(" and ")} carry ${formatPercent(topRisk)} of the risk with ${formatPercent(topWeight)} of the money.`,
@@ -384,7 +458,7 @@ export function toResult(
 
   const available = backtest.isShort
     ? buildShortTiles(findings)
-    : buildTiles(findings);
+    : buildTiles(findings, isPastPeriod);
   const metrics = rankKpis(priorities)
     .flatMap(id => (available[id] ? [available[id]] : []))
     .slice(0, 4);
@@ -421,8 +495,13 @@ export function toResult(
 
   return {
     headline: headlineOf(backtest, risk),
-    summary: summarize(backtest, { panic, hasSchedule }),
+    summary: summarize(
+      backtest,
+      { panic, hasSchedule, hasMethod, rebalanceDays, slippage },
+      Boolean(equal)
+    ),
     verdict,
+    evidence,
     metrics,
     charts: [
       {
@@ -435,6 +514,14 @@ export function toResult(
             points: asSeries(dates, growth, growth.strategy),
           },
           { name: "S&P 500", points: asSeries(dates, growth, growth.bench) },
+          ...(equal
+            ? [
+                {
+                  name: "Same stocks, equal parts",
+                  points: asSeries(dates, growth, equal.values),
+                },
+              ]
+            : []),
         ],
       },
       {
@@ -474,6 +561,7 @@ export function toResult(
     ],
     ...(backtest.year && { yearRange: backtest.year }),
     testedWith,
+    ...(scorecard && { scorecard: toReportScorecard(scorecard) }),
     tradability,
     selection,
     sources: [

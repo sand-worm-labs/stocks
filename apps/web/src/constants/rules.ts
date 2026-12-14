@@ -23,6 +23,8 @@ export const RULE_TYPE = {
   sellBy: "sell-by",
   sellWhen: "sell-when",
   sellOnFall: "sell-on-fall",
+  split: "split",
+  pickTop: "pick-top",
 } as const;
 
 // A kept rule goes by the same names, except the one about how much a stock's pool holds
@@ -47,6 +49,8 @@ export const RULE_KIND = {
   sellBy: RULE_TYPE.sellBy,
   sellWhen: RULE_TYPE.sellWhen,
   sellOnFall: RULE_TYPE.sellOnFall,
+  split: RULE_TYPE.split,
+  pickTop: RULE_TYPE.pickTop,
 } as const;
 
 // Whether a condition stops trading while it is true, or is the only time trading is allowed

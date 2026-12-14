@@ -3,11 +3,16 @@ import type { Producer } from "@/features/strategies/lifecycle/strategy-lifecycl
 import type { Stock } from "@/features/market/types/market.types";
 
 import type { GetDailyPrices } from "./prices";
+import type { ScoreStocks } from "./scorecard-snapshot";
+import type { ReadAccounts } from "@/features/playbook/read-shares";
 import { settings } from "@/config/settings";
 
 type Sources = {
   market: () => Promise<Stock[]>;
   getPrices: GetDailyPrices;
+  // By the share's ticker
+  readAccounts: ReadAccounts;
+  score: ScoreStocks;
 };
 
 // Who runs a backtest, chosen by `RESEARCH_PRODUCER`. Web research is not here: that is apps/agent's, in the chat.
@@ -17,11 +22,19 @@ type Sources = {
 export function getProducer({
   market,
   getPrices,
+  readAccounts,
+  score,
 }: Sources): Producer | undefined {
   const { researchProducer, sandworm } = settings();
   if (researchProducer === "agent") return { runner: "agent" };
 
   const baseUrl = sandworm.apiUrl;
   if (researchProducer === "standin" || !baseUrl) return undefined;
-  return createSandwormProducer({ baseUrl, market, getPrices });
+  return createSandwormProducer({
+    baseUrl,
+    market,
+    getPrices,
+    readAccounts,
+    score,
+  });
 }

@@ -1,3 +1,9 @@
+import {
+  MOMENTUM_DAYS,
+  TREND_DAYS,
+  VOLATILITY_DAYS,
+} from "@/features/playbook/measures";
+import { RANKING } from "@/features/strategies/rules/method-rules";
 import { RULE_TYPE } from "@/features/strategies/rules/rules.constants";
 import type { RuleSpec } from "@/features/strategies/rules/spec";
 import type { DailyPrices } from "./prices";
@@ -30,29 +36,71 @@ function daysIn(value: unknown): number[] {
   );
 }
 
+// What a ranking reads: the closes before today that its measure needs
+const RANKING_DAYS = {
+  [RANKING.momentum]: MOMENTUM_DAYS,
+  [RANKING.trend]: TREND_DAYS - 1,
+  [RANKING.volatility]: VOLATILITY_DAYS,
+  // Accounts are dated by when they were filed; only the day's own price is read
+  [RANKING.quality]: 0,
+  [RANKING.value]: 0,
+  // The longest thing the scorecard reads of a price
+  [RANKING.score]: MOMENTUM_DAYS,
+};
+
+function daysOfMethod(rule: RuleSpec) {
+  if (rule.type === RULE_TYPE.pickTop) return RANKING_DAYS[rule.by];
+  return rule.type === RULE_TYPE.split ? VOLATILITY_DAYS : 0;
+}
+
 /// How many trading days back the rules read. A minimum hold counts days forward from a purchase, so it needs no history.
 export function lookbackOf(rules: RuleSpec[]) {
   const reading = rules.filter(({ type }) => type !== RULE_TYPE.minHold);
-  return Math.max(0, ...daysIn(reading));
+  return Math.max(0, ...daysIn(reading), ...rules.map(daysOfMethod));
 }
 
-/// How many whole years of prices to ask for, to cover the period and what the rules read before it
-export function yearsToFetch(periodDays: number, lookback: number) {
+/// How many whole years of prices to ask for, to cover the period and what the rules read before it. Prices are counted back from
+/// today, so a test that ends earlier needs the days since its end too.
+export function yearsToFetch(
+  periodDays: number,
+  lookback: number,
+  endDate?: string
+) {
   const warmUp = lookback
     ? Math.ceil((lookback * 365) / TRADING_DAYS_A_YEAR) + HOLIDAY_SLACK_DAYS
     : 0;
-  return Math.min(MOST_YEARS_OF_PRICES, Math.ceil((periodDays + warmUp) / 365));
+  const sinceEnd = endDate
+    ? Math.ceil((Date.now() - Date.parse(endDate)) / DAY_MS)
+    : 0;
+  const days = periodDays + warmUp + sinceEnd;
+  return Math.min(MOST_YEARS_OF_PRICES, Math.ceil(days / 365));
 }
 
 const daysBefore = (date: string, days: number) =>
   new Date(Date.parse(date) - days * DAY_MS).toISOString().slice(0, 10);
 
-/// The prices cut to the last `periodDays`, with up to `lookback` days before them kept apart
+// The prices as they stood on `endDate`: nothing after it
+function cutAfter({ dates, closes }: DailyPrices, endDate: string) {
+  const kept = dates.filter(date => date <= endDate).length;
+  return {
+    dates: dates.slice(0, kept),
+    closes: Object.fromEntries(
+      Object.entries(closes).map(([ticker, series]) => [
+        ticker,
+        series.slice(0, kept),
+      ])
+    ),
+  };
+}
+
+/// The prices cut to the `periodDays` up to the end of the test, with up to `lookback` days before them kept apart
 export function cutToPeriod(
-  { dates, closes }: DailyPrices,
+  prices: DailyPrices,
   periodDays: number,
-  lookback: number
+  lookback: number,
+  endDate?: string
 ): TestWindow {
+  const { dates, closes } = endDate ? cutAfter(prices, endDate) : prices;
   const from = daysBefore(dates.at(-1) ?? "", periodDays);
   const first = Math.max(
     0,

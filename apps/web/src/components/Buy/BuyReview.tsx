@@ -6,6 +6,7 @@ import { toast } from "sonner";
 
 import { buttonVariants } from "@/components/Button/Button";
 import { AmountField } from "@/components/Money/AmountField";
+import { StockWarnings } from "@/components/Playbook/StockWarnings";
 import { GetTestUsdcButton } from "@/components/scaffold-eth/GetTestUsdcButton";
 import { UsdcBalance } from "@/components/scaffold-eth/UsdcBalance";
 import { ThinPoolAsk } from "@/components/Trading/ThinPoolAsk";
@@ -232,6 +233,8 @@ export function BuyReview({
       />
 
       <HonestyCheck report={report} research={research} chain={network.chain} />
+
+      {!demo && <StockWarnings symbols={planned.map(order => order.symbol)} />}
 
       <label className="flex cursor-pointer items-start gap-2.5 text-[13px] leading-5">
         <Checkbox

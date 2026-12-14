@@ -48,20 +48,50 @@ const hideSecretValues = (tool: string, args: Record<string, unknown>) =>
     ? { ...args, variables: listVariableNames(args.variables) }
     : args;
 
-// The period a backtest will run is on its card even when none was asked for, so the person sees it before they say yes
-const periodRow = (days: unknown) => ({
-  label: "Period tested",
-  value:
-    typeof days === "number" ? `The last ${days} days` : "The last 3 years",
-});
+// The tools that start a backtest
+const BACKTEST_TOOLS = new Set(["confirm_rules", "rerun_backtest"]);
+
+// What a backtest will run with, in words. The period is on the card even when none was asked for, so the person sees it before they say yes;
+// the other settings are there when they were asked for.
+function testRows(args: Record<string, unknown>) {
+  const { periodDays, endDate, rebalanceDays, slippage, holdBack } = args;
+  const length =
+    typeof periodDays === "number" ? `${periodDays} days` : "3 years";
+  const rows = [
+    {
+      label: "Period tested",
+      value: endDate
+        ? `${length} up to ${String(endDate)}`
+        : `The last ${length}`,
+    },
+  ];
+  if (typeof rebalanceDays === "number")
+    rows.push({
+      label: "Rebalanced",
+      value: `Every ${rebalanceDays} trading days`,
+    });
+  if (typeof slippage === "number")
+    rows.push({
+      label: "Slippage allowed",
+      value: `${Number((slippage * 100).toFixed(2))}%`,
+    });
+  if (holdBack === true)
+    rows.push({ label: "Kept unseen", value: "The latest part of the period" });
+  return rows;
+}
 
 /// What the person is asked to confirm, spelled out from the call itself and
 /// never from what the model says about it, so the card can't differ from what
 /// would be done
 export function summarize(tool: string, args: Record<string, unknown>) {
-  const { periodDays, ...others } = hideSecretValues(tool, args);
-  const tested = tool === "confirm_rules" ? [periodRow(periodDays)] : [];
-  const given = Object.entries(others)
+  const { periodDays, endDate, rebalanceDays, slippage, holdBack, ...others } =
+    hideSecretValues(tool, args);
+  const settings = { periodDays, endDate, rebalanceDays, slippage, holdBack };
+  const isBacktest = BACKTEST_TOOLS.has(tool);
+  const tested = isBacktest ? testRows(settings) : [];
+  // Only a backtest says these in its own words; any other tool's arguments are listed as they are
+  const rest = isBacktest ? others : { ...settings, ...others };
+  const given = Object.entries(rest)
     .filter(([, value]) => value !== undefined && value !== null)
     .map(([label, value]) => ({
       label: humanize(label),

@@ -495,6 +495,95 @@ const url = process.env.TEST_DATABASE_URL;
     expect(kept?.version).toBe(1);
   });
 
+  describe("running a backtest again", () => {
+    const FIRST = "2026-11-24T10:01:00.000Z";
+    const SECOND = "2026-11-24T11:00:00.000Z";
+    const run = (startedAt: string, error?: string) => ({
+      startedAt,
+      mode: "waiting" as const,
+      runner: "sandworm" as const,
+      error,
+    });
+    // A finished run, then a second one that stopped
+    const rerunThatStopped = async (id: string) => {
+      const finished = record(id, ME, {
+        stage: "ready",
+        research: run(FIRST),
+        updatedAt: "2026-11-24T10:05:00.000Z",
+      });
+      const revision = await strategies.save(finished);
+      await strategies.save({
+        ...finished,
+        revision,
+        stage: "researching",
+        research: run(SECOND, "It stopped"),
+      });
+    };
+    const readRuns = (strategyId: string) =>
+      dataSource.manager.find(ResearchRun, {
+        where: { strategyId },
+        order: { startedAt: "ASC" },
+      });
+
+    it("keeps each run with the time it finished, whatever is saved later", async () => {
+      const first = record("s-twice", ME, {
+        stage: "ready",
+        research: run(FIRST),
+        updatedAt: "2026-11-24T10:05:00.000Z",
+      });
+      let revision = await strategies.save(first);
+      const second = {
+        ...first,
+        research: run(SECOND),
+        updatedAt: "2026-11-24T11:05:00.000Z",
+      };
+      revision = await strategies.save({ ...second, revision });
+      await strategies.save({
+        ...second,
+        revision,
+        updatedAt: "2026-11-25T09:00:00.000Z",
+      });
+
+      const runs = await readRuns("s-twice");
+      expect(runs.map(({ finishedAt }) => finishedAt?.toISOString())).toEqual([
+        "2026-11-24T10:05:00.000Z",
+        "2026-11-24T11:05:00.000Z",
+      ]);
+    });
+
+    it("counts only the runs that finished, each a variant that was tried", async () => {
+      await rerunThatStopped("s-counted");
+
+      expect(await strategies.countFinishedRuns("s-counted")).toBe(1);
+    });
+
+    it("lets a stopped run go when an earlier one finished, which then shows again", async () => {
+      await rerunThatStopped("s-stopped");
+
+      expect(await strategies.dropUnfinishedRun("s-stopped", SECOND)).toBe(
+        true
+      );
+
+      const kept = await strategies.get("s-stopped");
+      expect(kept?.research?.startedAt).toBe(FIRST);
+    });
+
+    it("never deletes a finished run, or the only run there is", async () => {
+      await rerunThatStopped("s-kept");
+      await strategies.save(
+        record("s-only", ME, {
+          stage: "researching",
+          research: run(FIRST, "It stopped"),
+        })
+      );
+
+      expect(await strategies.dropUnfinishedRun("s-kept", FIRST)).toBe(false);
+      expect(await strategies.dropUnfinishedRun("s-only", FIRST)).toBe(false);
+      expect(await readRuns("s-kept")).toHaveLength(2);
+      expect(await readRuns("s-only")).toHaveLength(1);
+    });
+  });
+
   describe("versions", () => {
     const researched = record("s-v", ME, {
       stage: "ready",

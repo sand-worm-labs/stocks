@@ -1,6 +1,7 @@
 import type { Hex } from "viem";
 import { z } from "zod";
 
+import { listSymbols } from "@/features/strategies/language/evaluate";
 import {
   StrategyError,
   type StrategyService,
@@ -55,9 +56,13 @@ export async function confirmTrade(
   const symbolOf = new Map(
     [...tokens].map(([symbol, token]) => [token.toLowerCase(), symbol])
   );
-  const names = [...(record.orders ?? []), ...(record.ledger ?? [])].flatMap(
-    ({ symbol }) => (symbol ? [symbol] : [])
-  );
+  // All its stocks too: a ranking can bring in one that was never ordered or held
+  const names = [
+    ...[...(record.orders ?? []), ...(record.ledger ?? [])].flatMap(
+      ({ symbol }) => (symbol ? [symbol] : [])
+    ),
+    ...listSymbols(record.strategy.root),
+  ];
   const swaps = own.map(swap => {
     const listed = symbolOf.get(swap.token.toLowerCase());
     // The strategy's own spelling of the symbol, which the market's can differ from by its punctuation

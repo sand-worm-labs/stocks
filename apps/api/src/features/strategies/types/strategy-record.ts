@@ -135,4 +135,8 @@ export interface StrategyStore {
   // Keeps the record and says which revision it now is. Refused (a StoreConflict) when the strategy has been saved since the revision the record
   // carries, so a save made from an old read can't undo what came after it.
   save(record: StrategyRecord): Promise<number>;
+  // Lets go of a backtest run that never finished, when an earlier one of the same rules did, so that one shows again. Says whether it did.
+  dropUnfinishedRun(id: string, startedAt: string): Promise<boolean>;
+  // How many backtests of this strategy have finished, of any version of it
+  countFinishedRuns(id: string): Promise<number>;
 }

@@ -13,6 +13,8 @@ const ONE_ONLY: RuleSpec["type"][] = [
   RULE_TYPE.approval,
   RULE_TYPE.portfolioStop,
   RULE_TYPE.schedule,
+  RULE_TYPE.split,
+  RULE_TYPE.pickTop,
 ];
 
 // The kinds of rule that appear more than once in a list that should have them once

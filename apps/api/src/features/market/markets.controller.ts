@@ -2,10 +2,12 @@ import { Controller, Get, Param, Query } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
 
 import { ForPeople } from "@/core/decorators/for-people.decorator";
+import { readWeights } from "@/features/scorecard/read-weights";
 import { findThemeStocks } from "./matching/theme-search";
 import { isBuyable } from "./stock";
 import { StrategyError } from "@/features/strategies/lifecycle/strategy-lifecycle";
 
+import { StockDescriptionsService } from "./stock-descriptions.service";
 import { StocksService } from "./stocks.service";
 
 // The stocks as the app and agents see them. (`/market` is the raw prices underneath, for the web app's server.)
@@ -13,7 +15,10 @@ import { StocksService } from "./stocks.service";
 @ForPeople()
 @Controller("markets")
 export class MarketsController {
-  constructor(private readonly stocks: StocksService) {}
+  constructor(
+    private readonly stocks: StocksService,
+    private readonly descriptions: StockDescriptionsService
+  ) {}
 
   // Without each one's price history, a chart's worth of numbers that is for a page to draw
   @Get("stocks")
@@ -36,6 +41,17 @@ export class MarketsController {
         404
       );
     return found;
+  }
+
+  // How the named stocks have behaved, what their companies reported, their marks on the scorecard (weighted as asked), who has been
+  // dealing in them, anything to be wary of, and the methods there are for picking and splitting them. Only stocks on offer are looked at.
+  @Get("measures")
+  async measure(
+    @Query("symbols") symbols = "",
+    @Query("weights") weights = ""
+  ) {
+    const named = symbols.split(",");
+    return this.descriptions.describe(named, readWeights(weights));
   }
 
   @Get("summary")

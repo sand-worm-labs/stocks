@@ -16,6 +16,7 @@ import {
   PricePoint,
   Quote,
   SearchHit,
+  Split,
 } from "@/infrastructure/datasource/datasource.types";
 import {
   KeyedCache,
@@ -104,6 +105,30 @@ const seriesSchema = z.object({
   }),
 });
 
+const splitsSchema = z.object({
+  chart: z.object({
+    result: z
+      .array(
+        z.object({
+          events: z
+            .object({
+              splits: z
+                .record(
+                  z.object({
+                    date: z.number(),
+                    numerator: z.number(),
+                    denominator: z.number(),
+                  })
+                )
+                .optional(),
+            })
+            .optional(),
+        })
+      )
+      .nonempty(),
+  }),
+});
+
 @Injectable()
 export class YahooService {
   private readonly quoteCache = new KeyedCache<Quote | undefined>(
@@ -116,6 +141,9 @@ export class YahooService {
   private readonly historyCache = new KeyedCache<PricePoint[]>(
     5 * MINUTES,
     key => this.loadHistory(key)
+  );
+  private readonly splitsCache = new RememberedCache<Split[]>(DAY_MS, ticker =>
+    this.loadSplits(ticker)
   );
   private readonly closesCache = new RememberedCache<Map<string, number>>(
     60 * MINUTES,
@@ -206,6 +234,29 @@ export class YahooService {
     } catch {
       return [];
     }
+  }
+
+  /// The share's splits of the last ten years. Past closes are already adjusted for them, and counts of shares as once filed are not.
+  getSplits(ticker: string): Promise<Split[]> {
+    return this.splitsCache.get(ticker);
+  }
+
+  private async loadSplits(ticker: string): Promise<Split[]> {
+    const url = `${YAHOO_URL}/${encodeURIComponent(ticker)}?range=10y&interval=1mo&events=split`;
+    const response = await this.send(url, {
+      headers: HEADERS,
+      signal: AbortSignal.timeout(20_000),
+    });
+    if (!response.ok)
+      throw new UnprocessableEntityException(
+        `No split history for ${ticker} (Yahoo answered ${response.status})`
+      );
+
+    const [result] = splitsSchema.parse(await response.json()).chart.result;
+    return Object.values(result?.events?.splits ?? {}).map(split => ({
+      date: new Date(split.date * 1000).toISOString().slice(0, 10),
+      ratio: split.numerator / split.denominator,
+    }));
   }
 
   private getDailyCloses(ticker: string, years: number) {

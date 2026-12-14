@@ -1,4 +1,5 @@
 import { positionsOf, getLedger } from "@/features/money/ledger";
+import { listSymbols } from "@/features/strategies/language/evaluate";
 import { MIN_BUY_AMOUNT, SWAP_FEE_RATE } from "./trade.constants";
 import {
   LEDGER_KIND,
@@ -72,11 +73,22 @@ const getDrift = ({ strategy }: StrategyRecord) =>
 
 // What each held stock should be, as a fraction of the strategy: its share of the plan the research made, and never more than the cap. What the
 // cap leaves out stays as cash. A held stock the plan has no place for has no target: it is left alone.
+//
+// With `shares`, which a split or ranking rule works out from today's prices, those are the targets instead, and a stock of the strategy that
+// is no longer among them is to be sold: its target is nothing.
 function getTargets(
   record: StrategyRecord,
   held: string[],
-  cap: number | undefined
+  cap: number | undefined,
+  shares?: Map<string, number>
 ) {
+  if (shares) {
+    const own = listSymbols(record.strategy.root);
+    const targeted = held.filter(symbol => own.includes(symbol));
+    return new Map(
+      targeted.map(symbol => [symbol, shares.get(symbol) ?? 0] as const)
+    );
+  }
   const spend = new Map(
     (record.orders ?? []).map(({ symbol, spend: amount }) => [symbol, amount])
   );
@@ -124,7 +136,10 @@ function assessPositions(
     const weight = value > 0 ? worth / value : 0;
     const target = targets.get(symbol) ?? weight;
     const isOverCap = cap !== undefined && weight > cap + OVER;
-    const isOutOfBand = isOverCap || Math.abs(weight - target) > drift;
+    // A stock the ranking has dropped is out, however little of it there is
+    const isDropped = target === 0 && weight > 0;
+    const isOutOfBand =
+      isOverCap || isDropped || Math.abs(weight - target) > drift;
     return { symbol, weight, target, isOverCap, isOutOfBand };
   });
 }
@@ -253,17 +268,28 @@ function simulateTrades(
 // sold one meant to.
 export function planRebalance(
   record: StrategyRecord,
-  price: Price
+  price: Price,
+  shares?: Map<string, number>
 ): RebalancePlan {
   const { holdings, cash } = positionsOf(getLedger(record));
   const cap = capOf(record);
   const drift = getDrift(record);
-  const priced = priceHoldings(holdings, price);
+  // A stock the ranking now picks and isn't held is one of the positions too, at nothing, so it is bought
+  const entering = [...(shares?.keys() ?? [])]
+    .filter(symbol => !holdings.some(one => one.symbol === symbol))
+    .map(symbol => ({
+      symbol,
+      units: 0,
+      entryPrice: 0,
+      value: 0,
+      cost: 0,
+    }));
+  const priced = priceHoldings([...holdings, ...entering], price);
   const value = priced.reduce((sum, { worth }) => sum + worth, cash);
-  const held = holdings.map(({ symbol }) => symbol);
+  const held = priced.map(({ symbol }) => symbol);
   const basis = {
     value,
-    targets: getTargets(record, held, cap),
+    targets: getTargets(record, held, cap, shares),
     smallest: Math.max(MIN_BUY_AMOUNT, SMALLEST_TRADE_SHARE * value),
   };
   const positions = assessPositions(priced, basis, { cap, drift });

@@ -17,8 +17,14 @@ const sample = {
   },
 };
 
-// The app writes what a test was run with itself (see its tested-with.ts), so an agent is never asked for it
-const submitted = appSchema.omit({ testedWith: true });
+// The app writes what a test was run with, whether it holds up and how the stocks marked itself (see its tested-with.ts, evidence.ts and
+// scorecard-snapshot.ts), so an agent is never
+// asked for any of them
+const submitted = appSchema.omit({
+  testedWith: true,
+  evidence: true,
+  scorecard: true,
+});
 
 describe("the research result an agent is told to build", () => {
   it("has the same fields as the app's", () => {

@@ -48,6 +48,11 @@ export class StockProfilesService {
     );
   }
 
+  /// Whether a ticker is known to be a company with no listed shares, such as a pre-IPO one. Another company may trade under the same ticker.
+  isUnlisted(ticker: string) {
+    return this.profiles.existsBy({ ticker, isListed: false });
+  }
+
   /// Looks up the stocks that have no profile yet, or one that has gone out of date, in the background. One run at a time, however often asked.
   fillMissing(stocks: ProfileRequest[]) {
     this.filling ??= this.fill(stocks)

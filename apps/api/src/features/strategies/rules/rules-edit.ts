@@ -22,6 +22,8 @@ const ONE_ONLY: RuleSpec["type"][] = [
   RULE_TYPE.trailingStop,
   RULE_TYPE.minHold,
   RULE_TYPE.sellBy,
+  RULE_TYPE.split,
+  RULE_TYPE.pickTop,
 ];
 
 // The kinds of rule that appear more than once in a list that should have them once

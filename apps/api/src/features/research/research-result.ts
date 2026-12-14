@@ -133,8 +133,48 @@ export const researchResultSchema = z.object({
         by: z.enum(["you", "standard"]),
       })
     )
-    .max(10)
+    .max(12)
     .default([]),
+  // Whether the result holds up, and the checks that say so. Written by code from the run's own numbers, never by whoever researched it.
+  evidence: z
+    .object({
+      rating: z.enum(["holds-up", "weak", "cant-tell"]),
+      checks: z
+        .array(
+          z.object({
+            label: createTextSchema(60),
+            passed: z.enum(["yes", "no", "unknown"]),
+            text: createTextSchema(300),
+          })
+        )
+        .max(6),
+      // How it did in rising, falling and flat markets
+      periods: createTextSchema(300).optional(),
+      caveat: createTextSchema(300),
+    })
+    .optional(),
+  // How each stock marked on the scorecard the day the test was run. Written by code, like the two above.
+  scorecard: z
+    .object({
+      asOf: createTextSchema(10),
+      stocks: z
+        .array(
+          z.object({
+            symbol: createTextSchema(20),
+            name: createTextSchema(60).optional(),
+            score: z.number().min(0).max(100).optional(),
+            parts: z.object({
+              price: z.number().optional(),
+              business: z.number().optional(),
+              value: z.number().optional(),
+              insiders: z.number().optional(),
+              news: z.number().optional(),
+            }),
+          })
+        )
+        .max(12),
+    })
+    .optional(),
   // The one notebook all the research is in, with its summary at the top
   notebook: notebookLinkSchema,
   // The block of that notebook each part of the report is built from, by the part's id (see report-outline.ts): what a link from that part of the

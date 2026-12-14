@@ -65,6 +65,7 @@ export const MAX_BASKET_STOCKS = 500;
 // what it will do, as its name alone doesn't.
 export const STOCKS_ASKS_FIRST = new Map([
   ["confirm_rules", "Locks the rules and runs the backtest"],
+  ["rerun_backtest", "Runs the backtest again; earlier ones are kept"],
 ]);
 
 // A Sandworm tool with the name of one of the Stocks tools is listed with this in front of it

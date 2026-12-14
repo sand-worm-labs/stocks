@@ -123,6 +123,33 @@ export class StrategiesService {
     }));
   }
 
+  /// How many backtests of a strategy have finished, of any version: every one was a try, so a lead has to show more after each
+  countFinishedRuns(strategyId: string): Promise<number> {
+    return this.dataSource.manager.countBy(ResearchRun, {
+      strategyId,
+      status: "ready",
+    });
+  }
+
+  /// Lets go of a run that never finished, when an earlier run of the same rules did, so that one shows again. A finished run is never
+  /// deleted.
+  async dropUnfinishedRun(strategyId: string, startedAt: string) {
+    const db = this.dataSource.manager;
+    const run = await db.findOne(ResearchRun, {
+      where: { strategyId, startedAt: new Date(startedAt) },
+    });
+    if (!run || run.status === "ready") return false;
+    const hasEarlier = await db.existsBy(ResearchRun, {
+      strategyId,
+      version: run.version,
+      status: "ready",
+      startedAt: LessThan(run.startedAt),
+    });
+    if (!hasEarlier) return false;
+    await db.delete(ResearchRun, run.id);
+    return true;
+  }
+
   /// Keeps the record, and says which revision it now is. Refused (409) if the strategy has been saved since the revision the record carries,
   /// so a save made from an old read can't undo what came after.
   async save(record: StrategyRecord): Promise<number> {
@@ -375,8 +402,6 @@ async function saveResearch(
   const isReady = !(
     record.status === "draft" && record.stage === "researching"
   );
-  const finished =
-    record.events.find(({ kind }) => kind === "ready")?.at ?? record.updatedAt;
   const run = {
     source:
       record.research?.mode === "waiting"
@@ -392,7 +417,6 @@ async function saveResearch(
     expectedAt: record.research?.readyAt
       ? new Date(record.research.readyAt)
       : null,
-    finishedAt: isReady ? new Date(finished) : null,
     report: record.report ?? null,
     orders: record.orders ?? null,
   };
@@ -401,12 +425,18 @@ async function saveResearch(
   const existing = await tx.findOne(ResearchRun, {
     where: { strategyId: record.id, version, startedAt: run.startedAt },
   });
-  if (existing) await tx.update(ResearchRun, existing.id, run);
+  // A run finishes once: a later save of the strategy, such as going live, leaves the time as it was
+  const finishedAt = isReady
+    ? (existing?.finishedAt ?? new Date(record.updatedAt))
+    : null;
+  if (existing)
+    await tx.update(ResearchRun, existing.id, { ...run, finishedAt });
   else
     await tx.insert(ResearchRun, {
       strategyId: record.id,
       version,
       ...run,
+      finishedAt,
     });
 }
 

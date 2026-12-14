@@ -55,5 +55,7 @@
       ]
     }
   },
-  { "type": "sell-on-fall", "fall": 0.1, "days": 15, "share": 0.5 }
+  { "type": "sell-on-fall", "fall": 0.1, "days": 15, "share": 0.5 },
+  { "type": "split", "by": "volatility" },
+  { "type": "pick-top", "by": "momentum", "count": 3 }
 ]

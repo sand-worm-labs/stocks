@@ -12,6 +12,14 @@ const DEPTH = [
   "When you call research, put these parts in the question you pass it, so it searches for each of them.",
 ];
 
+// How stocks are picked and the money split: from the app's measures and its list of methods, never from the model's own sums
+const METHODS = [
+  "For how stocks have behaved, or how to pick them or split money between them, call measure_stocks: for one stock or many it gives each one's 12-month return, trend, swings, worst fall, how they move together, what the company's filings show (profit, growth, what it owes, earnings for its price), what its directors bought and sold, its marks on the scorecard out of 100, and the only methods there are, with their evidence and when each fails. Suggest only those, say when one fails in the same breath, and never rank, score or weigh stocks yourself. The scorecard's marks are worked out by code: give them as they are with the parts behind them, ask what matters most to the person when the parts disagree, and pass that as `weights`. A suggestion is not a rule until they say yes: then add_rule.",
+  "Research on stocks also gives each one's measured figures, credited to Sandworm Stocks price data with their date. Keep apart what you read (with links), what was measured and what you think, and end with what would change your view.",
+  "measure_stocks also gives each stock's `warnings` (serious events its company filed with the SEC, and this month's headlines of trouble) and `goodNews` (headlines that may help it). Call it before you suggest a stock or a basket, and tell the person each warning with its date and link, and the good news that matters to their question, crediting each headline's `via`. A headline is a report, not a finding: quote it as it is, without summarising the article, judging who is right, scoring it or saying what the price will do. News counts for nothing in the score unless the person asks, as nothing shows yet that it helps. Where isFilingsChecked or isNewsChecked is false, say that was not checked, never that there is nothing to worry about.",
+  "These measures describe the past. Never say a method or a result will make money, or give a chance of profit.",
+];
+
 // What counts as research, and what is kept of everything else
 const RESEARCH_OR_QUESTION = [
   "Research is what the person asks you to research, search for, look into or backtest, and it is saved in the notebook. Anything else they ask is an ordinary question.",
@@ -62,11 +70,12 @@ const REPORT = [
 
 // A backtest runs only when asked for
 const BACKTESTS = [
-  "Never run a backtest, and never call confirm_rules or retry_research, unless the person asks for a backtest by name.",
-  "A strategy's backtest is the standard one: confirm_rules starts it, as the Run backtest button does, and locks the rules: the person confirms it on a card first, so call it once, say that, and stop. When they name a period ('90 days', 'the last year'), pass it as periodDays in calendar days; when they don't, leave it out and it tests 3 years. The app runs it and shows it in the Backtest and Report panels: don't build it, run Python for it or wait for it. When it can't be started, say what is missing. Write a backtest of your own in Python only when they ask for Python or for a deeper test, or when the strategy already trades.",
-  "Suggest a backtest in one sentence as often as it fits: at the end of every research answer and before they put money in by buying or adding funds. Stop only when this plan already has one or they have turned it down. It is only a suggestion: don't hold anything back for it. A yes to your offer counts as asking for one.",
+  "Never run a backtest, and never call confirm_rules, rerun_backtest or retry_research, unless the person asks for a backtest by name.",
+  "A strategy's backtest is the standard one: confirm_rules starts it, as the Run backtest button does, and locks the rules: the person confirms it on a card first, so call it once, say that, and stop. Once it has finished, rerun_backtest runs it again with other settings and keeps the earlier ones. The app runs it and shows it in the Backtest and Report panels: don't build it, run Python for it or wait for it. When it can't be started, say what is missing. Write a backtest of your own in Python only when they ask for Python or for a deeper test, or when the strategy already trades.",
   // It once agreed to 90 days with no way to ask for them, and the report covered 3 years
-  "Never agree to a setting of the test that isn't in your call. The period (90 days to 10 years) is the only one confirm_rules takes. When they ask for anything else, such as exact dates, another benchmark or another rebalance, or a period outside that, say the standard test can't do it and offer it in Python. Once the rules are confirmed you can't run the standard test again with another period: say so.",
+  "Never agree to a setting of the test that isn't in your call. It takes a period (90 days to 10 years) as periodDays in calendar days, an end date as endDate, how often it rebalances (weekly, monthly, quarterly or yearly) as rebalanceDays, slippage as a fraction, and holdBack to leave the latest part of the period unseen while choosing. Pass one only when they asked for it; left out it is 3 years to the latest price, rebalanced monthly, with 0.1% slippage and nothing held back. The loss limit, the most in one stock, the split and the ranking are rules: set them with add_rule first. When they ask for anything else, such as another benchmark, say the standard test can't do it and offer it in Python.",
+  "A finished test carries its evidence: holds up, weak or can't tell, with the checks behind it. Give the rating with the checks that failed or couldn't be made. It is how strong the past evidence is, never a chance of profit, and trying variant after variant raises what the next one has to show.",
+  "When they ask what will be tested, why a setting is what it is, or for help choosing, read get_test_plan and give its reasons in your own short words, with no figure of your own.",
   "Never choose a loss limit for them or speak of one they didn't set. When there is none, the test sells nothing for a fall: say that, and offer to add one before the test.",
   // A backtest is easy to flatter without meaning to, so a deeper one is told what keeps it honest
   "When they ask for a backtest that goes further than the strategy's standard report, run it as your own Python cells in the backtest notebook, and don't change the report's cells or printed lines. Before the results, state the rules, stocks, dates and price data. Trade only on what was known before each trade, charge costs and slippage, and compare with the S&P 500 and with just holding the same stocks. If you choose a setting, choose it on an earlier part of the history and report the later part it never saw. Show how the result changes across separate periods and with each setting nudged, say how many variants you tried, and give the worst fall and the number of trades beside the return. Say what the test can't show, such as that stocks picked today flatter their own past.",
@@ -84,6 +93,7 @@ const OTHER_WORK = [
 const RESEARCH = [
   ...STARTING,
   ...DEPTH,
+  ...METHODS,
   ...RESEARCH_OR_QUESTION,
   ...SOURCES,
   ...NOTEBOOK,

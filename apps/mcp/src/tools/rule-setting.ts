@@ -39,6 +39,8 @@ export const ruleSetting = z.object({
     RULE_TYPE.sellBy,
     RULE_TYPE.sellWhen,
     RULE_TYPE.sellOnFall,
+    RULE_TYPE.split,
+    RULE_TYPE.pickTop,
   ]),
   amount: z.number().optional(),
   limit: z.number().optional(),
@@ -57,6 +59,17 @@ export const ruleSetting = z.object({
   days: z.number().optional(),
   share: z.number().optional(),
   date: z.string().optional(),
+  by: z
+    .enum(["momentum", "trend", "volatility", "quality", "value", "score"])
+    .optional(),
+  count: z.number().optional(),
+  weights: z
+    .object({
+      price: z.number().optional(),
+      business: z.number().optional(),
+      value: z.number().optional(),
+    })
+    .optional(),
 });
 
 export const TRADE_RULES_HELP =
@@ -64,4 +77,4 @@ export const TRADE_RULES_HELP =
 
 // The shape of each kind of rule, said the same way by every tool that takes one
 export const RULE_SHAPES_HELP =
-  "A rule is {type, ...}: budget {amount}, max-weight {limit: 0 to 1}, min-liquidity {amount}, approval, stop-loss {limit}, take-profit {limit}, portfolio-stop {limit, pause?},  condition {mode: never|only, condition}, schedule {every: day|week|month|quarter|year, weekdays? (1 Monday to 7 Sunday, for week), day? (of the month, for month, quarter, year; 31 is the last), month? (for year), interval?, from? (YYYY-MM-DD, needed when interval is over 1)}: the days it may buy, New York time; buying is refused on other days, selling never is.";
+  "A rule is {type, ...}: budget {amount}, max-weight {limit: 0 to 1}, min-liquidity {amount}, approval, stop-loss {limit}, take-profit {limit}, portfolio-stop {limit, pause?},  condition {mode: never|only, condition}, schedule {every: day|week|month|quarter|year, weekdays? (1 Monday to 7 Sunday, for week), day? (of the month, for month, quarter, year; 31 is the last), month? (for year), interval?, from? (YYYY-MM-DD, needed when interval is over 1)}: the days it may buy, New York time; buying is refused on other days, selling never is. Two rules say which stocks are held and how much goes in each, worked out from past prices or filed company accounts at every rebalance: split {by: volatility} (less money in what swings more; without it, equal parts) and pick-top {by: momentum (12-month return skipping the last month) | trend (furthest above the 200-day average) | volatility (calmest) | quality (most gross profit for its assets) | value (most earnings for its price) | score (highest on the scorecard: price, business and value together), count: fewer than its stocks, weights? {price?, business?, value?: 0 not counted, 1, 2 twice over; only for score}}. They describe how stocks have behaved, not what comes next: call measure_stocks for the numbers and for when each method fails, and say that before you set one.";

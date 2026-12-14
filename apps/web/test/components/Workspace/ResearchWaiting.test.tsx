@@ -1,11 +1,14 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { ResearchWaiting } from "@/components/Workspace/ResearchWaiting";
+import { keepEarlierResult, listBacktests } from "@/lib/strategies/client";
 
 vi.mock("@/lib/strategies/client", () => ({
   finishResearch: vi.fn().mockResolvedValue({ stage: "researching" }),
   retryResearch: vi.fn(),
+  keepEarlierResult: vi.fn().mockResolvedValue({ stage: "ready" }),
+  listBacktests: vi.fn().mockResolvedValue({ backtests: [] }),
   getErrorMessage: (error: unknown) => String(error),
 }));
 
@@ -59,6 +62,24 @@ describe("the card for research that is waited on", () => {
     expect(
       screen.getByRole("button", { name: "Try again" })
     ).toBeInTheDocument();
+  });
+
+  it("offers the earlier result when a run that stopped had one before it", async () => {
+    const line = { version: 1, isShown: false, state: "ready" as const };
+    vi.mocked(listBacktests).mockResolvedValueOnce({
+      backtests: [{ ...line, isShown: true, state: "failed" }, line] as Awaited<
+        ReturnType<typeof listBacktests>
+      >["backtests"],
+    });
+    const onDone = vi.fn();
+    show({ failure: "Something went wrong", onDone });
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Keep the earlier result" })
+    );
+
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
+    expect(keepEarlierResult).toHaveBeenCalledWith("s1");
   });
 
   it("has no try again for an agent's run: it is the agent that is asked", () => {

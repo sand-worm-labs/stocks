@@ -1,6 +1,14 @@
 import type { NotebookCell } from "@/infrastructure/sandworm/sandworm.client";
 import type { RuleSpec } from "@/features/strategies/rules/spec";
+import type { CompanySnapshot } from "@/features/company/company.types";
 import { FOLLOW_EVERY_RULE } from "@/features/research/sandworm/follow-every-rule";
+import {
+  EQUAL_PARTS,
+  buildEqualChart,
+  buildHonestChecks,
+} from "@/features/research/sandworm/honest-cells";
+import { buildScorecardCode } from "@/features/research/sandworm/scorecard-cell";
+import type { ScorecardSnapshot } from "@/features/research/scorecard-snapshot";
 import {
   REPORT_SECTIONS,
   type SectionId,
@@ -22,6 +30,7 @@ export type NotebookPlan = {
 
 // What the notebook says about the strategy beyond the prices: the person's words, the rules, what was left out, and what each pool can take
 export type NotebookContext = {
+  scorecard?: ScorecardSnapshot;
   idea?: string;
   rules?: string[];
   // What the person should know before reading it, such as what they asked for that isn't on Base
@@ -48,13 +57,24 @@ export type ResearchInputs = {
   budget?: number;
   // Paid on everything bought or sold: the swap fee and an allowance for slippage
   cost: number;
+  // Trading days from one rebalance to the next, when no rule says when to buy
+  rebalanceDays?: number;
   dates: string[];
   closes: Record<string, number[]>;
   // The closes before the first day tested, which only the rules that look back read
   before?: Record<string, number[]>;
+  // What each company had reported and when, for a ranking that reads accounts
+  accounts?: Record<string, CompanySnapshot[]>;
   // The period asked for, when the prices reach back that far, so it is named as it was asked and not by its first and last trading day
   periodDays?: number;
   benchmark: string;
+  // What each stock gets when they are held in equal parts, and whether the plan is that already
+  equalWeight: number;
+  plain: boolean;
+  // How many variants of the strategy have now been tested, this one among them
+  tried: number;
+  // The latest days of the period, when they were kept out of the test to be looked at later
+  heldBack?: { days: number; from: string };
 };
 
 const about = `Made by Sandworm Stocks for this strategy, on real daily prices of the shares each token follows. The test runs in NautilusTrader, a backtesting engine that follows every rule of the plan day by day as a real account would: each order fills on the next day's price and pays the cost of the trade. It does not model a token drifting from its share, or a pool's depth. Past results don't predict future ones.`;
@@ -69,7 +89,7 @@ D = DATA
 dates, closes, w = D["dates"], D["closes"], D["weights"]
 syms = list(w)
 n = len(dates)
-EVERY = 21
+EVERY = D.get("rebalanceDays") or 21
 # A stretch under a year isn't annualised: three months compounded into a year reads as a promise
 is_short = (date.fromisoformat(dates[-1]) - date.fromisoformat(dates[0])).days < 360
 span_days = D.get("periodDays") or (date.fromisoformat(dates[-1]) - date.fromisoformat(dates[0])).days
@@ -88,6 +108,11 @@ def cov(a, b):
     return sum((x - ma) * (y - mb) for x, y in zip(a, b)) / (len(a) - 1)
 
 ${FOLLOW_EVERY_RULE}
+${EQUAL_PARTS}
+# Each stock's share of the money: as asked, or for rules that split or rank, the average of what each rebalance aimed for
+W = w
+if rules_of("split") or rules_of("pick-top"):
+    W = {s: sum(aim[s] for aim in base_run["aimed"]) / len(base_run["aimed"]) for s in syms}
 bench = [x / closes[D["benchmark"]][0] for x in closes[D["benchmark"]]]
 years = (n - 1) / 252
 
@@ -102,8 +127,8 @@ def drawdowns(series):
     return out
 
 def every_week(series):
-    # Weekly, or further apart on a long test, so a chart never has more points than a report keeps
-    idx = list(range(0, n, max(5, math.ceil(n / 250))))
+    # Weekly, or further apart on a long test, so a chart's printed line stays short enough to be kept whole
+    idx = list(range(0, n, max(5, math.ceil(n / 180))))
     if idx[-1] != n - 1:
         idx.append(n - 1)
     return idx
@@ -194,22 +219,22 @@ const MONTHS_AND_RISK = `
 monthly = [(m, values[month_end[m]] / values[month_end[months[k - 1]]] - 1) for k, m in enumerate(months) if k > 0]
 worst = min(monthly, key=lambda x: x[1])
 r_s = {s: daily(closes[s]) for s in syms}
-r_hold = [sum(w[s] * r_s[s][t] for s in syms) for t in range(n - 1)]
+r_hold = [sum(W[s] * r_s[s][t] for s in syms) for t in range(n - 1)]
 var_hold = cov(r_hold, r_hold)
-contribution = {s: w[s] * cov(r_s[s], r_hold) / var_hold for s in syms}
+contribution = {s: W[s] * cov(r_s[s], r_hold) / var_hold for s in syms}
 rk = {
     "kind": "risk",
     "maxDrawdown": round(min(dd_p), 4),
     "benchMaxDrawdown": round(min(dd_b), 4),
     "worstMonth": {"label": worst[0], "value": round(worst[1], 4)},
     "stops": stops,
-    "risk": [{"symbol": s, "weight": round(w[s], 4), "riskShare": round(contribution[s], 4)} for s in syms],
+    "risk": [{"symbol": s, "weight": round(W[s], 4), "riskShare": round(contribution[s], 4)} for s in syms],
     "alone": [{"symbol": s, "cagr": round((closes[s][-1] / closes[s][0]) ** (1 / years) - 1, 4), "total": round(closes[s][-1] / closes[s][0] - 1, 4), "maxDrawdown": round(min(drawdowns(closes[s])), 4)} for s in syms],
 }
 print(f"The worst month was {worst[0]}: {pct(worst[1])}.")
 print("Where the ups and downs came from (money is how much is in it; risk is its share of the ups and downs):")
 for s in syms:
-    print(f"  {s:<10} money {w[s] * 100:5.1f}%   risk {contribution[s] * 100:5.1f}%")
+    print(f"  {s:<10} money {W[s] * 100:5.1f}%   risk {contribution[s] * 100:5.1f}%")
 print("${RESULT_MARKER}" + json.dumps(rk))
 `;
 
@@ -288,11 +313,11 @@ if STOP:
     print(f"Your loss limit is {STOP * 100:.0f}% below the portfolio's high. The worst fall in the test was {pct(min(dd_p))}, and the stop sold everything {stops} time(s).")
 else:
     print(f"No loss limit was set. The worst fall in the test was {pct(min(dd_p))}.")
-biggest = max(w, key=w.get)
+biggest = max(W, key=W.get)
 if MAX_SHARE:
-    print(f"Your cap is {MAX_SHARE * 100:.0f}% in one stock. The biggest holding is {biggest} at {w[biggest] * 100:.1f}% of the money.")
+    print(f"Your cap is {MAX_SHARE * 100:.0f}% in one stock. The biggest holding is {biggest} at {W[biggest] * 100:.1f}% of the money.")
 else:
-    print(f"The biggest holding is {biggest} at {w[biggest] * 100:.1f}% of the money.")`
+    print(f"The biggest holding is {biggest} at {W[biggest] * 100:.1f}% of the money.")`
   );
 
 const buildPoolsCell = (stocks: NonNullable<NotebookContext["stocks"]>) =>
@@ -309,7 +334,7 @@ const ownCell = createPythonCell(
   `own_return, own_title = ("total", "Its own return") if is_short else ("cagr", "Its own return a year")
 print(f"{'Stock':<10}{'Money in it':>14}{own_title:>24}{'Its own worst fall':>22}")
 for a in rk["alone"]:
-    print(f"{a['symbol']:<10}{w[a['symbol']] * 100:>13.1f}%{pct(a[own_return]):>24}{pct(a['maxDrawdown']):>22}")`
+    print(f"{a['symbol']:<10}{W[a['symbol']] * 100:>13.1f}%{pct(a[own_return]):>24}{pct(a['maxDrawdown']):>22}")`
 );
 
 // The real daily closes of the shares each token follows (Yahoo Finance), the S&P 500 as SPY, and the plan's weights, as the first cell of a
@@ -319,6 +344,7 @@ export function buildPricesCell(inputs: ResearchInputs): NotebookCell {
     dates: inputs.dates,
     closes: inputs.closes,
     before: inputs.before ?? {},
+    accounts: inputs.accounts,
     periodDays: inputs.periodDays,
     weights: inputs.weights,
     stop: inputs.stop,
@@ -326,7 +352,12 @@ export function buildPricesCell(inputs: ResearchInputs): NotebookCell {
     rules: inputs.rules ?? [],
     budget: inputs.budget,
     cost: inputs.cost,
+    rebalanceDays: inputs.rebalanceDays,
     benchmark: inputs.benchmark,
+    equalWeight: inputs.equalWeight,
+    plain: inputs.plain,
+    tried: inputs.tried,
+    heldBack: inputs.heldBack,
   });
   return {
     type: "python",
@@ -404,9 +435,14 @@ export function buildResearchNotebook(
         3
       )
     ),
-    createPythonCell("Buys and sells", TRADES)
+    createPythonCell("Buys and sells", TRADES),
+    createPythonCell("Against equal parts", buildEqualChart(RESULT_MARKER))
   );
-  addPart("checks", buildLimitsCell(inputs, context.maxShare));
+  addPart(
+    "checks",
+    buildLimitsCell(inputs, context.maxShare),
+    createPythonCell("Does it hold up", buildHonestChecks(RESULT_MARKER))
+  );
   addPart(
     "drawdown",
     createPythonCell(
@@ -436,12 +472,23 @@ export function buildResearchNotebook(
           ),
         ])
   );
-  addPart("stocks", ownCell);
+  addPart(
+    "stocks",
+    ownCell,
+    ...(context.scorecard
+      ? [
+          createPythonCell(
+            "The scorecard",
+            buildScorecardCode(context.scorecard)
+          ),
+        ]
+      : [])
+  );
   addPart(
     "sources",
     createMarkdownCell(
       "How the test works",
-      `${about}\n\n**Prices:** daily closes from Yahoo Finance, from ${inputs.dates[0]} to ${inputs.dates.at(-1)}; the S&P 500 is ${inputs.benchmark}.\n\n**What it can't tell you:** nothing here says what will happen next.`
+      `${about}\n\n**Prices:** daily closes from Yahoo Finance, from ${inputs.dates[0]} to ${inputs.dates.at(-1)}; the S&P 500 is ${inputs.benchmark}.\n\n**How it is checked:** the same plan is run again with settings nudged, set against the same stocks in equal parts, read over the latest part of the period on its own and in rising and falling markets, and its lead is set against what luck would give after this many tries.\n\n**What it can't tell you:** nothing here says what will happen next. The stocks on offer were picked knowing how they have done, so their past flatters them.`
     )
   );
 

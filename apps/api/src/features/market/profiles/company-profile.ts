@@ -32,18 +32,26 @@ const NAME_NOISE = new Set([
 const splitWords = (name: string) =>
   name
     .toLowerCase()
+    // "McDonald's" is filed as "MCDONALDS"
+    .replace(/['’]/g, "")
     .replace(/[^a-z0-9 ]+/g, " ")
     .split(/\s+/)
     .filter(word => word && !NAME_NOISE.has(word));
 
 // A ticker is not a company: "ANT" is also a listed stock that has nothing to do with Anthropic. A hit is the company only if its name starts as
 // the token's name does.
-function isSameCompany(tokenName: string, hitName: string, ticker: string) {
+export function isSameCompany(
+  tokenName: string,
+  hitName: string,
+  ticker: string
+) {
   const [first] = splitWords(tokenName);
   const hitWords = splitWords(hitName);
   // A company renamed after its ticker ("General Electric" is now "GE Aerospace") still has the ticker in its name
   return (
     (!!first && hitWords.includes(first)) ||
+    // "The RealReal" is filed as "TheRealReal"
+    hitWords.includes(`the${first}`) ||
     hitWords.includes(ticker.toLowerCase())
   );
 }

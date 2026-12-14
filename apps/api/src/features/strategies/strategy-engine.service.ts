@@ -1,3 +1,4 @@
+import { buildTestPlan } from "@/features/research/test-plan";
 import {
   ConflictException,
   Injectable,
@@ -8,6 +9,7 @@ import {
 } from "@nestjs/common";
 
 import { reportMockData } from "@/_mockdata/reports";
+import { StockDescriptionsService } from "@/features/market/stock-descriptions.service";
 import { StocksService } from "@/features/market/stocks.service";
 import { StrategyQueue } from "@/features/strategies/queue/strategy-queue.service";
 import { YahooService } from "@/infrastructure/datasource/yahoo/yahoo.service";
@@ -19,7 +21,9 @@ import {
 } from "@/features/money/venue-prices";
 import { createLocalPipeline } from "@/features/strategies/design/local-pipeline";
 import { ResearchFailure } from "@/features/research/research-failure";
-import type { GetDailyPrices } from "@/features/research/prices";
+import { shareOf, type GetDailyPrices } from "@/features/research/prices";
+import { CompanyService } from "@/features/company/company.service";
+import type { MarketPast } from "@/features/playbook/read-shares";
 import { getProducer } from "@/features/research/producer.factory";
 import { completeRecord } from "@/features/strategies/lifecycle/complete-record";
 import { StoreConflict } from "@/features/strategies/lifecycle/store-conflict";
@@ -70,6 +74,9 @@ function storeOver(strategies: StrategiesService): StrategyStore {
         throw error;
       }
     },
+    dropUnfinishedRun: (id, startedAt) =>
+      strategies.dropUnfinishedRun(id, startedAt),
+    countFinishedRuns: id => strategies.countFinishedRuns(id),
   };
 }
 
@@ -100,6 +107,9 @@ export class StrategyEngine
   private readonly logger = new Logger(StrategyEngine.name);
   readonly store: StrategyStore;
   readonly steps: StrategyService;
+  private readonly getPrices: GetDailyPrices;
+  // What a ranking reads of each stock: two years of closes covers the longest thing looked back over, and what its company reported
+  readonly past: MarketPast;
   // Our market on the test network, read to plan a trade and to check one that was made
   readonly chain = createStockChain();
   private trashTimer?: NodeJS.Timeout;
@@ -111,21 +121,37 @@ export class StrategyEngine
     private readonly queue: StrategyQueue,
     publisher: NotebookPublisher,
     stocks: StocksService,
-    yahoo: YahooService
+    yahoo: YahooService,
+    company: CompanyService,
+    descriptions: StockDescriptionsService
   ) {
     this.store = storeOver(strategies);
+    this.getPrices = createPriceReader(yahoo);
+    this.past = {
+      closes: symbol => yahoo.getRecentCloses(shareOf(symbol), 2),
+      accounts: symbol => company.readAccounts(shareOf(symbol)),
+    };
     this.steps = createStrategyService({
       store: this.store,
       // The local stand-in until Sandworm's agent designs strategies too
       pipeline: createLocalPipeline(reportMockData[1]!),
       producer: getProducer({
         market: () => stocks.source.getStocks(),
-        getPrices: createPriceReader(yahoo),
+        getPrices: this.getPrices,
+        readAccounts: ticker => company.readAccounts(ticker),
+        score: (symbols, weights) => descriptions.score(symbols, weights),
       }),
       prices: () => stocks.readPrices(),
+      past: this.past,
       market: () => stocks.readMarket(),
       publish: (ownerId, url) => publisher.publishQuietly(ownerId, url),
     });
+  }
+
+  /// What a backtest of this strategy would run with, and why
+  async readTestPlan(ownerId: string, id: string) {
+    const record = await this.steps.getOwned(ownerId, id);
+    return buildTestPlan(record, this.getPrices);
   }
 
   /// The test market's pools of the stocks that wallet strategies among these hold

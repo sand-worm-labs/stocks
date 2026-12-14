@@ -1,9 +1,10 @@
 import { SWAP_FEE_RATE } from "@/features/strategies/trading/trade.constants";
 import { RULE_TYPE } from "@/features/strategies/rules/rules.constants";
-import type { RuleSpec } from "@/features/strategies/rules/spec";
+import { describeRule, type RuleSpec } from "@/features/strategies/rules/spec";
 import {
   describePeriod,
   STANDARD_PERIOD_DAYS,
+  STANDARD_REBALANCE_DAYS,
   type TestSettings,
 } from "./test-settings";
 
@@ -23,24 +24,71 @@ export type TestedRun = {
   lookback: number;
   warmUpDays: number;
   defaultPause: number;
-  slippage: number;
+  standardSlippage: number;
+  // The latest days kept out of the test, when the person asked for that
+  heldBack?: { days: number; from: string };
+  // True when the plan is its stocks in equal parts already, so the market is all it can be set against
+  isPlain?: boolean;
 };
 
 const formatPercent = (fraction: number) => `${Math.round(fraction * 100)}%`;
 
+// A cost is small enough that rounding to a whole percent would lose it
+const formatCost = (fraction: number) =>
+  `${Number((fraction * 100).toFixed(2))}%`;
+
 function describePeriodRow(
-  { periodDays }: TestSettings,
+  { periodDays, endDate }: TestSettings,
   run?: TestedRun
 ): TestedRow {
   const asked = describePeriod(periodDays ?? STANDARD_PERIOD_DAYS);
-  const by = periodDays ? "you" : "standard";
-  if (!run) return { label: "Period", value: asked, by };
+  const by = periodDays || endDate ? "you" : "standard";
+  const until = endDate ? ` up to ${endDate}` : "";
+  if (!run) return { label: "Period", value: `${asked}${until}`, by };
 
   const span = `${run.from} to ${run.to}`;
   const value = run.isShortOfPeriod
     ? `Short of ${asked}, as prices only go back so far: ${span}`
     : `${asked}: ${span}`;
   return { label: "Period", value, by };
+}
+
+// When it rebalances: on the person's buying days when the rules name them, else every so many trading days
+function describeRebalance(
+  rules: RuleSpec[],
+  { rebalanceDays }: TestSettings
+): TestedRow {
+  const hasSchedule = rules.some(rule => rule.type === RULE_TYPE.schedule);
+  if (hasSchedule)
+    return { label: "Buying days", value: "On your schedule", by: "you" };
+  return {
+    label: "Rebalanced",
+    value: `Every ${rebalanceDays ?? STANDARD_REBALANCE_DAYS} trading days`,
+    by: rebalanceDays ? "you" : "standard",
+  };
+}
+
+// How the money is split and which stocks are held, said when a rule says either
+function describeMethods(rules: RuleSpec[], isListingStandard: boolean) {
+  const split = rules.find(rule => rule.type === RULE_TYPE.split);
+  const pick = rules.find(rule => rule.type === RULE_TYPE.pickTop);
+  const rows: TestedRow[] = [];
+  if (split)
+    rows.push({ label: "Split", value: describeRule(split), by: "you" });
+  else if (isListingStandard)
+    rows.push({ label: "Split", value: "Equal parts", by: "standard" });
+  if (pick)
+    rows.push({ label: "Stocks held", value: describeRule(pick), by: "you" });
+  return rows;
+}
+
+// The trading cost is the swap fee, which is what it is, and an allowance for slippage that the person can change
+function describeCost(slippage: number, by: TestedRow["by"]): TestedRow {
+  return {
+    label: "Trading cost",
+    value: `${formatCost(SWAP_FEE_RATE + slippage)} of each trade`,
+    by,
+  };
 }
 
 /// The settings a person has a say in
@@ -51,7 +99,7 @@ export function describeAsked(
 ): TestedRow[] {
   const stop = rules.find(rule => rule.type === RULE_TYPE.portfolioStop);
   const cap = rules.find(rule => rule.type === RULE_TYPE.maxWeight);
-  return [
+  const rows: TestedRow[] = [
     describePeriodRow(settings, run),
     stop
       ? {
@@ -72,6 +120,19 @@ export function describeAsked(
         }
       : { label: "Most in one stock", value: "No limit", by: "standard" },
   ];
+  rows.push(...describeMethods(rules, Boolean(run)));
+  // With no run here to say what the engine did, only what was asked for is listed
+  if (run) return rows;
+  const { rebalanceDays, slippage, holdBack } = settings;
+  if (holdBack)
+    rows.push({
+      label: "Unseen",
+      value: "The latest part of the period, not looked at",
+      by: "you",
+    });
+  if (rebalanceDays) rows.push(describeRebalance(rules, settings));
+  if (slippage !== undefined) rows.push(describeCost(slippage, "you"));
+  return rows;
 }
 
 function describeWarmUp({ lookback, warmUpDays }: TestedRun): TestedRow[] {
@@ -83,36 +144,45 @@ function describeWarmUp({ lookback, warmUpDays }: TestedRun): TestedRow[] {
   return [{ label: "Warm-up", value, by: "standard" }];
 }
 
+function describeUnseen({ heldBack }: TestedRun): TestedRow[] {
+  if (!heldBack) return [];
+  const value = `The latest ${heldBack.days} trading days, from ${heldBack.from}, not looked at`;
+  return [{ label: "Unseen", value, by: "you" }];
+}
+
 /// Everything a run made here was given, the person's choices first
 export function describeRun(
   rules: RuleSpec[],
-  settings: TestSettings | undefined,
+  settings: TestSettings = {},
   run: TestedRun
 ): TestedRow[] {
   const stop = rules.find(rule => rule.type === RULE_TYPE.portfolioStop);
-  const schedule = rules.find(rule => rule.type === RULE_TYPE.schedule);
-  const cost = ((SWAP_FEE_RATE + run.slippage) * 100).toFixed(1);
+  const { slippage } = settings;
   const pause: TestedRow[] = stop
     ? [
         {
           label: "After the loss limit",
           value: `Waits ${stop.pause ?? run.defaultPause} trading days before buying again`,
-          by: "standard",
+          by: stop.pause ? "you" : "standard",
         },
       ]
     : [];
   return [
     ...describeAsked(rules, settings, run),
     ...pause,
-    schedule
-      ? { label: "Buying days", value: "On your schedule", by: "you" }
-      : {
-          label: "Rebalanced",
-          value: "Every 21 trading days",
-          by: "standard",
-        },
-    { label: "Trading cost", value: `${cost}% of each trade`, by: "standard" },
-    { label: "Compared with", value: "The S&P 500 (SPY)", by: "standard" },
+    describeRebalance(rules, settings),
+    describeCost(
+      slippage ?? run.standardSlippage,
+      slippage === undefined ? "standard" : "you"
+    ),
+    {
+      label: "Compared with",
+      value: run.isPlain
+        ? "The S&P 500 (SPY)"
+        : "The S&P 500 (SPY) and the same stocks in equal parts",
+      by: "standard",
+    },
+    ...describeUnseen(run),
     ...describeWarmUp(run),
   ];
 }

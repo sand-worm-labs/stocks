@@ -2,6 +2,7 @@ import type { Address, Hex } from "viem";
 
 import { positionsOf } from "@/features/money/ledger";
 import { marketSymbol } from "@/features/money/venue-prices";
+import { hasMethod } from "@/features/playbook/shares";
 import { fill } from "@/features/strategies/lifecycle/strategy-lifecycle";
 import { RULE_TYPE } from "@/features/strategies/rules/rules.constants";
 import type { RuleSpec } from "@/features/strategies/rules/spec";
@@ -79,6 +80,11 @@ function checkCap(cap: number, stockCount: number) {
 
 // The limits and stops the contract has had since its first version
 export function vaultRules(rules: RuleSpec[], stockCount: number) {
+  // A vault is made with equal parts and never ranks, so it can't hold to these
+  if (hasMethod(rules))
+    refuse(
+      "A vault buys its stocks in equal parts, so it can't follow a split or a ranking. Remove that rule and try again"
+    );
   const caps = rulesOf(rules, RULE_TYPE.maxWeight).map(({ limit }) => limit);
   const cap = least(caps) ?? 1;
   checkCap(cap, stockCount);

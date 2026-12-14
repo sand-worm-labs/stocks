@@ -265,6 +265,7 @@ export const TEXT = {
         "This sells what has drifted past its band or its cap and spends what that frees on what is under its target.",
       overCapRow: "Over its cap",
       outOfBandRow: "Drifted past its band",
+      rulesRow: "Follows",
       sellsRow: "Sells",
       buysRow: "Buys",
       feesRow: "Fees",

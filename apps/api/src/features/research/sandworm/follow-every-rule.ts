@@ -1,7 +1,11 @@
 // Every rule of a strategy, followed day by day in NautilusTrader (installed in Sandworm's notebooks): orders, fills and each trade's cost as a
 // real account sees them, with the whole portfolio in view before each order. It is the test: there is no other. It reads the variables the test
-// cell sets before it, and its condition readings work as features/strategies/language/indicators.ts does.
+// cell sets before it, and its condition readings work as features/strategies/language/indicators.ts does. The test can be run again with
+// other rules, settings or a later start, which is how the checks on it are made.
+import { METHOD_SHARES } from "./method-cells";
+
 export const FOLLOW_EVERY_RULE = `
+${METHOD_SHARES}
 # Every rule of the strategy, followed day by day in NautilusTrader: orders, fills and fees as a real account sees them, with the
 # whole portfolio in view before each order.
 
@@ -69,25 +73,22 @@ def holds(c, at):
         return False
     return left > right if c["op"] == ">" else left < right
 
-def buy_day(at):
-    sched = rule("schedule")
+def buy_day(at, sched, spacing, first):
     if not sched:
-        return at % EVERY == 0
+        return (at - first) % spacing == 0
     from datetime import date
     day = date.fromisoformat(dates[at])
     seen_before = at > 0 and date.fromisoformat(dates[at - 1])
     every, interval = sched["every"], sched.get("interval", 1)
-    def first_on_or_after(key):
-        return at == 0 or key(day) != key(seen_before)
     if every == "day":
         ok = True
     elif every == "week":
         ok = day.isoweekday() in sched["weekdays"]
     elif every in ("month", "quarter"):
-        ok = day.day >= sched["day"] and (at == 0 or seen_before.day < sched["day"] or seen_before.month != day.month)
+        ok = day.day >= sched["day"] and (at == first or seen_before.day < sched["day"] or seen_before.month != day.month)
         ok = ok and (every == "month" or day.month % 3 == 1)
     else:
-        ok = (day.month, day.day) >= (sched["month"], sched["day"]) and (at == 0 or (seen_before.month, seen_before.day) < (sched["month"], sched["day"]) or seen_before.year != day.year)
+        ok = (day.month, day.day) >= (sched["month"], sched["day"]) and (at == first or (seen_before.month, seen_before.day) < (sched["month"], sched["day"]) or seen_before.year != day.year)
     if ok and interval > 1:
         start = date.fromisoformat(sched["from"])
         gap = {"day": (day - start).days, "week": (day - start).days // 7, "month": (day.year - start.year) * 12 + day.month - start.month,
@@ -95,7 +96,18 @@ def buy_day(at):
         ok = gap % interval == 0
     return ok
 
-def simulate_rules():
+# The test itself. Given nothing it is the plan as asked; the checks on it give other rules, shares, costs, spacing or a later first day.
+def simulate_rules(rules=None, base=None, spacing=None, cost=None, first=0):
+    rules = RULES if rules is None else rules
+    base = w if base is None else base
+    spacing = spacing or EVERY
+    cost = D["cost"] if cost is None else cost
+    def rules_of(kind):
+        return [r for r in rules if r["type"] == kind]
+    def rule(kind):
+        found = rules_of(kind)
+        return found[0] if found else None
+    from bisect import bisect_left
     from decimal import Decimal
     from datetime import datetime, timezone
     from nautilus_trader.backtest.engine import BacktestEngine, BacktestEngineConfig
@@ -114,25 +126,27 @@ def simulate_rules():
     engine = BacktestEngine(BacktestEngineConfig(logging=LoggingConfig(bypass_logging=True)))
     engine.add_venue(venue=venue, oms_type=OmsType.NETTING, account_type=AccountType.CASH, base_currency=USD,
                      starting_balances=[Money(CAPITAL, USD)])
-    ns = lambda at: int(datetime.fromisoformat(dates[at]).replace(hour=21, tzinfo=timezone.utc).timestamp() * 1e9)
+    times = [int(datetime.fromisoformat(d).replace(hour=21, tzinfo=timezone.utc).timestamp() * 1e9) for d in dates]
+    day_of = {t: i for i, t in enumerate(times)}
     ids, bar_types = {}, {}
     for s in syms:
         iid = InstrumentId(Symbol(s), venue)
         engine.add_instrument(Equity(instrument_id=iid, raw_symbol=Symbol(s), currency=USD, price_precision=4,
                                      price_increment=Price.from_str("0.0001"), lot_size=Quantity.from_int(1),
-                                     ts_event=0, ts_init=0, maker_fee=Decimal(str(D["cost"])), taker_fee=Decimal(str(D["cost"]))))
+                                     ts_event=0, ts_init=0, maker_fee=Decimal(str(cost)), taker_fee=Decimal(str(cost))))
         bt = BarType.from_str(f"{s}.SIM-1-DAY-LAST-EXTERNAL")
-        engine.add_data([Bar(bt, Price(c, 4), Price(c, 4), Price(c, 4), Price(c, 4), Quantity.from_int(10**9), ns(t), ns(t))
-                         for t, c in enumerate(closes[s])])
+        engine.add_data([Bar(bt, Price(c, 4), Price(c, 4), Price(c, 4), Price(c, 4), Quantity.from_int(10**9), times[t], times[t])
+                         for t, c in enumerate(closes[s]) if t >= first])
         ids[s], bar_types[s] = iid, bt
 
-    stop, cap = rule("portfolio-stop"), rule("max-weight")
+    stop = rule("portfolio-stop")
     fired = {}
     def fire(kind):
         fired[kind] = fired.get(kind, 0) + 1
     # Each fill as NautilusTrader reports it: the day, the stock, whether it bought, and its value
     out, fills, state = [], [], {"high": CAPITAL, "paused": 0, "stops": 0, "peak": {}, "since": {}, "done": False, "topup": False}
-    target = {s: min(w[s], cap["limit"]) if cap else w[s] for s in syms}
+    # What each rebalance aimed for
+    aimed = []
 
     class Rules(Strategy):
         def on_start(self):
@@ -162,12 +176,12 @@ def simulate_rules():
         def on_bar(self, bar):
             self.seen[bar.ts_event] = self.seen.get(bar.ts_event, 0) + 1
             if self.seen[bar.ts_event] == len(syms):
-                at = next(i for i in range(len(dates)) if ns(i) == bar.ts_event)
+                at = day_of[bar.ts_event]
                 self.day(at)
                 out.append(self.value(at) / CAPITAL)
 
         def on_order_filled(self, event):
-            at = next((i for i in range(len(dates)) if ns(i) >= event.ts_event), len(dates) - 1)
+            at = min(bisect_left(times, event.ts_event), len(dates) - 1)
             fills.append((at, event.instrument_id.symbol.value, event.order_side == OrderSide.BUY, float(event.last_qty) * float(event.last_px)))
 
         def day(self, at):
@@ -226,8 +240,9 @@ def simulate_rules():
                         fire("sell-on-fall")
                         self.sell(s, at, r.get("share", 1.0))
                         break
-            if buy_day(at) or state["topup"]:
-                state["topup"] = buy_day(at)
+            is_buy_day = buy_day(at, rule("schedule"), spacing, first)
+            if is_buy_day or state["topup"]:
+                state["topup"] = is_buy_day
                 self.rebalance(at, self.value(at))
 
         def rebalance(self, at, value):
@@ -236,6 +251,9 @@ def simulate_rules():
                     fire("condition")
                     return
             min_hold = rule("min-hold")
+            # Worked out from the closes up to today only, so a ranking never sees what came after
+            target = method_shares({s: history[s][:at + WARM + 1] for s in syms}, rules, base, D.get("accounts"), dates[at])
+            aimed.append(target)
             wanted = {s: value * target[s] / closes[s][at] - self.qty(s) for s in syms}
             for s, change in wanted.items():
                 if change < 0 and not (min_hold and at - state["since"].get(s, at) < min_hold["days"]):
@@ -265,18 +283,19 @@ def simulate_rules():
                     if spend > room:
                         spend = room
                         fire("max-invested")
-                shares = math.floor(min(spend, self.cash / (1 + D["cost"])) / closes[s][at])
-                self.cash -= shares * closes[s][at] * (1 + D["cost"])
+                shares = math.floor(min(spend, self.cash / (1 + cost)) / closes[s][at])
+                self.cash -= shares * closes[s][at] * (1 + cost)
                 self.trade(s, shares, at)
 
     engine.add_strategy(Rules())
     engine.run()
     engine.dispose()
-    if len(out) < n:
-        raise RuntimeError(f"the test stopped on {dates[len(out)]}")
-    return out, state["stops"], fired, fills
+    if len(out) < n - first:
+        raise RuntimeError(f"the test stopped on {dates[first + len(out)]}")
+    return {"values": out, "stops": state["stops"], "fired": fired, "fills": fills, "aimed": aimed}
 
-values, stops, fired, fills = simulate_rules()
+base_run = simulate_rules()
+values, stops, fired, fills = (base_run[key] for key in ("values", "stops", "fired", "fills"))
 print(f"Every rule was followed day by day in NautilusTrader: {len(fills)} fills, each paying its cost.")
 for kind, count in sorted(fired.items()):
     print(f"  {kind}: acted {count} time(s)")

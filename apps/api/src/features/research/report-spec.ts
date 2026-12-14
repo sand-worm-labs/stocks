@@ -103,17 +103,40 @@ const describeOutline = () =>
 // The instructions a researcher is given with the person's own words, so the report comes back in the shape the app shows. They are
 // written for an agent (Sandworm's, or one driving it) and are what makes its notebooks print what the report needs. The researcher does
 // the sums; it doesn't decide what the report says.
+// The settings beyond the period that the person chose, each as an order to whoever runs the test
+function describeChosen({ rebalanceDays, slippage, holdBack }: TestSettings) {
+  const rebalance = [
+    ...(holdBack
+      ? [
+          "Leave the latest 30% of the period out of the test altogether: don't fetch or look at it.",
+        ]
+      : []),
+    ...(rebalanceDays
+      ? [`Rebalance every ${rebalanceDays} trading days.`]
+      : []),
+  ];
+  if (slippage === undefined) return rebalance;
+  const allowance = Number((slippage * 100).toFixed(2));
+  return [
+    ...rebalance,
+    `Allow ${allowance}% for slippage on every trade, on top of the swap fee.`,
+  ];
+}
+
 export function reportInstructions(
   priorities: Priority[],
   kpis: KpiId[],
-  { periodDays }: TestSettings = {}
+  settings: TestSettings = {}
 ) {
+  const { periodDays, endDate } = settings;
   const period = describePeriod(periodDays ?? STANDARD_PERIOD_DAYS);
+  const until = endDate ? ` up to ${endDate}` : "";
   const cares = priorities.length
     ? priorities.map(priority => READS[priority]).join("; ")
     : "how it did against the market";
   return [
-    `Report structure. Test the plan on the last ${period} of real daily prices against the S&P 500 (SPY), after trading costs and with the rules' stop.`,
+    `Report structure. Test the plan on the last ${period} of real daily prices${until} against the S&P 500 (SPY), after trading costs and with the rules' stop.`,
+    ...describeChosen(settings),
     "Test with only what the rules say. When they set no loss limit, say none was set and never assume one.",
     `The person cares about: ${cares}. Lead with these four numbers: ${kpis.join(", ")}.`,
     "One notebook for the test, and only one: get it with `open_strategy_notebook` (kind backtest), which puts it in the strategy's folder, and never make one yourself. The notebook is the report with its working shown, so lay it out as the report is.",
@@ -123,5 +146,6 @@ export function reportInstructions(
     "Tell the person what you are doing as you work, with `log_research`: each cell you write or run, and a line on what you found. They follow it from the strategy's own chat, as they can in Sandworm.",
     "When you submit the research, pass `blocks`: for each part, the id of its heading cell, so the report can link to it. Leave a part out if you don't have its block id.",
     "Say plainly when a stock has no price history. Never promise a return; give what history shows and how wide the spread was.",
+    "Check the result against the same stocks held in equal parts, over the latest part of the period on its own, and with settings nudged, and say in your checks what didn't survive. Only a test the app runs is rated holds up, weak or can't tell, so don't use those words as your verdict.",
   ].join("\n");
 }

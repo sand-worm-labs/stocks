@@ -30,11 +30,14 @@ const FIELDS: Record<RuleInput["type"], Field[]> = {
   [RULE_TYPE.sellBy]: ["date"],
   [RULE_TYPE.sellWhen]: ["condition"],
   [RULE_TYPE.sellOnFall]: ["fall", "days"],
+  [RULE_TYPE.split]: ["by"],
+  [RULE_TYPE.pickTop]: ["by", "count"],
 };
 
 // What a type uses when it is there, and does without when it isn't
 const OPTIONAL: Partial<Record<RuleInput["type"], Field[]>> = {
   [RULE_TYPE.sellOnFall]: ["share"],
+  [RULE_TYPE.pickTop]: ["weights"],
 };
 
 // What a schedule is missing for how often it says it buys
@@ -88,6 +91,12 @@ function isRepeatedRule(kept: RuleInput, added: RuleInput) {
   return true;
 }
 
+// A split is by how much the stocks swing; the other ways of ranking them are for picking
+function findSplitProblem({ type, by }: RuleInput) {
+  if (type !== RULE_TYPE.split || by === "volatility") return undefined;
+  return "A split rule is by volatility only.";
+}
+
 /** What is wrong with a rule as written, said so the model can fix it, or nothing when it is right */
 export function findRuleProblem(rule: RuleInput, taken: RuleInput[]) {
   const { type } = rule;
@@ -101,7 +110,7 @@ export function findRuleProblem(rule: RuleInput, taken: RuleInput[]) {
   if (rule.condition && !conditionSchema.safeParse(rule.condition).success) {
     return "That condition isn't in the shape the condition field describes.";
   }
-  return findFractionProblem(rule);
+  return findSplitProblem(rule) ?? findFractionProblem(rule);
 }
 
 function cleanSchedule({

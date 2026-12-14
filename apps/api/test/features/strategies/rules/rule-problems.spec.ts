@@ -34,6 +34,12 @@ describe("a rule that can't mean what it says", () => {
     expect(problem(rule)).toBeDefined();
   });
 
+  it("is a ranking that would hold every stock", () => {
+    expect(problem({ type: "pick-top", by: "momentum", count: 1 })).toContain(
+      "would hold them all"
+    );
+  });
+
   it("is let be when it was there before", () => {
     expect(problem({ type: "sell-by", date: "2026-01-01" })).toBeUndefined();
   });

@@ -37,6 +37,15 @@ describe("how far back the rules read", () => {
     expect(lookbackOf([])).toBe(0);
   });
 
+  it("covers what a ranking or a split reads", () => {
+    const pick = (by: "momentum" | "trend" | "volatility") =>
+      lookbackOf([{ type: "pick-top", by, count: 1 }]);
+    expect(pick("momentum")).toBe(252);
+    expect(pick("trend")).toBe(199);
+    expect(pick("volatility")).toBe(63);
+    expect(lookbackOf([{ type: "split", by: "volatility" }])).toBe(63);
+  });
+
   it("asks for enough years to cover the period and that", () => {
     expect(yearsToFetch(90, 0)).toBe(1);
     expect(yearsToFetch(1095, 0)).toBe(3);
@@ -61,5 +70,22 @@ describe("the days a test runs on", () => {
     expect(window.dates).toHaveLength(100);
     expect(window.warmUpDays).toBe(0);
     expect(window.isShortOfPeriod).toBe(true);
+  });
+});
+
+describe("a test that ends in the past", () => {
+  it("has nothing after its end, and counts its period back from there", () => {
+    const window = cutToPeriod(prices(400), 90, 20, "2025-07-19");
+    expect(window.dates.at(-1)).toBe("2025-07-19");
+    expect(window.closes.NVDA?.at(-1)).toBe(199);
+    expect(window.dates).toHaveLength(91);
+    expect(window.before.NVDA).toHaveLength(20);
+  });
+
+  it("asks for the years since its end as well", () => {
+    const endDate = new Date(Date.now() - 730 * 86_400_000)
+      .toISOString()
+      .slice(0, 10);
+    expect(yearsToFetch(365, 0, endDate)).toBe(4);
   });
 });

@@ -12,7 +12,9 @@ import {
 } from "react";
 import { toast } from "sonner";
 
+import { BacktestDialog } from "@/components/Backtest/BacktestDialog";
 import { StrategyNotebook } from "@/components/Notebook/StrategyNotebook";
+import { Scorecard } from "@/components/Playbook/Scorecard";
 import { StockList } from "@/components/Research/StockList";
 
 import { RESEARCH_EVENT } from "@/constants/research";
@@ -26,7 +28,6 @@ import { OPEN_BUY_EVENT } from "@/constants/trade";
 import { useIdeaCoverage } from "@/hooks/use-idea-coverage";
 import { useResearchThread } from "@/hooks/use-research-thread";
 import {
-  confirmRules,
   finishResearch,
   getErrorMessage,
   skipResearch,
@@ -127,6 +128,7 @@ export function ModelWorkspace({
     setPhase(stage ?? "rules");
   }
   const [confirming, setConfirming] = useState(false);
+  const [isChoosingTest, setIsChoosingTest] = useState(false);
   const [skipping, setSkipping] = useState(false);
   const [isStopped, setStopped] = useState(false);
   // Buying without a backtest opens the buy window once the page has the orders it planned
@@ -156,25 +158,19 @@ export function ModelWorkspace({
     setPhase("ready");
   }, [id, real, router]);
 
-  // Asked for by name: the rules are confirmed and the backtest starts. The page is asked for again so it has the result when it is shown.
-  const confirm = async () => {
-    if (phase !== "rules" || confirming) return;
-    setConfirming(true);
-    try {
-      if (real) {
-        await confirmRules(id);
-        router.refresh();
-        // So the page that watches for finished research starts looking now
-        window.dispatchEvent(new Event(RESEARCH_EVENT));
-      }
-      setPhase("researching");
-    } catch (error) {
-      toast.error("Couldn't confirm the rules", {
-        description: getErrorMessage(error),
-      });
-    } finally {
-      setConfirming(false);
-    }
+  // Asked for by name: what it will be tested with is shown first. An example has nothing to choose, so it just goes on.
+  const askForBacktest = () => {
+    if (real) return setIsChoosingTest(true);
+    setPhase("researching");
+  };
+
+  // The page is asked for again so it has the result when it is shown. A strategy that was ready follows the page's own answer, so the
+  // run before is never taken for this one.
+  const handleBacktestStarted = () => {
+    if (phase === "rules") setPhase("researching");
+    router.refresh();
+    // So the page that watches for finished research starts looking now
+    window.dispatchEvent(new Event(RESEARCH_EVENT));
   };
 
   // The other way on from the rules: buy what they describe, with nothing researched, in the same window as after a backtest
@@ -263,6 +259,8 @@ export function ModelWorkspace({
   const progress =
     phase === "rules" ? null : real && run?.mode === "waiting" ? (
       <ResearchWaiting
+        // Each run is watched afresh
+        key={run.startedAt}
         id={id}
         running={phase === "researching"}
         runner={run.runner}
@@ -274,6 +272,7 @@ export function ModelWorkspace({
       />
     ) : (
       <ResearchProgress
+        key={run?.startedAt}
         running={phase === "researching"}
         startedAt={run?.startedAt}
         readyAt={run?.readyAt}
@@ -349,6 +348,14 @@ export function ModelWorkspace({
 
   return (
     <DraftFlowProvider value={{ skip, busy: skipping }}>
+      {real && (
+        <BacktestDialog
+          id={id}
+          isOpen={isChoosingTest}
+          onOpenChange={setIsChoosingTest}
+          onStarted={handleBacktestStarted}
+        />
+      )}
       <NotebookLayout
         heading={
           <DraftHeading
@@ -367,7 +374,7 @@ export function ModelWorkspace({
             phase={phase}
             confirm={{
               label: BACKTEST_LABEL,
-              onConfirm: confirm,
+              onConfirm: askForBacktest,
               isBusy: confirming,
               isBlocked: !hasStocks || !hasBudget,
             }}
@@ -434,7 +441,12 @@ export function ModelWorkspace({
               {
                 ...STUDIO_SECTION.stocks,
                 content: symbols.length ? (
-                  <StockList symbols={symbols} />
+                  <>
+                    <StockList symbols={symbols} />
+                    <div className="mt-4">
+                      <Scorecard symbols={symbols} />
+                    </div>
+                  </>
                 ) : (
                   <p className="text-ink-400 py-10 text-center text-sm">
                     No stocks yet. Say what to invest in.

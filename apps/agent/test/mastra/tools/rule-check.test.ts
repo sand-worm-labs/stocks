@@ -35,6 +35,8 @@ const RULES: RuleInput[] = [
   { type: "sell-by", date: "2027-03-31" },
   { type: "sell-when", condition: isAbove("AAPLc", 100) },
   { type: "sell-on-fall", fall: 0.1, days: 15, share: 0.5 },
+  { type: "split", by: "volatility" },
+  { type: "pick-top", by: "momentum", count: 3 },
 ];
 
 describe("what is wrong with a rule the model writes", () => {

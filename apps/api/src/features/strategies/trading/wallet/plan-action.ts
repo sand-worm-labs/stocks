@@ -1,3 +1,4 @@
+import type { MarketPast } from "@/features/playbook/read-shares";
 import type { StockChain } from "@/infrastructure/chain/stock-market";
 import { TRADE_ACTION } from "@/features/money/trade.constants";
 import type { StrategyService } from "@/features/strategies/lifecycle/strategy-lifecycle";
@@ -13,7 +14,8 @@ export function planWalletAction(
   id: string,
   request: PlanRequest,
   now?: Date,
-  listed?: ListStocks
+  listed?: ListStocks,
+  past?: MarketPast
 ) {
   if (request.action === TRADE_ACTION.rebalance)
     return planRebalanceTrade(
@@ -23,7 +25,8 @@ export function planWalletAction(
       id,
       request,
       now,
-      listed
+      listed,
+      past
     );
   return planTrade(service, chain, ownerId, id, request, now, listed);
 }

@@ -82,6 +82,29 @@ export const ruleInputSchema = z.object({
     .describe(
       "A fraction. For buy-dip, how far below its high; for sell-on-fall, how far below the price the days ago."
     ),
+  by: z
+    .enum(["momentum", "trend", "volatility", "quality", "value", "score"])
+    .optional()
+    .describe(
+      "Only for pick-top (momentum: 12-month return; trend: furthest above the 200-day average; volatility: calmest; quality: most gross profit for its assets; value: most earnings for its price; score: highest on the scorecard, its price, business and value together) and split (volatility)."
+    ),
+  count: z
+    .number()
+    .int()
+    .min(1)
+    .max(12)
+    .optional()
+    .describe("Only for pick-top: how many stocks to hold, fewer than chosen."),
+  weights: z
+    .object({
+      price: z.number().int().min(0).max(2).optional(),
+      business: z.number().int().min(0).max(2).optional(),
+      value: z.number().int().min(0).max(2).optional(),
+    })
+    .optional()
+    .describe(
+      "Only for pick-top by score, and only when the person said what matters more to them: 0 leaves a part out, 2 counts it twice over."
+    ),
   days: z
     .number()
     .int()

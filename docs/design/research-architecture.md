@@ -67,10 +67,20 @@ stopped. The person's Sandworm login is kept sealed and renewed when it runs out
 refused before the rules are locked.
 
 **What it tests:** the plan's weights and every rule, day by day in NautilusTrader, with each trade's cost (swap fee and slippage).
+A split or a ranking is worked out at each rebalance from the closes up to that day (`method-cells.ts`, the same sums as
+`features/playbook`, held together by a test).
+
+**Whether it holds up:** the same stocks in equal parts, the latest 30% of the days on their own, the run again with each setting
+nudged, rising, falling and flat stretches, and a bar against luck that rises with the number of runs already made (`honest-cells.ts`).
+The notebook prints the numbers; `evidence.ts` rates them *holds up*, *weak* or *can't tell*, and that rating is the verdict.
+A ranking by company accounts is given each company's figures with the day each was filed (`features/company`).
 
 **What it says:** a report opens with *Tested with*: each setting and whether the person chose it (`tested-with.ts`). A loss limit is
-never assumed. A test under a year is read over the test, not as a yearly rate, and gets no verdict. The period is the one setting of
-the test that can be asked for, as `periodDays` on `POST /strategies/:id/confirm` and on the `confirm_rules` tool.
+never assumed. A test under a year is read over the test, not as a yearly rate, and gets no verdict.
+
+**What can be chosen:** the period, the end date, how often it rebalances and the slippage (`test-settings.ts`), on `confirm` for
+the first run and `rerun` after it; the loss limit and the most in one stock are rules. `GET /strategies/:id/test-plan` says what a run
+would use and why.
 
 **What it doesn't:** the strategy tree, a token drifting from its share, or a pool's depth. Stocks that aren't listed yet are left out and said so.
 
@@ -94,4 +104,4 @@ The template producer has not been tested end to end here with a real Sandworm l
 
 ## Known gaps
 
-- Another period can't be tested once the rules are confirmed.
+- A second run adds no "ready" activity, so no notification says it has finished.

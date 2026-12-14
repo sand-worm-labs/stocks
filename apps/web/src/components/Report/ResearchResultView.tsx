@@ -7,8 +7,10 @@ import type { ResearchResult } from "@/lib/research/result";
 import { FullResearchButton } from "./FullResearchButton";
 import { Lines } from "./Lines";
 import { ChecksCard } from "./result/ChecksCard";
+import { EvidenceCard } from "./result/EvidenceCard";
 import { ResultHeader } from "./result/ResultHeader";
 import { ResultMetrics } from "./result/ResultMetrics";
+import { ScorecardCard } from "./result/ScorecardCard";
 import {
   type Icon,
   ResultSection,
@@ -100,8 +102,10 @@ export function ResearchResultView({
     notebook,
     blocks,
     dataNote,
-    // A report kept before this was written has none
+    // A report kept before these were written has neither
     testedWith = [],
+    evidence,
+    scorecard,
   } = result;
   // Where in the notebook each part of the report is worked out
   const readUrl = notebook.publicUrl ?? notebook.url;
@@ -109,6 +113,11 @@ export function ResearchResultView({
   const growth = charts.find(({ kind }) => kind === "growth");
   const drop = charts.find(({ kind }) => kind === "drop");
   const [strategy, bench] = growth?.series ?? [];
+  // A test with rules of its own draws a third line: its stocks with no rules
+  const equalPartsTip =
+    (growth?.series.length ?? 0) > 2
+      ? " The third line is the same stocks in equal parts, with none of your rules."
+      : "";
   const points =
     strategy && bench
       ? strategy.points.map(({ label, value }, i) => ({
@@ -127,6 +136,10 @@ export function ResearchResultView({
         <ResultHeader {...result} answerLink={openPart("answer")} />
       )}
       <FullResearchButton notebook={notebook} />
+
+      {hasAnswer && evidence && (
+        <EvidenceCard evidence={evidence} link={openPart("checks")} />
+      )}
 
       {testedWith.length > 0 && <TestedWithCard rows={testedWith} />}
 
@@ -151,7 +164,7 @@ export function ResearchResultView({
           chart={growth}
           section="growth"
           link={openPart("growth")}
-          tip="What 1 USDC put in on the first day would have grown to, next to the same money in the S&P 500. The further apart the lines, the bigger the difference."
+          tip={`What 1 USDC put in on the first day would have grown to, next to the same money in the S&P 500. The further apart the lines, the bigger the difference.${equalPartsTip}`}
         />
       )}
       {hasBacktest && drop && (
@@ -184,6 +197,9 @@ export function ResearchResultView({
 
       {hasAnswer && tradability && (
         <TradabilityCard tradability={tradability} link={openPart("buyable")} />
+      )}
+      {hasAnswer && scorecard && (
+        <ScorecardCard scorecard={scorecard} link={openPart("stocks")} />
       )}
       {hasAnswer && selection.length > 0 && (
         <SelectionCard selection={selection} link={openPart("stocks")} />

@@ -1,3 +1,4 @@
+import { DEFAULT_WEIGHTS } from "@/features/scorecard/score";
 import { execFileSync } from "node:child_process";
 
 import { researchResultSchema } from "@/features/research/research-result";
@@ -92,6 +93,11 @@ function runPython(plan: ReturnType<typeof buildResearchNotebook>) {
           unknown
         > & { kind: string }
     );
+}
+
+// The lines it printed, by what each is of
+function printedByKind(plan: ReturnType<typeof buildResearchNotebook>) {
+  return Object.fromEntries(runPython(plan).map(line => [line.kind, line]));
 }
 
 const hasNautilus = (() => {
@@ -268,7 +274,7 @@ describeWithNautilus("the notebooks' own test, run in python", () => {
   it("prints a backtest and a risk result that add up", async () => {
     const { inputs } = await buildInputs(record, getPrices);
     // One notebook, run from top to bottom in one go as Sandworm runs it: the backtest and its chart, then the risk and its chart
-    const [backtest, growth, drawdown, risk] = runPython(
+    const { backtest, growth, drawdown, risk } = printedByKind(
       buildResearchNotebook(inputs)
     );
 
@@ -356,7 +362,7 @@ describeWithNautilus("the notebooks' own test, run in python", () => {
       research: { startedAt: "", settings: { periodDays: 90 } },
     } as unknown as StrategyRecord;
     const { inputs } = await buildInputs(asked, getPrices);
-    const [backtest, growth] = runPython(buildResearchNotebook(inputs));
+    const { backtest, growth } = printedByKind(buildResearchNotebook(inputs));
 
     expect(backtest).toMatchObject({ isShort: true, days: 90 });
     // With no earlier prices the average wouldn't exist for 100 days, and the money would never leave cash
@@ -374,11 +380,194 @@ describeWithNautilus("the notebooks' own test, run in python", () => {
         ),
       ])
     );
-    const [, , , risk] = runPython(
+    const { risk } = printedByKind(
       buildResearchNotebook({ ...inputs, closes: crash })
     );
     expect(risk).toMatchObject({ kind: "risk", stops: 1 });
   });
+
+  it("sets the plan against the same stocks in equal parts, and nudges each setting", async () => {
+    const { inputs } = await buildInputs(record, getPrices);
+    const lines = printedByKind(buildResearchNotebook(inputs));
+
+    expect(lines.equal!.values).toHaveLength(
+      (lines.growth!.idx as number[]).length
+    );
+    expect(lines.evidence).toMatchObject({
+      plain: false,
+      days: 400,
+      heldBack: null,
+      tried: 1,
+      latest: { days: 119 },
+    });
+    const nudged = (lines.evidence!.nudges as { id: string }[]).map(
+      ({ id }) => id
+    );
+    expect(nudged).toEqual([
+      "start-21",
+      "start-63",
+      "rebalance-sooner",
+      "rebalance-later",
+      "cost-doubled",
+      "limits-tighter",
+      "limits-looser",
+    ]);
+    // Every line has to be short enough for Sandworm to keep whole
+    for (const line of Object.values(lines))
+      expect(JSON.stringify(line).length).toBeLessThan(4000);
+  });
+
+  it("sets a plan that is equal parts already against the market alone", async () => {
+    const plain = { ...record, rules: [] } as StrategyRecord;
+    const { inputs } = await buildInputs(plain, getPrices);
+    const lines = printedByKind(buildResearchNotebook(inputs));
+    expect(lines.equal).toBeUndefined();
+    expect(lines.evidence).toMatchObject({ plain: true, equal: null });
+  });
+
+  it("asks more of a lead the more variants were tried", async () => {
+    const { inputs } = await buildInputs(record, getPrices, [], 20);
+    const { evidence } = printedByKind(buildResearchNotebook(inputs));
+    // One try needs 1.64, twenty need 2.81
+    expect(evidence).toMatchObject({ tried: 20, bar: 2.81 });
+  });
+
+  it("keeps the latest days out of the notebook altogether when asked to", async () => {
+    const asked = {
+      ...record,
+      research: { startedAt: "", settings: { holdBack: true } },
+    } as unknown as StrategyRecord;
+    const { inputs, testedWith } = await buildInputs(asked, getPrices);
+    const all = days(400);
+
+    expect(inputs.dates.at(-1)).toBe(all[279]);
+    for (const series of Object.values(inputs.closes))
+      expect(series).toHaveLength(280);
+    expect(testedWith).toContainEqual({
+      label: "Unseen",
+      value: `The latest 120 trading days, from ${all[280]}, not looked at`,
+      by: "you",
+    });
+    const { evidence } = printedByKind(buildResearchNotebook(inputs));
+    expect(evidence).toMatchObject({
+      latest: null,
+      heldBack: { days: 120, from: all[280] },
+    });
+  });
+
+  // NVDA leads for the first half and falls in the second; TSLA does the opposite
+  const turning = async () => ({
+    dates: days(700),
+    closes: {
+      NVDA: Array.from({ length: 700 }, (_, i) =>
+        i < 450 ? 100 * 1.004 ** i : 100 * 1.004 ** 450 * 0.996 ** (i - 450)
+      ),
+      TSLA: Array.from({ length: 700 }, (_, i) =>
+        i < 450 ? 100 * 0.999 ** i : 100 * 0.999 ** 450 * 1.004 ** (i - 450)
+      ),
+      SPY: rising(700, 0.0002),
+    },
+  });
+
+  it("ranks at each rebalance from the prices up to then, and holds only the best", async () => {
+    const ranked = {
+      ...record,
+      rules: [{ type: "pick-top", by: "momentum", count: 1 }],
+      strategy: {
+        root: {
+          type: "group",
+          weighting: "equal",
+          children: [
+            { node: { type: "asset", symbol: "NVDAc" } },
+            { node: { type: "asset", symbol: "TSLAc" } },
+          ],
+        },
+      },
+      research: { startedAt: "", settings: { periodDays: 365 } },
+    } as unknown as StrategyRecord;
+    const { inputs } = await buildInputs(ranked, turning);
+    expect(inputs.weights).toEqual({ NVDA: 0.5, TSLA: 0.5 });
+    const { backtest, risk } = printedByKind(buildResearchNotebook(inputs));
+
+    // Had it known the turn, or held both, it would look quite different: it holds the leader of the time, then moves to the new one
+    const held = risk!.risk as { symbol: string; weight: number }[];
+    for (const { weight } of held) expect(weight).toBeGreaterThan(0.15);
+    expect(held.reduce((sum, { weight }) => sum + weight, 0)).toBeCloseTo(1, 1);
+    expect(backtest!.total as number).not.toBeUndefined();
+  });
+});
+
+describe("a plan ranked by company accounts", () => {
+  const ranked = {
+    ...record,
+    rules: [{ type: "pick-top", by: "quality", count: 1 }],
+    strategy: {
+      root: {
+        type: "group",
+        weighting: "equal",
+        children: [
+          { node: { type: "asset", symbol: "NVDAc" } },
+          { node: { type: "asset", symbol: "TSLAc" } },
+        ],
+      },
+    },
+    research: { startedAt: "", settings: { periodDays: 365 } },
+  } as unknown as StrategyRecord;
+  // TSLA is the better business until NVDA files a better quarter part of the way through
+  const filed = (day: string, end: string, quality: number) => ({
+    filed: day,
+    end,
+    quality,
+  });
+  const readAccounts = async (ticker: string) => {
+    const usual = ticker === "NVDA" ? 0.4 : 0.5;
+    return [
+      filed("2024-01-05", "2023-12-31", usual),
+      filed("2024-05-01", "2024-03-31", usual),
+      filed("2024-08-01", "2024-06-30", usual),
+      filed("2024-11-01", "2024-09-30", ticker === "NVDA" ? 0.9 : 0.5),
+    ];
+  };
+
+  it("is given what each company had filed, and by when", async () => {
+    const { inputs } = await buildInputs(
+      ranked,
+      getPrices,
+      [],
+      1,
+      readAccounts
+    );
+
+    expect(Object.keys(inputs.accounts!)).toEqual(["NVDA", "TSLA"]);
+  });
+
+  it("isn't tested when the accounts can't be had, rather than holding everything", async () => {
+    await expect(buildInputs(ranked, getPrices)).rejects.toThrow(
+      "company accounts"
+    );
+  });
+
+  (hasNautilus ? it : it.skip)(
+    "is followed by the test from the filings of each date",
+    async () => {
+      const { inputs } = await buildInputs(
+        ranked,
+        getPrices,
+        [],
+        1,
+        readAccounts
+      );
+      const { backtest, risk } = printedByKind(buildResearchNotebook(inputs));
+
+      const held = risk!.risk as { symbol: string; weight: number }[];
+      const weightOf = (symbol: string) =>
+        held.find(one => one.symbol === symbol)!.weight;
+      // One at a time, and each of them for part of the period
+      expect(weightOf("NVDA")).toBeGreaterThan(0.15);
+      expect(weightOf("TSLA")).toBeGreaterThan(0.15);
+      expect(backtest!.total as number).toBeGreaterThan(0);
+    }
+  );
 });
 
 // A Sandworm that makes notebooks, takes their cells, and "prints" what each notebook is told to
@@ -501,6 +690,70 @@ describe("the Sandworm producer", () => {
       )
     ).toBe(true);
     expect(result.charts[1]?.mark?.value).toBe(-20);
+  });
+
+  const scored = {
+    symbol: "NVDAc",
+    name: "NVIDIA's",
+    scorecard: { score: 72, parts: { price: 27, business: 95 } },
+    figures: { momentum: -0.19, quality: 0.62 },
+  };
+  const printed = {
+    n1: line(backtest) + line(growth) + line(risk) + line(drawdown),
+  };
+
+  it("keeps how the stocks marked that day with the report", async () => {
+    const result = await createSandwormProducer({
+      baseUrl: "https://x/api",
+      getPrices,
+      score: async () => [scored],
+      client: () => fakeSandworm(printed),
+    }).run!(record, { sandwormToken: "t" });
+
+    expect(researchResultSchema.safeParse(result).success).toBe(true);
+    expect(result.scorecard?.stocks).toEqual([
+      {
+        symbol: "NVDAc",
+        name: "NVIDIA's",
+        score: 72,
+        parts: { price: 27, business: 95 },
+      },
+    ]);
+  });
+
+  it("stands without marks when they can't be had", async () => {
+    const result = await createSandwormProducer({
+      baseUrl: "https://x/api",
+      getPrices,
+      score: async () => {
+        throw new Error("no sources");
+      },
+      client: () => fakeSandworm(printed),
+    }).run!(record, { sandwormToken: "t" });
+
+    expect(result.scorecard).toBeUndefined();
+  });
+
+  it("shows the working of the marks in the notebook", async () => {
+    const { inputs } = await buildInputs(record, getPrices);
+    const plan = buildResearchNotebook(inputs, {
+      scorecard: {
+        asOf: "2026-12-14",
+        weights: DEFAULT_WEIGHTS,
+        stocks: [scored],
+      },
+    });
+    const cell = plan.cells.find(({ title }) => title === "The scorecard")!;
+
+    const shown = execFileSync(
+      "python3",
+      ["-I", "-c", `import json\n${cell.content}`],
+      { encoding: "utf8" }
+    );
+
+    expect(shown).toContain("NVDAc: 72 out of 100");
+    expect(shown).toContain("momentum");
+    expect(shown).toContain("parts: price 27, business 95");
   });
 
   it("leads with the numbers the person's words point to, each with what it means", async () => {

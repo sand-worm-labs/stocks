@@ -57,6 +57,13 @@ function isAboutNothing(rule: RuleSpec) {
   );
 }
 
+// Holding all of them is holding no ranking
+function findCountProblem(rule: RuleSpec, held: string[]) {
+  if (rule.type !== RULE_TYPE.pickTop || !held.length) return undefined;
+  if (rule.count < held.length) return undefined;
+  return `It has ${held.length} stocks, so holding the best ${rule.count} would hold them all. Pick fewer`;
+}
+
 function findStockProblem(rule: RuleSpec, held: string[]) {
   // A strategy that has no stocks yet can't be checked against them
   if (!held.length) return undefined;
@@ -82,7 +89,9 @@ export function findRulesProblem(
     if (isAboutNothing(rule))
       return "That condition compares something with itself, so it says nothing";
     const problem =
-      findDateProblem(rule, today) ?? findStockProblem(rule, held);
+      findDateProblem(rule, today) ??
+      findCountProblem(rule, held) ??
+      findStockProblem(rule, held);
     if (problem) return problem;
   }
   return undefined;

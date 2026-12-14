@@ -88,6 +88,9 @@ const RULE_SENTENCES: Record<string, (rule: Args) => string> = {
   [RULE_TYPE.minHold]: rule => `hold at least ${readNumber(rule.days)} days`,
   [RULE_TYPE.sellBy]: rule => `sell by ${readString(rule.date)}`,
   [RULE_TYPE.sellOnFall]: describeSellOnFall,
+  [RULE_TYPE.split]: () => "put less in what swings more",
+  [RULE_TYPE.pickTop]: rule =>
+    `hold the ${readNumber(rule.count)} best by ${readString(rule.by)}`,
   [RULE_TYPE.schedule]: rule =>
     `buy only on set days (every ${readString(rule.every)})`,
 };
@@ -191,6 +194,7 @@ const SENTENCES: Record<string, (args: Args, result: Result) => string> = {
   get_market: () => "Looked at the stocks the idea can use",
   list_research_requests: () => "Looked for research that is waiting",
   check_research: () => "Checked how the research is going",
+  get_test_plan: () => "Read what a backtest would run with",
   compare_revision: () => "Compared the new version with the first",
   list_versions: () => "Read every version of it",
   list_backtests: () => "Read every backtest it has run",
@@ -205,6 +209,7 @@ const SENTENCES: Record<string, (args: Args, result: Result) => string> = {
     return theme ? `Listed the stocks for ${theme}` : "Listed the stocks";
   },
   get_stock: args => `Looked at ${readString(args.symbol) || "a stock"}`,
+  measure_stocks: () => "Looked at how the stocks have behaved",
   get_market_summary: () => "Looked at what the market holds",
   create_strategy: describeCreation,
   rename_strategy: args => `Renamed it to ${quoteText(readString(args.name))}`,
@@ -224,6 +229,8 @@ const SENTENCES: Record<string, (args: Args, result: Result) => string> = {
     return `Set up ${action === "sell" ? "a sale" : "a buy"} to confirm`;
   },
   retry_research: () => "Started the research again",
+  rerun_backtest: () => "Started the backtest again",
+  keep_earlier_backtest: () => "Went back to the earlier backtest",
   open_strategy_notebook: args =>
     `Opened the ${readString(args.kind)} notebook`,
   add_to_research: () => "Added to the research notebook",

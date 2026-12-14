@@ -35,7 +35,7 @@ type DraftActionsProps = {
 };
 
 // What to do next with a strategy being made. Review and trade is always the main button, in the same place, as trading is what moves
-// money; Run backtest sits beside it, outlined, while the rules are set.
+// money; Run backtest sits beside it, outlined, while the rules are set and again once it is ready, as it can be run with other settings.
 export function DraftActions({
   isReal,
   phase,
@@ -45,7 +45,7 @@ export function DraftActions({
 }: DraftActionsProps) {
   return (
     <>
-      {phase === "rules" && (
+      {(phase === "rules" || (phase === "ready" && isReal)) && (
         <button
           type="button"
           onClick={confirm.onConfirm}

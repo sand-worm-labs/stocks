@@ -322,6 +322,44 @@ const url = process.env.TEST_DATABASE_URL;
       expect(kept.research?.settings).toEqual({ periodDays: 90 });
     });
 
+    it("says what a backtest would run with, then runs it again with other settings", async () => {
+      stubEnv("RESEARCH_PRODUCER", "standin");
+      const id = await create();
+      const readPlan = async () => {
+        const response = await call("GET", `/strategies/${id}/test-plan`, {
+          session: mine,
+        });
+        return response.json();
+      };
+      const post = (step: string, body?: object) =>
+        call("POST", `/strategies/${id}/${step}`, { session: mine, body });
+
+      expect(await readPlan()).toMatchObject({ mode: "first", settings: {} });
+      const tooSoon = await post("rerun");
+      expect(tooSoon.statusCode).toBe(409);
+
+      await post("confirm", { periodDays: 90 });
+      const { StrategyEngine } =
+        await import("@/features/strategies/strategy-engine.service");
+      const { steps } = app.get(StrategyEngine);
+      // The stand-in's run is over when its time is up, which the test doesn't wait for
+      const record = await steps.getOwned(ME, id);
+      await app.get(StrategyEngine).store.save({
+        ...record,
+        stage: "ready",
+      });
+
+      const again = await post("rerun", { rebalanceDays: 63 });
+      expect(again.json()).toEqual({ stage: "researching" });
+      expect((await steps.getOwned(ME, id)).research?.settings).toEqual({
+        rebalanceDays: 63,
+      });
+      const unknown = await post("rerun", { split: "momentum" });
+      expect(unknown.statusCode).toBe(400);
+      const nothingStopped = await post("keep-earlier");
+      expect(nothingStopped.statusCode).toBe(409);
+    });
+
     it("is not found by anyone else", async () => {
       const id = await create();
       const response = await call("GET", `/strategies/${id}`, {
@@ -1108,6 +1146,34 @@ const url = process.env.TEST_DATABASE_URL;
       expect(
         (await call("GET", "/markets/summary", { session: mine })).json()
       ).toHaveProperty("categories");
+    });
+
+    it("measures only stocks on offer, and lists the methods there are even with no prices", async () => {
+      const [first] = (
+        await call("GET", "/markets/stocks", { session: mine })
+      ).json<{ symbol: string }[]>();
+      const measured = (
+        await call("GET", `/markets/measures?symbols=${first!.symbol},NOPE`, {
+          session: mine,
+        })
+      ).json<{
+        stocks: { symbol: string }[];
+        methods: { id: string }[];
+        note: string;
+      }>();
+
+      expect(measured.stocks.map(({ symbol }) => symbol)).toEqual([
+        first!.symbol,
+      ]);
+      expect(measured.methods.map(({ id }) => id)).toContain("momentum");
+      expect(measured.methods.map(({ id }) => id)).toContain("quality");
+      // Nothing is set up to read filings or news here, and it says so rather than "nothing found"
+      expect(measured.stocks[0]).toMatchObject({
+        warnings: [],
+        isFilingsChecked: false,
+        isNewsChecked: false,
+      });
+      expect(measured.note).toContain("not what comes next");
     });
 
     it("gives a chat pass for the person asking", async () => {

@@ -62,3 +62,9 @@ export type SearchHit = {
   sector?: string;
   industry?: string;
 };
+
+// A share split, and how many shares each one became
+export type Split = { date: string; ratio: number };
+
+// One headline as a source gave it: what it says, where to read it and the day it appeared
+export type Headline = { title: string; url: string; date: string };

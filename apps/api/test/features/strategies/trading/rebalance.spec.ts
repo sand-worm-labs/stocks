@@ -148,6 +148,63 @@ describe("planning a rebalance", () => {
   });
 });
 
+describe("a rebalance by rules that split or rank", () => {
+  // A strategy of A and B, holding A, whose ranking now picks B
+  const ranked = () => {
+    const record = strategy({ A: 100 }, 0, undefined, { A: 100 });
+    return {
+      ...record,
+      rules: [{ type: "pick-top", by: "momentum", count: 1 }],
+      strategy: {
+        ...record.strategy,
+        root: {
+          type: "group",
+          weighting: "equal",
+          children: [
+            { node: { type: "asset", symbol: "A" } },
+            { node: { type: "asset", symbol: "B" } },
+          ],
+        },
+      },
+    } as unknown as StrategyRecord;
+  };
+
+  it("sells what the ranking dropped and buys what it now picks, held or not", () => {
+    const plan = planRebalance(
+      ranked(),
+      priced({ A: 1, B: 1 }),
+      new Map([["B", 1]])
+    );
+
+    expect(plan.trades.map(({ symbol, side }) => [symbol, side])).toEqual([
+      ["A", "sell"],
+      ["B", "buy"],
+    ]);
+    expect(plan.after.find(one => one.symbol === "B")!.weight).toBeGreaterThan(
+      0.99
+    );
+  });
+
+  it("sells a dropped stock even when it is within the band", () => {
+    const record = strategy({ A: 3, B: 97 }, 0, undefined, { A: 3, B: 97 });
+    const held = {
+      ...record,
+      strategy: ranked().strategy,
+    } as StrategyRecord;
+    const plan = planRebalance(
+      held,
+      priced({ A: 1, B: 1 }),
+      new Map([["B", 1]])
+    );
+    expect(plan.trades[0]).toMatchObject({ symbol: "A", side: "sell" });
+  });
+
+  it("keeps to the plan made at research when there are no shares to go by", () => {
+    const plan = planRebalance(ranked(), priced({ A: 1, B: 1 }));
+    expect(plan.isNeeded).toBe(false);
+  });
+});
+
 describe("the ledger lines of a rebalance", () => {
   it("take a sale's fee off what comes in and add a purchase's to what goes out, so cash and stocks come to what the plan said", () => {
     const record = strategy({ A: 40, B: 20, C: 20, D: 20 }, 0, undefined, {

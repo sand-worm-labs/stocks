@@ -141,7 +141,47 @@ export const researchResultSchema = z.object({
         by: z.enum(["you", "standard"]),
       })
     )
-    .max(10)
+    .max(12)
+    .optional(),
+  // Whether the result holds up, and the checks that say so. Written by the API from the run's own numbers.
+  evidence: z
+    .object({
+      rating: z.enum(["holds-up", "weak", "cant-tell"]),
+      checks: z
+        .array(
+          z.object({
+            label: createTextSchema(60),
+            passed: z.enum(["yes", "no", "unknown"]),
+            text: createTextSchema(300),
+          })
+        )
+        .max(6),
+      // How it did in rising, falling and flat markets
+      periods: createTextSchema(300).optional(),
+      caveat: createTextSchema(300),
+    })
+    .optional(),
+  // How each stock marked on the scorecard the day the test was run. Written by the API.
+  scorecard: z
+    .object({
+      asOf: createTextSchema(10),
+      stocks: z
+        .array(
+          z.object({
+            symbol: createTextSchema(20),
+            name: createTextSchema(60).optional(),
+            score: z.number().min(0).max(100).optional(),
+            parts: z.object({
+              price: z.number().optional(),
+              business: z.number().optional(),
+              value: z.number().optional(),
+              insiders: z.number().optional(),
+              news: z.number().optional(),
+            }),
+          })
+        )
+        .max(12),
+    })
     .optional(),
   // True when the numbers are made up for a test, so the page can say so
   isExample: z.boolean().default(false),

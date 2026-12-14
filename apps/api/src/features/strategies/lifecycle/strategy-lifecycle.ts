@@ -50,6 +50,13 @@ import type {
 import { createBlankDesign } from "@/features/strategies/design/blank-design";
 import { buildBuyOrders } from "@/features/strategies/design/buy-orders";
 import {
+  readBuyShares,
+  readTargetShares,
+  NO_PAST,
+  type MarketPast,
+} from "@/features/playbook/read-shares";
+import { hasMethod } from "@/features/playbook/shares";
+import {
   buildPlainBuyDesign,
   readPlainBuy,
 } from "@/features/strategies/design/plain-buy";
@@ -58,6 +65,7 @@ import type {
   Funding,
   LedgerLine,
   StrategyEvent,
+  ResearchRun,
   StrategyRecord,
   StrategyStore,
 } from "@/features/strategies/types/strategy-record";
@@ -170,6 +178,8 @@ export type ProduceContext = {
     sandworm: NotebookMaker,
     strategy: StrategyRecord
   ) => Promise<Notebook>;
+  // How many variants of this strategy have been tested, this one among them: the more tried, the more a lead has to show
+  tried?: number;
   // Told by the producer as it goes, so the person can watch the run and open each notebook when it exists
   progress?: (steps: AgentStep[]) => Promise<void>;
 };
@@ -194,6 +204,8 @@ type Dependencies = {
   producer?: Producer;
   // Today's price of each stock, by symbol. Money is moved at these, not at what the browser shows.
   prices?: () => Promise<Record<string, number>>;
+  // Each stock's past closes and company accounts, for the rules that split or rank by them
+  past?: MarketPast;
   // Read when the agent needs to see the market, so the service doesn't fetch it for steps that don't
   market: () => Promise<Market>;
   // Makes a notebook readable by anyone with its link, and gives that link. It never throws: research doesn't fail for want of one.
@@ -213,11 +225,27 @@ export function createStrategyService({
   pipeline,
   producer,
   prices = async () => ({}),
+  past = NO_PAST,
   market,
   publish = async () => undefined,
   now = () => new Date(),
   random = () => Math.random().toString(36).slice(2, 6),
 }: Dependencies) {
+  // What buying a strategy would buy: each stock's share by its rules. Refused when they need past prices that can't be had, rather than
+  // buying something other than what they say.
+  async function buildOrders(design: Design, stocks: Market) {
+    const symbols = listSymbols(design.strategy.root).filter(symbol =>
+      stocks.stocks.some(stock => stock.symbol === symbol && stock.price)
+    );
+    const shares = await readBuyShares(symbols, design.rules, past);
+    if (!shares)
+      throw new StrategyError(
+        "The past prices or company accounts your rules read can't be reached. Try again in a moment",
+        503
+      );
+    return buildBuyOrders(design, stocks, shares);
+  }
+
   // A strategy that isn't theirs is not found, the same as one that doesn't exist
   async function getOwned(ownerId: string, id: string) {
     const record = await store.get(id);
@@ -284,6 +312,40 @@ export function createStrategyService({
   const isBeingLookedOver = (record: StrategyRecord) =>
     record.status === "draft" && record.stage === "rules";
 
+  // A backtest that has finished can be run again with other settings, until the strategy trades
+  const canRunAgain = (record: StrategyRecord) =>
+    record.status === "draft" &&
+    record.stage === "ready" &&
+    Boolean(record.research);
+
+  // Rules that name the buying days leave no rebalancing to choose, and a setting that would do nothing is never taken
+  function checkSettings(record: StrategyRecord, settings?: TestSettings) {
+    const hasSchedule = record.rules.some(
+      rule => rule.type === RULE_TYPE.schedule
+    );
+    if (hasSchedule && settings?.rebalanceDays)
+      throw new StrategyError(
+        "Its rules say when to buy, so there is no rebalancing to set",
+        400
+      );
+  }
+
+  // A run as it begins: waited for when someone really does it, timed by the stand-in when nothing is connected
+  function beginRun(settings?: TestSettings): ResearchRun {
+    const startedAt = now();
+    const run = { startedAt: startedAt.toISOString(), settings };
+    if (producer)
+      return { ...run, mode: "waiting", runner: producer.runner ?? "sandworm" };
+    const readyAt = new Date(startedAt.getTime() + RESEARCH_MS).toISOString();
+    return { ...run, mode: "timed", readyAt };
+  }
+
+  // A run that hasn't finished gives way to the earlier one of the same rules, so those rules keep their result
+  const dropUnfinishedRun = async (record: StrategyRecord) => {
+    if (!isResearching(record) || !record.research) return false;
+    return store.dropUnfinishedRun(record.id, record.research.startedAt);
+  };
+
   // Still being looked over, or made ready to buy without being researched
   const isUnresearched = (record: StrategyRecord) =>
     isBeingLookedOver(record) ||
@@ -323,6 +385,7 @@ export function createStrategyService({
     if (isBeingLookedOver(record)) return save(changed);
     // Saving the same rules again must not cost the person their research
     if (isDeepStrictEqual(rules, record.rules)) return record;
+    await dropUnfinishedRun(record);
     return save(withoutResearch(changed));
   }
 
@@ -392,6 +455,9 @@ export function createStrategyService({
       const testedWith = runStartedAt
         ? result.testedWith
         : describeAsked(record.rules, record.research?.settings);
+      // The same for the evidence: a rating is only ever one this server worked out from its own run
+      const evidence = runStartedAt ? result.evidence : undefined;
+      const scorecard = runStartedAt ? result.scorecard : undefined;
       return finish({
         ...record,
         name,
@@ -401,6 +467,8 @@ export function createStrategyService({
           result: {
             ...result,
             testedWith,
+            evidence,
+            scorecard,
             notebook: { ...result.notebook, publicUrl },
           },
           error: undefined,
@@ -713,7 +781,8 @@ export function createStrategyService({
     // What putting a trading strategy back inside its band and its cap would trade, and the approval that applying it needs. Nothing is traded.
     async previewRebalance(ownerId: string, id: string) {
       const record = await getTestnetStrategy(ownerId, id);
-      const plan = planRebalance(record, await quoteOf());
+      const shares = await readTargetShares(record, past);
+      const plan = planRebalance(record, await quoteOf(), shares);
       const trades = plan.trades.map(({ symbol, side }) => `${side}:${symbol}`);
       const approval = plan.isNeeded
         ? await signApproval({
@@ -735,7 +804,8 @@ export function createStrategyService({
       approval: string | undefined
     ) {
       const record = await getTestnetStrategy(ownerId, id);
-      const plan = planRebalance(record, await quoteOf());
+      const shares = await readTargetShares(record, past);
+      const plan = planRebalance(record, await quoteOf(), shares);
       const trades = plan.trades.map(({ symbol, side }) => `${side}:${symbol}`);
       await checkApproval(approval, {
         ownerId,
@@ -1072,7 +1142,9 @@ export function createStrategyService({
       const isSameResearch =
         isDeepStrictEqual(focused.strategy, record.strategy) &&
         isDeepStrictEqual(focused.rules, record.rules);
-      return save(isSameResearch ? focused : withoutResearch(focused));
+      if (isSameResearch) return save(focused);
+      await dropUnfinishedRun(record);
+      return save(withoutResearch(focused));
     },
 
     // One rule set for a strategy that hasn't traded: added, or put in place of the one it says again. The others are left as they are.
@@ -1127,7 +1199,8 @@ export function createStrategyService({
         : record;
       if (!budgeted.rules.some(rule => rule.type === RULE_TYPE.budget))
         throw new StrategyError("Say how much to put in", 400);
-      const orders = buildBuyOrders(budgeted, await market());
+      const stocks = await market();
+      const orders = await buildOrders(budgeted, stocks);
       if (!orders.length)
         throw new StrategyError(
           "It has no stocks that can be bought right now",
@@ -1163,30 +1236,75 @@ export function createStrategyService({
           "It has no stocks. Start again with an idea that says what to invest in",
           400
         );
+      checkSettings(record, settings);
       // The stand-in still makes the orders a trade would place; the findings come from the producer when there is one
-      const research = await pipeline.research(record, await market());
-      const startedAt = now();
+      const stocks = await market();
+      const research = await pipeline.research(record, stocks);
+      // Its orders are in equal parts, so rules that split or rank replace them
+      const orders = hasMethod(record.rules)
+        ? await buildOrders(record, stocks)
+        : research.orders;
       return save({
         ...record,
         stage: "researching",
         report: research.report,
-        orders: research.orders,
-        research: producer
-          ? {
-              startedAt: startedAt.toISOString(),
-              mode: "waiting",
-              runner: producer.runner ?? "sandworm",
-              settings,
-            }
-          : {
-              startedAt: startedAt.toISOString(),
-              readyAt: new Date(
-                startedAt.getTime() + RESEARCH_MS
-              ).toISOString(),
-              mode: "timed",
-              settings,
-            },
+        orders,
+        research: beginRun(settings),
         events: appendEvent(record, "researching"),
+      });
+    },
+
+    // The same rules tested again with other settings: a new run beside the earlier ones, with the report and the stocks left as they are.
+    // What is left out of `settings` is the standard, not what the run before had.
+    async rerunBacktest(
+      ownerId: string,
+      id: string,
+      context: ProduceContext = {},
+      settings?: TestSettings
+    ) {
+      const record = await getOwned(ownerId, id);
+      if (
+        producer?.needsSandworm &&
+        !context.sandwormToken &&
+        !context.submittedByAgent
+      )
+        throw new StrategyError(
+          "Connect Sandworm again, then run it again",
+          401
+        );
+      if (!canRunAgain(record))
+        throw new StrategyError(
+          "Only a strategy with a finished backtest that isn't trading yet can run it again",
+          409
+        );
+      checkSettings(record, settings);
+      return save({
+        ...record,
+        stage: "researching",
+        research: beginRun(settings),
+        events: appendEvent(record, "researching"),
+      });
+    },
+
+    // A run that stopped is set aside, and the strategy goes back to the result it had before it
+    async keepEarlierResult(ownerId: string, id: string) {
+      return retryFromFreshRead(async () => {
+        const record = await getOwned(ownerId, id);
+        const run = record.research;
+        // An earlier run already showing under "researching" is what an interrupted try of this leaves behind
+        const isLeftBehind = Boolean(run?.result);
+        if (!isResearching(record) || !(run?.error || isLeftBehind))
+          throw new StrategyError(
+            "There is no stopped backtest to set aside",
+            409
+          );
+        if (run?.error && !(await dropUnfinishedRun(record)))
+          throw new StrategyError(
+            "It has no earlier result to go back to. Try the backtest again",
+            409
+          );
+        const earlier = await getOwned(ownerId, id);
+        return save({ ...earlier, stage: "ready" });
       });
     },
 
@@ -1236,10 +1354,16 @@ export function createStrategyService({
         }
       };
       try {
+        const finished = await store.countFinishedRuns(id);
+        const tried = finished + 1;
         await completeResearch(
           ownerId,
           id,
-          await producer.run(record, { ...context, progress: saveProgress }),
+          await producer.run(record, {
+            ...context,
+            tried,
+            progress: saveProgress,
+          }),
           startedAt
         );
       } catch (error) {

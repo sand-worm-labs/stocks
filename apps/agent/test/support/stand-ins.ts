@@ -7,8 +7,14 @@ import { z } from "zod";
 // The model and the Stocks MCP, stood in for, so a whole message can be answered with nothing paid for and nothing outside
 
 export type ModelCall = {
+  // The model asked for, as OpenRouter names it
+  model: string;
   system: string;
+  // What the person, or a lead handing work over, said in this run
+  prompt: string;
   tools: string[];
+  // "none" once the model may call no more tools
+  toolChoice?: unknown;
   // What the tools have answered so far in this run, oldest first
   results: string[];
 };
@@ -23,8 +29,10 @@ export type Script = (call: ModelCall) => ModelTurn;
 
 type Message = { role: string; content: unknown };
 type Request = {
+  model: string;
   messages: Message[];
   tools?: { function: { name: string } }[];
+  tool_choice?: unknown;
   stream?: boolean;
 };
 
@@ -37,13 +45,24 @@ async function bodyOf(request: IncomingMessage): Promise<Request> {
   return JSON.parse(Buffer.concat(chunks).toString()) as Request;
 }
 
-function callOf({ messages, tools = [] }: Request): ModelCall {
-  const system = messages.filter(({ role }) => role === "system");
-  const results = messages.filter(({ role }) => role === "tool");
+const textsOf = (messages: Message[], role: string) =>
+  messages
+    .filter(message => message.role === role)
+    .map(({ content }) => textOf(content));
+
+function callOf({
+  model,
+  messages,
+  tools = [],
+  tool_choice,
+}: Request): ModelCall {
   return {
-    system: system.map(({ content }) => textOf(content)).join("\n"),
+    model,
+    system: textsOf(messages, "system").join("\n"),
+    prompt: textsOf(messages, "user").join("\n"),
     tools: tools.map(each => each.function.name),
-    results: results.map(({ content }) => textOf(content)),
+    toolChoice: tool_choice,
+    results: textsOf(messages, "tool"),
   };
 }
 

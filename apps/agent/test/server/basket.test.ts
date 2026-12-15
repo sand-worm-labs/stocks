@@ -66,8 +66,8 @@ async function ask(body: object) {
     mcpUrl: `${outside}/mcp`,
     sandwormApiUrl: outside,
     modelUrl: `${outside}/v1`,
-    maxSteps: 4,
-    maxSeconds: 10,
+    legworkModel: "test/legwork",
+    maxTokens: 100_000,
     logLevel: "error",
   };
   const agent = await listen(createServer(createHandler(config)));

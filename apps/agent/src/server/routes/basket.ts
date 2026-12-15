@@ -13,7 +13,13 @@ import {
 import { NotSignedIn, whoOwns } from "../../lib/identity";
 import { describeError, logger } from "../../lib/log";
 import { draftBasket } from "../../mastra/agents/basket-agent";
-import { credentialsOf, readJson, send, stopWhenGone } from "../request";
+import {
+  CLIENT_GONE,
+  credentialsOf,
+  readJson,
+  send,
+  stopWhenGone,
+} from "../request";
 
 const log = logger("basket-route");
 
@@ -39,7 +45,7 @@ export async function handleBasket(
     return send(response, 400, { error: MESSAGES.badBasketRequest });
   }
 
-  const { signal, done } = stopWhenGone(response, config);
+  const signal = stopWhenGone(response);
   try {
     // Asked before the model is, so nothing is paid for with a token that has run out
     const ownerId = await whoOwns(config.apiUrl, credentials.token);
@@ -58,14 +64,12 @@ export async function handleBasket(
       return send(response, 401, { error: MESSAGES.signInAgain });
     }
     if (signal.aborted) {
-      return send(response, 504, { error: MESSAGES.tookTooLong });
+      return send(response, CLIENT_GONE, { error: MESSAGES.stopped });
     }
     log.error("The basket could not be chosen", {
       requestId,
       ...describeError(error),
     });
     send(response, 500, { error: MESSAGES.wentWrong });
-  } finally {
-    done();
   }
 }

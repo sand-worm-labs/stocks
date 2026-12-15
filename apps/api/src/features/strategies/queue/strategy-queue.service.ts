@@ -73,6 +73,8 @@ export class StrategyQueue {
     work: (stop: AbortSignal) => Promise<T>
   ) {
     const limitMs = QUEUE_LIMIT_MS[kind];
+    if (!limitMs) return work(run.signal);
+
     let timer: NodeJS.Timeout | undefined;
     const tooLong = new Promise<never>((_, reject) => {
       timer = setTimeout(() => {

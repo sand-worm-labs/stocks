@@ -63,7 +63,7 @@ export async function handleDesign(
   }
 
   const emit = streamTo(response);
-  const { signal, done } = stopWhenGone(response, config);
+  const signal = stopWhenGone(response);
   const run = {
     requestId,
     ownerId,
@@ -75,11 +75,10 @@ export async function handleDesign(
   try {
     await runDesign(config, run, emit, signal);
   } catch (error) {
-    const message = signal.aborted ? MESSAGES.tookTooLong : MESSAGES.wentWrong;
+    const message = signal.aborted ? MESSAGES.stopped : MESSAGES.wentWrong;
     log.warn("The design stopped", { requestId, ...describeError(error) });
     emit({ type: "error", message });
   } finally {
-    done();
     response.end();
   }
 }

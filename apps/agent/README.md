@@ -26,7 +26,7 @@ With `SANDWORM_MCP_URL` set on the API (`https://mcp.sandwormlab.xyz/mcp`), the 
 
 ## Research
 
-A research request runs as fixed steps (`src/mastra/workflows`, the loop of Mastra's Deep Search template): plan the searches, search, judge what came back, and search again for what is missing, at most three rounds. With an Exa key the first round also runs Exa's Deep Search (about 1.2 cents). It answers with a summary and key points and lists every source. Python is only for a backtest, or when asked for. Findings go in a Sandworm notebook. Research only reports: it never trades because of what it found.
+A research request is led by the chat agent with Mastra sub-agents (`src/mastra/agents/research-team.ts`): it splits the question into parts and hands each to a researcher, all at once; hands their notes to a checker, which lists what is missing; sends researchers after that; then hands every note to a writer. The design agent hands its idea to a researcher the same way. With an Exa key a researcher can also run Exa's Deep Search (about 1.2 cents). It answers with a summary and key points and lists every source. Python is only for a backtest, or when asked for. Findings go in a Sandworm notebook. Research only reports: it never trades because of what it found.
 
 - **Search and page reading** are Decodo's, and only those two of its tools are given to the model.
 - **`browser_read`** opens one page in a real browser, for a page plain reading gets nothing from. It never clicks or types, and each read has its own browser.
@@ -41,7 +41,8 @@ A research request runs as fixed steps (`src/mastra/workflows`, the loop of Mast
 | `OPENROUTER_API_KEY` | A shared key for the model. A person's own key, which the API sends when it has `OPENROUTER_MANAGEMENT_KEY`, is used instead | none |
 | `SANDWORM_API_URL` | Sandworm's API, which the model is run through (its `/model-proxy`). It holds each person's OpenRouter key, spending limit and model, so this app holds no key | none, required |
 | `MODEL_URL` | Where the model is reached instead, for a test | Sandworm's proxy |
-| `AGENT_MAX_STEPS` / `AGENT_MAX_SECONDS` | Limits on one message | 40 / 270 |
+| `LEGWORK_MODEL` | The cheaper model the researchers and the checker run on. The person's own pick does the notebook research and the write-up | `anthropic/claude-haiku-5.5` |
+| `AGENT_MAX_TOKENS` | The only limit on one message: the tokens of the agent and its sub-agents together. No step or time limit | 1000000 |
 | `LOG_LEVEL` | `debug`, `info`, `warn` or `error` | `info` |
 | `EXA_API_KEY` | Web search and page reading, through Exa | none: Decodo |
 | `DECODO_API_KEY` | Web search and page reading, through Decodo, when there is no Exa key | none: no search |

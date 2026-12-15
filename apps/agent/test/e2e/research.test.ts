@@ -12,10 +12,14 @@ const PAGE = {
   text: "Revenue rose.",
 };
 
-const isPlanner = ({ system }: ModelCall) =>
-  system.includes("You write web search queries");
-const isJudge = ({ system }: ModelCall) =>
-  system.includes("You judge whether research");
+const isLead = ({ system }: ModelCall) =>
+  system.includes("You are the agent in Sandworm Stocks");
+const isResearcher = ({ system }: ModelCall) =>
+  system.includes("You research one part of a bigger question");
+const isChecker = ({ system }: ModelCall) =>
+  system.includes("You judge whether research notes");
+const isWriter = ({ system }: ModelCall) =>
+  system.includes("You write up web research");
 
 // Exa answers from here, everything else is really asked
 function standInExa(status = 200) {
@@ -34,6 +38,9 @@ function standInExa(status = 200) {
   return asked;
 }
 
+// The cheaper model the researchers and the checker run on
+const LEGWORK_MODEL = "stand-in/legwork";
+
 const run: Run = {
   requestId: "e2e",
   token: "t",
@@ -51,7 +58,14 @@ afterEach(async () => {
   await close?.();
 });
 
-async function ask(script: Script, signal = new AbortController().signal) {
+async function ask(
+  script: Script,
+  {
+    signal = new AbortController().signal,
+    maxTokens = 100_000,
+    earlier = run.earlier,
+  } = {}
+) {
   const stood = await standIns(script);
   close = stood.close;
   const config: Config = {
@@ -61,108 +75,183 @@ async function ask(script: Script, signal = new AbortController().signal) {
     sandwormApiUrl: "",
     modelUrl: stood.modelUrl,
     exaApiKey: "exa-key",
-    maxSteps: 8,
-    maxSeconds: 30,
+    legworkModel: LEGWORK_MODEL,
+    maxTokens,
     logLevel: "error",
   };
-  const answered = await answer(config, run, signal);
+  const answered = await answer(config, { ...run, earlier }, signal);
   return { answered, calls: stood.calls };
 }
 
-const researcher =
-  (judged: string[]): Script =>
-  call => {
-    if (isPlanner(call))
-      return { text: '{"queries":["nvidia revenue","nvidia risks"]}' };
-    if (isJudge(call)) return { text: judged.shift() ?? judged[0]! };
-    if (!call.results.length)
-      return { tool: "research", args: { question: "How is NVIDIA?" } };
-    return { text: "Revenue rose [news.test](https://news.test/nvidia)." };
-  };
+const NOTES = "Revenue rose [news.test](https://news.test/nvidia).";
+const WRITTEN =
+  "**Revenue** Revenue rose [news.test](https://news.test/nvidia).";
 
-const ENOUGH = '{"isSufficient":true,"gaps":[]}';
-const MISSING = '{"isSufficient":false,"gaps":["margins"]}';
+// The lead hands a part to a researcher, the notes to the checker and then to the writer, and answers from the write-up
+const leadSteps = [
+  {
+    tool: "agent-researcher",
+    args: { prompt: "Find NVIDIA's latest revenue" },
+  },
+  {
+    tool: "agent-checker",
+    args: {
+      prompt: "Question: How is NVIDIA?",
+      contextFromRefs: ["researcher-1"],
+    },
+  },
+  {
+    tool: "agent-writer",
+    args: {
+      prompt: "Question: How is NVIDIA?",
+      contextFromRefs: ["researcher-1"],
+    },
+  },
+];
+const lead = ({ results, toolChoice }: ModelCall) => {
+  const step = toolChoice === "none" ? undefined : leadSteps[results.length];
+  return step ?? { text: WRITTEN };
+};
 
-describe("a research request, from message to answer", () => {
-  it("plans, searches, judges and answers from what was found", async () => {
-    const asked = standInExa();
+// A researcher searches once, then writes its notes
+const researchPart = ({ results }: ModelCall) =>
+  results.length
+    ? { text: NOTES }
+    : { tool: "search", args: { query: "nvidia revenue" } };
 
-    const { answered, calls } = await ask(researcher([ENOUGH]));
+const team: Script = call => {
+  if (isResearcher(call)) return researchPart(call);
+  if (isChecker(call)) return { text: "Enough." };
+  if (isWriter(call)) return { text: WRITTEN };
+  return lead(call);
+};
 
-    expect(answered.text).toContain("Revenue rose");
-    // Two planned searches and one deep one
-    expect(asked).toHaveLength(3);
-    const written = calls.at(-1)!.results.join("\n");
-    expect(written).toContain("https://news.test/nvidia");
-    expect(written).toContain("What was found answers the question");
-  });
+// Asks for tools until it may call none, then answers
+const untilTold: Script = ({ toolChoice }) =>
+  toolChoice === "none"
+    ? { text: "Here is where it stands." }
+    : { tool: "stocks_get_status", args: { strategyId: "s1" } };
 
-  it("goes round again for what is missing", async () => {
-    standInExa();
+// The whole agent with its sub-agents is many model calls, more than the usual five seconds allow when every test runs at once
+const WHOLE_RUN_MS = 20_000;
 
-    const { calls } = await ask(researcher([MISSING, ENOUGH]));
+describe(
+  "a research request, from message to answer",
+  { timeout: WHOLE_RUN_MS },
+  () => {
+    it("hands research to sub-agents and answers from what they found", async () => {
+      const asked = standInExa();
 
-    expect(calls.filter(isPlanner)).toHaveLength(2);
-    expect(calls.filter(isJudge)).toHaveLength(2);
-  });
+      const { answered, calls } = await ask(team);
 
-  it("is given the tools of a chat and the research step", async () => {
-    standInExa();
+      expect(answered.text).toContain("Revenue rose");
+      expect(asked).toHaveLength(1);
+      expect(calls.filter(isResearcher)).toHaveLength(2);
+      expect(calls.filter(isChecker)).toHaveLength(1);
+      // The writer is handed the researcher's notes as they were written
+      const [writer] = calls.filter(isWriter);
+      expect(writer!.prompt).toContain(NOTES);
+    });
 
-    const { calls } = await ask(() => ({ text: "Hello." }));
+    it("researches and checks on the legwork model, and leads and writes on the person's", async () => {
+      standInExa();
 
-    expect(calls[0]!.tools).toEqual(
-      expect.arrayContaining([
-        "stocks_get_status",
-        "stocks_add_rule",
-        "research",
-        "web_search",
-        "web_scrape_as_markdown",
-        "suggest_replies",
-      ])
-    );
-  });
+      const { calls } = await ask(team);
 
-  it("says the search is broken, not that there is nothing, when Exa refuses", async () => {
-    standInExa(401);
+      const modelsOf = (calls: ModelCall[]) =>
+        new Set(calls.map(call => call.model));
+      const legwork = calls.filter(
+        call => isResearcher(call) || isChecker(call)
+      );
+      const theirs = calls.filter(call => isLead(call) || isWriter(call));
+      expect(modelsOf(legwork)).toEqual(new Set([LEGWORK_MODEL]));
+      expect(modelsOf(theirs)).toEqual(new Set([run.model]));
+    });
 
-    const { calls } = await ask(researcher([ENOUGH]));
+    it("sends a sub-agent only what it is asked, not the conversation", async () => {
+      standInExa();
+      const earlier = [
+        { role: "user" as const, content: "My cat is called Biscuit" },
+      ];
 
-    expect(calls.at(-1)!.results.join("\n")).toContain("The web search failed");
-  });
+      const { calls } = await ask(team, { earlier });
 
-  it("still answers when the model would go on calling tools", async () => {
-    standInExa();
-    const never: Script = ({ results }) =>
-      results.length < 7
-        ? { tool: "stocks_get_status", args: { strategyId: "s1" } }
-        : { text: "Here is where it stands." };
+      expect(calls.find(isLead)!.prompt).toContain("Biscuit");
+      const handedOver = calls.filter(call => !isLead(call));
+      expect(handedOver.length).toBeGreaterThan(0);
+      for (const call of handedOver)
+        expect(call.prompt).not.toContain("Biscuit");
+    });
 
-    const { answered, calls } = await ask(never);
+    it("is given the tools of a chat and its sub-agents", async () => {
+      standInExa();
 
-    expect(answered.text).toBe("Here is where it stands.");
-    expect(calls.length).toBeLessThanOrEqual(8);
-  });
+      const { calls } = await ask(() => ({ text: "Hello." }));
 
-  it("stops when the person stops it", async () => {
-    standInExa();
+      expect(calls[0]!.tools).toEqual(
+        expect.arrayContaining([
+          "stocks_get_status",
+          "stocks_add_rule",
+          "agent-researcher",
+          "agent-checker",
+          "agent-writer",
+          "web_search",
+          "web_scrape_as_markdown",
+          "suggest_replies",
+        ])
+      );
+    });
 
-    const asking = ask(researcher([ENOUGH]), AbortSignal.abort());
+    it("tells the researcher the search is broken when Exa refuses", async () => {
+      standInExa(401);
 
-    await expect(asking).rejects.toThrow();
-  });
-});
+      const { calls } = await ask(team);
+
+      const researched = calls.filter(isResearcher).at(-1)!;
+      expect(researched.results.join("\n")).toContain("Exa answered 401");
+    });
+
+    it("answers once its tokens are spent, with no step or time limit", async () => {
+      standInExa();
+
+      // Each stand-in call is two tokens
+      const { answered, calls } = await ask(untilTold, { maxTokens: 10 });
+
+      expect(answered.text).toBe("Here is where it stands.");
+      expect(calls).toHaveLength(6);
+    });
+
+    it("hands no more work over once its tokens are spent", async () => {
+      standInExa();
+
+      // The researcher's two calls and the lead's first spend all four
+      const { answered, calls } = await ask(team, { maxTokens: 4 });
+
+      expect(calls.filter(isResearcher)).toHaveLength(2);
+      expect(calls.filter(isChecker)).toHaveLength(0);
+      expect(answered.text).toBe(WRITTEN);
+    });
+
+    it("stops when the person stops it", async () => {
+      standInExa();
+
+      const asking = ask(team, { signal: AbortSignal.abort() });
+
+      await expect(asking).rejects.toThrow();
+    });
+  }
+);
 
 describe("a design that is stopped", () => {
   it("is not told as done", async () => {
     const stood = await standIns(() => ({ text: "Naming it." }));
     close = stood.close;
     const events: { type: string }[] = [];
+    // Only what a design reads, the rest of a config being of no use to it
     const config = {
       apiUrl: "http://localhost:1",
       modelUrl: stood.modelUrl,
-      maxSteps: 4,
-      maxSeconds: 5,
+      maxTokens: 100_000,
     } as Config;
     const design = { ...run, idea: "Buy food stocks" };
 

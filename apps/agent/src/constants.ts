@@ -15,6 +15,8 @@ export const MAX_TURN_CHARS = 20_000;
 // A model is written as OpenRouter writes it: provider/name, and a name may carry a version, a tag such as :free, or a dot
 export const MODEL_PATTERN = /^[\w.-]+\/[\w.:-]+$/;
 export const MODEL_PATTERN_HINT = "A model is written provider/name";
+// What the researchers and the checker run on when LEGWORK_MODEL isn't set
+export const DEFAULT_LEGWORK_MODEL = "anthropic/claude-haiku-5.5";
 
 // Where the person's login on Sandworm arrives, in a header and never the body, so it isn't in anything that logs a body. The
 // model is run through Sandworm with it, as the person.
@@ -130,7 +132,7 @@ export const BROWSER_TEXT_CHARS = 20_000;
 export const MAX_SUGGESTIONS = 4;
 export const MAX_SUGGESTION_CHARS = 120;
 
-// What is said when the work stopped before the model had words for it: out of time or out of steps
+// What is said when the work stopped before the model had words for it: its token budget was spent
 export const CUT_SHORT =
   "I stopped before I could finish, so don't take this as done. The steps above show what was and wasn't changed.";
 
@@ -150,8 +152,7 @@ export const MESSAGES = {
     "Not done yet. This changes money or removes something, so the person has been asked to confirm it in the chat. Say plainly what you proposed and stop. Do not call it again and do not say it has been done.",
   badDesignRequest: "Send { idea, model }",
   badBasketRequest: "Send { request, model, current? }",
-  tookTooLong:
-    "That took too long, so it was stopped. Ask again, or in smaller steps.",
+  stopped: "Stopped before it was done.",
   toolsUnavailable:
     "The Stocks tools could not be reached, so nothing was done. Try again in a moment.",
   wentWrong: "Something went wrong on our side",
@@ -161,16 +162,8 @@ export const MESSAGES = {
   usePost: "Use POST",
 } as const;
 
-// Research is searched, judged and searched again at most this many times, so it can't run up a bill
-export const MAX_RESEARCH_ROUNDS = 3;
-export const MAX_RESEARCH_GAPS = 3;
-export const MAX_QUERIES = 4;
-// What of the pages found is put before the judge and the agent, and in all of how much text
-export const MAX_RESEARCH_PAGES = 30;
-export const MAX_CHECKED_CHARS = 48_000;
-// The most times one message is researched
-export const MAX_RESEARCH_CALLS = 2;
-// After this share of a message's time the model may call no more tools, and writes its answer
-export const WRITE_UP_SHARE = 0.75;
-// The share of a message's time that may go on searching. The rest is for writing the answer.
-export const SEARCH_TIME_SHARE = 0.4;
+// A model told to answer once the token budget is spent may still call tools; this far past the budget its run is stopped. Far
+// enough that work already under way, such as researchers handed parts in the step that spent the budget, can't reach it.
+export const BUDGET_HARD_STOP = 2;
+// The most of a page a researcher reads at once, so one long page can't fill its context
+export const MAX_RESEARCHER_PAGE_CHARS = 8_000;

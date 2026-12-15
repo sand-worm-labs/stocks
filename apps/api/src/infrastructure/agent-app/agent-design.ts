@@ -1,4 +1,4 @@
-import { AgentAppError, waitSignal } from "./agent-app";
+import { AgentAppError, untilAnswered } from "./agent-app";
 import {
   buildModelKeyHeader,
   SANDWORM_TOKEN_HEADER,
@@ -64,7 +64,7 @@ export async function* streamAgentDesign(
       ...buildModelKeyHeader(modelKey),
     },
     body: JSON.stringify({ idea, model }),
-    signal: waitSignal(stop),
+    ...untilAnswered(stop),
   }).catch((error: unknown) => {
     throw new AgentAppError(
       `The agent could not be reached: ${error instanceof Error ? error.message : String(error)}`

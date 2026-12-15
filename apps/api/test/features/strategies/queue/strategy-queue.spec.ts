@@ -83,17 +83,35 @@ describe("a strategy's queue", () => {
     jest.useFakeTimers();
     const queue = new StrategyQueue();
     let stopped: AbortSignal | undefined;
-    const hung = queue.add("a", "chat", stop => {
+    const hung = queue.add("a", "research", stop => {
       stopped = stop;
       return new Promise<never>(() => undefined);
     });
     const next = queue.add("a", "edit", async () => "renamed");
     const hungResult = expect(hung).rejects.toThrow("took too long");
 
-    await jest.advanceTimersByTimeAsync(QUEUE_LIMIT_MS.chat);
+    await jest.advanceTimersByTimeAsync(QUEUE_LIMIT_MS.research!);
 
     await hungResult;
     await expect(next).resolves.toBe("renamed");
     expect(stopped?.aborted).toBe(true);
+  });
+
+  it("gives the agent's work no time limit, only the person's stop", async () => {
+    jest.useFakeTimers();
+    const queue = new StrategyQueue();
+    let stopped: AbortSignal | undefined;
+    const answering = queue.add("a", "chat", stop => {
+      stopped = stop;
+      return new Promise<string>(resolve =>
+        stop.addEventListener("abort", () => resolve("stopped"))
+      );
+    });
+
+    await jest.advanceTimersByTimeAsync(24 * 60 * 60 * 1000);
+
+    expect(stopped?.aborted).toBe(false);
+    queue.stop("a");
+    await expect(answering).resolves.toBe("stopped");
   });
 });

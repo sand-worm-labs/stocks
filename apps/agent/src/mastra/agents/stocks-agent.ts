@@ -2,9 +2,10 @@ import { Agent } from "@mastra/core/agent";
 import { RequestContext } from "@mastra/core/request-context";
 
 import type { Proposal } from "../tools/approvals";
-import { answerInTime } from "./answer-in-time";
+import { createTokenBudget, type TokenBudget } from "../token-budget";
 import { buildTools } from "./chat-tools";
 import { getFinalAnswer } from "./final-answer";
+import { delegationFor } from "./research-team";
 import type { Config } from "../../config";
 import { instructionsFor } from "../instructions/chat";
 import { logger } from "../../lib/log";
@@ -56,10 +57,14 @@ export type Answer = {
   suggestions: string[];
 };
 
+type Built = ReturnType<typeof buildTools>;
+
+// The lead: it works on the strategy itself and hands research to its sub-agents, all spending from one budget
 function createStocksAgent(
   config: Config,
   run: Run,
-  { tools, canSearch, canBrowse }: ReturnType<typeof buildTools>
+  { tools, team, canSearch, canBrowse }: Built,
+  budget: TokenBudget
 ) {
   const { strategyId, notebookUrl, standing } = run;
   return new Agent({
@@ -67,7 +72,7 @@ function createStocksAgent(
     name: "Stocks agent",
     description:
       "Works on one person's strategies and researches questions, with sources.",
-    defaultOptions: { maxSteps: config.maxSteps },
+    defaultOptions: { ...budget.limits, delegation: delegationFor(budget) },
     instructions: instructionsFor(
       strategyId,
       canSearch,
@@ -77,6 +82,7 @@ function createStocksAgent(
     ),
     model: modelFor(config, run),
     tools,
+    agents: team,
   });
 }
 
@@ -86,14 +92,14 @@ async function generateAnswer(
   run: Run,
   {
     signal,
-    tools,
-  }: { signal: AbortSignal; tools: ReturnType<typeof buildTools> }
+    built,
+    budget,
+  }: { signal: AbortSignal; built: Built; budget: TokenBudget }
 ) {
   const startedAt = Date.now();
-  const agent = createStocksAgent(config, run, tools);
+  const agent = createStocksAgent(config, run, built, budget);
   const result = await agent.generate(buildMessages(run), {
     abortSignal: signal,
-    prepareStep: answerInTime(config, startedAt),
     requestContext: buildRequestContext(run),
     providerOptions: providerOptionsFor(run),
   });
@@ -105,10 +111,11 @@ async function generateAnswer(
     requestId: run.requestId,
     ms: Date.now() - startedAt,
     steps: result.steps.length,
-    totalTokens: result.usage.totalTokens,
+    // With the sub-agents' tokens, which the lead's usage leaves out
+    totalTokens: budget.spent(),
     finishReason: result.finishReason,
-    proposals: tools.proposals.length,
-    suggestions: tools.suggestions.length,
+    proposals: built.proposals.length,
+    suggestions: built.suggestions.length,
   });
   return getFinalAnswer(result.steps);
 }
@@ -132,15 +139,17 @@ export async function answer(
   const connected = await connectTools(config.mcpUrl, run.token, requestId);
   const web = await connectSearch(config, requestId);
   try {
-    const tools = buildTools({
+    const budget = createTokenBudget(config.maxTokens);
+    const built = buildTools({
       config,
       run,
       signal,
       stocks: connected.tools,
       web: web.tools,
+      budget,
     });
-    const text = await generateAnswer(config, run, { signal, tools });
-    const { proposals, suggestions } = tools;
+    const text = await generateAnswer(config, run, { signal, built, budget });
+    const { proposals, suggestions } = built;
     return { text, proposals, suggestions };
   } finally {
     await web.close();

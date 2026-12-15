@@ -1,7 +1,7 @@
+import { Agent } from "undici";
 import { z } from "zod";
 
 import {
-  AGENT_APP_WAIT_MS,
   buildModelKeyHeader,
   SANDWORM_TOKEN_HEADER,
 } from "./agent-app.constants";
@@ -62,12 +62,15 @@ export class AgentAppError extends Error {
   }
 }
 
-// How long a request to the agent is held open: until it has taken too long, or the person stops it. Closing it is what
-// stops the agent's run.
-export function waitSignal(stop?: AbortSignal) {
-  const tooLong = AbortSignal.timeout(AGENT_APP_WAIT_MS);
-  return stop ? AbortSignal.any([tooLong, stop]) : tooLong;
-}
+// The agent has no time limit, only a limit on its tokens. fetch would give up after five minutes with no answer's headers
+// or no new bytes, and the chat's answer comes all at once at the end.
+const WAITS_FOR_THE_AGENT = new Agent({ headersTimeout: 0, bodyTimeout: 0 });
+
+/// How a request to the agent is held open: until it answers or the person stops it. Closing it is what stops the agent's run.
+export const untilAnswered = (stop?: AbortSignal) => ({
+  signal: stop,
+  dispatcher: WAITS_FOR_THE_AGENT,
+});
 
 async function readError(response: Response) {
   const body: unknown = await response.json().catch(() => undefined);
@@ -94,7 +97,7 @@ export async function askAgentApp(
       ...buildModelKeyHeader(modelKey),
     },
     body: JSON.stringify(body),
-    signal: waitSignal(stop),
+    ...untilAnswered(stop),
   }).catch((error: unknown) => {
     throw new AgentAppError(
       `The agent could not be reached: ${error instanceof Error ? error.message : String(error)}`
@@ -134,7 +137,7 @@ export async function runAgentTool(
       Authorization: `Bearer ${token}`,
     },
     body: JSON.stringify({ tool, args }),
-    signal: waitSignal(),
+    ...untilAnswered(),
   }).catch((error: unknown) => {
     throw new AgentAppError(
       `The agent could not be reached: ${error instanceof Error ? error.message : String(error)}`

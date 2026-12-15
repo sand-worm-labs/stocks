@@ -12,8 +12,8 @@ const config: Config = {
   apiUrl: "http://localhost:1",
   mcpUrl: "http://localhost:1/mcp",
   sandwormApiUrl: "http://localhost:1/api",
-  maxSteps: 4,
-  maxSeconds: 5,
+  legworkModel: "test/legwork",
+  maxTokens: 100_000,
   logLevel: "error",
 };
 const ok = {

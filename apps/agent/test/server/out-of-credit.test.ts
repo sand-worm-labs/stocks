@@ -34,8 +34,8 @@ async function sendTo(status: number, refusal: string, shared?: string) {
     sandwormApiUrl: "",
     modelUrl: stood.modelUrl,
     openrouterApiKey: shared,
-    maxSteps: 4,
-    maxSeconds: 30,
+    legworkModel: "test/legwork",
+    maxTokens: 100_000,
     logLevel: "error",
   };
   const agent = await listening(createServer(createHandler(config)));

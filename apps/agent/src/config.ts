@@ -1,3 +1,4 @@
+import { DEFAULT_LEGWORK_MODEL, MODEL_PATTERN } from "./constants";
 import type { BrowserKeys } from "./lib/browserbase";
 import type { Level } from "./lib/log";
 
@@ -20,9 +21,12 @@ export type Config = {
   decodoApiKey?: string;
   // Browserbase's key and project, for reading a page in a real browser. Without both there is no browser.
   browser?: BrowserKeys;
-  // Hard limits on one run, so a model that loops can't run up a bill or hold a connection
-  maxSteps: number;
-  maxSeconds: number;
+  // The model a person picks does the work they read: the research in the notebook and the write-up. The legwork under it, the
+  // researchers' searching and reading and the check of their notes, runs on this cheaper one.
+  legworkModel: string;
+  // The most tokens one message may use, the agent's and its sub-agents' together. It is the only limit on a run: there is no
+  // step count and no clock, so a long piece of research is never cut off part way.
+  maxTokens: number;
   // How much is written to the log: debug, info, warn or error
   logLevel: Level;
 };
@@ -42,6 +46,14 @@ function readBrowserKeys(env: NodeJS.ProcessEnv): BrowserKeys | undefined {
   if (!apiKey || !projectId) return undefined;
 
   return { apiKey, projectId };
+}
+
+function readLegworkModel(env: NodeJS.ProcessEnv) {
+  const model = env.LEGWORK_MODEL?.trim() || DEFAULT_LEGWORK_MODEL;
+  if (!MODEL_PATTERN.test(model)) {
+    throw new Error(`LEGWORK_MODEL is written provider/name, not ${model}`);
+  }
+  return model;
 }
 
 const trimSlash = (url: string) => url.replace(/\/$/, "");
@@ -73,8 +85,8 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): Config {
     port: parsePositiveNumber(env.PORT, 4200),
     ...readAddresses(env),
     ...readKeys(env),
-    maxSteps: parsePositiveNumber(env.AGENT_MAX_STEPS, 40),
-    maxSeconds: parsePositiveNumber(env.AGENT_MAX_SECONDS, 270),
+    legworkModel: readLegworkModel(env),
+    maxTokens: parsePositiveNumber(env.AGENT_MAX_TOKENS, 1_000_000),
     logLevel: parseLogLevel(env.LOG_LEVEL),
   };
 }

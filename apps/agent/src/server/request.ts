@@ -1,6 +1,5 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 
-import type { Config } from "../config";
 import {
   MAX_BODY_BYTES,
   MESSAGES,
@@ -71,10 +70,13 @@ export function credentialsOf(
   return { token, sandwormToken, modelKey };
 }
 
-/// Stops the work when the caller goes away or when it goes on too long
-export function stopWhenGone(response: ServerResponse, config: Config) {
+// What is answered to a caller that went away, as nginx says it: no one reads it, but it is not a failure of ours
+export const CLIENT_GONE = 499;
+
+/// Stops the work when the caller goes away, which is how the person stops it. There is no time limit: a run is bounded by its
+/// tokens.
+export function stopWhenGone(response: ServerResponse) {
   const stop = new AbortController();
-  const timer = setTimeout(() => stop.abort(), config.maxSeconds * 1000);
   response.on("close", () => stop.abort());
-  return { signal: stop.signal, done: () => clearTimeout(timer) };
+  return stop.signal;
 }

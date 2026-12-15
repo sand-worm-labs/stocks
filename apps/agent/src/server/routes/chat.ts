@@ -18,7 +18,13 @@ import {
 import { NotSignedIn, whoOwns } from "../../lib/identity";
 import { describeError, logger } from "../../lib/log";
 import { isOutOfCredit, isPersonsCredit } from "../../lib/out-of-credit";
-import { credentialsOf, readJson, send, stopWhenGone } from "../request";
+import {
+  CLIENT_GONE,
+  credentialsOf,
+  readJson,
+  send,
+  stopWhenGone,
+} from "../request";
 import { ToolsUnavailable } from "../../mastra/mcp/stocks-mcp";
 
 const log = logger("chat-route");
@@ -72,7 +78,7 @@ export async function handleChat(
     });
   }
 
-  const { signal, done } = stopWhenGone(response, config);
+  const signal = stopWhenGone(response);
   try {
     const ownerId = await whoOwns(config.apiUrl, credentials.token);
     const run = {
@@ -90,8 +96,8 @@ export async function handleChat(
       return send(response, 401, { error: MESSAGES.signInAgain });
     }
     if (signal.aborted) {
-      log.warn("Stopped: the person left or it took too long", { requestId });
-      return send(response, 504, { error: MESSAGES.tookTooLong });
+      log.warn("Stopped: the person left", { requestId });
+      return send(response, CLIENT_GONE, { error: MESSAGES.stopped });
     }
     // Already logged with its reason where the tools were listed
     if (error instanceof ToolsUnavailable) {
@@ -108,7 +114,5 @@ export async function handleChat(
       ...describeError(error),
     });
     throw error;
-  } finally {
-    done();
   }
 }

@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { AgentAppError, waitSignal } from "./agent-app";
+import { AgentAppError, untilAnswered } from "./agent-app";
 import {
   buildModelKeyHeader,
   SANDWORM_TOKEN_HEADER,
@@ -43,7 +43,7 @@ export async function askAgentBasket(
       ...buildModelKeyHeader(modelKey),
     },
     body: JSON.stringify(body),
-    signal: waitSignal(),
+    ...untilAnswered(),
   }).catch((error: unknown) => {
     const reason = error instanceof Error ? error.message : String(error);
     throw new AgentAppError(`The agent could not be reached: ${reason}`);

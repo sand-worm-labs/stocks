@@ -8,6 +8,11 @@ import { designInstructions, buildIdeaMessage } from "../instructions/design";
 import { connectSearch } from "../tools/web-search";
 import { readMarket, type MarketStock } from "../../lib/market";
 import { createDesignTools } from "../tools/design-tools";
+import { webReadingFor } from "../tools/research-web";
+import { createTokenBudget, type TokenBudget } from "../token-budget";
+import { createResearcher } from "./researcher";
+import { delegationFor } from "./research-team";
+import { RESEARCHER } from "../instructions/research-team";
 
 const log = logger("design");
 
@@ -35,18 +40,43 @@ function createMarketReader(config: Config, token: string) {
 
 type Web = Awaited<ReturnType<typeof connectSearch>>;
 
-// The agent for one run: its own tools for the person's login, and web search when there is any
-function createDesigner(config: Config, run: DesignRun, web: Web, emit: Emit) {
-  const canSearch = Object.keys(web.tools).length > 0;
+// What one design is made with: its stop signal, the web and what it may spend
+type Making = { signal: AbortSignal; web: Web; budget: TokenBudget };
+
+// The researcher the designer hands the idea to, none without web search
+function researcherFor(
+  config: Config,
+  run: DesignRun,
+  making: Making
+): Record<string, Agent> {
+  const { signal, web, budget } = making;
+  const reading = webReadingFor(config, web.tools, signal);
+  if (!reading) return {};
+
+  const researcher = createResearcher({ config, run, signal }, reading, budget);
+  return { [RESEARCHER]: researcher };
+}
+
+// The agent for one run: its own tools for the person's login, and a researcher when there is web search
+function createDesigner(
+  config: Config,
+  run: DesignRun,
+  making: Making,
+  emit: Emit
+) {
+  const team = researcherFor(config, run, making);
+  const canSearch = Object.keys(team).length > 0;
   const tools = createDesignTools(emit, createMarketReader(config, run.token));
+  const { budget } = making;
   return new Agent({
     id: "stocks-designer",
     name: "Strategy designer",
     description: "Designs a strategy from one person's idea, step by step.",
-    defaultOptions: { maxSteps: config.maxSteps },
+    defaultOptions: { ...budget.limits, delegation: delegationFor(budget) },
     instructions: designInstructions(canSearch),
     model: modelFor(config, run),
-    tools: { ...tools, ...web.tools },
+    tools,
+    agents: team,
   });
 }
 
@@ -76,7 +106,8 @@ export async function runDesign(
 
   const web = await connectSearch(config, run.requestId);
   try {
-    const designer = createDesigner(config, run, web, emit);
+    const budget = createTokenBudget(config.maxTokens);
+    const designer = createDesigner(config, run, { signal, web, budget }, emit);
     const output = await designer.stream(buildIdeaMessage(run.idea), {
       abortSignal: signal,
       providerOptions: providerOptionsFor(run),

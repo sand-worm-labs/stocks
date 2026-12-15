@@ -17,6 +17,7 @@ Code here is written to be read. The same rules everywhere, so any file reads li
 - **Names say what it is.** `createSchema`, `isResearching`, `changesSomething`; never `body`/`data`/`x` when something specific is meant.
   A boolean reads as a question (`isReady`, `hasMode`).
 - **Comments say why, not what.** Above anything that isn't obvious, one or two plain sentences. No comment that repeats the code.
+- **All chat text lives in constants.** Every word a person or the model reads in a chat (replies, questions, errors, tool descriptions, prompts) is a named constant in the app's constants: `apps/agent/src/mastra/instructions`, `apps/web/src/constants`, a feature's `<name>.constants.ts` in `apps/api`. No sentence written inline in logic; the code imports it (see `apps/agent/src/mastra/tools/web-search.ts`).
 - **Small functions, one job.** A function that does two things is two functions. A file that needs a table of contents is too long.
 - **Types are checked.** `tsc --noEmit`, `eslint` and the tests (`vitest run` in web and mcp, `pnpm test` in api, with `TEST_DATABASE_URL` set for the database ones) pass before a commit. No `any`; a cast needs a reason beside it.
 - **The database is changed only by a migration**, and only the API (`apps/api`) has one: TypeORM migrations in `apps/api/src/infrastructure/database/migrations`, run when the API boots. The web app (`apps/web`) has no database.

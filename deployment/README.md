@@ -22,8 +22,11 @@ deployment/
 | `mcp.DOMAIN` | mcp |
 | (internal) | agent, gas-keeper, database |
 
-The api runs its migrations when it starts. The testnet market maker is not
-part of the stack: run it from a laptop (`apps/market-maker`).
+The api runs its migrations when it starts. The testnet market maker
+(`apps/market-maker`) runs in the stack too: its settings (`TESTNET_RPC_URL`,
+`MAINNET_RPC_URL`, `MARKET_MAKER_PRIVATE_KEY`, the four contract addresses,
+`DRY_RUN=false`, ...) go in `.env`, and its `market.json` in `./market-maker`
+beside the compose file, owned by uid 1000.
 
 ## Setting up the server
 

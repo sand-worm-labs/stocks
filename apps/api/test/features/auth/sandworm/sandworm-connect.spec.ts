@@ -3,6 +3,8 @@ import { SignJWT } from "jose";
 import {
   CONNECT_COOKIE,
   finishConnect,
+  outcomeOf,
+  readReturnPath,
   toSafeReturnPath,
   startConnect,
 } from "@/features/auth/sandworm/sandworm-connect";
@@ -120,6 +122,21 @@ describe("connecting Sandworm", () => {
     await expect(
       finishConnect({ code: "c", state }, sealed, ME)
     ).rejects.toMatchObject({ status: 403 });
+  });
+
+  it("tells the page it was another account, and takes them back to where they were", async () => {
+    const { url, sealed } = await startConnect(ME, "/strategies/abc");
+    const state = new URL(url).searchParams.get("state")!;
+    await sandworm("22222222-2222-4222-8222-222222222222");
+
+    const failure = await finishConnect({ code: "c", state }, sealed, ME).catch(
+      (error: unknown) => error
+    );
+
+    expect(outcomeOf(failure)).toBe("other-account");
+    expect(outcomeOf(new Error("anything else"))).toBe("failed");
+    expect(await readReturnPath(sealed)).toBe("/strategies/abc");
+    expect(await readReturnPath(undefined)).toBe("/");
   });
 
   it("refuses a connection that was started by another signed-in person", async () => {

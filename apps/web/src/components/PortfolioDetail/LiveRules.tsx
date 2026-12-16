@@ -4,7 +4,7 @@ import { AppLink } from "@/components/AppLink/AppLink";
 import { StrategyWorkbench } from "@/components/Strategy/StrategyWorkbench";
 import { Card } from "@/components/ui/card";
 import { EmptyResults } from "@/components/ui/empty-results";
-import { formatActivityTime } from "@/lib/dates";
+import { LocalTime } from "@/components/ui/local-time";
 import type { ModelDoc } from "@/lib/strategy/document";
 import { cn } from "@/lib/utils";
 import { textLinkHitClassName } from "@/styles/interactive";
@@ -82,9 +82,11 @@ export function LiveRules({
               >
                 <span className="flex justify-between gap-3">
                   <span className="font-medium">{title}</span>
-                  <span className="text-ink-400 text-xs">
-                    {formatActivityTime(at, now)}
-                  </span>
+                  <LocalTime
+                    at={at}
+                    now={now}
+                    className="text-ink-400 text-xs"
+                  />
                 </span>
                 <span className="text-ink-400 text-xs">{detail}</span>
               </li>

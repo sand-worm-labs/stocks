@@ -1,5 +1,6 @@
 import { PiWarningCircle } from "react-icons/pi";
 
+import { ReconnectSandwormButton } from "@/components/SandwormConnect/ReconnectSandwormButton";
 import { Fold } from "@/components/Strategy/ModelRules";
 import { RuleLine, RuleSlot } from "@/components/Strategy/RuleLines";
 import { Card } from "@/components/ui/card";
@@ -36,10 +37,15 @@ export function DesignRules({ design }: { design: DesignState }) {
       aria-busy={isWriting}
     >
       {fallback && (
-        <p className="animate-fade-up text-ink-400 flex items-center gap-2 text-[13px]">
-          <PiWarningCircle aria-hidden="true" className="flex-none" />
-          {fallback}
-        </p>
+        <div className="animate-fade-up flex flex-col gap-2">
+          <p className="text-ink-400 flex items-center gap-2 text-[13px]">
+            <PiWarningCircle aria-hidden="true" className="flex-none" />
+            {fallback.reason}
+          </p>
+          {fallback.fix === "connect-sandworm" && (
+            <ReconnectSandwormButton className="ml-6" />
+          )}
+        </div>
       )}
       {stocks && !stocks.symbols.length && (
         <p className="animate-fade-up text-ink-400 text-[13px]">

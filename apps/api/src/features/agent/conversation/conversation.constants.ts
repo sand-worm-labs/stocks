@@ -105,9 +105,10 @@ export const TEXT = {
   // Said when the model could not be asked at all, as it is run through the person's Sandworm login
   signedOut: {
     unanswered:
-      "You're signed out of Sandworm, so the AI couldn't answer. Sign out of Stocks and sign in again.",
+      "Your AI runs through Sandworm, and Stocks needs you to reconnect it before the AI can answer.",
     answeredByRules:
-      "You're signed out of Sandworm, so this is only the app's own short answer. Sign out of Stocks and sign in again.",
+      "Your AI runs through Sandworm, and Stocks needs you to reconnect it. Until then, this is only the app's own short answer.",
+    fix: "connect-sandworm",
   },
   // What is said once the person has given what was asked for
   filled: {

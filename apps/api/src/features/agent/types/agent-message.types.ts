@@ -16,6 +16,9 @@ export type AgentAction = {
   intent: "dark" | "outline" | "link";
 };
 
+// What puts an error right, when the person can: drawn as a button beside it
+export type ErrorFix = "connect-sandworm";
+
 export type Fact = { label: string; value: string; term?: string };
 
 export type ProposalStatus =
@@ -29,13 +32,14 @@ export type ToolStep = {
   kind: "read" | "write" | "destructive";
   text: string;
   isError: boolean;
+  fix?: ErrorFix;
 };
 
 // What a message is made of. A new kind of thing the agent can show is a new member here, and a component for it in the web app.
 export type AgentBlock =
   | { type: "text"; text: string }
   // Something that went wrong on the way. It isn't an answer, and the model is not told it as one.
-  | { type: "error"; text: string }
+  | { type: "error"; text: string; fix?: ErrorFix }
   | { type: "facts"; title: string; rows: Fact[] }
   | {
       type: "rules";

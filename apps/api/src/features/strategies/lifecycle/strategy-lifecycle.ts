@@ -8,6 +8,7 @@ import {
 } from "@/features/strategies/trading/trade.constants";
 import { generateName } from "@/features/strategies/design/local-pipeline";
 import { analyzeBrief } from "@/features/strategies/brief/analyze";
+import { withIdeaPeriod } from "@/features/strategies/brief/backtest-period";
 import { findNamedItems } from "@/features/strategies/brief/idea-coverage";
 import { findMentionedStocks } from "@/features/strategies/brief/mentioned";
 import type { Answers } from "@/features/strategies/brief/follow-up";
@@ -1237,6 +1238,8 @@ export function createStrategyService({
           400
         );
       checkSettings(record, settings);
+      // A period the idea asked for ("the last 90 days") is theirs, so it is tested unless they chose another
+      const chosen = withIdeaPeriod(record.brief, settings);
       // The stand-in still makes the orders a trade would place; the findings come from the producer when there is one
       const stocks = await market();
       const research = await pipeline.research(record, stocks);
@@ -1249,7 +1252,7 @@ export function createStrategyService({
         stage: "researching",
         report: research.report,
         orders,
-        research: beginRun(settings),
+        research: beginRun(chosen),
         events: appendEvent(record, "researching"),
       });
     },

@@ -4,10 +4,11 @@ import { PiChartLineUp, PiPiggyBank, PiWallet } from "react-icons/pi";
 import { TradingChart } from "@/components/Charts/TradingChart";
 import { ProfitLine } from "@/components/Money/ProfitLine";
 import { Card } from "@/components/ui/card";
+import { LocalTime } from "@/components/ui/local-time";
 import { UsdcMark } from "@/components/UsdcMark/UsdcMark";
 import { SUMMARY_CARD_SURFACE } from "@/constants/cards";
 import { buildBenchmarkLines } from "@/lib/benchmarks/compare";
-import { formatDay, formatTime } from "@/lib/dates";
+import { formatDay } from "@/lib/dates";
 import type { AllocationSlice } from "@/lib/home/allocation";
 import type { PricePoint } from "@/lib/markets/history";
 import type { ValuePoint } from "@/lib/money/performance";
@@ -96,7 +97,7 @@ export function HomeSummary({
           <div className="flex flex-col items-end gap-3">
             <Fragment key="add-funds">{addFunds}</Fragment>
             <span className="text-ink-400 text-xs">
-              Last update {formatTime(now)}, {formatDay(now)}
+              Last update <LocalTime at={now} />, {formatDay(now)}
             </span>
           </div>
         </div>

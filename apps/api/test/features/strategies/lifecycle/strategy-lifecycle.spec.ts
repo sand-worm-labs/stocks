@@ -179,6 +179,27 @@ describe("research that runs for a while", () => {
     ]);
   });
 
+  it("is tested over the period the idea asks for, unless another is chosen", async () => {
+    const asked = await service.create(
+      "u1",
+      `${BRIEF} Test it on the last 90 days.`
+    );
+    const record = await service.confirmRules("u1", asked.id);
+    expect(record.research?.settings).toEqual({ periodDays: 90 });
+
+    const chosen = await service.create(
+      "u1",
+      `${BRIEF} Test it on the last 90 days.`
+    );
+    const kept = await service.confirmRules(
+      "u1",
+      chosen.id,
+      {},
+      { periodDays: 365 }
+    );
+    expect(kept.research?.settings).toEqual({ periodDays: 365 });
+  });
+
   it("is left as it is until its time is up", async () => {
     const record = await started();
     later(RESEARCH_MS - 1000);

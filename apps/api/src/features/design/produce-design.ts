@@ -22,7 +22,7 @@ import {
   stepFromAgent,
   type PartialDraft,
 } from "./design-steps";
-import type { DesignStep } from "./types/design-step.types";
+import type { DesignStep, Fallback } from "./types/design-step.types";
 
 export type DesignReply = {
   said: string;
@@ -35,7 +35,7 @@ export type DesignDeps = {
   brief: string;
   // The AI's raw steps, or nothing when it can't be asked, with why for the person
   agentSteps?: () => AsyncIterable<unknown>;
-  whyNoAgent?: string;
+  whyNoAgent?: Fallback;
   market: () => Promise<Market>;
   // Keeps the finished design as the strategy's rules to confirm
   finish: (design: Design) => Promise<void>;
@@ -51,7 +51,7 @@ export type DesignDeps = {
 async function fromAgent(
   deps: DesignDeps,
   publish: (step: DesignStep) => void
-) {
+): Promise<{ draft: PartialDraft; fallback?: Fallback; why?: string }> {
   let draft = emptyDraft();
   if (!deps.agentSteps)
     return { draft, fallback: deps.whyNoAgent ?? FALLBACK_REASON.notSetUp };
@@ -111,7 +111,7 @@ export async function produceDesign(
   if (missing.length && (fromAi.fallback || isIncomplete(fromAi.draft))) {
     publish({
       type: "fallback",
-      reason: fromAi.fallback ?? FALLBACK_REASON.failed,
+      ...(fromAi.fallback ?? FALLBACK_REASON.failed),
     });
   }
   missing.forEach(publish);

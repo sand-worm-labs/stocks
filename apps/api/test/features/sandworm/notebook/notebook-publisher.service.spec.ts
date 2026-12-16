@@ -1,5 +1,6 @@
 import type { SandwormApi } from "@/features/auth/sandworm/sandworm-api.service";
 import { NotebookPublisher } from "@/features/sandworm/notebook/notebook-publisher.service";
+import type { PublishedLinks } from "@/features/sandworm/notebook/published-links.service";
 import { SandwormError } from "@/infrastructure/sandworm/sandworm.client";
 
 jest.mock("@/config/settings", () => ({
@@ -12,15 +13,25 @@ const NOTEBOOK = { workspaceId: WORKSPACE, documentId: DOCUMENT };
 const SHARED = "https://app.sandworm.test/notebooks/robotics-x7Kq";
 
 const graphql = jest.fn();
-const publisher = new NotebookPublisher({
-  as: async () => ({ graphql }),
-} as unknown as SandwormApi);
+// The kept links, held in memory in place of the database
+const kept = new Map<string, string>();
+const links = {
+  keep: async (userId: string, documentId: string, url: string) =>
+    void kept.set(`${userId}:${documentId}`, url),
+  find: async (userId: string, documentId: string) =>
+    kept.get(`${userId}:${documentId}`),
+} as unknown as PublishedLinks;
+const publisher = new NotebookPublisher(
+  { as: async () => ({ graphql }) } as unknown as SandwormApi,
+  links
+);
 
-beforeEach(() =>
+beforeEach(() => {
+  kept.clear();
   graphql
     .mockReset()
-    .mockResolvedValue({ setDocumentUnlisted: { slug: "robotics-x7Kq" } })
-);
+    .mockResolvedValue({ setDocumentUnlisted: { slug: "robotics-x7Kq" } });
+});
 
 describe("publishing a notebook unlisted", () => {
   it("shares it by link as the person, and gives the address, which asks for no login", async () => {
@@ -57,5 +68,15 @@ describe("publishing a notebook unlisted", () => {
       await publisher.publishQuietly("user-1", "https://example.com")
     ).toBeUndefined();
     expect(graphql).toHaveBeenCalledTimes(1);
+  });
+
+  it("still gives the link it was published at once the person's Sandworm login has run out", async () => {
+    await publisher.publish("user-1", NOTEBOOK);
+    graphql.mockRejectedValue(new SandwormError("Connect Sandworm again", 401));
+
+    expect(await publisher.findLink("user-1", NOTEBOOK)).toBe(SHARED);
+    await expect(publisher.findLink("user-2", NOTEBOOK)).rejects.toBeInstanceOf(
+      SandwormError
+    );
   });
 });

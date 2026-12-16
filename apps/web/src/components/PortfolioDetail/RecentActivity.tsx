@@ -5,8 +5,8 @@ import { StockAvatar } from "@/components/StockAvatar/StockAvatar";
 import { Card } from "@/components/ui/card";
 import { EmptyResults } from "@/components/ui/empty-results";
 import { IconTile } from "@/components/ui/icon-tile";
+import { LocalTime } from "@/components/ui/local-time";
 import { ACTIVITY_KIND } from "@/constants/activity";
-import { formatActivityTime } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import {
   listItemHoverClassName,
@@ -78,9 +78,11 @@ export function RecentActivity({
                       {detail}
                     </span>
                   </span>
-                  <span className="text-ink-400 flex-none text-xs">
-                    {formatActivityTime(at, now)}
-                  </span>
+                  <LocalTime
+                    at={at}
+                    now={now}
+                    className="text-ink-400 flex-none text-xs"
+                  />
                 </AppLink>
               </li>
             );

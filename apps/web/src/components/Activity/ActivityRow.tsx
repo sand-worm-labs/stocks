@@ -7,10 +7,10 @@ import { buttonVariants } from "@/components/Button/Button";
 import { StockAvatar } from "@/components/StockAvatar/StockAvatar";
 import { CardRow } from "@/components/ui/card";
 import { IconTile } from "@/components/ui/icon-tile";
+import { LocalTime } from "@/components/ui/local-time";
 import { Tag } from "@/components/ui/tag";
 import { UsdcMark } from "@/components/UsdcMark/UsdcMark";
 import { ACTIVITY_KIND, toExplorerTxUrl } from "@/constants/activity";
-import { formatTime } from "@/lib/dates";
 import { formatAmount } from "@/lib/format";
 import { TRADE_SIDE } from "@/lib/money/trade.constants";
 import { cn } from "@/lib/utils";
@@ -118,12 +118,10 @@ export function ActivityRow({ activity, portfolioName }: ActivityRowProps) {
             </span>
             <span className="text-ink-400 text-sm">{detail}</span>
           </div>
-          <time
-            dateTime={at}
+          <LocalTime
+            at={at}
             className="text-ink-400 flex-none pt-0.5 text-xs tabular-nums"
-          >
-            {formatTime(at)}
-          </time>
+          />
         </div>
         {request && (
           <blockquote className="border-border-secondary dark:border-border-tertiary border-l-2 pl-3 text-sm italic">

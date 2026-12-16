@@ -47,6 +47,7 @@ function withAction(state: DesignState, step: DesignStep): DesignAction[] {
     kind: isRead ? "read" : "write",
     text,
     isError: step.type === "fallback",
+    ...(step.type === "fallback" && step.fix && { fix: step.fix }),
   };
   return [...state.actions, action];
 }
@@ -90,8 +91,10 @@ export function applyDesignStep(
       };
     case "note":
       return { ...next, note: step.text };
-    case "fallback":
-      return { ...next, fallback: step.reason };
+    case "fallback": {
+      const { type: _type, ...fallback } = step;
+      return { ...next, fallback };
+    }
     case "done":
       return { ...next, phase: "done" };
     case "error":

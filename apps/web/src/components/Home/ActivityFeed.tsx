@@ -1,8 +1,8 @@
 import { AppLink } from "@/components/AppLink/AppLink";
 import { Card } from "@/components/ui/card";
 import { IconTile } from "@/components/ui/icon-tile";
+import { LocalTime } from "@/components/ui/local-time";
 import { ACTIVITY_KIND } from "@/constants/activity";
-import { formatActivityTime } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import { textLinkHitClassName } from "@/styles/interactive";
 import type { Activity } from "@/types/activity";
@@ -40,9 +40,11 @@ export function ActivityFeed({
             <div className="flex min-w-0 flex-1 flex-col">
               <span className="font-medium">{title}</span>
               <span className="text-ink-400 text-sm">{detail}</span>
-              <time dateTime={at} className="text-ink-400 mt-0.5 text-xs">
-                {formatActivityTime(at, now)}
-              </time>
+              <LocalTime
+                at={at}
+                now={now}
+                className="text-ink-400 mt-0.5 text-xs"
+              />
             </div>
           </li>
         ))}

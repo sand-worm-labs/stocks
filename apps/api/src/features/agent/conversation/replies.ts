@@ -2,6 +2,7 @@ import type { Tone } from "@/features/research/types/tone.types";
 import type {
   AgentAction,
   AgentBlock,
+  ErrorFix,
   Reply,
 } from "@/features/agent/types/agent-message.types";
 
@@ -10,9 +11,10 @@ import type {
 export const say = (text: string): AgentBlock => ({ type: "text", text });
 
 // Something that went wrong, which is not drawn as an answer
-export const toErrorBlock = (text: string): AgentBlock => ({
+export const toErrorBlock = (text: string, fix?: ErrorFix): AgentBlock => ({
   type: "error",
   text,
+  ...(fix && { fix }),
 });
 
 export const offer = (...chips: string[]): AgentBlock => ({

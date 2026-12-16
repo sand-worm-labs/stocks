@@ -28,3 +28,17 @@ export const REPORT_ACTIONS = [
       "Take this strategy's backtest further in Python than the standard report, and add it to the research notebook.",
   },
 ] as const;
+
+// The backtest's standard period, when nobody chose one (apps/api research/test-settings.ts)
+export const STANDARD_PERIOD_DAYS = 1095;
+
+// Said in the strategy's chat while the backtest runs
+export const testingOn = (period: string) =>
+  `I'm testing this on ${period} of real prices. The work is done in one notebook in your Sandworm account, linked here when it is made, so you can open it and read every number.`;
+
+/// A period in the words it is said in: "3 years", "90 days"
+export function describePeriod(days: number) {
+  const years = days / 365;
+  if (!Number.isInteger(years)) return `${days} days`;
+  return years === 1 ? "1 year" : `${years} years`;
+}

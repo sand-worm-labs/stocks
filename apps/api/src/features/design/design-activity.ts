@@ -57,6 +57,7 @@ export function toToolStep(step: DesignStep): ToolStep | undefined {
     kind,
     text,
     isError: step.type === "fallback",
+    ...(step.type === "fallback" && step.fix && { fix: step.fix }),
   };
   // A finding keeps its link, so its source is still there once the design is done
   return step.type === "finding" ? { ...line, url: step.url } : line;

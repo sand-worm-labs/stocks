@@ -54,7 +54,8 @@ export type Findings = {
 export type ReportContext = {
   notebook: { title: string; url: string };
   dates: string[];
-  panic: number;
+  // Their loss limit, when they set one
+  panic?: number;
   maxShare?: number;
   priorities: Priority[];
   skipped: string[];
@@ -169,6 +170,25 @@ function buildTiles({
   };
 }
 
+// The worst fall, against their limit when they set one and against the market's when they didn't (as apps/api research/sandworm/report.ts)
+function checkFall(
+  risk: Findings["risk"],
+  panic?: number
+): ResearchResult["checks"][number] {
+  const fell = `Worst fall from a peak was ${formatChange(risk.maxDrawdown)}`;
+  const market = `The S&P 500's was ${formatChange(risk.benchMaxDrawdown)}.`;
+  if (panic === undefined)
+    return {
+      tone: risk.maxDrawdown >= risk.benchMaxDrawdown ? "good" : "warn",
+      text: `${fell}. You set no loss limit. ${market}`,
+    };
+  const isWithin = Math.abs(risk.maxDrawdown) <= panic;
+  return {
+    tone: isWithin ? "good" : "bad",
+    text: `${fell}, ${isWithin ? "inside" : "past"} the −${Math.round(panic * 100)}% loss limit you set. ${market}`,
+  };
+}
+
 // The report, from what the notebooks found. Every number comes from a notebook's printed line; the sentences are written here from those
 // numbers and from what the person asked for, so each claim can be checked against the notebook it came from.
 export function toResult(
@@ -192,7 +212,8 @@ export function toResult(
   const margin = backtest.cagr - backtest.benchCagr;
   const ahead = margin >= MATERIAL_GAP;
   const matched = Math.abs(margin) < MATERIAL_GAP;
-  const withinPanic = Math.abs(risk.maxDrawdown) <= panic;
+  const withinPanic =
+    panic === undefined || Math.abs(risk.maxDrawdown) <= panic;
   const byRisk = risk.risk.toSorted(
     (first, second) => second.riskShare - first.riskShare
   );
@@ -208,7 +229,10 @@ export function toResult(
           : "Behind the S&P 500",
       }
     : withinPanic && backtest.beta <= 1.3
-      ? { tone: "good", label: "Ahead of the S&P 500, within your limit" }
+      ? {
+          tone: "good",
+          label: `Ahead of the S&P 500${panic === undefined ? "" : ", within your limit"}`,
+        }
       : {
           tone: "warn",
           label: !withinPanic
@@ -221,10 +245,7 @@ export function toResult(
       tone: ahead ? "good" : "warn",
       text: `${ahead ? "Beat" : matched ? "About the same as" : "Behind"} just holding the S&P 500 after costs: ${formatChange(backtest.cagr)} a year vs ${formatChange(backtest.benchCagr)}.`,
     },
-    {
-      tone: withinPanic ? "good" : "bad",
-      text: `Worst fall from a peak was ${formatChange(risk.maxDrawdown)}, ${withinPanic ? "inside" : "past"} the −${Math.round(panic * 100)}% you said you'd panic at. The S&P 500's was ${formatChange(risk.benchMaxDrawdown)}.`,
-    },
+    checkFall(risk, panic),
     {
       tone: backtest.recent.strategy >= backtest.recent.bench ? "good" : "warn",
       text: `Over the last 12 months: ${formatChange(backtest.recent.strategy, 0)} vs ${formatChange(backtest.recent.bench, 0)} for the S&P 500.`,
@@ -321,10 +342,12 @@ export function toResult(
             points: asSeries(dates, drawdown, drawdown.bench),
           },
         ],
-        mark: {
-          label: `You'd panic at −${Math.round(panic * 100)}%`,
-          value: -panic * 100,
-        },
+        ...(panic !== undefined && {
+          mark: {
+            label: `Your loss limit −${Math.round(panic * 100)}%`,
+            value: -panic * 100,
+          },
+        }),
       },
     ],
     checks,

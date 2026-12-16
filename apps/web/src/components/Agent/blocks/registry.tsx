@@ -23,7 +23,7 @@ type Renderers = {
 
 const RENDERERS: Renderers = {
   text: ({ block }) => <TextBlock text={block.text} />,
-  error: ({ block }) => <ErrorBlock text={block.text} />,
+  error: ({ block }) => <ErrorBlock text={block.text} fix={block.fix} />,
   steps: StepsBlock,
   facts: FactsBlock,
   rules: RulesBlock,

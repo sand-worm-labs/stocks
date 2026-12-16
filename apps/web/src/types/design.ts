@@ -1,5 +1,5 @@
 import type { RuleSpec } from "@/lib/rules/spec";
-import type { ToolStep } from "@/types/agent";
+import type { ErrorFix, ToolStep } from "@/types/agent";
 
 // One step of a strategy being designed by the person's AI, as the API streams it (apps/api/src/features/design/types). The page draws each
 // as it comes.
@@ -22,9 +22,12 @@ export type DesignStep =
   // The stocks it chose on Base, by ticker, and why
   | { type: "stocks"; symbols: string[]; reason: string }
   // The AI couldn't design it, so what follows was read from the idea by fixed rules
-  | { type: "fallback"; reason: string }
+  | ({ type: "fallback" } & Fallback)
   | { type: "done" }
   | { type: "error"; message: string };
+
+// Why the AI didn't design it all, and what puts that right when the person can
+export type Fallback = { reason: string; fix?: ErrorFix };
 
 export type DesignFocus = Omit<Extract<DesignStep, { type: "focus" }>, "type">;
 
@@ -48,7 +51,7 @@ export type DesignState = {
   stocks?: { symbols: string[]; reason: string };
   rules: { rule: RuleSpec; label: string }[];
   note?: string;
-  fallback?: string;
+  fallback?: Fallback;
   error?: string;
   actions: DesignAction[];
 };

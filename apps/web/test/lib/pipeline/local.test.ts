@@ -60,12 +60,11 @@ describe("designing from an idea", () => {
     const design = await pipeline.design("Put some money into Tesla", market);
     expect(design.budget).toBe(500);
     expect(design.assumption).toMatch(/budget of 500 USDC/);
-    expect(design.assumption).toMatch(/−25%/);
-    expect(design.rules).toContainEqual({
-      type: "portfolio-stop",
-      limit: 0.25,
-      pause: 63,
-    });
+    // A loss limit is never assumed: with none said, there is none
+    expect(design.assumption).not.toMatch(/loss limit/);
+    expect(design.rules.some(rule => rule.type === "portfolio-stop")).toBe(
+      false
+    );
     expect(design.rules).not.toContainEqual({ type: "approval" });
   });
 });

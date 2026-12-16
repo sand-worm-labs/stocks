@@ -27,7 +27,6 @@ import {
 } from "./report";
 
 const DEFAULT_PAUSE_DAYS = 63;
-const DEFAULT_PANIC = 0.2;
 
 export type Printed = { kind: string } & Record<string, unknown>;
 
@@ -104,7 +103,7 @@ export async function buildInputs(
       closes,
       benchmark: BENCHMARK,
     },
-    panic: stop ?? DEFAULT_PANIC,
+    panic: stop ?? undefined,
     maxShare,
     skipped,
     // What each stock is, and how deep its pool is against what this plan would put into it

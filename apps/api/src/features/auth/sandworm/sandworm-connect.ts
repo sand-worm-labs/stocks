@@ -16,6 +16,24 @@ import { open, seal } from "./sandworm-token";
 export const CONNECT_COOKIE = "sw_connect";
 export const CONNECT_MINUTES = 10;
 
+// How it ended, told to the page they land back on as `?sandworm=`, so it can say what happened and what to do next
+export const CONNECT_OUTCOME = {
+  connected: "connected",
+  declined: "declined",
+  otherAccount: "other-account",
+  failed: "failed",
+} as const;
+export type ConnectOutcome =
+  (typeof CONNECT_OUTCOME)[keyof typeof CONNECT_OUTCOME];
+
+// They said yes on Sandworm while signed in there to another account than the one their wallet signs in to here
+class OtherAccountError extends SandwormError {}
+
+export const outcomeOf = (error: unknown): ConnectOutcome =>
+  error instanceof OtherAccountError
+    ? CONNECT_OUTCOME.otherAccount
+    : CONNECT_OUTCOME.failed;
+
 // Kept in a sealed cookie of the browser that started it, so the one that comes back is the one that left
 type Started = {
   state: string;
@@ -84,6 +102,12 @@ export async function startConnect(
   return { url: url.toString(), sealed: await seal(started) };
 }
 
+/// The page they left, so even a connection that failed brings them back to it
+export async function readReturnPath(sealed: string | undefined) {
+  const started = await open<Started>(sealed);
+  return toSafeReturnPath(started?.returnTo);
+}
+
 /// What the person comes back with, checked against what they left with, and swapped for their login on Sandworm. It has to be their own
 /// account there: the one who says yes on Sandworm could be signed in to another.
 export async function finishConnect(
@@ -134,7 +158,7 @@ export async function finishConnect(
     }
   })();
   if (owner !== userId)
-    throw new SandwormError(
+    throw new OtherAccountError(
       "That is a different Sandworm account from the one you are signed in with here",
       403
     );

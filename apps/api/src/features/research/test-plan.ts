@@ -7,6 +7,7 @@ import type {
 import { listSymbols } from "@/features/strategies/language/evaluate";
 import { RULE_TYPE } from "@/features/strategies/rules/rules.constants";
 import { SWAP_FEE_RATE } from "@/features/strategies/trading/trade.constants";
+import { withIdeaPeriod } from "@/features/strategies/brief/backtest-period";
 import type { StrategyRecord } from "@/features/strategies/types/strategy-record";
 
 import { SLIPPAGE } from "./sandworm/report";
@@ -123,7 +124,7 @@ export async function buildTestPlan(
   const worstFall = await readWorstFall(symbols, getPrices);
   return {
     mode: findMode(record),
-    settings: record.research?.settings ?? {},
+    settings: record.research?.settings ?? withIdeaPeriod(record.brief) ?? {},
     standard: {
       periodDays: STANDARD_PERIOD_DAYS,
       rebalanceDays: STANDARD_REBALANCE_DAYS,

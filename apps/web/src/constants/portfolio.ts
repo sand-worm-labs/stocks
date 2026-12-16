@@ -89,3 +89,7 @@ export const TRADING_MODE_OPTIONS = [
   title: string;
   detail: string;
 }[];
+
+// The value card's heading once everything is sold and the money is back in their wallet, so a line that falls to nothing isn't read as a loss
+export const soldOutHeading = (direction: "Up" | "Down", change: string) =>
+  `Sold everything, and the money is back in your wallet. ${direction} ${change} on what you put in.`;

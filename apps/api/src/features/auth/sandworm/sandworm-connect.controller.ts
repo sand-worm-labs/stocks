@@ -10,9 +10,12 @@ import { isSecureRequest } from "@/features/auth/core/request";
 import {
   CONNECT_COOKIE,
   CONNECT_MINUTES,
+  CONNECT_OUTCOME,
   finishConnect,
-  toSafeReturnPath,
+  outcomeOf,
+  readReturnPath,
   startConnect,
+  type ConnectOutcome,
 } from "./sandworm-connect";
 import { SandwormSession } from "./sandworm-session.service";
 
@@ -43,7 +46,7 @@ export class SandwormConnectController {
     return reply.redirect(url, 302);
   }
 
-  // Where Sandworm sends them back to. Whatever goes wrong, they land back on the page they left, told by `?sandworm=`, not on an error.
+  // Where Sandworm sends them back to. Whatever goes wrong, they land back on the page they left, told how it ended by `?sandworm=`, not on an error.
   @Get("callback")
   async handleCallback(
     @Asking() { ownerId }: Caller,
@@ -53,27 +56,33 @@ export class SandwormConnectController {
   ) {
     void reply.clearCookie(CONNECT_COOKIE, { path: "/" });
     const sealed = request.cookies[CONNECT_COOKIE];
-    const redirectBack = (path: string, outcome: string) =>
-      reply.redirect(
-        `${settings().appUrl ?? ""}${path}${path.includes("?") ? "&" : "?"}sandworm=${outcome}`,
-        302
-      );
+    const returnTo = await readReturnPath(sealed);
+    const redirectBack = (outcome: ConnectOutcome) =>
+      reply.redirect(withOutcome(returnTo, outcome), 302);
 
-    if (query.error || !query.code || !query.state)
-      return redirectBack("/", query.error ? "declined" : "failed");
+    if (query.error) return redirectBack(CONNECT_OUTCOME.declined);
+    if (!query.code || !query.state)
+      return redirectBack(CONNECT_OUTCOME.failed);
     try {
-      const { login, returnTo } = await finishConnect(
+      const { login } = await finishConnect(
         { code: query.code, state: query.state },
         sealed,
         ownerId
       );
       await this.session.keep(ownerId, login);
-      return redirectBack(toSafeReturnPath(returnTo), "connected");
+      return redirectBack(CONNECT_OUTCOME.connected);
     } catch (error) {
       this.logger.warn(
         `Connecting Sandworm failed for user=${ownerId}: ${error instanceof Error ? error.message : "unknown"}`
       );
-      return redirectBack("/", "failed");
+      return redirectBack(outcomeOf(error));
     }
   }
+}
+
+// The page on this site with how the connection ended. One left over from an earlier try is replaced, not added to.
+function withOutcome(path: string, outcome: ConnectOutcome) {
+  const url = new URL(path, "http://stocks");
+  url.searchParams.set("sandworm", outcome);
+  return `${settings().appUrl ?? ""}${url.pathname}${url.search}`;
 }

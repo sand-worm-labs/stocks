@@ -53,7 +53,8 @@ export class SandwormController {
     return this.notebooks.readView(ownerId, { workspaceId, documentId });
   }
 
-  // The notebook's link for anyone to open without a Sandworm login: it is published unlisted, from here, as the person who owns it
+  // The notebook's link for anyone to open without a Sandworm login: it is published unlisted, from here, as the person who owns it, and the
+  // link kept, so it still opens once their login has run out
   @Post("notebooks/:workspaceId/:documentId/public")
   @HttpCode(200)
   async publish(
@@ -62,7 +63,7 @@ export class SandwormController {
     @Param("documentId", new ZodPipe(idSchema)) documentId: string
   ) {
     const notebook = { workspaceId, documentId };
-    const url = await this.publisher.publish(ownerId, notebook);
+    const url = await this.publisher.findLink(ownerId, notebook);
     return { url };
   }
 

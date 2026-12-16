@@ -263,9 +263,10 @@ export function DynamicSdk({ publish }: { publish: Publish }) {
     return false;
   };
 
+  // A full reload, not a refresh: the browser's copy of pages drawn while signed in (their strategies) goes with the session
   const endSession = async () => {
     await fetch("/api/auth/logout", { method: "POST" }).catch(() => undefined);
-    router.refresh();
+    window.location.reload();
   };
 
   return (

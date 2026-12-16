@@ -1,3 +1,5 @@
+import type { Fallback } from "./types/design-step.types";
+
 // What a step of a design may hold. The agent's own tools hold it to less; these are the most this app will keep from any agent.
 export const MAX_NAME_LENGTH = 60;
 export const MAX_TERM_LENGTH = 40;
@@ -16,11 +18,20 @@ export const DEFAULT_DESIGN_MODEL = "openrouter/auto";
 // How long a finished design is kept to replay, for a page that opens just as it ends
 export const FINISHED_RUN_KEPT_MS = 60_000;
 
-// What the person is told when their AI couldn't design it, and the rules were read from the idea instead
+// What the person is told when their AI couldn't design it, and the rules were read from the idea instead; with what puts it right, if they can
 export const FALLBACK_REASON = {
-  notSetUp: "Your AI isn't connected, so I read the rules from your idea.",
-  signedOut:
-    "You're signed out of Sandworm, which your AI runs through, so I read the rules from your idea.",
-  failed: "Your AI couldn't finish, so I read the rest from your idea.",
-  stopped: "You stopped your AI, so I read the rest from your idea.",
-} as const;
+  notSetUp: {
+    reason: "Your AI isn't connected, so I read the rules from your idea.",
+  },
+  signedOut: {
+    reason:
+      "Your AI runs through Sandworm, which needs reconnecting, so I read the rules from your idea.",
+    fix: "connect-sandworm",
+  },
+  failed: {
+    reason: "Your AI couldn't finish, so I read the rest from your idea.",
+  },
+  stopped: {
+    reason: "You stopped your AI, so I read the rest from your idea.",
+  },
+} as const satisfies Record<string, Fallback>;

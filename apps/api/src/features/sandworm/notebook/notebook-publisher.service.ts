@@ -5,6 +5,8 @@ import { SANDWORM_WEB_URL } from "@/features/research/sandworm-link";
 import { findNotebookAt } from "@/features/strategies/notebooks/notebook-at";
 import { SandwormError } from "@/infrastructure/sandworm/sandworm.client";
 
+import { PublishedLinks } from "./published-links.service";
+
 type NotebookRef = { workspaceId: string; documentId: string };
 
 // Publishes a person's notebook unlisted: anyone with the link reads it without signing in to Sandworm, and nothing lists or searches it.
@@ -16,7 +18,22 @@ export class NotebookPublisher {
   private readonly latest = new Map<string, Promise<string>>();
   private readonly notStarted = new Map<string, Promise<string>>();
 
-  constructor(private readonly sandworm: SandwormApi) {}
+  constructor(
+    private readonly sandworm: SandwormApi,
+    private readonly links: PublishedLinks
+  ) {}
+
+  /// The link to open it by: published again so it shows the latest copy, or, when that can't be done (their Sandworm login has run out),
+  /// the link it was published at before. A notebook never published can't be opened without their login.
+  async findLink(userId: string, notebook: NotebookRef) {
+    try {
+      return await this.publish(userId, notebook);
+    } catch (error) {
+      const kept = await this.links.find(userId, notebook.documentId);
+      if (kept) return kept;
+      throw error;
+    }
+  }
 
   /// The notebook's address for anyone. Asks made while one is waiting its turn share it, as it takes its copy after all of them.
   publish(userId: string, notebook: NotebookRef): Promise<string> {
@@ -68,6 +85,8 @@ export class NotebookPublisher {
       throw new SandwormError("Sandworm gave no link to share the notebook by");
 
     const origin = SANDWORM_WEB_URL().replace(/\/$/, "");
-    return `${origin}/notebooks/${setDocumentUnlisted.slug}`;
+    const url = `${origin}/notebooks/${setDocumentUnlisted.slug}`;
+    await this.links.keep(userId, documentId, url);
+    return url;
   }
 }

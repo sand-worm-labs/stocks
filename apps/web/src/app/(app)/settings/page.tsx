@@ -5,7 +5,7 @@ import { AccountSection } from "@/components/Settings/AccountSection";
 import { AppearanceSection } from "@/components/Settings/AppearanceSection";
 import { ConnectorSection } from "@/components/Settings/ConnectorSection";
 import { WalletSection } from "@/components/Settings/WalletSection";
-import { CONNECTOR_URL } from "@/constants/settings";
+import { getConnectorUrl } from "@/lib/mcp/connector-url";
 import { getSession } from "@/lib/session/source";
 
 export const metadata: Metadata = { title: "Settings" };
@@ -19,7 +19,7 @@ export default async function SettingsPage() {
       <AccountSection name={session.user.firstName} region={session.region} />
       <AppearanceSection />
       <WalletSection session={session} />
-      <ConnectorSection url={CONNECTOR_URL} />
+      <ConnectorSection url={getConnectorUrl()} />
     </div>
   );
 }

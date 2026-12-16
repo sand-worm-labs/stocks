@@ -1,8 +1,9 @@
-import type { ReactNode } from "react";
+import { type ReactNode, Suspense } from "react";
 
 import { LiveMarketProvider } from "@/components/Markets/LiveMarket";
 import { PriceTicker } from "@/components/Markets/PriceTicker";
 import { ResearchWatcher } from "@/components/Research/ResearchWatcher";
+import { SandwormConnectNotice } from "@/components/SandwormConnect/SandwormConnectNotice";
 import { NetworkFollowsWallet } from "@/components/scaffold-eth/NetworkFollowsWallet";
 import { AppShell } from "@/components/Shell/AppShell";
 import { ProductTour } from "@/components/Tour/ProductTour";
@@ -60,6 +61,10 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       <ProductTour initiallyOpen={session.welcomePending} />
       <NetworkFollowsWallet />
       <ResearchWatcher />
+      {/* It reads the address, which a page drawn on the server has to wait for */}
+      <Suspense>
+        <SandwormConnectNotice />
+      </Suspense>
       <Toaster />
     </LiveMarketProvider>
   );

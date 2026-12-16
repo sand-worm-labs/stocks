@@ -55,7 +55,17 @@ describe("a design being drawn", () => {
   it("says when the rules were read from the idea instead", () => {
     expect(
       play({ type: "fallback", reason: "Your AI isn't connected" }).fallback
-    ).toBe("Your AI isn't connected");
+    ).toEqual({ reason: "Your AI isn't connected" });
+  });
+
+  it("offers to reconnect Sandworm when that is what stopped the AI", () => {
+    const design = play({
+      type: "fallback",
+      reason: "Sandworm needs reconnecting",
+      fix: "connect-sandworm",
+    });
+    expect(design.fallback?.fix).toBe("connect-sandworm");
+    expect(design.actions.at(-1)?.fix).toBe("connect-sandworm");
   });
 
   it("lists each search of Base, and shows the stocks the AI chose", () => {

@@ -27,6 +27,9 @@ export type RunPart =
 export type RunStatus = "running" | "done" | "failed";
 
 // One step an agent from outside took through the Stocks MCP: what to say of it, and whether it only looked, changed the strategy, or moved money
+// What puts an error right, when the person can: drawn as a button beside it (apps/api agent-message.types)
+export type ErrorFix = "connect-sandworm";
+
 export type ToolStep = {
   tool: string;
   // Where what it says came from, for a step that is a finding from the web
@@ -34,6 +37,7 @@ export type ToolStep = {
   kind: "read" | "write" | "destructive";
   text: string;
   isError: boolean;
+  fix?: ErrorFix;
 };
 
 // What the agent can ask the person to confirm. Its status is the API's, and changes as the step is carried out.
@@ -100,7 +104,7 @@ export type WalletTrade = {
 export type AgentBlock =
   | { type: "text"; text: string }
   // Something that went wrong, on the screen's side or in answering. It isn't an answer, so it isn't drawn as one.
-  | { type: "error"; text: string }
+  | { type: "error"; text: string; fix?: ErrorFix }
   // A card of questions. `id` is the message it is in.
   | {
       type: "questions";

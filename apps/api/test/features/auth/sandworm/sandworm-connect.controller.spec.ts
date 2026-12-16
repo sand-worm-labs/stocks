@@ -2,6 +2,7 @@ import type { FastifyReply, FastifyRequest } from "fastify";
 
 import { SandwormConnectController } from "@/features/auth/sandworm/sandworm-connect.controller";
 import type { SandwormSession } from "@/features/auth/sandworm/sandworm-session.service";
+import { seal } from "@/features/auth/sandworm/sandworm-token";
 import { stubEnv, unstubAllEnvs } from "../../../support/env";
 
 const ME = {
@@ -36,6 +37,7 @@ const request = (cookies: Record<string, string> = {}) =>
 
 beforeEach(() => {
   stubEnv("APP_URL", "https://stocks.test");
+  stubEnv("AUTH_SECRET", "a-secret-that-is-at-least-thirty-two-characters");
   keep.mockReset();
   jest.mocked(finishConnect).mockReset();
 });
@@ -62,12 +64,13 @@ describe("Connect Sandworm", () => {
     jest
       .mocked(finishConnect)
       .mockResolvedValue({ login, returnTo: "/strategies/abc" });
+    const sealed = await seal({ returnTo: "/strategies/abc" });
     const answer = reply();
 
     await controller.handleCallback(
       ME,
       { code: "c", state: "s" },
-      request({ sw_connect: "sealed" }),
+      request({ sw_connect: sealed }),
       answer
     );
 
@@ -109,5 +112,23 @@ describe("Connect Sandworm", () => {
       302
     );
     expect(keep).not.toHaveBeenCalled();
+  });
+
+  it("brings them back to the page they left when it fails, and replaces an outcome left from an earlier try", async () => {
+    jest.mocked(finishConnect).mockRejectedValue(new Error("Sandworm said no"));
+    const sealed = await seal({ returnTo: "/strategies/abc?sandworm=failed" });
+    const answer = reply();
+
+    await controller.handleCallback(
+      ME,
+      { code: "c", state: "s" },
+      request({ sw_connect: sealed }),
+      answer
+    );
+
+    expect(answer.redirect).toHaveBeenCalledWith(
+      "https://stocks.test/strategies/abc?sandworm=failed",
+      302
+    );
   });
 });

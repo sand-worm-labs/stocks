@@ -1,7 +1,7 @@
 import { RULES_SAVED_EVENT } from "@/constants/rules";
 import { TRADE_SIDE, type TradeSide } from "@/lib/money/trade.constants";
 import type { RuleSpec } from "@/lib/rules/spec";
-import { connectSandworm, needsConnect } from "@/lib/sandworm/connect";
+import { askToConnectSandworm, needsConnect } from "@/lib/sandworm/connect";
 import type { AgentStep } from "@/types/agent";
 import type { TestPlan, TestSettings } from "@/types/backtest-plan";
 import type { IdeaCoverage } from "@/types/coverage";
@@ -51,7 +51,7 @@ export async function call<T>(
   };
   if (!response.ok) {
     const message = data.error ?? "Something went wrong. Try again in a moment";
-    if (needsConnect(response.status, message)) connectSandworm();
+    if (needsConnect(response.status, message)) askToConnectSandworm();
     throw new ApiError(message, response.status, data.code);
   }
   return data as T;

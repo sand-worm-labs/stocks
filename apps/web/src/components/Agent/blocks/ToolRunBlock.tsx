@@ -9,10 +9,11 @@ import {
   PiWarningCircle,
 } from "react-icons/pi";
 
+import { ReconnectSandwormButton } from "@/components/SandwormConnect/ReconnectSandwormButton";
 import { useResearchInStudio } from "@/components/Workspace/OpenResearchContext";
 import { formatCount } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import type { AgentBlock, ToolStep } from "@/types/agent";
+import type { AgentBlock, ErrorFix, ToolStep } from "@/types/agent";
 
 import { PILL } from "./SandwormRunBlock";
 import { Thoughts } from "./Thoughts";
@@ -36,28 +37,36 @@ const KIND: Record<ToolStep["kind"], { label: string; icon: Icon }> = {
   destructive: { label: "Money", icon: PiCoins },
 };
 
-function Refusal({ text }: { text: string }) {
+function Refusal({ text, fix }: { text: string; fix?: ErrorFix }) {
   return (
-    <p className="text-ink-400 flex items-start gap-2 text-[13px] leading-5">
-      <PiWarningCircle
-        size={15}
-        aria-hidden="true"
-        className="text-error mt-0.5 flex-none"
-      />
-      <span className="[overflow-wrap:anywhere]">{text}</span>
-    </p>
+    <div className="flex flex-col gap-2">
+      <p className="text-ink-400 flex items-start gap-2 text-[13px] leading-5">
+        <PiWarningCircle
+          size={15}
+          aria-hidden="true"
+          className="text-error mt-0.5 flex-none"
+        />
+        <span className="[overflow-wrap:anywhere]">{text}</span>
+      </p>
+      {fix === "connect-sandworm" && (
+        <ReconnectSandwormButton className="ml-6" />
+      )}
+    </div>
   );
 }
 
 type StepRowProps = { step: ToolStep; isRunning: boolean };
 
-function StepRow({ step: { kind, text, isError }, isRunning }: StepRowProps) {
+function StepRow({
+  step: { kind, text, isError, fix },
+  isRunning,
+}: StepRowProps) {
   const { label, icon: Icon } = KIND[kind];
 
   if (isError) {
     return (
       <li data-item className="px-3 py-1">
-        <Refusal text={text} />
+        <Refusal text={text} fix={fix} />
       </li>
     );
   }
@@ -163,7 +172,7 @@ export function ToolRunBlock({
                 </p>
               )}
               {refused.map((step, index) => (
-                <Refusal key={index} text={step.text} />
+                <Refusal key={index} text={step.text} fix={step.fix} />
               ))}
             </>
           )

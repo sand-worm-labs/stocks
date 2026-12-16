@@ -14,7 +14,7 @@ import {
 import { isBuyable } from "@/lib/markets/stock";
 import { getOwnerId } from "@/lib/strategies/source";
 
-// What the idea box starts with: words carried in from a link, or else the saved draft. `key` starts it afresh when they change.
+// What the idea box starts with: words carried in from a link, or else nothing, so the hint shows. `key` starts it afresh when they change.
 type StartPageProps = { briefText?: string; briefKey?: string };
 
 /// Both ways to start a strategy, on one page: the idea, and stocks or a category. Both routes draw this, so switching between them is
@@ -33,7 +33,7 @@ export async function StartPage({ briefText, briefKey }: StartPageProps) {
     <BriefWorkspace
       key={briefKey}
       isSignedIn={Boolean(ownerId)}
-      initialText={briefText ?? draft.text}
+      initialText={briefText ?? ""}
       examples={draft.examples}
       shortcuts={<StockShortcuts stocks={shortcuts} total={summary.buyable} />}
     />

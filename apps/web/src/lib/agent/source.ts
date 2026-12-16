@@ -1,5 +1,10 @@
 import { agentMockData } from "@/_mockdata/agent";
 import { routeHref } from "@/config/routes";
+import {
+  describePeriod,
+  STANDARD_PERIOD_DAYS,
+  testingOn,
+} from "@/constants/research";
 import type { ResearchResult } from "@/lib/research/result";
 import type { AgentMessage, AgentScript } from "@/types/agent";
 import type { Portfolio } from "@/types/portfolios";
@@ -91,7 +96,9 @@ export async function getLiveResearchScript(
         blocks: [
           {
             type: "text",
-            text: "I'm testing this on three years of real prices. The work is done in one notebook in your Sandworm account, linked here when it is made, so you can open it and read every number.",
+            text: testingOn(
+              describePeriod(run.settings?.periodDays ?? STANDARD_PERIOD_DAYS)
+            ),
           },
           ...(run.error
             ? [

@@ -43,6 +43,8 @@ export type ResearchRun = {
   error?: string;
   // Where a waiting run has got to, step by step, each with its notebook once there is one
   progress?: AgentStep[];
+  // What it was asked to test over; left out, the standard 3 years
+  settings?: { periodDays?: number };
 };
 
 // One line of what happened to a strategy's cash and stocks. A buy or sell names the stock and the units (negative for a sale). `usdc` is the

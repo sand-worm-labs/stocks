@@ -262,14 +262,18 @@ const url = process.env.TEST_DATABASE_URL;
       expect(await messages()).toHaveLength(2);
     });
 
-    it("says the person is signed out of Sandworm, when that is why no model was asked", async () => {
+    it("asks the person to reconnect Sandworm, when that is why no model was asked", async () => {
       stubEnv("AGENT_APP_URL", "http://agent.test");
       const ask = { model: "openai/gpt-5" };
       const { messages: kept } = await thread.say(ME, "a", "buy them", ask);
       unstubAllEnvs();
 
       expect(kept.at(-1)!.blocks).toEqual([
-        { type: "error", text: TEXT.signedOut.unanswered },
+        {
+          type: "error",
+          text: TEXT.signedOut.unanswered,
+          fix: "connect-sandworm",
+        },
       ]);
     });
 

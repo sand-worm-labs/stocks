@@ -2,7 +2,7 @@
 
 import { ApiError } from "@/lib/strategies/client";
 
-import { connectSandworm, needsConnect } from "./connect";
+import { askToConnectSandworm, needsConnect } from "./connect";
 
 type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
@@ -21,7 +21,7 @@ const readReason = (body: unknown) => {
 // A refusal as an error; one that says the person has to connect Sandworm again also sends them to do it
 function toRefusal(answer: unknown, status: number) {
   const reason = readReason(answer);
-  if (needsConnect(status, reason)) connectSandworm();
+  if (needsConnect(status, reason)) askToConnectSandworm();
   return new ApiError(reason, status);
 }
 

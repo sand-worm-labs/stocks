@@ -8,11 +8,19 @@ import type { Report } from "@/types/report";
 import type { Strategy } from "@/types/strategy";
 
 const DEFAULT_BUDGET = 500;
-const DEFAULT_LOSS_LIMIT = 25;
 const DEFAULT_MAX_SHARE = 0.35;
 const DEFAULT_LIQUIDITY = 100_000;
 const MOST_STOCKS = 6;
 const STOP_PAUSE_DAYS = 63;
+
+// The example's worst drop against their loss limit, when they set one
+function describeExampleFall(loss: number | undefined, fits: boolean) {
+  if (loss === undefined) return "You set no loss limit.";
+  const limit = `−${Math.round(loss * 100)}%`;
+  return fits
+    ? `Its example worst drop is inside the ${limit} loss limit you set.`
+    : `Its example worst drop is past the ${limit} loss limit you set.`;
+}
 
 const normalizeText = (text: string) =>
   text
@@ -115,7 +123,8 @@ export function createLocalPipeline(template: Report): Pipeline {
       const maxShare = fields.maxPerStock
         ? fields.maxPerStock.value / 100
         : DEFAULT_MAX_SHARE;
-      const loss = fields.loss?.value ?? DEFAULT_LOSS_LIMIT;
+      // A loss limit is only ever theirs: with none said, nothing is sold for a fall
+      const loss = fields.loss?.value;
       const picked = pickStocks(
         fields.include.items,
         fields.avoid.items,
@@ -138,17 +147,20 @@ export function createLocalPipeline(template: Report): Pipeline {
         ...(fields.askBeforeBuying
           ? [{ type: RULE_TYPE.approval } as const]
           : []),
-        {
-          type: RULE_TYPE.portfolioStop,
-          limit: loss / 100,
-          pause: STOP_PAUSE_DAYS,
-        },
+        ...(loss === undefined
+          ? []
+          : [
+              {
+                type: RULE_TYPE.portfolioStop,
+                limit: loss / 100,
+                pause: STOP_PAUSE_DAYS,
+              } as const,
+            ]),
       ];
       const assumed = [
         !fields.budget && `a budget of ${formatUsdc(DEFAULT_BUDGET)} USDC`,
         !fields.maxPerStock &&
           `no more than ${formatPercent(DEFAULT_MAX_SHARE)} in one stock`,
-        !fields.loss && `a loss limit of −${DEFAULT_LOSS_LIMIT}%`,
         !picked.length && "the most liquid stocks, as none were named",
       ].filter(Boolean);
 
@@ -166,7 +178,7 @@ export function createLocalPipeline(template: Report): Pipeline {
           {
             label: "Loss you can live with",
             term: "Max drawdown limit",
-            value: `−${loss}%`,
+            value: loss === undefined ? "None set" : `−${loss}%`,
           },
           {
             label: "Include",
@@ -187,12 +199,11 @@ export function createLocalPipeline(template: Report): Pipeline {
             | { limit: number }
             | undefined
         )?.limit ?? DEFAULT_MAX_SHARE;
-      const loss =
-        (
-          rules.find(rule => rule.type === RULE_TYPE.portfolioStop) as
-            | { limit: number }
-            | undefined
-        )?.limit ?? DEFAULT_LOSS_LIMIT / 100;
+      const loss = (
+        rules.find(rule => rule.type === RULE_TYPE.portfolioStop) as
+          | { limit: number }
+          | undefined
+      )?.limit;
       const symbols =
         strategy.root.type === "rebalance" &&
         strategy.root.child.type === "filter"
@@ -215,7 +226,8 @@ export function createLocalPipeline(template: Report): Pipeline {
       });
       const invested = orders.reduce((sum, { spend }) => sum + spend, 0);
       const cash = budget - invested;
-      const fits = Math.abs(template.tolerance.worst) <= loss;
+      const fits =
+        loss === undefined || Math.abs(template.tolerance.worst) <= loss;
 
       const report: Report = {
         ...template,
@@ -233,12 +245,10 @@ export function createLocalPipeline(template: Report): Pipeline {
         summary: [
           `${formatUsdc(invested)} USDC across ${chosen.map(({ symbol }) => symbol.replace(/c$/, "")).join(", ")}${cash > 0.5 ? `; ${formatUsdc(cash)} USDC stays as cash` : ""}.`,
           "The growth, worst drop and other figures below are an example, not a test of this strategy.",
-          fits
-            ? `Its example worst drop is inside the −${Math.round(loss * 100)}% you said you could live with.`
-            : `Its example worst drop is past the −${Math.round(loss * 100)}% you said you'd panic at.`,
+          describeExampleFall(loss, fits),
         ],
         tolerance: {
-          panic: -loss,
+          panic: loss === undefined ? undefined : -loss,
           worst: template.tolerance.worst,
           fits,
           text: fits
